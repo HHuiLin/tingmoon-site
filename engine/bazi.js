@@ -3,7 +3,7 @@
 //      日柱、时柱按出生地的真太阳时（时辰看的是当地太阳的位置）。
 
 import { computeCore, lunarToSolar, nearShichenBoundary } from "./bazi-core.js";
-import { removeChinaDst, trueSolarTime } from "./solar-time.js";
+import { removeChinaDst, shiftMinutes, trueSolarTime } from "./solar-time.js";
 
 const pad = (n) => String(n).padStart(2, "0");
 const fmtClock = (c) => `${c.year}-${pad(c.month)}-${pad(c.day)} ${pad(c.hour)}:${pad(c.minute)}`;
@@ -38,13 +38,30 @@ export function paiPan(input) {
     return { ...r, solarDate: date, correction, notes };
   }
 
-  // 1. 去掉夏令时
+  // 1. 去掉夏令时，并换成北京标准时间
+  //    tz：出生地时区（东 8 区填 8，西 5 区填 -5）；dst：用户确认的“当时钟表是否拨快了 1 小时”。
+  //    东 8 区且没确认过，就按中国 1986–1991 年夏令时表自动判断。
+  const tz = input.tz === undefined || input.tz === null ? 8 : input.tz;
   const wall = { ...date, hour: time.hour, minute: time.minute };
-  const dst = removeChinaDst(wall);
-  const std = dst.clock;
+  let dst;
+  if (tz === 8 && (input.dst === undefined || input.dst === null)) {
+    dst = removeChinaDst(wall);
+  } else if (input.dst) {
+    dst = { clock: shiftMinutes(wall, -60), dst: true, ambiguous: false };
+  } else {
+    dst = { clock: wall, dst: false, ambiguous: false };
+  }
+  const std = tz === 8 ? dst.clock : shiftMinutes(dst.clock, (8 - tz) * 60);
   if (dst.dst) {
-    notes.push(`${std.year} 年夏天中国实行夏令时，钟表比标准时间快 1 小时，已减去 1 小时。`);
+    notes.push(tz === 8 && input.dst === undefined
+      ? `${std.year} 年夏天中国实行夏令时，钟表比标准时间快 1 小时，已减去 1 小时。`
+      : "按你的确认，出生时钟表拨快了 1 小时（夏令时），已减去 1 小时。");
     if (dst.ambiguous) notes.push("这个时间正好在夏令时结束那天的重复一小时里，按夏令时算的；如果不对，请减 1 小时再试。");
+  }
+  if (tz !== 8) {
+    // 半点时区写成“东 5:30 区”，不写“5.5”
+    const a = Math.abs(tz), h = Math.floor(a), m = Math.round((a - h) * 60);
+    notes.push(`出生地在${tz > 0 ? "东" : "西"} ${h}${m ? ":" + String(m).padStart(2, "0") : ""} 区，已换算成北京时间再排盘。`);
   }
 
   // 2. 真太阳时

@@ -23,6 +23,11 @@ function fromMin(min) {
   };
 }
 
+// 钟表时间加减若干分钟（用来换算时区、手动扣夏令时）。
+export function shiftMinutes(c, delta) {
+  return fromMin(toMin(c.year, c.month, c.day, c.hour, c.minute) + delta);
+}
+
 /**
  * 钟表时间 → 北京标准时间。
  * 返回 { clock, dst, ambiguous }：dst 为 true 表示减掉了 1 小时；
