@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>白话八字试算</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/antd@5.24.9/dist/reset.css">
+<style>
+/* 版式沿用《白话八字样张》：单栏阅读，首屏四柱当封面，往下由浅入深。组件用 Ant Design，颜色在 ConfigProvider 里统一换成墨色 + 铜色 */
+:root {
+  --paper: #F1F2EE; --surface: #FAFAF7; --ink: #1C2120; --ink-2: #4A524F; --ink-3: #7A817C;
+  --line: #D8DBD3; --copper: #8A5E36; --copper-soft: #EAE1D5;
+  --wood: #567652; --fire: #AE4E39; --earth: #977538; --metal: #737A82; --water: #33577A;
+  --serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  --sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #121514; --surface: #191D1B; --ink: #E5E7E1; --ink-2: #B3B8B2; --ink-3: #858C86;
+    --line: #2B312E; --copper: #CB9C6C; --copper-soft: #2C2520;
+    --wood: #8DB087; --fire: #E2826B; --earth: #CFAB6B; --metal: #A8AEB6; --water: #81A8CB;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #121514; --surface: #191D1B; --ink: #E5E7E1; --ink-2: #B3B8B2; --ink-3: #858C86;
+  --line: #2B312E; --copper: #CB9C6C; --copper-soft: #2C2520;
+  --wood: #8DB087; --fire: #E2826B; --earth: #CFAB6B; --metal: #A8AEB6; --water: #81A8CB;
+  color-scheme: dark;
+}
+html, body { background: var(--paper); }
+body { color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.85; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--serif); margin: 0; line-height: 1.35; color: var(--ink); text-wrap: balance; }
+p { margin: 0; }
+
+.bar { position: sticky; top: 0; z-index: 5; border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(8px); }
+.bar-in { max-width: 760px; margin: 0 auto; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+  display: flex; align-items: center; gap: 12px; }
+.brand { font-family: var(--serif); font-weight: 700; font-size: 1.05rem; letter-spacing: .08em; }
+
+.wrap { max-width: 760px; margin: 0 auto; padding: 32px max(16px, env(safe-area-inset-right, 0px)) 96px max(16px, env(safe-area-inset-left, 0px)); }
+main { max-width: 40em; }
+section { padding-top: 56px; }
+.eyebrow { font-size: .76rem; letter-spacing: .16em; color: var(--copper); margin-bottom: 8px; }
+h1 { font-size: clamp(1.6rem, 5vw, 2.1rem); }
+h2 { font-size: 1.6rem; margin-bottom: 18px; }
+h3 { font-size: 1.1rem; }
+.lead { color: var(--ink-2); }
+.cap { font-size: .82rem; color: var(--ink-3); }
+
+/* 表单 */
+.form-card { margin-top: 24px; }
+.form-card .ant-form-item { margin-bottom: 18px; }
+.date-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.date-row .ant-input-number { width: 108px; }
+.date-row .ant-input-number.short { width: 84px; }
+.submit-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+/* 主按钮：浅铜底、铜色字、细铜边，不用大块深色 */
+.submit-row .ant-btn.ant-btn-variant-filled { background: var(--copper-soft); color: var(--copper); border: 1px solid color-mix(in srgb, var(--copper) 35%, transparent); padding-inline: 28px; letter-spacing: .08em; }
+.submit-row .ant-btn.ant-btn-variant-filled:hover { background: color-mix(in srgb, var(--copper-soft) 70%, var(--copper) 18%); color: var(--copper); }
+
+/* 封面 */
+.who { font-size: .86rem; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.who b { color: var(--ink-2); font-weight: 500; }
+.pillars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 30rem; margin-top: 20px; }
+.pillar { display: grid; justify-items: center; gap: 6px; padding: 14px 4px 12px;
+  border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
+.pillar.me { border-color: var(--copper); box-shadow: inset 0 0 0 1px var(--copper); }
+.pillar .lab { font-size: .72rem; color: var(--ink-3); letter-spacing: .1em; }
+.pillar.me .lab { color: var(--copper); }
+.pillar.unknown .gz { color: var(--ink-3); font-size: 1.2rem; padding-block: 28px; }
+.gz { font-family: var(--serif); font-weight: 900; font-size: clamp(2rem, 8vw, 2.7rem); line-height: 1.1; }
+.el { font-size: .7rem; letter-spacing: .08em; display: inline-flex; align-items: center; gap: 4px; }
+.el::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.e-木 { color: var(--wood); } .e-火 { color: var(--fire); } .e-土 { color: var(--earth); }
+.e-金 { color: var(--metal); } .e-水 { color: var(--water); }
+.time-note { font-size: .82rem; color: var(--ink-3); margin-top: 10px; }
+
+/* 看依据：Collapse 去掉外框，只留一行铜色小字 */
+.basis.ant-collapse { margin-top: 6px; }
+.basis.ant-collapse > .ant-collapse-item > .ant-collapse-header { padding: 2px 0; color: var(--copper); font-size: .84rem; width: fit-content; }
+.basis.ant-collapse .ant-collapse-content-box { padding: 10px 14px !important; font-size: .9rem; line-height: 1.8; color: var(--ink-2);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
+.steps { display: grid; gap: 2px; }
+.steps div { display: flex; justify-content: space-between; gap: 12px; }
+.steps b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+.notes { display: grid; gap: 8px; margin-top: 16px; }
+/* 提示条：浅底细边，和正文融在一起，不做成色块 */
+.ant-alert.ant-alert-info { background: var(--surface); border-color: var(--line); }
+.ant-alert.ant-alert-info .ant-alert-icon { color: var(--copper); }
+
+/* 术语：虚线下划线，点开是 Popover */
+.term { background: none; border: 0; padding: 0; cursor: pointer; color: inherit; font: inherit;
+  border-bottom: 1px dashed var(--copper); line-height: 1.3; }
+.term:hover, .term:focus-visible { color: var(--copper); }
+.term-pop { max-width: 18rem; font-size: .9rem; line-height: 1.75; }
+
+/* 五行图 */
+.chains { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 12px; margin-top: 20px; }
+.cycle { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 24px; }
+@media (min-width: 720px) { .cycle { grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); align-items: center; } }
+.cycle svg { width: 100%; max-width: 19rem; height: auto; display: block; margin: 0 auto; }
+.cycle .ln { stroke: var(--ink-3); stroke-width: 1.4; opacity: .45; fill: none; }
+.cycle .ke { stroke-dasharray: 5 4; }
+.cycle .hi { stroke: var(--copper); opacity: 1; stroke-width: 2.2; }
+.cycle .ah { fill: var(--ink-3); } .cycle .ah-hi { fill: var(--copper); }
+.cycle .node { fill: var(--surface); stroke: currentColor; stroke-width: 2; }
+.cycle .node-me { stroke: var(--copper); stroke-width: 3.5; }
+.cycle .nt { fill: currentColor; font-family: var(--serif); font-weight: 700; font-size: 20px; text-anchor: middle; dominant-baseline: central; }
+.cycle .rel { font-size: 12px; fill: var(--ink-2); text-anchor: middle; }
+.cycle .rel-me { fill: var(--copper); font-weight: 700; font-size: 13px; }
+.legend-key { display: flex; gap: 16px; flex-wrap: wrap; font-size: .8rem; color: var(--ink-3); }
+.legend-key span { display: inline-flex; align-items: center; gap: 6px; }
+.legend-key i { width: 22px; border-top: 2px solid var(--ink-3); display: inline-block; }
+.legend-key i.d { border-top-style: dashed; }
+.rels { margin: 10px 0 0; border-top: 1px solid var(--line); }
+.rels div { display: grid; grid-template-columns: 3.5em minmax(0, 1fr); gap: 12px; padding-block: 10px; border-bottom: 1px solid var(--line); }
+.rels dt { font-weight: 700; color: var(--copper); font-size: .9rem; }
+.rels dd { margin: 0; font-size: .92rem; color: var(--ink-2); }
+.rels dd b { color: var(--ink); font-weight: 500; }
+.pro { font-size: .78rem; color: var(--ink-3); }
+
+/* 五行多少 */
+.bars { display: grid; gap: 6px; margin-block: 18px 8px; }
+.bar-row { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) 4em; align-items: center; gap: 10px; }
+.bar-row .n { font-family: var(--serif); font-weight: 700; font-size: 1.1rem; }
+.bar-row .v { font-size: .84rem; color: var(--ink-3); text-align: right; }
+.bar-row .ant-progress { margin: 0; }
+
+/* 大运 */
+.dayun.ant-timeline { margin-top: 22px; }
+.dayun h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 1.05rem; }
+.dayun .age { font-family: var(--sans); font-weight: 400; font-size: .82rem; color: var(--ink-3); min-width: 5.4em; font-variant-numeric: tabular-nums; }
+.dayun .now .age { color: var(--copper); }
+.dayun .ant-timeline-item { padding-bottom: 14px; }
+.dayun .gzs { letter-spacing: .1em; }
+
+/* 今年 */
+.year-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.year-head .big { font-family: var(--serif); font-weight: 900; font-size: 2rem; letter-spacing: .1em; }
+
+/* 命盘表 */
+.chart .gzc { font-family: var(--serif); font-weight: 700; font-size: 1.2rem; }
+.chart td.me-col { background: var(--copper-soft) !important; }
+.chart th.ant-table-cell, .chart td.ant-table-cell { text-align: center; }
+.chart td.ant-table-cell.rowhead { text-align: left; color: var(--ink-3); font-size: .8rem; white-space: nowrap; }
+
+.foot { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line); font-size: .82rem; color: var(--ink-3); line-height: 1.8; display: grid; gap: 6px; }
+.loading { padding: 80px 0; color: var(--ink-3); text-align: center; }
+</style>
+</head>
+<body>
+<div id="root"><p class="loading">正在加载…</p></div>
+
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.13/dayjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/antd@5.24.9/dist/antd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+
+<script type="module">
+import { paiPan } from "./engine/bazi.js";
+import { CITIES, findCity } from "./engine/cities.js";
+import { ZHI } from "./engine/bazi-core.js";
+import { buildReport, ganEl, zhiEl, ELEMENTS, SHENG, KE, SHENG_PICTURE, KE_PICTURE } from "./engine/report.js";
+
+const { useState, useEffect, useMemo } = React;
+const {
+  ConfigProvider, theme, Form, Segmented, InputNumber, Checkbox, TimePicker, Select, AutoComplete,
+  Button, Card, Tag, Alert, Collapse, Popover, Timeline, Table, Progress, Space,
+} = antd;
+const html = htm.bind(React.createElement);
+
+// ---------------------------------------------------------------------------
+// 主题：墨色字、纸色底、铜色只点重点；按钮用浅底铜字，不用大块深色
+// ---------------------------------------------------------------------------
+const LIGHT = { paper: "#F1F2EE", surface: "#FAFAF7", ink: "#1C2120", ink3: "#7A817C", line: "#D8DBD3", copper: "#8A5E36",
+  el: { 木: "#567652", 火: "#AE4E39", 土: "#977538", 金: "#737A82", 水: "#33577A" } };
+const DARK = { paper: "#121514", surface: "#191D1B", ink: "#E5E7E1", ink3: "#858C86", line: "#2B312E", copper: "#CB9C6C",
+  el: { 木: "#8DB087", 火: "#E2826B", 土: "#CFAB6B", 金: "#A8AEB6", 水: "#81A8CB" } };
+
+function useDark() {
+  const mq = matchMedia("(prefers-color-scheme: dark)");
+  const [dark, setDark] = useState(mq.matches);
+  useEffect(() => {
+    const f = (e) => setDark(e.matches);
+    mq.addEventListener("change", f);
+    return () => mq.removeEventListener("change", f);
+  }, []);
+  return dark;
+}
+
+function themeFor(dark) {
+  const c = dark ? DARK : LIGHT;
+  return {
+    algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
+    token: {
+      colorPrimary: c.copper, colorInfo: c.copper, colorLink: c.copper,
+      colorText: c.ink, colorBgLayout: c.paper, colorBgContainer: c.surface, colorBorder: c.line,
+      colorBorderSecondary: c.line, borderRadius: 4,
+      fontFamily: '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif',
+      fontSize: 15,
+    },
+    components: {
+      Card: { headerFontSize: 16 },
+      Segmented: { itemSelectedColor: c.ink },
+      Table: { headerBg: "transparent", headerColor: c.ink3, cellPaddingBlockSM: 8 },
+      Timeline: { dotBg: "transparent", tailColor: c.line },
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 术语词典 + 术语按钮
+// ---------------------------------------------------------------------------
+const TERMS = {
+  "日主": "日柱的天干，代表你自己。整份报告都是从它出发，看别的字对你是帮还是耗。",
+  "五行": "木、火、土、金、水。古人用这 5 种东西之间谁养谁、谁管谁，来描述力量怎么流动。",
+  "十神": "用 5 种关系给别的字起的名字：生你、你生、克你、你克、和你一样。每种再按阴阳分两个，一共 10 个。",
+  "大运": "按 10 年一段划分的人生阶段，每段有一组干支，像一段时间的大环境。",
+  "冲": "两个地支方向相对，正面相撞，比如子水和午火。传统上表示变动，不一定是坏事。",
+  "真太阳时": "按出生地经度校正后的实际时间。北京时间按东经 120° 算，越往西差得越多，新疆能差出 1 个时辰（2 小时）。",
+  "藏干": "地支里藏着的天干。比如“未”是土，里面还藏着一点火和木。算五行多少时会算进去。",
+  "流年": "每一年自己的干支。今年和你命盘里的字怎么互动，就是这一年的“天气”。",
+};
+function Term({ t, children }) {
+  return html`<${Popover} trigger="click" title=${t} content=${html`<div class="term-pop">${TERMS[t]}</div>`}>
+    <button type="button" class="term">${children || t}</button>
+  <//>`;
+}
+
+function Basis({ children, label = "看依据" }) {
+  return html`<${Collapse} ghost className="basis" items=${[{ key: "b", label, children }]} />`;
+}
+
+const El = ({ e }) => html`<span class=${"el e-" + e}>${e}</span>`;
+
+// ---------------------------------------------------------------------------
+// 表单
+// ---------------------------------------------------------------------------
+const SHICHEN_RANGE = ["23–1 点", "1–3 点", "3–5 点", "5–7 点", "7–9 点", "9–11 点",
+  "11–13 点", "13–15 点", "15–17 点", "17–19 点", "19–21 点", "21–23 点"];
+const SHICHEN_OPTIONS = [...ZHI].map((z, i) => ({ value: z, label: `${z}时（${SHICHEN_RANGE[i]}）` }));
+const CITY_OPTIONS = CITIES.map((c) => ({ value: c.name, label: `${c.name} · ${c.province}` }));
+
+const INITIAL = {
+  calendar: "solar", year: 1996, month: 7, day: 20, leap: false,
+  timeMode: "clock", clock: dayjs("17:30", "HH:mm"), shichen: "酉", sex: "女", city: "杭州",
+};
+
+function toInput(v) {
+  let time = null;
+  if (v.timeMode === "clock") time = { hour: v.clock.hour(), minute: v.clock.minute() };
+  else if (v.timeMode === "shichen") time = { shichen: v.shichen };
+  if (v.calendar === "solar") {
+    const t = new Date(Date.UTC(v.year, v.month - 1, v.day));
+    if (t.getUTCMonth() !== v.month - 1) throw new Error(`${v.year} 年 ${v.month} 月没有 ${v.day} 日。`);
+  }
+  let city = null;
+  if (v.city && v.city.trim()) {
+    city = findCity(v.city);
+    if (!city) throw new Error(`没找到“${v.city}”。请从列表里选一个最近的城市，或者清空后按北京时间排。`);
+  }
+  return { calendar: v.calendar, year: v.year, month: v.month, day: v.day, leap: v.leap, time, sex: v.sex, city };
+}
+
+function BirthForm({ onResult }) {
+  const [form] = Form.useForm();
+  const calendar = Form.useWatch("calendar", form) || INITIAL.calendar;
+  const timeMode = Form.useWatch("timeMode", form) || INITIAL.timeMode;
+  const [error, setError] = useState(null);
+
+  const run = (v) => {
+    setError(null);
+    try {
+      const input = toInput(v);
+      onResult({ input, raw: v, result: paiPan(input) });
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+  useEffect(() => { run(INITIAL); }, []);
+
+  const req = (msg) => [{ required: true, message: msg }];
+  return html`
+  <${Card} className="form-card">
+    <${Form} form=${form} layout="vertical" initialValues=${INITIAL} onFinish=${run} requiredMark=${false}>
+      <${Form.Item} label="生日" style=${{ marginBottom: 6 }}>
+        <${Form.Item} name="calendar" noStyle>
+          <${Segmented} options=${[{ label: "公历", value: "solar" }, { label: "农历", value: "lunar" }]} />
+        <//>
+      <//>
+      <${Form.Item} style=${{ marginBottom: 18 }}>
+        <div class="date-row">
+          <${Form.Item} name="year" noStyle rules=${req("请填年份")}>
+            <${InputNumber} min=${1901} max=${2099} precision=${0} suffix="年" aria-label="年" />
+          <//>
+          <${Form.Item} name="month" noStyle rules=${req("请填月份")}>
+            <${InputNumber} className="short" min=${1} max=${12} precision=${0} suffix="月" aria-label="月" />
+          <//>
+          <${Form.Item} name="day" noStyle rules=${req("请填日期")}>
+            <${InputNumber} className="short" min=${1} max=${calendar === "lunar" ? 30 : 31} precision=${0} suffix="日" aria-label="日" />
+          <//>
+          ${calendar === "lunar" && html`
+            <${Form.Item} name="leap" valuePropName="checked" noStyle><${Checkbox}>闰月<//><//>`}
+        </div>
+      <//>
+
+      <${Form.Item} label="出生时间" style=${{ marginBottom: 6 }}>
+        <${Form.Item} name="timeMode" noStyle>
+          <${Segmented} options=${[
+            { label: "知道几点", value: "clock" }, { label: "只知道时辰", value: "shichen" }, { label: "不知道", value: "none" }]} />
+        <//>
+      <//>
+      ${timeMode === "clock" && html`
+        <${Form.Item} name="clock" rules=${req("请填出生钟点，或者选“只知道时辰”")} extra="填出生证上的时间">
+          <${TimePicker} format="HH:mm" needConfirm=${false} placeholder="几点几分" />
+        <//>`}
+      ${timeMode === "shichen" && html`
+        <${Form.Item} name="shichen" extra="只知道时辰时，没法做真太阳时校正">
+          <${Select} options=${SHICHEN_OPTIONS} style=${{ width: 200 }} />
+        <//>`}
+      ${timeMode === "none" && html`<p class="cap" style=${{ marginBottom: 18 }}>不知道出生时间，只排年、月、日三柱。</p>`}
+
+      <${Form.Item} name="sex" label="性别" extra="决定大运往前排还是往后排">
+        <${Segmented} options=${["女", "男"]} />
+      <//>
+
+      <${Form.Item} name="city" label="出生城市" extra="用来把钟表时间换成当地太阳的时间。不在列表里的县，选最近的城市。">
+        <${AutoComplete} options=${CITY_OPTIONS} allowClear placeholder="输入城市，如 杭州" style=${{ maxWidth: 260 }}
+          filterOption=${(input, opt) => opt.label.includes(input.trim())} />
+      <//>
+
+      <div class="submit-row">
+        <${Button} color="primary" variant="filled" htmlType="submit" size="large">开始排盘<//>
+        <span class="cap">只在你的浏览器里计算，不会上传任何信息。</span>
+      </div>
+      ${error && html`<${Alert} type="error" message=${error} showIcon style=${{ marginTop: 16 }} />`}
+    <//>
+  <//>`;
+}
+
+// ---------------------------------------------------------------------------
+// 报告各节
+// ---------------------------------------------------------------------------
+const POS_LABEL = { year: "年", month: "月", day: "日 · 你", hour: "时" };
+const fmtMin = (m) => {
+  const r = Math.round(m);
+  if (r === 0) return "约 0 分";
+  const a = Math.abs(r);
+  return (r > 0 ? "+" : "−") + (a >= 60 ? `${Math.floor(a / 60)} 小时 ${a % 60} 分` : `${a} 分`);
+};
+
+const WARN_TEXT = {
+  "节气交界": "你出生在换月的节气前后一天内。出生时间差一点，月柱就可能不同。",
+  "立春前后": "你出生在立春前后一天内。八字按立春换年，出生时间差一点，年柱就可能不同。",
+  "时辰未知": "不知道出生时间，只排年、月、日三柱。时柱空着，相关内容不看。",
+  "未提供具体时刻，子时按早子时（当日日柱）处理": "子时跨两天。没有具体钟点，按当天的日柱算。",
+};
+
+function Cover({ data, rep }) {
+  const { input, raw, result: r } = data;
+  const p = r.pillars;
+  const sd = r.solarDate;
+  const c = r.correction;
+  const notes = [...r.notes, ...r.warnings.map((w) => WARN_TEXT[w] || w)];
+  if (r.zishi === "夜子时") notes.push("23 点以后出生，按“过了 23 点就算第二天”排日柱。也有流派仍算当天，两种说法都有。");
+  const timeText = raw.timeMode === "clock" ? raw.clock.format("HH:mm") : raw.timeMode === "shichen" ? raw.shichen + "时" : "时间不详";
+
+  return html`
+  <section id="cover" style=${{ paddingTop: 48 }}>
+    <p class="eyebrow">你的命盘</p>
+    <div class="who">
+      <span><b>${input.sex}</b></span>
+      <span>公历 ${sd.year} 年 ${sd.month} 月 ${sd.day} 日 ${timeText}</span>
+      <span>农历 ${r.lunarText}</span>
+      ${input.city && html`<span>出生地 ${input.city.name}</span>`}
+    </div>
+    <div class="pillars" aria-label="四柱">
+      ${["year", "month", "day", "hour"].map((k) => {
+        const q = p[k];
+        if (!q) return html`<div class="pillar unknown" key=${k}><span class="lab">${POS_LABEL[k]}</span><span class="gz">未知</span></div>`;
+        return html`<div class=${"pillar" + (k === "day" ? " me" : "")} key=${k}>
+          <span class="lab">${POS_LABEL[k]}</span>
+          <span class=${"gz e-" + ganEl(q.gan)}>${q.gan}</span><${El} e=${ganEl(q.gan)} />
+          <span class=${"gz e-" + zhiEl(q.zhi)}>${q.zhi}</span><${El} e=${zhiEl(q.zhi)} />
+        </div>`;
+      })}
+    </div>
+    <p class="time-note">带框的“${p.day.gan}”就是你自己，叫<${Term} t="日主" />，属${rep.me}。${c ? html` 出生时间已换成${c.city}的<${Term} t="真太阳时" />：${c.localText.slice(11)}，${r.shichen}时。` : ""}</p>
+    ${c && html`<${Basis} label="看时间怎么换算">
+      <div class="steps">
+        <div><span>出生证上的时间</span><b>${c.clockText.slice(11)}</b></div>
+        ${c.dst && html`<div><span>去掉夏令时</span><b>−1 小时</b></div>`}
+        <div><span>${c.city}在东经 ${c.lon}°，${c.lon < 120 ? "比北京时间的基准线偏西，太阳来得晚" : "比北京时间的基准线偏东，太阳来得早"}</span><b>${fmtMin(c.longitudeMin)}</b></div>
+        <div><span>这天地球公转带来的偏差</span><b>${fmtMin(c.eotMin)}</b></div>
+        <div><span>当地太阳时间</span><b>${c.localText.slice(5)}</b></div>
+      </div>
+      <p style=${{ marginTop: 8 }}>年柱、月柱按真实出生时刻看节气（节气全国同一时刻）；日柱、时柱按当地太阳时间。</p>
+    <//>`}
+    ${notes.length > 0 && html`<div class="notes">${notes.map((n, i) => html`<${Alert} key=${i} type="info" showIcon message=${n} />`)}</div>`}
+  </section>`;
+}
+
+// 五行关系图：五个点围成一圈，相邻是生、隔一个是克；和日主相连的 4 条线标铜色
+function CycleSvg({ me }) {
+  const order = ["火", "土", "金", "水", "木"];
+  const cx = 180, cy = 172, R = 112, r = 26;
+  const pos = Object.fromEntries(order.map((e, i) => {
+    const a = (-90 + i * 72) * Math.PI / 180;
+    return [e, [cx + R * Math.cos(a), cy + R * Math.sin(a)]];
+  }));
+  const line = (from, to, ke) => {
+    const [x1, y1] = pos[from], [x2, y2] = pos[to];
+    const d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d;
+    const hi = from === me || to === me;
+    const cls = "ln" + (ke ? " ke" : "") + (hi ? " hi" : "");
+    return html`<line key=${from + to + ke} class=${cls} x1=${(x1 + ux * (r + 3)).toFixed(1)} y1=${(y1 + uy * (r + 3)).toFixed(1)}
+      x2=${(x2 - ux * (r + 5)).toFixed(1)} y2=${(y2 - uy * (r + 5)).toFixed(1)} marker-end=${hi ? "url(#ar-hi)" : "url(#ar)"} />`;
+  };
+  const relOf = (e) => e === me ? "你" : SHENG[e] === me ? "生你" : SHENG[me] === e ? "你生" : KE[e] === me ? "克你" : "你克";
+  const lines = [...ELEMENTS.map((e) => line(e, SHENG[e], false)), ...ELEMENTS.map((e) => line(e, KE[e], true))];
+  // 高亮线最后画，压在灰线上面
+  lines.sort((a, b) => (a.props.class.includes("hi") ? 1 : 0) - (b.props.class.includes("hi") ? 1 : 0));
+  return html`<svg viewBox="0 0 360 350" role="img" aria-label=${`五行关系图。实线是生，虚线是克。你是${me}，和${me}相连的 4 条线标成了铜色。`}>
+    <defs>
+      <marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="ah" d="M0,0 L8,4 L0,8 z" /></marker>
+      <marker id="ar-hi" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path class="ah-hi" d="M0,0 L8,4 L0,8 z" /></marker>
+    </defs>
+    ${lines}
+    ${order.map((e) => {
+      const [x, y] = pos[e];
+      const lx = cx + (x - cx) * 1.42, ly = cy + (y - cy) * 1.42;
+      return html`<g key=${e} class=${"e-" + e}>
+        <circle class=${"node" + (e === me ? " node-me" : "")} cx=${x} cy=${y} r=${r} />
+        <text class="nt" x=${x} y=${y}>${e}</text>
+        <text class=${"rel" + (e === me ? " rel-me" : "")} x=${lx} y=${ly + 4}>${relOf(e)}</text>
+      </g>`;
+    })}
+  </svg>`;
+}
+
+function Cycle({ rep }) {
+  return html`
+  <section id="cycle">
+    <p class="eyebrow">先看懂一张图</p>
+    <h2>五行怎么互相影响</h2>
+    <p class="lead">后面所有的依据，都是从这张图推出来的。八字只看 5 样东西之间的两种关系：谁养谁，谁管谁。</p>
+    <div class="chains">
+      <${Card} size="small" title="相生：谁养谁">木烧起来变成火，火烧完剩下灰土，土里挖出金属，金属上凝出水珠，水又浇灌树木。<//>
+      <${Card} size="small" title="相克：谁管谁">树根扎进土里抓住土，土筑堤挡住水，水浇灭火，火熔化金属，金属做的斧头砍木。<//>
+    </div>
+    <div class="cycle">
+      <${CycleSvg} me=${rep.me} />
+      <div>
+        <div class="legend-key"><span><i></i>实线：生</span><span><i class="d"></i>虚线：克</span></div>
+        <p style=${{ marginTop: 10 }}>你是图里的${rep.me}。和你相连的 4 条线标成了铜色，每条线就是一种关系：</p>
+        <dl class="rels">
+          ${rep.relations.map((x) => html`<div key=${x.key}><dt>${x.label}</dt>
+            <dd>${x.picture}。代表<b>${x.meaning.split("：")[0]}</b>：${x.meaning.split("：")[1]}<span class="pro">（${x.names}）</span></dd></div>`)}
+        </dl>
+      </div>
+    </div>
+    <p class="cap" style=${{ marginTop: 14 }}>每种关系再按阴阳分成两个名字，比如正官和七杀。加上和你一样属${rep.me}的比肩、劫财，一共 10 个名字，叫<${Term} t="十神" />。</p>
+  </section>`;
+}
+
+function Wuxing({ rep, dark }) {
+  const colors = (dark ? DARK : LIGHT).el;
+  const sorted = [...rep.wuxing].sort((a, b) => b.score - a.score);
+  const most = sorted[0], least = sorted[sorted.length - 1];
+  return html`
+  <section id="wuxing">
+    <p class="eyebrow">五行</p>
+    <h2>${most.element}最多，${least.element}最少</h2>
+    <p class="lead">八字的每个字各属一种<${Term} t="五行" />。把它们和地支里的<${Term} t="藏干" />一起算，你的命盘里各种五行的多少大致是这样：</p>
+    <div class="bars" role="img" aria-label=${"五行多少：" + rep.wuxing.map((w) => w.element + w.level).join("，")}>
+      ${sorted.map((w) => html`<div class="bar-row" key=${w.element}>
+        <span class=${"n e-" + w.element}>${w.element}</span>
+        <${Progress} percent=${Math.round(w.bar * 100)} showInfo=${false} strokeColor=${colors[w.element]} strokeLinecap="butt" size=${{ height: 12 }} />
+        <span class="v">${w.level}</span>
+      </div>`)}
+    </div>
+    <p class="cap">不同流派的算法不一样，这里只看谁多谁少，不看精确数字。</p>
+    <${Basis}>
+      <p>天干每个算 1 份；地支看里面藏的天干，主要的算 1 份、次要的算半份或三成；月支代表出生的季节，再多算一半。</p>
+      <p style=${{ marginTop: 6 }}>${rep.wuxing.filter((w) => w.where.length).map((w) => `${w.element}：${w.where.join("、")}`).join("；")}。</p>
+    <//>
+  </section>`;
+}
+
+function Stages({ data, rep }) {
+  const r = data.result;
+  const items = rep.dayun.map((d) => ({
+    key: d.index,
+    color: d.isNow ? "var(--copper)" : "var(--ink-3)",
+    className: d.isNow ? "now" : "",
+    children: html`<h3><span class="age">${d.ages.replace("-", "–").replace("岁", " 岁")}</span><span class="gzs">${d.gz}</span>${d.isNow && html`<${Tag} color="gold" bordered=${false}>现在<//>`}<span class="pro">${d.shishen}</span></h3>`,
+  }));
+  return html`
+  <section id="stages">
+    <p class="eyebrow">人生阶段</p>
+    <h2>每 10 年换一段天气</h2>
+    <p class="lead">八字把人生按 10 年分段，叫<${Term} t="大运" />。这是传统说法里每一段的“天气”，不是写好的剧本。${rep.nowStep ? `你现在在第 ${rep.nowStep.index} 段。` : ""}</p>
+    <${Timeline} className="dayun" items=${items} />
+    <${Basis}>
+      ${data.input.sex}命，出生年天干“${r.pillars.year.gan}”属${"甲丙戊庚壬".includes(r.pillars.year.gan) ? "阳" : "阴"}，大运${r.forward ? "顺着往后排" : "倒着往前排"}。从出生时刻${r.forward ? "往后数到下一个" : "往前数到上一个"}节气，按每 3 天折算 1 岁，${r.qiyun.text}起运。每段旁边的小字是这组干支对你来说是哪种十神，天干在前，地支在后。
+    <//>
+  </section>`;
+}
+
+function ThisYear({ data, rep }) {
+  const y = rep.year;
+  return html`
+  <section id="year">
+    <p class="eyebrow">${y.year} 年</p>
+    <h2>今年的天气</h2>
+    <${Card}>
+      <div class="year-head">
+        <span class="big"><span class=${"e-" + y.els[0]}>${y.gz[0]}</span><span class=${"e-" + y.els[1]}>${y.gz[1]}</span></span>
+        <span class="cap">今年的<${Term} t="流年" />：天干属${y.els[0]}，地支属${y.els[1]}；对你来说是 ${y.shishen}</span>
+      </div>
+      ${y.chong.length
+        ? html`<p style=${{ marginTop: 12 }}>今年的“${y.gz[1]}”和你${y.chong.map((c) => `${c.pos}的“${c.zhi}”`).join("、")}方向相对，叫<${Term} t="冲" />。传统上表示这一块会有变动，具体是什么事没法提前说准。不如年底回头看看，这一块有没有哪件事今年“动”了。</p>`
+        : html`<p style=${{ marginTop: 12 }}>今年的地支和你命盘里的字没有相冲，变动相对少。</p>`}
+    <//>
+  </section>`;
+}
+
+function Chart({ rep }) {
+  const cols = [{ title: "", dataIndex: "row", key: "row", className: "rowhead", width: 80 }];
+  const NAME = { year: "年柱", month: "月柱", day: "日柱", hour: "时柱" };
+  for (const t of rep.table) {
+    cols.push({ title: NAME[t.key], dataIndex: t.key, key: t.key, className: t.key === "day" ? "me-col" : "" });
+  }
+  const cell = (fn) => Object.fromEntries(rep.table.map((t) => [t.key, t.unknown ? "未知" : fn(t)]));
+  const rows = [
+    { key: "ss", row: "十神", ...cell((t) => t.shishen) },
+    { key: "gan", row: "天干", ...cell((t) => html`<span class=${"gzc e-" + t.ganEl}>${t.gan}</span>`) },
+    { key: "zhi", row: "地支", ...cell((t) => html`<span class=${"gzc e-" + t.zhiEl}>${t.zhi}</span>`) },
+    { key: "cg", row: html`<${Term} t="藏干" />`, ...cell((t) => t.canggan.join(" ")) },
+    { key: "cgss", row: "藏干十神", ...cell((t) => t.cangShishen.join(" ")) },
+  ];
+  return html`
+  <section id="chart">
+    <p class="eyebrow">命盘细节</p>
+    <h2>完整命盘，给想深挖的人</h2>
+    <${Table} className="chart" size="small" bordered columns=${cols} dataSource=${rows} pagination=${false} tableLayout="fixed" scroll=${{ x: 480 }} />
+  </section>`;
+}
+
+function Report({ data, dark }) {
+  const rep = useMemo(() => buildReport(data.result, data.result.solarDate.year, data.result.currentYear), [data]);
+  return html`<div>
+    <${Cover} data=${data} rep=${rep} />
+    <${Alert} type="info" style=${{ marginTop: 28 }} showIcon
+      message="这里先给出能从命盘直接算出来的部分"
+      description="性格、比喻、给你的 3 句话这类白话解读还在写，之后会加在命盘下面。" />
+    <${Cycle} rep=${rep} />
+    <${Wuxing} rep=${rep} dark=${dark} />
+    <${Stages} data=${data} rep=${rep} />
+    <${ThisYear} data=${data} rep=${rep} />
+    <${Chart} rep=${rep} />
+  </div>`;
+}
+
+function App() {
+  const dark = useDark();
+  const [data, setData] = useState(null);
+  const onResult = (d) => {
+    const first = !data;
+    setData(d);
+    if (!first) requestAnimationFrame(() => document.getElementById("cover")?.scrollIntoView({ behavior: "smooth" }));
+  };
+  return html`
+  <${ConfigProvider} theme=${themeFor(dark)}>
+    <header class="bar"><div class="bar-in"><span class="brand">白话命书</span><${Tag} color="gold" bordered=${false}>试算<//></div></header>
+    <div class="wrap"><main>
+      <p class="eyebrow">白话八字 · 试算</p>
+      <h1>排出你的八字</h1>
+      <p class="lead" style=${{ marginTop: 8 }}>填好出生信息，看你的命盘、五行和每 10 年的大运。</p>
+      <${BirthForm} onResult=${onResult} />
+      ${data && html`<${Report} data=${data} dark=${dark} />`}
+      <div class="foot">
+        <p>这份报告按传统八字理论解读，是了解自己的一个角度，不是对未来的保证。健康、投资、婚姻这类大事，以现实情况和专业意见为准。</p>
+        <p>排盘算法移植自开源项目 jinchenma94/bazi-skill（MIT 协议），并补上了真太阳时和 1986–1991 年夏令时。</p>
+      </div>
+    </main></div>
+  <//>`;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(html`<${App} />`);
+</script>
+</body>
+</html>
