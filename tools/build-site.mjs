@@ -1,5 +1,5 @@
 // 生成要放到 Cloudflare Pages 上的网站文件夹 dist/：只放试算页和它读的排盘引擎，工具、本地数据库都不放上去。
-// 用法：node tools/build-site.mjs（改了 engine/ 先跑 node tools/inline-engine.mjs）
+// 用法：node tools/build-site.mjs（会自动先跑 tools/inline-engine.mjs，把引擎打包进试算页）
 // functions/ 不用复制，Pages 会从项目根目录直接读。
 
 import { rmSync, mkdirSync, copyFileSync, writeFileSync, readdirSync } from "node:fs";
@@ -8,6 +8,9 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const dist = join(root, "dist");
+
+// 线上只用试算页里打包的引擎（见 try.html 的 loadEngine），所以每次生成前先把 engine/ 重新打包进去，免得打包落后于引擎
+await import("./inline-engine.mjs");
 
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist);

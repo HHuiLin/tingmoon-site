@@ -455,9 +455,12 @@ setTimeout(function () {
 <script src="vendor/htm-3.1.1.umd.js"></script>
 
 <script type="module">
-// 排盘引擎：用本地服务器打开时直接读 engine/ 里最新的文件；
-// 直接双击打开或在文件预览里看时，浏览器不让读这些文件，改用页面底部打包好的那份（tools/inline-engine.mjs 生成）
+// 排盘引擎：线上一律用页面底部打包好的那份（tools/inline-engine.mjs 生成），它和页面永远是同一版。
+// 不能读 engine/*.js：Cloudflare 让浏览器把这些文件缓存 4 小时，上线新版后，访问过的人会拿到“新页面 + 旧引擎”，
+// 格式对不上整页空白（2026-10-28 出过一次）。只有本机测试（localhost）才读 engine/ 里最新的文件，改了引擎不用先打包
 async function loadEngine() {
+  const local = ["localhost", "127.0.0.1"].includes(location.hostname);
+  if (!local && window.BaziEngine) return Object.assign({}, ...Object.values(window.BaziEngine));
   try {
     const mods = await Promise.all(["bazi", "cities", "regions", "bazi-core", "solar-time", "report", "themes"]
       .map((n) => import(`./engine/${n}.js`)));
@@ -1661,6 +1664,20 @@ function Report({ data, page, go }) {
 const PAGES = [{ key: "main", title: "八字测算" }, { key: "chart", title: "完整命盘" }];
 const pageOfUrl = () => (location.hash === "#chart" ? "chart" : "main");
 
+// 报告哪一块显示出错时，只把报告换成一句提示，顶部栏和表单照常能用；不然 React 会把整页清空，只剩底色
+// 换了一张命盘（reset 变了）就再试一次
+class Guard extends React.Component {
+  constructor(props) { super(props); this.state = { failed: false }; }
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(e) { console.error(e); }
+  componentDidUpdate(prev) { if (prev.reset !== this.props.reset && this.state.failed) this.setState({ failed: false }); }
+  render() {
+    return this.state.failed
+      ? html`<section className="crash"><p>报告没有显示出来。</p><p className="cap">刷新页面再试一次；还不行，换个浏览器打开。</p></section>`
+      : this.props.children;
+  }
+}
+
 // 两页是并列的，用标签页切换（不用面包屑：面包屑表示上下级）
 function PageTabs({ page, go }) {
   return html`<div className="page-tabs-in">
@@ -1704,7 +1721,7 @@ function App() {
         <${BirthForm} onResult=${onResult} />
       </aside>
       <main>
-      ${data && html`<${Report} data=${data} page=${page} go=${go} />`}
+      ${data && html`<${Guard} reset=${data}><${Report} data=${data} page=${page} go=${go} /><//>`}
       <div className="foot">
         <p>这份报告按传统八字理论解读，是了解自己的一个角度，不是对未来的保证。健康、投资、婚姻这类大事，以现实情况和专业意见为准。</p>      </div>
     </main></div></div>
