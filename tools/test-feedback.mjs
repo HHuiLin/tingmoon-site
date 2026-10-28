@@ -75,7 +75,7 @@ test("统计语句能跑", async () => {
   const sql = readFileSync(new URL("./feedback-stats.sql", import.meta.url), "utf8").replace(/--.*$/gm, "");
   const [byDay, byAnswer, byReason] = sql.split(";").map((x) => x.trim()).filter(Boolean);
   assert.deepEqual((await DB.prepare(byDay).all()).results.map((r) => r.新增), [1]);
-  assert.deepEqual((await DB.prepare(byAnswer).all()).results, [{ 段落: "summary", 选项: "no", 人数: 1 }]);
+  assert.deepEqual((await DB.prepare(byAnswer).all()).results, [{ 段落: "性格", 选项: "对不上", 人数: 1 }]);
   assert.equal((await DB.prepare(byReason).all()).results.length, 2);
 });
 
