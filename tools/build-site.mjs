@@ -21,8 +21,9 @@ for (const f of readdirSync(join(root, "engine")).filter((f) => f.endsWith(".js"
 // 安全响应头：只允许加载页面实际用到的字体和脚本来源，不许别的网站把页面嵌进去
 const csp = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
+  // jsdelivr 只放行页面用到的那几个包的那个版本，不是整个 jsdelivr
+  "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/react@18.3.1/ https://cdn.jsdelivr.net/npm/react-dom@18.3.1/ https://cdn.jsdelivr.net/npm/dayjs@1.11.13/ https://cdn.jsdelivr.net/npm/antd@5.24.9/ https://cdn.jsdelivr.net/npm/htm@3.1.1/",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net/npm/antd@5.24.9/",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data:",
   "connect-src 'self'",

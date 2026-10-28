@@ -6,6 +6,9 @@ export const PARTS = ["summary", "stages", "year"];
 export const ANSWERS = ["yes", "half", "no"];
 export const REASONS = ["说得太笼统", "具体内容不对", "没看懂", "出生时间可能不准"];
 const MAX_BODY = 1024;
+// 每天最多收这么多条新反馈（改选不算）。挡不住有人刷，但能把刷进来的假数据和用掉的 D1 写入额度都限住。
+// 按人限流要等绑定自己的域名后在 Cloudflare 规则里加，这里不存 IP
+export const DAILY_MAX = 2000;
 const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const reply = (status, error) => error
@@ -39,6 +42,11 @@ export async function onRequestPost({ request, env }) {
   if (bad) return reply(400, bad);
 
   const now = new Date().toISOString();
+  const { today, known } = await env.DB.prepare(
+    "SELECT (SELECT COUNT(*) FROM feedback WHERE created_at >= ?1) AS today, EXISTS (SELECT 1 FROM feedback WHERE id = ?2) AS known",
+  ).bind(now.slice(0, 10), b.id).first();
+  if (!known && today >= (Number(env.DAILY_MAX) || DAILY_MAX)) return reply(429, "今天收到的反馈太多了，明天再试");
+
   // 同一个 id 改选时覆盖；id 撞到别的段落就不动它
   await env.DB.prepare(
     `INSERT INTO feedback (id, part, answer, reasons, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5)

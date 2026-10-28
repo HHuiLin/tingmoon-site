@@ -3,7 +3,7 @@
 // 只给本机测试用，不连 Cloudflare。
 
 import { createServer } from "node:http";
-import { readFileSync, existsSync, statSync } from "node:fs";
+import { readFileSync, existsSync, statSync, readdirSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Miniflare } from "miniflare";
@@ -19,7 +19,8 @@ const mf = new Miniflare({
   d1Databases: ["DB"], d1Persist: join(root, ".dev-data"),
 });
 const DB = await mf.getD1Database("DB");
-for (const stmt of readFileSync(join(root, "migrations/0001_feedback.sql"), "utf8").replace(/--.*$/gm, "").split(";").map((s) => s.trim()).filter(Boolean)) {
+for (const stmt of readdirSync(join(root, "migrations")).filter((f) => f.endsWith(".sql")).sort()
+  .flatMap((f) => readFileSync(join(root, "migrations", f), "utf8").replace(/--.*$/gm, "").split(";")).map((s) => s.trim()).filter(Boolean)) {
   await DB.prepare(stmt).run();
 }
 

@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;700;900&display=swap">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/antd@5.24.9/dist/reset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/antd@5.24.9/dist/reset.css" integrity="sha384-Rh5FRX7P6eIAOLQJXihyUaEa7SElWzcO7ZQk3pb6YhVJVfBq1m7QAZXxSy+lIAuJ" crossorigin="anonymous">
 <style>
 /* 版式沿用《白话八字样张》：单栏阅读，首屏四柱当封面，往下由浅入深。组件用 Ant Design，颜色在 ConfigProvider 里统一换成墨色 + 铜色 */
 :root {
@@ -387,11 +387,12 @@ setTimeout(function () {
 }, 15000);
 </script>
 
-<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.13/dayjs.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/antd@5.24.9/dist/antd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<!-- integrity：文件被改过一个字节，浏览器就拒绝运行。换版本时要重新算（jsdelivr 和 unpkg 各算一遍对照） -->
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.13/dayjs.min.js" integrity="sha384-DpVxUeeBWjUvUV1czyIHJAjh+jYUZFu2lLakbdua5vbwOrBGi1UgaKCHjTC+x3Ky" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/antd@5.24.9/dist/antd.min.js" integrity="sha384-FCR8bMKGmZ7P7KXvN7d/sAVra2mDkvFX7ipip2DrnFM8DPDJM8UKQjIHJKyva8IV" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js" integrity="sha384-toVdrLSMaw7Y55MowcKqkmFL/Ek6Sky62NOk0b5sDDZBu2wcoPyyQUt9unDVjXhL" crossorigin="anonymous"></script>
 
 <script type="module">
 // 排盘引擎：用本地服务器打开时直接读 engine/ 里最新的文件；
@@ -981,14 +982,18 @@ const COMBO_TEXT = {
 
 // ---------------------------------------------------------------------------
 // 反馈：每节问一句“和你对得上吗”，看哪一段写得不准。
-// 本机记一份（换命盘再回来还能看到选过什么）；同时发给 /api/feedback（functions/api/feedback.js），
+// 这个标签页里记一份（换命盘再回来还能看到选过什么）；同时发给 /api/feedback（functions/api/feedback.js），
 // 只发段落、选项、原因和一个随机 id，不发出生信息。双击打开或接口不在时发送失败，不影响页面
+// 记录的名字里有出生信息，所以放 sessionStorage：关掉标签页就没了，共用电脑的下一个人看不到。
+// 不用哈希代替：生日、时辰、城市的组合太少，几秒就能挨个试出来
 // ---------------------------------------------------------------------------
 const FB_KEY = "bazi-feedback";
+// 旧版放在 localStorage 里会一直留着，打开页面时清掉
+try { localStorage.removeItem(FB_KEY); } catch {}
 const FB_ANSWERS = [{ v: "yes", t: "对得上" }, { v: "half", t: "一半对得上" }, { v: "no", t: "对不上" }];
 const FB_REASONS = ["说得太笼统", "具体内容不对", "没看懂", "出生时间可能不准"];
-const fbLoad = () => { try { return JSON.parse(localStorage.getItem(FB_KEY)) || {}; } catch { return {}; } };
-const fbSave = (id, rec) => { try { const all = fbLoad(); all[id] = rec; localStorage.setItem(FB_KEY, JSON.stringify(all)); } catch {} };
+const fbLoad = () => { try { return JSON.parse(sessionStorage.getItem(FB_KEY)) || {}; } catch { return {}; } };
+const fbSave = (id, rec) => { try { const all = fbLoad(); all[id] = rec; sessionStorage.setItem(FB_KEY, JSON.stringify(all)); } catch {} };
 const fbSend = (body) => {
   if (!location.protocol.startsWith("http")) return;
   fetch("/api/feedback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => {});

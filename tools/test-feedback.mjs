@@ -3,7 +3,7 @@
 
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { Miniflare } from "miniflare";
 import { onRequestPost } from "../functions/api/feedback.js";
 
@@ -11,18 +11,21 @@ let mf, DB;
 before(async () => {
   mf = new Miniflare({ modules: true, script: "export default { fetch() { return new Response('') } }", d1Databases: ["DB"] });
   DB = await mf.getD1Database("DB");
-  const sql = readFileSync(new URL("../migrations/0001_feedback.sql", import.meta.url), "utf8").replace(/--.*$/gm, "");
-  for (const s of sql.split(";").map((x) => x.trim()).filter(Boolean)) await DB.prepare(s).run();
+  const dir = new URL("../migrations/", import.meta.url);
+  for (const f of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
+    const sql = readFileSync(new URL(f, dir), "utf8").replace(/--.*$/gm, "");
+    for (const s of sql.split(";").map((x) => x.trim()).filter(Boolean)) await DB.prepare(s).run();
+  }
 });
 after(() => mf.dispose());
 
 const ID = "6f1c2a4e-1b2c-4d3e-8f90-123456789abc";
-const post = (body, headers = {}) => onRequestPost({
+const post = (body, headers = {}, env = {}) => onRequestPost({
   request: new Request("https://example.test/api/feedback", {
     method: "POST", headers: { "content-type": "application/json", ...headers },
     body: typeof body === "string" ? body : JSON.stringify(body),
   }),
-  env: { DB },
+  env: { DB, ...env },
 });
 const rows = async () => (await DB.prepare("SELECT id, part, answer, reasons FROM feedback ORDER BY id").all()).results;
 
@@ -66,7 +69,18 @@ test("不合规的内容一律拒绝", async () => {
 
 test("统计语句能跑", async () => {
   const sql = readFileSync(new URL("./feedback-stats.sql", import.meta.url), "utf8").replace(/--.*$/gm, "");
-  const [byAnswer, byReason] = sql.split(";").map((x) => x.trim()).filter(Boolean);
+  const [byDay, byAnswer, byReason] = sql.split(";").map((x) => x.trim()).filter(Boolean);
+  assert.deepEqual((await DB.prepare(byDay).all()).results.map((r) => r.新增), [1]);
   assert.deepEqual((await DB.prepare(byAnswer).all()).results, [{ 段落: "summary", 选项: "no", 人数: 1 }]);
   assert.equal((await DB.prepare(byReason).all()).results.length, 2);
+});
+
+test("每日上限：满了就不收新的，但老 id 还能改选", async () => {
+  const cap = { DAILY_MAX: "2" }; // 今天已经有 1 条（ID）
+  const other = "0b1c2a4e-1b2c-4d3e-8f90-123456789abc";
+  assert.equal((await post({ id: other, part: "stages", answer: "yes", reasons: [] }, {}, cap)).status, 204);
+  const res = await post({ id: "1b1c2a4e-1b2c-4d3e-8f90-123456789abc", part: "year", answer: "yes", reasons: [] }, {}, cap);
+  assert.equal(res.status, 429);
+  assert.equal((await post({ id: ID, part: "summary", answer: "half", reasons: ["没看懂"] }, {}, cap)).status, 204);
+  assert.equal((await rows()).length, 2);
 });
