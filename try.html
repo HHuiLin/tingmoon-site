@@ -39,17 +39,30 @@ p { margin: 0; }
 .bar-in { max-width: var(--page); margin: 0 auto; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
   display: flex; align-items: center; gap: 12px; }
 .brand { font-family: var(--serif); font-weight: 700; font-size: 1.05rem; letter-spacing: .08em; }
+/* 标题栏下面一排标签页切换两页：手机上两个各占半屏，电脑上和右边报告对齐。
+   顶部栏（两行）的高度记在 --bar-h，吸顶的侧栏和滚动定位都按它算 */
+:root { --bar-h: 97px; }
+.page-tabs-in { max-width: var(--page); margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
+.page-tabs.ant-tabs > .ant-tabs-nav { margin: 0; }
+.page-tabs.ant-tabs > .ant-tabs-nav::before { display: none; }
+.page-tabs .ant-tabs-nav-list { width: 100%; }
+.page-tabs .ant-tabs-tab { flex: 1; justify-content: center; margin: 0 !important; padding: 11px 0; }
+.page-tabs .ant-tabs-content-holder { display: none; }
+@media (min-width: 1024px) {
+  .page-tabs-in { padding-left: calc(16px + 22rem + 64px); }
+  .page-tabs { max-width: 20rem; }
+}
 
 /* 版心：手机和平板是居中的单栏；电脑宽屏左边表单常驻、右边报告，改了生日马上看结果 */
 :root { --page: calc(40rem + 32px); }
 .wrap { max-width: var(--page); margin: 0 auto; padding: 32px max(16px, env(safe-area-inset-right, 0px)) 96px max(16px, env(safe-area-inset-left, 0px)); }
-section { padding-top: 56px; }
-#cover { padding-top: 48px; scroll-margin-top: 72px; }
+section { padding-top: 56px; scroll-margin-top: calc(var(--bar-h) - 24px); }
+#cover { padding-top: 48px; scroll-margin-top: calc(var(--bar-h) + 20px); }
 .layout { max-width: 40rem; margin: 0 auto; }
 @media (min-width: 1024px) {
   :root { --page: calc(22rem + 64px + 42rem + 32px); }
   .layout { max-width: none; display: grid; grid-template-columns: 22rem minmax(0, 42rem); gap: 64px; align-items: start; }
-  .side { position: sticky; top: 72px; max-height: calc(100dvh - 88px); overflow-y: auto; padding: 2px 2px 16px; scrollbar-width: thin; }
+  .side { position: sticky; top: calc(var(--bar-h) + 20px); max-height: calc(100dvh - var(--bar-h) - 36px); overflow-y: auto; padding: 2px 2px 16px; scrollbar-width: thin; }
   .side .form-card .ant-card-body { padding: 20px; }
   /* 表单比一屏高时，“开始排盘”贴在侧栏底部，不用往下找 */
   .side .submit-row { position: sticky; bottom: -20px; background: var(--surface); margin-inline: -20px; margin-bottom: -20px; padding: 12px 20px 20px; border-top: 1px solid var(--line); }
@@ -61,9 +74,13 @@ section { padding-top: 56px; }
   .layout.sample-first { display: flex; flex-direction: column; }
   .layout.sample-first main, .layout.sample-first .report { display: contents; }
   .layout.sample-first #cover { order: 1; padding-top: 0; }
-  .layout.sample-first .side { order: 2; padding-top: 48px; scroll-margin-top: 56px; }
+  .layout.sample-first .side { order: 2; padding-top: 48px; scroll-margin-top: calc(var(--bar-h) - 40px); }
   .layout.sample-first .report > section:not(#cover) { order: 3; }
   .layout.sample-first .foot { order: 4; }
+  /* 完整命盘页：命盘在上，表单在下 */
+  .layout.chart-first { display: flex; flex-direction: column; }
+  .layout.chart-first main { order: 1; }
+  .layout.chart-first .side { order: 2; padding-top: 48px; }
 }
 @media (max-width: 599px) {
   .wrap { padding-top: 24px; }
@@ -356,17 +373,12 @@ h3 { font-size: 1.1rem; }
 .chart .gzc { font-family: var(--serif); font-weight: 700; font-size: 1.2rem; }
 .chart td.me-col { background: var(--copper-soft) !important; }
 /* 命盘细节的折叠面板（antd Collapse）：纸色底细边框，标题铜色，右边 + / − */
-.chart-fold.ant-collapse { background: var(--surface); border-color: var(--line); border-radius: 6px; }
-.chart-fold.ant-collapse > .ant-collapse-item { border-bottom: 0; }
-.chart-fold.ant-collapse > .ant-collapse-item > .ant-collapse-header { padding: 14px 16px; align-items: center; }
-.chart-fold.ant-collapse > .ant-collapse-item > .ant-collapse-header:hover .fold-title { opacity: .8; }
-.chart-fold .ant-collapse-header-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
-.chart-fold .fold-title { font-family: var(--serif); font-weight: 700; color: var(--copper); letter-spacing: .06em; }
-.chart-fold .ant-collapse-expand-icon { height: auto !important; }
-.chart-fold .chev { color: var(--copper); font-size: 1.25rem !important; line-height: 1; }
-.chart-fold.ant-collapse .ant-collapse-content { background: transparent; border-top: 1px solid var(--line); }
-.chart-fold.ant-collapse .ant-collapse-content > .ant-collapse-content-box { padding: 16px; }
-@media (max-width: 599px) { .chart-fold.ant-collapse .ant-collapse-content > .ant-collapse-content-box { padding: 12px 8px; } }
+/* 第一页最底下去完整命盘的入口：一整行可点 */
+.to-chart a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: inherit; }
+.to-chart a:hover .to-chart-title { opacity: .8; }
+.to-chart-title { font-family: var(--serif); font-weight: 700; color: var(--copper); letter-spacing: .06em; }
+.to-chart .chev { margin-left: auto; color: var(--copper); font-size: 1.25rem; line-height: 1; }
+#chart .who { margin-bottom: 14px; }
 .chart th.ant-table-cell, .chart td.ant-table-cell { text-align: center; }
 .chart td.ant-table-cell.rowhead { text-align: center; color: var(--ink-3); font-size: .8rem; white-space: nowrap; }
 /* 每个格子里的字上下左右都居中 */
@@ -464,7 +476,7 @@ const {
 const { useState, useEffect, useMemo, useRef } = React;
 const {
   ConfigProvider, theme, Form, Segmented, InputNumber, Checkbox, Select, Input,
-  Button, Card, Tag, Alert, Collapse, Popover, Timeline, Table, Space,
+  Button, Card, Tag, Alert, Collapse, Popover, Timeline, Table, Space, Tabs,
 } = antd;
 const html = htm.bind(React.createElement);
 
@@ -499,8 +511,10 @@ function themeFor(dark) {
     },
     components: {
       Card: { headerFontSize: 16 },
-      Segmented: { itemSelectedColor: c.ink },
+      // 选择器的滑块默认滑 0.3 秒、慢起步，滑完新选项才变白，点下去像卡了一下：缩短，并改成一点就走、快到才减速
+      Segmented: { itemSelectedColor: c.ink, motionDurationSlow: "0.16s", motionEaseInOut: "cubic-bezier(0.2, 0, 0, 1)" },
       Table: { headerBg: "transparent", headerColor: c.ink3, cellPaddingBlockSM: 8 },
+      Tabs: { inkBarColor: c.copper, itemColor: c.ink3, itemHoverColor: c.copper, itemSelectedColor: c.ink, itemActiveColor: c.copper, titleFontSize: 15 },
       Timeline: { dotBg: "transparent", tailColor: c.line },
     },
   };
@@ -1106,14 +1120,25 @@ function Summary({ data, rep }) {
   </div>`;
 }
 
-function Cover({ data, rep }) {
+// 性别、公历、农历、出生地一行：封面和完整命盘页都用
+function Who({ data }) {
   const { input, raw, result: r } = data;
-  const p = r.pillars;
   const sd = r.solarDate;
+  const timeText = raw.timeMode === "clock" ? raw.clock.format("HH:mm") : raw.timeMode === "shichen" ? raw.shichen + "时" : "时间不详";
+  return html`<div className="who">
+    <span><b>${input.sex}</b></span>
+    <span>公历 ${sd.year} 年 ${sd.month} 月 ${sd.day} 日 ${timeText}</span>
+    <span>农历 ${r.lunarText}</span>
+    ${input.city && html`<span>出生地 ${input.city.name}</span>`}
+  </div>`;
+}
+
+function Cover({ data, rep }) {
+  const { result: r } = data;
+  const p = r.pillars;
   const c = r.correction;
   const notes = [...r.notes, ...r.warnings.map((w) => WARN_TEXT[w] || w)];
   if (r.zishi === "夜子时") notes.push("23 点以后出生，按“过了 23 点就算第二天”排日柱。也有流派仍算当天，两种说法都有。");
-  const timeText = raw.timeMode === "clock" ? raw.clock.format("HH:mm") : raw.timeMode === "shichen" ? raw.shichen + "时" : "时间不详";
 
   return html`
   <section id="cover">
@@ -1127,12 +1152,7 @@ function Cover({ data, rep }) {
     </div>`}
     <${Summary} data=${data} rep=${rep} />
     ${!data.sample && html`<${Feedback} data=${data} part="summary" question="这段性格，和你对得上吗？" />`}
-    <div className="who">
-      <span><b>${input.sex}</b></span>
-      <span>公历 ${sd.year} 年 ${sd.month} 月 ${sd.day} 日 ${timeText}</span>
-      <span>农历 ${r.lunarText}</span>
-      ${input.city && html`<span>出生地 ${input.city.name}</span>`}
-    </div>
+    <${Who} data=${data} />
     <div className="pillars" aria-label="四柱">
       ${["year", "month", "day", "hour"].map((k) => {
         const q = p[k];
@@ -1538,7 +1558,7 @@ function Themes({ data, rep }) {
   </section>`;
 }
 
-function Chart({ rep }) {
+function ChartPage({ data, rep }) {
   const cols = [{ title: "", dataIndex: "row", key: "row", className: "rowhead", width: 80 }];
   const NAME = { year: "年柱", month: "月柱", day: "日柱", hour: "时柱" };
   for (const t of rep.table) {
@@ -1557,23 +1577,26 @@ function Chart({ rep }) {
       ? html`<div className="cell-stack sha">${t.shensha.map((n) => html`<${Term} key=${n} t=${n} />`)}</div>`
       : html`<span className="none">—</span>`) },
   ];
-  // 大多数人不需要看这一块：用 antd 折叠面板默认收起，只留一行入口
-  const [open, setOpen] = useState([]);
-  const isOpen = open.length > 0;
+  // 完整命盘是单独的第二页（顶部面包屑切换），直接展开，不再折叠
   return html`
   <section id="chart">
-    <p className="eyebrow">命盘细节</p>
-    <h2>完整命盘，给想深挖的人</h2>
-    <${Collapse} className="chart-fold" activeKey=${open} onChange=${setOpen} expandIconPosition="end"
-      expandIcon=${({ isActive }) => html`<span className="chev" aria-hidden="true">${isActive ? "−" : "+"}</span>`}
-      items=${[{
-        key: "chart",
-        label: html`<span className="fold-title">${isOpen ? "收起完整命盘" : "展开完整命盘"}</span><span className="cap">藏干、十神、神煞、干支之间的合冲刑害</span>`,
-        children: html`
-          <${Table} className="chart" size="small" bordered columns=${cols} dataSource=${rows} pagination=${false} tableLayout="fixed" />
-          <p className="cap" style=${{ marginTop: 8 }}>神煞只收了最常见的 14 个，各派查法不完全一样。</p>
-          <${GanzhiRelations} rep=${rep} />`,
-      }]} />
+    <p className="eyebrow">${data.sample ? "示例命盘" : "你的命盘"}</p>
+    <h2>完整命盘</h2>
+    <${Who} data=${data} />
+    <${Table} className="chart" size="small" bordered columns=${cols} dataSource=${rows} pagination=${false} tableLayout="fixed" />
+    <p className="cap" style=${{ marginTop: 8 }}>神煞只收了最常见的 14 个，各派查法不完全一样。</p>
+    <${GanzhiRelations} rep=${rep} />
+  </section>`;
+}
+
+// 第一页最底下：去完整命盘的入口
+function ToChart({ go }) {
+  return html`<section className="to-chart">
+    <a href="#chart" onClick=${(e) => { e.preventDefault(); go("chart"); }}>
+      <span className="to-chart-title">看完整命盘</span>
+      <span className="cap">藏干、十神、神煞、合冲刑害</span>
+      <span className="chev" aria-hidden="true">›</span>
+    </a>
   </section>`;
 }
 
@@ -1618,30 +1641,62 @@ function GanzhiRelations({ rep }) {
   </div>`;
 }
 
-function Report({ data }) {
+function Report({ data, page, go }) {
   const rep = useMemo(() => buildReport(data.result, data.result.solarDate.year, data.result.currentYear), [data]);
+  if (page === "chart") return html`<div className="report"><${ChartPage} data=${data} rep=${rep} /></div>`;
   return html`<div className="report">
     <${Cover} data=${data} rep=${rep} />
     <${Cycle} rep=${rep} />
     <${Stages} data=${data} rep=${rep} />
     <${ThisYear} data=${data} rep=${rep} />
     <${Themes} data=${data} rep=${rep} />
-    <${Chart} rep=${rep} />
+    <${ToChart} go=${go} />
+  </div>`;
+}
+
+// ---------------------------------------------------------------------------
+// 两页：八字测算（默认）和完整命盘（网址带 #chart）。同一张命盘，切换不重新排盘；
+// 出生信息不进网址，转发链接不会带出别人的生日。浏览器的返回键能回到上一页
+// ---------------------------------------------------------------------------
+const PAGES = [{ key: "main", title: "八字测算" }, { key: "chart", title: "完整命盘" }];
+const pageOfUrl = () => (location.hash === "#chart" ? "chart" : "main");
+
+// 两页是并列的，用标签页切换（不用面包屑：面包屑表示上下级）
+function PageTabs({ page, go }) {
+  return html`<div className="page-tabs-in">
+    <${Tabs} className="page-tabs" activeKey=${page} onChange=${go} items=${PAGES.map((p) => ({ key: p.key, label: p.title }))} />
   </div>`;
 }
 
 function App() {
   const dark = useDark();
   const [data, setData] = useState(null);
+  const [page, setPage] = useState(pageOfUrl);
+  useEffect(() => {
+    const back = () => setPage(pageOfUrl());
+    addEventListener("popstate", back);
+    return () => removeEventListener("popstate", back);
+  }, []);
+  const go = (p) => {
+    if (p === page) return;
+    history.pushState(null, "", p === "chart" ? "#chart" : location.pathname + location.search);
+    setPage(p);
+    scrollTo({ top: 0 });
+  };
   const onResult = (d) => {
     const first = !data;
     setData(d);
-    if (!first) requestAnimationFrame(() => document.getElementById("cover")?.scrollIntoView({ behavior: "smooth" }));
+    if (!first) requestAnimationFrame(() => document.querySelector("main section")?.scrollIntoView({ behavior: "smooth" }));
   };
+  // 手机上：第一页还是示例时，示例总结在表单前面；完整命盘页，命盘在表单前面
+  const order = page === "chart" ? " chart-first" : data?.sample ? " sample-first" : "";
   return html`
   <${ConfigProvider} theme=${themeFor(dark)}>
-    <header className="bar"><div className="bar-in"><span className="brand">白话命书</span><${Tag} color="gold" bordered=${false}>试算<//></div></header>
-    <div className="wrap"><div className=${"layout" + (data?.sample ? " sample-first" : "")}>
+    <header className="bar">
+      <div className="bar-in"><span className="brand">白话命书</span><${Tag} color="gold" bordered=${false}>试算<//></div>
+      <${PageTabs} page=${page} go=${go} />
+    </header>
+    <div className="wrap"><div className=${"layout" + order}>
       <aside className="side" aria-label="出生信息">
         <p className="eyebrow">八字试算</p>
         <h1>排出你的八字</h1>
@@ -1649,7 +1704,7 @@ function App() {
         <${BirthForm} onResult=${onResult} />
       </aside>
       <main>
-      ${data && html`<${Report} data=${data} />`}
+      ${data && html`<${Report} data=${data} page=${page} go=${go} />`}
       <div className="foot">
         <p>这份报告按传统八字理论解读，是了解自己的一个角度，不是对未来的保证。健康、投资、婚姻这类大事，以现实情况和专业意见为准。</p>      </div>
     </main></div></div>
