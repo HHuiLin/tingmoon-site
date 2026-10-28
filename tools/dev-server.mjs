@@ -1,0 +1,40 @@
+// 本地模拟线上：静态文件 + /api/feedback（用 Miniflare 的本地 D1，数据存在 .dev-data/）。
+// 用法：node tools/dev-server.mjs，然后打开 http://localhost:8792/try.html
+// 只给本机测试用，不连 Cloudflare。
+
+import { createServer } from "node:http";
+import { readFileSync, existsSync, statSync } from "node:fs";
+import { extname, join, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Miniflare } from "miniflare";
+import { onRequestPost } from "../functions/api/feedback.js";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const PORT = Number(process.env.PORT || 8792);
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".css": "text/css" };
+
+// 一个空 Worker，只是为了拿到本地 D1
+const mf = new Miniflare({
+  modules: true, script: "export default { fetch() { return new Response('') } }",
+  d1Databases: ["DB"], d1Persist: join(root, ".dev-data"),
+});
+const DB = await mf.getD1Database("DB");
+for (const stmt of readFileSync(join(root, "migrations/0001_feedback.sql"), "utf8").replace(/--.*$/gm, "").split(";").map((s) => s.trim()).filter(Boolean)) {
+  await DB.prepare(stmt).run();
+}
+
+createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host}`);
+  if (url.pathname === "/api/feedback") {
+    if (req.method !== "POST") { res.writeHead(405).end(); return; }
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    const request = new Request(url, { method: "POST", headers: req.headers, body: Buffer.concat(chunks) });
+    const r = await onRequestPost({ request, env: { DB } });
+    res.writeHead(r.status, Object.fromEntries(r.headers)).end(Buffer.from(await r.arrayBuffer()));
+    return;
+  }
+  const file = normalize(join(root, decodeURIComponent(url.pathname === "/" ? "/try.html" : url.pathname)));
+  if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404).end("没有这个文件"); return; }
+  res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream" }).end(readFileSync(file));
+}).listen(PORT, "127.0.0.1", () => console.log(`本地测试地址：http://localhost:${PORT}/try.html`));

@@ -1,0 +1,49 @@
+// POST /api/feedback：收下试算页每一节的“和你对得上吗”反馈，存进 D1（绑定名 DB）。
+// 只收固定的几个选项，别的一律拒绝；不存出生信息、不存 IP。
+// 部署在 Cloudflare Pages 上时自动生效（functions/ 目录就是 Pages Functions）。
+
+export const PARTS = ["summary", "stages", "year"];
+export const ANSWERS = ["yes", "half", "no"];
+export const REASONS = ["说得太笼统", "具体内容不对", "没看懂", "出生时间可能不准"];
+const MAX_BODY = 1024;
+const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+const reply = (status, error) => error
+  ? new Response(JSON.stringify({ error }), { status, headers: { "content-type": "application/json; charset=utf-8" } })
+  : new Response(null, { status });
+
+// 返回出错原因；没问题返回 null
+export function check(b) {
+  if (!b || typeof b !== "object") return "格式不对";
+  if (typeof b.id !== "string" || !ID_RE.test(b.id)) return "id 不对";
+  if (!PARTS.includes(b.part)) return "part 不对";
+  if (!ANSWERS.includes(b.answer)) return "answer 不对";
+  if (!Array.isArray(b.reasons) || b.reasons.length > REASONS.length) return "reasons 不对";
+  if (new Set(b.reasons).size !== b.reasons.length || !b.reasons.every((r) => REASONS.includes(r))) return "reasons 不对";
+  // 选“对得上”不带原因；选另外两个至少带一个
+  if ((b.answer === "yes") !== (b.reasons.length === 0)) return "reasons 和 answer 对不上";
+  return null;
+}
+
+export async function onRequestPost({ request, env }) {
+  if (!(request.headers.get("content-type") || "").startsWith("application/json")) return reply(415, "只收 JSON");
+  // 别的网站的页面不能往这里提交
+  const origin = request.headers.get("origin");
+  if (origin && origin !== new URL(request.url).origin) return reply(403, "来源不对");
+  if (Number(request.headers.get("content-length") || 0) > MAX_BODY) return reply(413, "内容太长");
+  const text = await request.text();
+  if (text.length > MAX_BODY) return reply(413, "内容太长");
+  let b;
+  try { b = JSON.parse(text); } catch { return reply(400, "格式不对"); }
+  const bad = check(b);
+  if (bad) return reply(400, bad);
+
+  const now = new Date().toISOString();
+  // 同一个 id 改选时覆盖；id 撞到别的段落就不动它
+  await env.DB.prepare(
+    `INSERT INTO feedback (id, part, answer, reasons, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5)
+     ON CONFLICT (id) DO UPDATE SET answer = excluded.answer, reasons = excluded.reasons, updated_at = excluded.updated_at
+     WHERE feedback.part = excluded.part`,
+  ).bind(b.id, b.part, b.answer, JSON.stringify(b.reasons), now).run();
+  return reply(204);
+}

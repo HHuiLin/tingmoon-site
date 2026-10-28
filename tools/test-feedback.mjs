@@ -1,0 +1,72 @@
+// 反馈接口测试：node --test tools/test-feedback.mjs
+// 用 Miniflare 的内存 D1，跑真实的建表语句和接口代码。
+
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { Miniflare } from "miniflare";
+import { onRequestPost } from "../functions/api/feedback.js";
+
+let mf, DB;
+before(async () => {
+  mf = new Miniflare({ modules: true, script: "export default { fetch() { return new Response('') } }", d1Databases: ["DB"] });
+  DB = await mf.getD1Database("DB");
+  const sql = readFileSync(new URL("../migrations/0001_feedback.sql", import.meta.url), "utf8").replace(/--.*$/gm, "");
+  for (const s of sql.split(";").map((x) => x.trim()).filter(Boolean)) await DB.prepare(s).run();
+});
+after(() => mf.dispose());
+
+const ID = "6f1c2a4e-1b2c-4d3e-8f90-123456789abc";
+const post = (body, headers = {}) => onRequestPost({
+  request: new Request("https://example.test/api/feedback", {
+    method: "POST", headers: { "content-type": "application/json", ...headers },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  }),
+  env: { DB },
+});
+const rows = async () => (await DB.prepare("SELECT id, part, answer, reasons FROM feedback ORDER BY id").all()).results;
+
+test("对得上：存一条，原因为空", async () => {
+  assert.equal((await post({ id: ID, part: "summary", answer: "yes", reasons: [] })).status, 204);
+  assert.deepEqual(await rows(), [{ id: ID, part: "summary", answer: "yes", reasons: "[]" }]);
+});
+
+test("改选：同一个 id 覆盖，不多出一条", async () => {
+  assert.equal((await post({ id: ID, part: "summary", answer: "no", reasons: ["没看懂", "说得太笼统"] })).status, 204);
+  const r = await rows();
+  assert.equal(r.length, 1);
+  assert.equal(r[0].answer, "no");
+  assert.deepEqual(JSON.parse(r[0].reasons), ["没看懂", "说得太笼统"]);
+});
+
+test("同一个 id 撞到别的段落：不改原来那条", async () => {
+  assert.equal((await post({ id: ID, part: "year", answer: "yes", reasons: [] })).status, 204);
+  const r = await rows();
+  assert.equal(r.length, 1);
+  assert.equal(r[0].part, "summary");
+});
+
+test("不合规的内容一律拒绝", async () => {
+  const bad = [
+    { id: "abc", part: "summary", answer: "yes", reasons: [] },
+    { id: ID, part: "birthday", answer: "yes", reasons: [] },
+    { id: ID, part: "summary", answer: "maybe", reasons: [] },
+    { id: ID, part: "summary", answer: "no", reasons: [] },
+    { id: ID, part: "summary", answer: "yes", reasons: ["没看懂"] },
+    { id: ID, part: "summary", answer: "no", reasons: ["我生于 1996 年"] },
+    { id: ID, part: "summary", answer: "no", reasons: ["没看懂", "没看懂"] },
+  ];
+  for (const b of bad) assert.equal((await post(b)).status, 400, JSON.stringify(b));
+  assert.equal((await post("{不是 JSON")).status, 400);
+  assert.equal((await post("x".repeat(2000))).status, 413);
+  assert.equal((await post({ id: ID, part: "summary", answer: "yes", reasons: [] }, { origin: "https://evil.test" })).status, 403);
+  assert.equal((await onRequestPost({ request: new Request("https://example.test/api/feedback", { method: "POST", body: "{}" }), env: { DB } })).status, 415);
+  assert.equal((await rows()).length, 1);
+});
+
+test("统计语句能跑", async () => {
+  const sql = readFileSync(new URL("./feedback-stats.sql", import.meta.url), "utf8").replace(/--.*$/gm, "");
+  const [byAnswer, byReason] = sql.split(";").map((x) => x.trim()).filter(Boolean);
+  assert.deepEqual((await DB.prepare(byAnswer).all()).results, [{ 段落: "summary", 选项: "no", 人数: 1 }]);
+  assert.equal((await DB.prepare(byReason).all()).results.length, 2);
+});

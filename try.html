@@ -920,7 +920,7 @@ function BirthForm({ onResult }) {
 
       <div className="submit-row">
         <${Button} color="primary" variant="filled" htmlType="submit" size="large">排出我的命盘<//>
-        <span className="cap">只在你的浏览器里计算，不上传任何信息</span>
+        <span className="cap">排盘只在你的浏览器里计算，不上传你的出生信息</span>
       </div>
       ${error && html`<${Alert} type="error" message=${error} showIcon style=${{ marginTop: 16 }} />`}
     <//>
@@ -980,13 +980,21 @@ const COMBO_TEXT = {
 };
 
 // ---------------------------------------------------------------------------
-// 反馈：每节问一句“和你对得上吗”，看哪一段写得不准。只存在这台设备的浏览器里，不上传
+// 反馈：每节问一句“和你对得上吗”，看哪一段写得不准。
+// 本机记一份（换命盘再回来还能看到选过什么）；同时发给 /api/feedback（functions/api/feedback.js），
+// 只发段落、选项、原因和一个随机 id，不发出生信息。双击打开或接口不在时发送失败，不影响页面
 // ---------------------------------------------------------------------------
 const FB_KEY = "bazi-feedback";
 const FB_ANSWERS = [{ v: "yes", t: "对得上" }, { v: "half", t: "一半对得上" }, { v: "no", t: "对不上" }];
 const FB_REASONS = ["说得太笼统", "具体内容不对", "没看懂", "出生时间可能不准"];
 const fbLoad = () => { try { return JSON.parse(localStorage.getItem(FB_KEY)) || {}; } catch { return {}; } };
 const fbSave = (id, rec) => { try { const all = fbLoad(); all[id] = rec; localStorage.setItem(FB_KEY, JSON.stringify(all)); } catch {} };
+const fbSend = (body) => {
+  if (!location.protocol.startsWith("http")) return;
+  fetch("/api/feedback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
+};
+// 只有 https 或本机地址才有 randomUUID；没有就只在本机记，不发
+const newId = () => crypto.randomUUID?.() ?? null;
 
 function Feedback({ data, part, question }) {
   const id = part + "|" + JSON.stringify(data.input);
@@ -994,7 +1002,13 @@ function Feedback({ data, part, question }) {
   const [answer, setAnswer] = useState(null);
   const [reasons, setReasons] = useState([]);
   useEffect(() => { setRec(fbLoad()[id] || null); setAnswer(null); setReasons([]); }, [id]);
-  const save = (a, rs) => { const r = { answer: a, reasons: rs, at: new Date().toISOString() }; fbSave(id, r); setRec(r); };
+  // 改选时沿用同一个随机 id，后台覆盖原来那条，不重复计数
+  const save = (a, rs) => {
+    const sid = fbLoad()[id]?.sid || newId();
+    const r = { sid, answer: a, reasons: rs, at: new Date().toISOString() };
+    fbSave(id, r); setRec(r);
+    if (sid) fbSend({ id: sid, part, answer: a, reasons: rs });
+  };
   const pick = (v) => { if (v === "yes") save(v, []); else { setAnswer(v); setReasons([]); } };
   const toggle = (x) => setReasons((rs) => rs.includes(x) ? rs.filter((y) => y !== x) : [...rs, x]);
 
@@ -1442,6 +1456,7 @@ function App() {
       ${data && html`<${Report} data=${data} />`}
       <div className="foot">
         <p>这份报告按传统八字理论解读，是了解自己的一个角度，不是对未来的保证。健康、投资、婚姻这类大事，以现实情况和专业意见为准。</p>
+        <p>回答“和你对得上吗”时，只发出你选的选项和原因，不带出生信息。</p>
         <p>排盘算法移植自开源项目 jinchenma94/bazi-skill（MIT 协议），并补上了真太阳时和 1986–1991 年夏令时。</p>
       </div>
     </main></div></div>
