@@ -33,7 +33,7 @@ export function paiPan(input) {
   if (!hasClock) {
     const r = computeCore({ date, shichen: time ? time.shichen : null, sex: input.sex, now });
     if (time && time.shichen && input.city) {
-      notes.push("只填了时辰，没有具体钟点，所以没做真太阳时校正。");
+      notes.push("只填了时辰，没有具体几点几分，所以没按出生地校正时间。");
     }
     return { ...r, solarDate: date, correction, notes };
   }
@@ -56,7 +56,7 @@ export function paiPan(input) {
     notes.push(tz === 8 && input.dst === undefined
       ? `${std.year} 年夏天中国实行夏令时，钟表比标准时间快 1 小时，已减去 1 小时。`
       : "按你的确认，出生时钟表拨快了 1 小时（夏令时），已减去 1 小时。");
-    if (dst.ambiguous) notes.push("这个时间正好在夏令时结束那天的重复一小时里，按夏令时算的；如果不对，请减 1 小时再试。");
+    if (dst.ambiguous) notes.push("这个时间正好落在夏令时结束那天重复的 1 小时里，这里按夏令时算。如果不对，把出生时间往后改 1 小时再排一次。");
   }
   if (tz !== 8) {
     // 半点时区写成“东 5:30 区”，不写“5.5”

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>白话八字试算</title>
+<title>白话命书 · 八字试算</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;700;900&display=swap">
@@ -363,6 +363,16 @@ h3 { font-size: 1.1rem; }
   .chart .ant-table-cell { padding-inline: 4px !important; font-size: .82rem; }
 }
 
+/* 反馈：每节末尾一行细线隔开，问题 + 三个选项；选了“对不上”再展开原因 */
+.fb { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.fb-q { font-size: .9rem; color: var(--ink-2); margin-bottom: 8px; }
+.fb-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.fb-why { margin-top: 12px; }
+.fb-why .fb-q { margin-bottom: 6px; }
+.fb-done { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: .9rem; color: var(--ink-2); }
+.fb-done .ant-btn { padding: 0; height: auto; }
+.fb-tip { margin-top: 8px; font-size: .86rem; color: var(--ink-3); }
+
 .foot { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line); font-size: .82rem; color: var(--ink-3); line-height: 1.8; display: grid; gap: 6px; }
 .loading { padding: 80px 0; color: var(--ink-3); text-align: center; }
 </style>
@@ -373,7 +383,7 @@ h3 { font-size: 1.1rem; }
 // 兜底：15 秒还没画出页面（网络连不上组件库，或脚本出错），把“正在加载”换成能看懂的提示
 setTimeout(function () {
   var p = document.querySelector("#root > .loading");
-  if (p) p.innerHTML = "页面没有加载出来。<br>请检查网络后刷新；还是不行，用本地服务器打开：在 bazi-report 文件夹里运行 python -m http.server 8791，再打开 http://localhost:8791/try.html";
+  if (p) p.innerHTML = "页面没有加载出来，可能是网络连不上<br>检查网络后刷新一下";
 }, 15000);
 </script>
 
@@ -553,7 +563,7 @@ function toInput(v) {
   if (v.timeMode === "clock") time = { hour: v.clock.hour(), minute: v.clock.minute() };
   else if (v.timeMode === "shichen") time = { shichen: v.shichen };
   const { year, month, day } = v.date;
-  if (v.calendar === "solar" && day > daysIn(year, month)) throw new Error(`${year} 年 ${month} 月没有 ${day} 日。`);
+  if (v.calendar === "solar" && day > daysIn(year, month)) throw new Error(`${year} 年 ${month} 月只有 ${daysIn(year, month)} 天，换一天再排`);
   // 没勾“海外出生”一律按北京时间算
   const tz = v.abroad ? v.tz ?? 8 : 8;
   // 东 8 区没确认过夏令时，就让引擎按中国夏令时表自动判断；其他时区没选就当没有
@@ -707,8 +717,8 @@ function TimeField({ value, onChange }) {
   const [t, setT] = useState({ h: 0, m: 0 });
   const show = () => { setT(value ? { h: value.hour(), m: value.minute() } : { h: 12, m: 0 }); setOpen(true); };
   return html`<${React.Fragment}>
-    <${PickRow} display=${value && value.format("HH:mm")} placeholder="选择几点几分" onClick=${show} label="出生钟点" />
-    ${open && html`<${Sheet} title="出生时间（出生证上的钟表时间）" onCancel=${() => setOpen(false)} onDone=${() => { onChange(dayjs(`${pad2(t.h)}:${pad2(t.m)}`, "HH:mm")); setOpen(false); }}>
+    <${PickRow} display=${value && value.format("HH:mm")} placeholder="选择几点几分" onClick=${show} label="出生时间" />
+    ${open && html`<${Sheet} title="出生时间" onCancel=${() => setOpen(false)} onDone=${() => { onChange(dayjs(`${pad2(t.h)}:${pad2(t.m)}`, "HH:mm")); setOpen(false); }}>
       <div className="wheels">
         <${Wheel} label="时" items=${Array.from({ length: 24 }, (_, i) => pad2(i) + " 时")} index=${t.h} onChange=${(i) => setT((p) => ({ ...p, h: i }))} />
         <${Wheel} label="分" items=${Array.from({ length: 60 }, (_, i) => pad2(i) + " 分")} index=${t.m} onChange=${(i) => setT((p) => ({ ...p, m: i }))} />
@@ -773,19 +783,19 @@ function PlaceField({ value, onChange }) {
     const d = di > 0 && city.d[di - 1] ? { name: city.d[di - 1][0], lon: city.d[di - 1][1] } : null;
     pick(makePlace(prov, city, d));
   };
-  const sub = value && (isCustom ? `自定义地点 · 经度 ${value.lon}°` : `${shortProv(value.province)} · 东经 ${value.lon}°`);
+  const sub = value && (isCustom ? `手动填写 · 经度 ${value.lon}°` : `${shortProv(value.province)} · 东经 ${value.lon}°`);
   return html`<${React.Fragment}>
     <${PickRow} display=${value && value.name} sub=${sub} placeholder="选择出生地" onClick=${show} label="出生地" />
     ${open && html`<${Sheet} title="出生地" onCancel=${() => setOpen(false)} onDone=${done} doneDisabled=${mode === "custom" ? !customOk : q.trim() !== "" }>
       ${mode === "wheel" ? html`<${React.Fragment}>
         <div className="sheet-tools">
           <${Input} allowClear prefix="🔍" placeholder="搜索地名，如 西湖区、番禺、乌鲁木齐" value=${q} onChange=${(e) => setQ(e.target.value)} aria-label="搜索出生地" />
-          <${Button} onClick=${() => setMode("custom")}>自定义<//>
+          <${Button} onClick=${() => setMode("custom")}>手动填经度<//>
         </div>
         ${q.trim() ? html`
           <div className="hit-list">
             ${hits.length ? hits.map((c) => html`<button type="button" className="hit" key=${c.province + c.name} onClick=${() => pick(c)}><span>${c.name}</span><small>${shortProv(c.province)}</small></button>`)
-              : html`<p className="sheet-note">没有搜到“${q.trim()}”。可以换个叫法，或者用“自定义”填经度（海外也用这个）。</p>`}
+              : html`<p className="sheet-note">没有搜到“${q.trim()}”。换个叫法试试，或者点“手动填经度”（海外出生也用这个）。</p>`}
           </div>` : html`<${React.Fragment}>
           <div className="wheels">
             <${Wheel} label="省" flex=${0.9} items=${GEO.map((g) => shortProv(g.name))} index=${pi} onChange=${(i) => { setPi(i); setCi(0); setDi(0); }} />
@@ -797,9 +807,9 @@ function PlaceField({ value, onChange }) {
         <div className="custom-grid">
           <label>地点名称<${Input} placeholder="如 纽约" value=${custom.name} onChange=${(e) => setCustom({ ...custom, name: e.target.value })} /></label>
           <label>经度（东经填正数，西经填负数）<${InputNumber} style=${{ width: "100%" }} min=${-180} max=${180} step=${0.1} placeholder="如 -74" value=${custom.lon} onChange=${(n) => setCustom({ ...custom, lon: n })} /></label>
-          <${Button} type="link" style=${{ justifySelf: "start", padding: 0 }} onClick=${() => setMode("wheel")}>← 回到列表选择<//>
+          <${Button} type="link" style=${{ justifySelf: "start", padding: 0 }} onClick=${() => setMode("wheel")}>← 回到列表<//>
         </div>
-        <p className="sheet-note">经度在中国以外时，会自动勾上下面的“海外出生”，记得再选当地时区。</p><//>`}
+        <p className="sheet-note">经度在中国以外时，会自动勾上“海外出生”，之后再选当地时区。</p><//>`}
     <//>`}
   <//>`;
 }
@@ -825,8 +835,8 @@ function BirthForm({ onResult }) {
   const dstSuggest = tz === 8 && clock && solarDate
     ? removeChinaDst({ ...solarDate, hour: clock.hour(), minute: clock.minute() }).dst : false;
   const dstHint = tz === 8
-    ? (dstSuggest ? "这一天中国实行夏令时（1986–1991 年夏天），已帮你选好，请核对。" : "这一天中国没有实行夏令时，一般保持“没有拨快”。")
-    : "海外出生请确认当时当地是否在夏令时（出生证或当地历史可查）。不确定就保持“没有拨快”。";
+    ? (dstSuggest ? "这一天中国在实行夏令时（1986–1991 年夏天），已帮你选好，核对一下" : "这一天中国没有实行夏令时，保持“没有拨快”就行")
+    : "当地那天是否在夏令时，出生证或当地历史记录可以查到。不确定就保持“没有拨快”。";
 
   // 选了中国的城市，时区自动设成东 8 区
   // 取消“海外出生”时，时区和夏令时回到北京时间的自动判断
@@ -857,7 +867,7 @@ function BirthForm({ onResult }) {
   return html`
   <${Card} className="form-card">
     <${Form} form=${form} layout="vertical" initialValues=${INITIAL} onFinish=${(v) => run(v)} onValuesChange=${onValuesChange} requiredMark=${false}>
-      <${Form.Item} label="生日" style=${{ marginBottom: 6 }}>
+      <${Form.Item} label="出生日期" style=${{ marginBottom: 6 }}>
         <${Form.Item} name="calendar" noStyle>
           <${Segmented} block options=${[{ label: "公历", value: "solar" }, { label: "农历", value: "lunar" }]} />
         <//>
@@ -875,27 +885,27 @@ function BirthForm({ onResult }) {
         <//>
       <//>
       ${timeMode === "clock" && html`
-        <${Form.Item} name="clock" rules=${req("请填出生钟点，或者选“只知道时辰”")} extra="填出生证上的时间">
+        <${Form.Item} name="clock" rules=${req("还没选出生时间。不记得几点几分，就选“只知道时辰”")} extra="按出生证上的时间填">
           <${TimeField} />
         <//>`}
       ${timeMode === "shichen" && html`
-        <${Form.Item} name="shichen" extra="只知道时辰时，没法做真太阳时校正">
+        <${Form.Item} name="shichen" extra="只知道时辰，就没法按出生地校正时间">
           <${Select} options=${SHICHEN_OPTIONS} style=${{ width: 200 }} />
         <//>`}
-      ${timeMode === "none" && html`<p className="cap" style=${{ marginBottom: 18 }}>不知道出生时间，只排年、月、日三柱。</p>`}
+      ${timeMode === "none" && html`<p className="cap" style=${{ marginBottom: 18 }}>不知道出生时间，只排年、月、日三柱</p>`}
 
-      <${Form.Item} name="sex" label="性别" extra="决定大运往前排还是往后排">
+      <${Form.Item} name="sex" label="性别" extra="用来定大运往前排还是往后排">
         <${Segmented} block options=${["女", "男"]} />
       <//>
 
-      <${Form.Item} name="city" label="出生地点" extra="用来把钟表时间换成当地太阳的时间。可以搜索；不在列表里的地方用“自定义”。">
+      <${Form.Item} name="city" label="出生地" extra="用来把钟表时间换成当地的太阳时间。列表里找不到，可以手动填经度。">
         <${PlaceField} />
       <//>
       <${Form.Item} name="abroad" valuePropName="checked" style=${{ marginTop: -8 }}>
-        <${Checkbox}>海外出生<span className="cap">（要选当地时区和夏令时）</span><//>
+        <${Checkbox}>海外出生<span className="cap">（勾上后选当地时区）</span><//>
       <//>
       ${abroad && html`<div className="abroad">
-        <${Form.Item} name="tz" label="出生地时区" extra="看出生那天当地的法定时间。">
+        <${Form.Item} name="tz" label="出生地时区" extra="按出生那天当地的法定时间选">
           <${TzField} />
         <//>
         ${timeMode === "clock" && html`
@@ -909,8 +919,8 @@ function BirthForm({ onResult }) {
         <//>`}
 
       <div className="submit-row">
-        <${Button} color="primary" variant="filled" htmlType="submit" size="large">开始排盘<//>
-        <span className="cap">只在你的浏览器里计算，不会上传任何信息。</span>
+        <${Button} color="primary" variant="filled" htmlType="submit" size="large">排出我的命盘<//>
+        <span className="cap">只在你的浏览器里计算，不上传任何信息</span>
       </div>
       ${error && html`<${Alert} type="error" message=${error} showIcon style=${{ marginTop: 16 }} />`}
     <//>
@@ -931,7 +941,7 @@ const fmtMin = (m) => {
 const WARN_TEXT = {
   "节气交界": "你出生在换月的节气前后一天内。出生时间差一点，月柱就可能不同。",
   "立春前后": "你出生在立春前后一天内。八字按立春换年，出生时间差一点，年柱就可能不同。",
-  "时辰未知": "不知道出生时间，只排年、月、日三柱。时柱空着，相关内容不看。",
+  "时辰未知": "不知道出生时间，只排年、月、日三柱。时柱空着，和它有关的内容先不看。",
   "未提供具体时刻，子时按早子时（当日日柱）处理": "子时跨两天。没有具体钟点，按当天的日柱算。",
 };
 
@@ -969,6 +979,44 @@ const COMBO_TEXT = {
   羊刃用官: "冲劲有规矩约束，是能担事的人。",
 };
 
+// ---------------------------------------------------------------------------
+// 反馈：每节问一句“和你对得上吗”，看哪一段写得不准。只存在这台设备的浏览器里，不上传
+// ---------------------------------------------------------------------------
+const FB_KEY = "bazi-feedback";
+const FB_ANSWERS = [{ v: "yes", t: "对得上" }, { v: "half", t: "一半对得上" }, { v: "no", t: "对不上" }];
+const FB_REASONS = ["说得太笼统", "具体内容不对", "没看懂", "出生时间可能不准"];
+const fbLoad = () => { try { return JSON.parse(localStorage.getItem(FB_KEY)) || {}; } catch { return {}; } };
+const fbSave = (id, rec) => { try { const all = fbLoad(); all[id] = rec; localStorage.setItem(FB_KEY, JSON.stringify(all)); } catch {} };
+
+function Feedback({ data, part, question }) {
+  const id = part + "|" + JSON.stringify(data.input);
+  const [rec, setRec] = useState(() => fbLoad()[id] || null);
+  const [answer, setAnswer] = useState(null);
+  const [reasons, setReasons] = useState([]);
+  useEffect(() => { setRec(fbLoad()[id] || null); setAnswer(null); setReasons([]); }, [id]);
+  const save = (a, rs) => { const r = { answer: a, reasons: rs, at: new Date().toISOString() }; fbSave(id, r); setRec(r); };
+  const pick = (v) => { if (v === "yes") save(v, []); else { setAnswer(v); setReasons([]); } };
+  const toggle = (x) => setReasons((rs) => rs.includes(x) ? rs.filter((y) => y !== x) : [...rs, x]);
+
+  if (rec) return html`<div className="fb">
+    <p className="fb-done">已记下，谢谢<${Button} type="link" size="small" onClick=${() => { setRec(null); setAnswer(null); }}>改选<//></p>
+    ${rec.reasons.includes("出生时间可能不准") && html`<p className="fb-tip">出生时间差十几分钟，时柱就可能变，性格和运势都会跟着变。可以改选“只知道时辰”，再排一次对比看看。</p>`}
+  </div>`;
+  return html`<div className="fb" role="group" aria-label=${question}>
+    <p className="fb-q">${question}</p>
+    <div className="fb-opts">
+      ${FB_ANSWERS.map((x) => html`<${Button} key=${x.v} size="small" color=${answer === x.v ? "primary" : "default"} variant=${answer === x.v ? "filled" : "outlined"} aria-pressed=${answer === x.v} onClick=${() => pick(x.v)}>${x.t}<//>`)}
+    </div>
+    ${answer && html`<div className="fb-why">
+      <p className="fb-q">哪里对不上？可以多选</p>
+      <div className="fb-opts">
+        ${FB_REASONS.map((x) => html`<${Button} key=${x} size="small" color=${reasons.includes(x) ? "primary" : "default"} variant=${reasons.includes(x) ? "filled" : "outlined"} aria-pressed=${reasons.includes(x)} onClick=${() => toggle(x)}>${x}<//>`)}
+      </div>
+      <${Button} style=${{ marginTop: 10 }} color="primary" variant="filled" disabled=${!reasons.length} onClick=${() => save(answer, reasons)}>记下反馈<//>
+    </div>`}
+  </div>`;
+}
+
 function Summary({ data, rep }) {
   const day = data.result.pillars.day;
   const g = rep.geju;
@@ -1003,13 +1051,14 @@ function Cover({ data, rep }) {
   <section id="cover">
     <p className="eyebrow">${data.sample ? "示例命盘" : "你的命盘"}</p>
     ${data.sample && html`<div className="sample-note">
-      <p>这是一份示例，用的是 ${INITIAL.date.year} 年 ${INITIAL.date.month} 月 ${INITIAL.date.day} 日出生的人。填上你的出生信息，点“开始排盘”，这里就换成你的。</p>
+      <p>这是一份示例，用的是 ${INITIAL.date.year} 年 ${INITIAL.date.month} 月 ${INITIAL.date.day} 日出生的人。填好出生信息，点“排出我的命盘”，这里就换成你的。</p>
       <${Button} className="sample-go" onClick=${() => {
         document.querySelector(".side")?.scrollIntoView({ behavior: "smooth" });
         document.querySelector(".pick-row")?.focus({ preventScroll: true });
-      }}>换成我的生日<//>
+      }}>填我的出生信息<//>
     </div>`}
     <${Summary} data=${data} rep=${rep} />
+    ${!data.sample && html`<${Feedback} data=${data} part="summary" question="这段性格，和你对得上吗？" />`}
     <div className="who">
       <span><b>${input.sex}</b></span>
       <span>公历 ${sd.year} 年 ${sd.month} 月 ${sd.day} 日 ${timeText}</span>
@@ -1183,7 +1232,7 @@ function XiYong({ rep }) {
   const pc = (n) => Math.round(n * 100) + "%";
   const REL = { [x.me]: "跟你同类", [x.shengMe]: "生你", [SHENG[x.me]]: "你生", [KE[x.me]]: "你克" };
   // 原来“五行多少”一节的算法说明并到这里：圆里的百分比就是这样算出来的
-  const why = html`<${Basis} label="看怎么判断的">
+  const why = html`<${Basis} label="看喜用神怎么判断">
     <p>图里的百分比：天干每个算 1 份；地支看里面藏的天干，主要的算 1 份、次要的算半份或三成；月支代表出生的季节，再多算一半。不同流派算法不一样，只看谁多谁少。</p>
     <p style=${{ marginTop: 6, marginBottom: 8 }}>${rep.wuxing.filter((w) => w.where.length).map((w) => `${w.element}：${w.where.join("、")}`).join("；")}。</p>
     <div className="steps">
@@ -1252,9 +1301,10 @@ function Stages({ data, rep }) {
     <h2>每 10 年换一段天气</h2>
     <p className="lead">八字把人生按 10 年分段，叫<${Term} t="大运" />。这是传统说法里每一段的“天气”，不是写好的剧本。${rep.nowStep ? `你现在在第 ${rep.nowStep.index} 段。` : ""}</p>
     <${Timeline} className="dayun" items=${items} />
-    <${Basis}>
+    <${Basis} label="看大运怎么排">
       ${data.input.sex}命，出生年天干“<${Gz} s=${r.pillars.year.gan} />”属${"甲丙戊庚壬".includes(r.pillars.year.gan) ? "阳" : "阴"}，大运${r.forward ? "顺着往后排" : "倒着往前排"}。从出生时刻${r.forward ? "往后数到下一个" : "往前数到上一个"}节气，按每 3 天折算 1 岁，${r.qiyun.text}起运。每段旁边的小字是这组干支对你来说是哪种十神，天干在前，地支在后。${rep.xiyong.elements.length ? `“顺风”“逆风”看的是这一段的天干、地支是不是你的喜用神（${rep.xiyong.elements.join("、")}）：两个都是算顺风，一个是算有顺有逆，都不是算逆风。逆风不等于倒霉，只是同样的事要多费点力。` : ""}
     <//>
+    ${!data.sample && rep.nowStep?.index > 1 && html`<${Feedback} data=${data} part="stages" question="已经走过的几段，和你的经历对得上吗？" />`}
   </section>`;
 }
 
@@ -1274,6 +1324,7 @@ function ThisYear({ data, rep }) {
       ${y.chong.length
         ? html`<p style=${{ marginTop: 12 }}>今年的“<${Gz} s=${y.gz[1]} />”和你${y.chong.map((c, i) => html`<${React.Fragment} key=${i}>${i ? "、" : ""}${c.pos}的“<${Gz} s=${c.zhi} />”<//>`)}方向相对，叫<${Term} t="冲" />。传统上表示这一块会有变动，具体是什么事没法提前说准。不如年底回头看看，这一块有没有哪件事今年“动”了。</p>`
         : html`<p style=${{ marginTop: 12 }}>今年的地支和你命盘里的字没有相冲，变动相对少。</p>`}
+      ${!data.sample && html`<${Feedback} data=${data} part="year" question="今年到现在，和你的经历对得上吗？" />`}
     <//>
   </section>`;
 }
@@ -1382,7 +1433,7 @@ function App() {
     <header className="bar"><div className="bar-in"><span className="brand">白话命书</span><${Tag} color="gold" bordered=${false}>试算<//></div></header>
     <div className="wrap"><div className=${"layout" + (data?.sample ? " sample-first" : "")}>
       <aside className="side" aria-label="出生信息">
-        <p className="eyebrow">白话八字 · 试算</p>
+        <p className="eyebrow">八字试算</p>
         <h1>排出你的八字</h1>
         <p className="lead" style=${{ marginTop: 8 }}>填好出生信息，看你的命盘、五行和每 10 年的大运。</p>
         <${BirthForm} onResult=${onResult} />
@@ -1709,7 +1760,7 @@ function solarToLunar(y, m, d) {
       return { year: info.year, month: info.month, day: target - info.start + 1, leap: info.leap };
     }
   }
-  throw new Error(`无法把 ${y}-${m}-${d} 换成农历（超出推算范围）`);
+  throw new Error(`${y} 年 ${m} 月 ${d} 日超出了能推算的范围，换一个 1901–2099 年之间的日期`);
 }
 
 function lunarToSolar(ly, lm, ld, leap = false) {
@@ -1717,10 +1768,10 @@ function lunarToSolar(ly, lm, ld, leap = false) {
   const found = months.find((i) => i.year === ly && i.month === lm && i.leap === Boolean(leap));
   const mName = LUNAR_MONTH_NAMES[lm] || lm + "月";
   if (!found) {
-    throw new Error(leap ? `农历 ${ly} 年没有闰${mName}` : `找不到农历 ${ly} 年${mName}`);
+    throw new Error(leap ? `农历 ${ly} 年没有闰${mName}，取消“闰月”再排` : `农历 ${ly} 年没有${mName}，换一个日期再排`);
   }
   if (ld < 1 || ld > found.days) {
-    throw new Error(`农历 ${ly} 年${leap ? "闰" : ""}${mName}只有 ${found.days} 天`);
+    throw new Error(`农历 ${ly} 年${leap ? "闰" : ""}${mName}只有 ${found.days} 天，换一天再排`);
   }
   return fromDayNumber(found.start + ld - 1);
 }
@@ -2172,7 +2223,7 @@ function paiPan(input) {
   if (!hasClock) {
     const r = computeCore({ date, shichen: time ? time.shichen : null, sex: input.sex, now });
     if (time && time.shichen && input.city) {
-      notes.push("只填了时辰，没有具体钟点，所以没做真太阳时校正。");
+      notes.push("只填了时辰，没有具体几点几分，所以没按出生地校正时间。");
     }
     return { ...r, solarDate: date, correction, notes };
   }
@@ -2195,7 +2246,7 @@ function paiPan(input) {
     notes.push(tz === 8 && input.dst === undefined
       ? `${std.year} 年夏天中国实行夏令时，钟表比标准时间快 1 小时，已减去 1 小时。`
       : "按你的确认，出生时钟表拨快了 1 小时（夏令时），已减去 1 小时。");
-    if (dst.ambiguous) notes.push("这个时间正好在夏令时结束那天的重复一小时里，按夏令时算的；如果不对，请减 1 小时再试。");
+    if (dst.ambiguous) notes.push("这个时间正好落在夏令时结束那天重复的 1 小时里，这里按夏令时算。如果不对，把出生时间往后改 1 小时再排一次。");
   }
   if (tz !== 8) {
     // 半点时区写成“东 5:30 区”，不写“5.5”

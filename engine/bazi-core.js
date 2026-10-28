@@ -303,7 +303,7 @@ export function solarToLunar(y, m, d) {
       return { year: info.year, month: info.month, day: target - info.start + 1, leap: info.leap };
     }
   }
-  throw new Error(`无法把 ${y}-${m}-${d} 换成农历（超出推算范围）`);
+  throw new Error(`${y} 年 ${m} 月 ${d} 日超出了能推算的范围，换一个 1901–2099 年之间的日期`);
 }
 
 export function lunarToSolar(ly, lm, ld, leap = false) {
@@ -311,10 +311,10 @@ export function lunarToSolar(ly, lm, ld, leap = false) {
   const found = months.find((i) => i.year === ly && i.month === lm && i.leap === Boolean(leap));
   const mName = LUNAR_MONTH_NAMES[lm] || lm + "月";
   if (!found) {
-    throw new Error(leap ? `农历 ${ly} 年没有闰${mName}` : `找不到农历 ${ly} 年${mName}`);
+    throw new Error(leap ? `农历 ${ly} 年没有闰${mName}，取消“闰月”再排` : `农历 ${ly} 年没有${mName}，换一个日期再排`);
   }
   if (ld < 1 || ld > found.days) {
-    throw new Error(`农历 ${ly} 年${leap ? "闰" : ""}${mName}只有 ${found.days} 天`);
+    throw new Error(`农历 ${ly} 年${leap ? "闰" : ""}${mName}只有 ${found.days} 天，换一天再排`);
   }
   return fromDayNumber(found.start + ld - 1);
 }
