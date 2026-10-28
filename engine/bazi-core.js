@@ -1,4 +1,28 @@
-// 四柱八字排盘核心：逐段移植自 jinchenma94/bazi-skill 的 scripts/pai_pan.py（MIT，见 ../tools/reference/LICENSE）。
+// 四柱八字排盘核心：逐段移植自 jinchenma94/bazi-skill 的 scripts/pai_pan.py。
+// 这个文件会原样发到网站上（也会打包进试算页），MIT 协议要求副本里带上下面的版权声明和许可全文，别删：
+//
+// MIT License
+//
+// Copyright (c) 2025 jinchenma94
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+//
 // 这一层和原脚本完全同口径：钟表时间一律当北京时间 UTC+8，不做真太阳时、不做夏令时。
 // 真太阳时、夏令时在 solar-time.js 里处理，再把结果交给这里。
 // 神煞没有移植（白话报告用不上）。

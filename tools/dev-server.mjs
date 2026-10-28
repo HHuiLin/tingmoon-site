@@ -8,6 +8,7 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Miniflare } from "miniflare";
 import { onRequestPost } from "../functions/api/feedback.js";
+import { onRequestPost as contentPost } from "../functions/api/content/[module].js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const PORT = Number(process.env.PORT || 8792);
@@ -26,12 +27,16 @@ for (const stmt of readdirSync(join(root, "migrations")).filter((f) => f.endsWit
 
 createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
-  if (url.pathname === "/api/feedback") {
+  // 付费内容 /api/content/<模块>：本机预览放行（PAID_PREVIEW=1），线上要过 paid/entitlement.js 的权限检查
+  const content = url.pathname.match(/^\/api\/content\/([\w-]+)$/);
+  if (url.pathname === "/api/feedback" || content) {
     if (req.method !== "POST") { res.writeHead(405).end(); return; }
     const chunks = [];
     for await (const c of req) chunks.push(c);
     const request = new Request(url, { method: "POST", headers: req.headers, body: Buffer.concat(chunks) });
-    const r = await onRequestPost({ request, env: { DB } });
+    const r = content
+      ? await contentPost({ request, env: { PAID_PREVIEW: "1" }, params: { module: content[1] } })
+      : await onRequestPost({ request, env: { DB } });
     res.writeHead(r.status, Object.fromEntries(r.headers)).end(Buffer.from(await r.arrayBuffer()));
     return;
   }
