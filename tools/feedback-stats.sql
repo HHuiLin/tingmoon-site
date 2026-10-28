@@ -6,10 +6,10 @@ SELECT substr(created_at, 1, 10) AS 日期, COUNT(*) AS 新增
 FROM feedback GROUP BY 日期 ORDER BY 日期 DESC LIMIT 14;
 
 -- 每一节：对得上 / 一半 / 对不上 各多少人（段落和选项换成页面上的说法）
-SELECT CASE part WHEN 'summary' THEN '性格' WHEN 'stages' THEN '走过的大运' WHEN 'year' THEN '今年' ELSE '四个生活主题' END AS 段落,
+SELECT CASE part WHEN 'summary' THEN '性格' WHEN 'stages' THEN '走过的大运' WHEN 'year' THEN '今年' WHEN 'themes' THEN '四个生活主题' WHEN 'voices' THEN '10 种倾向' WHEN 'comfort' THEN '不顺的时候' WHEN 'combos' THEN '完整版·十神组合' WHEN 'council' THEN '完整版·遇到难事' WHEN 'months' THEN '完整版·今年 12 个月' ELSE part END AS 段落,
   CASE answer WHEN 'yes' THEN '对得上' WHEN 'half' THEN '一半对得上' ELSE '对不上' END AS 选项, COUNT(*) AS 人数
 FROM feedback GROUP BY part, answer ORDER BY part, answer;
 
 -- 每一节：对不上的原因各多少次
-SELECT CASE f.part WHEN 'summary' THEN '性格' WHEN 'stages' THEN '走过的大运' WHEN 'year' THEN '今年' ELSE '四个生活主题' END AS 段落, r.value AS 原因, COUNT(*) AS 次数
+SELECT CASE f.part WHEN 'summary' THEN '性格' WHEN 'stages' THEN '走过的大运' WHEN 'year' THEN '今年' WHEN 'themes' THEN '四个生活主题' WHEN 'voices' THEN '10 种倾向' WHEN 'comfort' THEN '不顺的时候' WHEN 'combos' THEN '完整版·十神组合' WHEN 'council' THEN '完整版·遇到难事' WHEN 'months' THEN '完整版·今年 12 个月' ELSE part END AS 段落, r.value AS 原因, COUNT(*) AS 次数
 FROM feedback f, json_each(f.reasons) r GROUP BY f.part, r.value ORDER BY f.part, 次数 DESC;

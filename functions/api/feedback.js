@@ -2,10 +2,11 @@
 // 只收固定的几个选项，别的一律拒绝；不存出生信息、不存 IP。
 // 部署在 Cloudflare Pages 上时自动生效（functions/ 目录就是 Pages Functions）。
 
-// themes 是“四个生活主题”的免费版，表里允许它要先跑 migrations/0003
+// themes 是“四个生活主题”的免费版，表里允许它要先跑 migrations/0003；
+// voices、comfort、combos、council、months 是后加的五节，要先跑 migrations/0004
 import { originOk } from "../../server/origin.js";
 
-export const PARTS =["summary", "stages", "year", "themes"];
+export const PARTS = ["summary", "stages", "year", "themes", "voices", "comfort", "combos", "council", "months"];
 export const ANSWERS = ["yes", "half", "no"];
 export const REASONS = ["说得太笼统", "具体内容不对", "没看懂", "出生时间可能不准"];
 const MAX_BODY = 1024;

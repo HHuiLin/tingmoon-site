@@ -358,6 +358,8 @@ function gzFromIndex(idx) {
 
 const yearGzIndex = (year) => pyMod(year - 4, 60);
 const dayGzIndex = (y, m, d) => pyMod(jdn(y, m, d) + 49, 60);
+// 某一天（公历）的日柱干支，比如 dayGz(2026, 10, 28) → "戊午"。给“今天”用
+export const dayGz = (y, m, d) => gzFromIndex(dayGzIndex(y, m, d)).join("");
 
 export function shishenOf(dayGan, otherGan) {
   const rel = pyMod(Math.floor(otherGan / 2) - Math.floor(dayGan / 2), 5);

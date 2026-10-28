@@ -2,7 +2,7 @@
 // 口径：年柱、月柱、起运按出生的真实时刻（节气是全国同一时刻）；
 //      日柱、时柱按出生地的真太阳时（时辰看的是当地太阳的位置）。
 
-import { computeCore, lunarToSolar, nearShichenBoundary } from "./bazi-core.js";
+import { computeCore, lunarToSolar, nearShichenBoundary, solarTermUs } from "./bazi-core.js";
 import { removeChinaDst, shiftMinutes, trueSolarTime } from "./solar-time.js";
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -15,10 +15,16 @@ const fmtClock = (c) => `${c.year}-${pad(c.month)}-${pad(c.day)} ${pad(c.hour)}:
  *   time: { hour, minute } | { shichen: "子" } | null
  *   sex: "男" | "女"
  *   city: { name, lon } | null
- *   now: { year }（不传就用当前年份）
+ *   now: { year }（不传就按今天算：流年从立春换，1 月 1 日到立春前仍算上一年）
  */
+// 今天属于哪一个流年。以前直接用公历年份，每年 1 月到立春前会提前一年显示下一年的流年
+export function liunianYearOf(ms = Date.now()) {
+  const y = new Date(ms + 8 * 3600e3).getUTCFullYear(); // 按北京时间
+  return ms * 1000 < solarTermUs(y, 315) ? y - 1 : y;
+}
+
 export function paiPan(input) {
-  const now = input.now || { year: new Date().getFullYear() };
+  const now = input.now || { year: liunianYearOf() };
   const notes = [];
 
   let date = { year: input.year, month: input.month, day: input.day };

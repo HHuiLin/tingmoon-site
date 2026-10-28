@@ -51,9 +51,12 @@ export async function onRequestPost({ request, env, params }) {
   if (bad) return reply(400, { error: bad });
 
   const chartKey = await chartKeyOf(c);
-  const ok = await entitled({ env, module: params.module, chartKey, request });
+  // 免费模块（registry 里 free: true）不查权限
+  const ok = mod.free ? { ok: true } : await entitled({ env, module: params.module, chartKey, request });
   if (!ok.ok) return reply(402, { error: ok.reason, module: params.module, title: mod.title, price: mod.price });
 
   const rep = buildReport(toResult(c), c.birthYear, c.currentYear);
-  return reply(200, { module: params.module, title: mod.title, content: mod.build(rep, c.sex, c) });
+  const content = mod.build(rep, c.sex, c);
+  if (content && content.error) return reply(400, { error: content.error });
+  return reply(200, { module: params.module, title: mod.title, content });
 }
