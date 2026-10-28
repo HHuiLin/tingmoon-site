@@ -1,0 +1,9 @@
+// Cloudflare Pages 部署配置：网站文件在 dist/（node tools/build-site.mjs 生成），functions/ 在根目录
+{
+  "name": "bazi-cece",
+  "pages_build_output_dir": "dist",
+  "compatibility_date": "2026-10-01",
+  "d1_databases": [
+    { "binding": "DB", "database_name": "bazi-feedback", "database_id": "9f58979d-317c-4ae7-aa3f-2cbd4f73632c", "migrations_dir": "migrations" }
+  ]
+}

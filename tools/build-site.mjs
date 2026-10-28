@@ -1,0 +1,44 @@
+// 生成要放到 Cloudflare Pages 上的网站文件夹 dist/：只放试算页和它读的排盘引擎，工具、本地数据库都不放上去。
+// 用法：node tools/build-site.mjs（改了 engine/ 先跑 node tools/inline-engine.mjs）
+// functions/ 不用复制，Pages 会从项目根目录直接读。
+
+import { rmSync, mkdirSync, copyFileSync, writeFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const dist = join(root, "dist");
+
+rmSync(dist, { recursive: true, force: true });
+mkdirSync(dist);
+copyFileSync(join(root, "try.html"), join(dist, "index.html"));
+// 试算页先读 ./engine/*.js，读不到才用页面里打包的那份
+mkdirSync(join(dist, "engine"));
+for (const f of readdirSync(join(root, "engine")).filter((f) => f.endsWith(".js"))) {
+  copyFileSync(join(root, "engine", f), join(dist, "engine", f));
+}
+
+// 安全响应头：只允许加载页面实际用到的字体和脚本来源，不许别的网站把页面嵌进去
+const csp = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data:",
+  "connect-src 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+].join("; ");
+
+writeFileSync(join(dist, "_headers"), `/*
+  Content-Security-Policy: ${csp}
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+`);
+
+// 旧链接 /try.html 跳到首页
+writeFileSync(join(dist, "_redirects"), "/try.html / 301\n/try / 301\n");
+
+console.log("已生成 dist/");
