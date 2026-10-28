@@ -1512,6 +1512,7 @@ function Themes({ data, rep }) {
         <p className="cap">命盘依据：${free[key].sign}</p>
       </div>`)}
     </div>
+    ${!data.sample && html`<${Feedback} data=${data} part="themes" question="这四条，和你对得上吗？" />`}
     ${full
       ? html`<${React.Fragment}>
           ${THEMES.map(({ key, title }) => html`<${FullTheme} key=${key} title=${title} t=${full[key]} />`)}
@@ -1650,9 +1651,7 @@ function App() {
       <main>
       ${data && html`<${Report} data=${data} />`}
       <div className="foot">
-        <p>这份报告按传统八字理论解读，是了解自己的一个角度，不是对未来的保证。健康、投资、婚姻这类大事，以现实情况和专业意见为准。</p>
-        <p>回答“和你对得上吗”时，只发出你选的选项和原因，不带出生信息。</p>
-      </div>
+        <p>这份报告按传统八字理论解读，是了解自己的一个角度，不是对未来的保证。健康、投资、婚姻这类大事，以现实情况和专业意见为准。</p>      </div>
     </main></div></div>
   <//>`;
 }

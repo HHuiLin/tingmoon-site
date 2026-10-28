@@ -88,3 +88,16 @@ test("每日上限：满了就不收新的，但老 id 还能改选", async () =
   assert.equal((await post({ id: ID, part: "summary", answer: "half", reasons: ["没看懂"] }, {}, cap)).status, 204);
   assert.equal((await rows()).length, 2);
 });
+
+test("四个生活主题（themes）也收", async () => {
+  const id = "2b1c2a4e-1b2c-4d3e-8f90-123456789abc";
+  assert.equal((await post({ id, part: "themes", answer: "half", reasons: ["说得太笼统"] })).status, 204);
+  assert.equal((await rows()).find((r) => r.id === id).part, "themes");
+});
+
+test("0003 迁移重跑一遍（换表搬数据）：一条都不少", async () => {
+  const before = await rows();
+  const sql = readFileSync(new URL("../migrations/0003_feedback_themes.sql", import.meta.url), "utf8").replace(/--.*$/gm, "");
+  for (const s of sql.split(";").map((x) => x.trim()).filter(Boolean)) await DB.prepare(s).run();
+  assert.deepEqual(await rows(), before);
+});
