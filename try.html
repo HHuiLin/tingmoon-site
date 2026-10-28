@@ -380,6 +380,8 @@ h3 { font-size: 1.1rem; }
 <body>
 <div id="root"><p class="loading">正在加载…</p></div>
 <script>
+// 旧网址 *.pages.dev 跳到正式网址（那边才有反馈防刷规则）
+if (location.hostname.endsWith(".pages.dev")) location.replace("https://bazi.tingmoon.com" + location.pathname + location.search + location.hash);
 // 兜底：15 秒还没画出页面（网络连不上组件库，或脚本出错），把“正在加载”换成能看懂的提示
 setTimeout(function () {
   var p = document.querySelector("#root > .loading");

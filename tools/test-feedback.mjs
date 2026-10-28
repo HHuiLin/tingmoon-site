@@ -64,6 +64,10 @@ test("不合规的内容一律拒绝", async () => {
   assert.equal((await post("x".repeat(2000))).status, 413);
   assert.equal((await post({ id: ID, part: "summary", answer: "yes", reasons: [] }, { origin: "https://evil.test" })).status, 403);
   assert.equal((await onRequestPost({ request: new Request("https://example.test/api/feedback", { method: "POST", body: "{}" }), env: { DB } })).status, 415);
+  const viaPagesDev = new Request("https://bazi-cece.pages.dev/api/feedback", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: ID, part: "summary", answer: "yes", reasons: [] }),
+  });
+  assert.equal((await onRequestPost({ request: viaPagesDev, env: { DB } })).status, 403);
   assert.equal((await rows()).length, 1);
 });
 

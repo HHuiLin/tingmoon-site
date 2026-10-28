@@ -29,6 +29,8 @@ export function check(b) {
 }
 
 export async function onRequestPost({ request, env }) {
+  // 按人限流的规则挂在 bazi.tingmoon.com 上，*.pages.dev 不经过它，所以那边不收反馈
+  if (new URL(request.url).hostname.endsWith(".pages.dev")) return reply(403, "请在 bazi.tingmoon.com 提交");
   if (!(request.headers.get("content-type") || "").startsWith("application/json")) return reply(415, "只收 JSON");
   // 别的网站的页面不能往这里提交
   const origin = request.headers.get("origin");
