@@ -123,6 +123,71 @@ export function gzShishen(dayGan, gz) {
   return `${g} · ${z}`;
 }
 
+/**
+ * 格局（子平法，看出生月取格）。流派差别很大，这里只取最通行的一种，当作性格基调来读。
+ * 1. 月支藏干里，有透到年、月、时天干上的就取透出的那个（本气优先）；都没透就取本气。
+ * 2. 月支是辰戌丑未（四季末的土月，藏干杂）叫“杂气”；这时取到比劫，就改取下一个藏干。
+ * 3. 取到比肩叫建禄格，劫财叫羊刃格（阳干）或月劫格（阴干），其余按十神叫“正官格”等。
+ * 4. 再看天干里有没有常见的搭档，给一个组合名，比如正官遇印叫“官印相生”。
+ */
+const MUKU = "辰戌丑未";
+const COMBOS = {
+  正官: [[["正印", "偏印"], "官印相生"], [["正财", "偏财"], "财官相生"]],
+  七杀: [[["正印", "偏印"], "杀印相生"], [["食神"], "食神制杀"]],
+  正财: [[["正官", "七杀"], "财官双美"], [["食神", "伤官"], "食伤生财"]],
+  偏财: [[["正官", "七杀"], "财官双美"], [["食神", "伤官"], "食伤生财"]],
+  正印: [[["正官"], "官印相生"], [["七杀"], "杀印相生"]],
+  偏印: [[["正官"], "官印相生"], [["七杀"], "杀印相生"]],
+  食神: [[["正财", "偏财"], "食神生财"], [["七杀"], "食神制杀"]],
+  伤官: [[["正印", "偏印"], "伤官佩印"], [["正财", "偏财"], "伤官生财"]],
+  比肩: [[["正官"], "建禄用官"], [["正财", "偏财"], "建禄用财"]],
+  劫财: [[["七杀"], "羊刃驾杀"], [["正官"], "羊刃用官"]],
+};
+// 外格：日柱或时柱本身就是某种特别组合，古书单独起了名字
+const OUTER_DAY = {
+  魁罡格: ["庚辰", "庚戌", "壬辰", "戊戌"],
+  日贵格: ["丁酉", "丁亥", "癸巳", "癸卯"],
+  日德格: ["甲寅", "丙辰", "戊辰", "庚辰", "壬戌"],
+  日刃格: ["丙午", "戊午", "壬子"],
+};
+const JINSHEN = ["乙丑", "己巳", "癸酉"];
+
+export function geju(p) {
+  const d = GAN.indexOf(p.day.gan);
+  const godOf = (g) => showShishen(shishenOf(d, GAN.indexOf(g)));
+  const others = ["year", "month", "hour"].filter((k) => p[k]);
+  const stems = others.map((k) => p[k].gan);
+  const stemGods = stems.map(godOf);
+
+  const mz = p.month.zhi;
+  const zaqi = MUKU.includes(mz);
+  const cang = CANGGAN[mz];
+  const isBiJie = (g) => ["比肩", "劫财"].includes(godOf(g));
+  let pick = cang.find((g) => stems.includes(g) && !(zaqi && isBiJie(g)));
+  const tou = !!pick;
+  if (!pick) pick = zaqi && isBiJie(cang[0]) ? cang.find((g) => !isBiJie(g)) || cang[0] : cang[0];
+  const god = godOf(pick);
+  const yang = d % 2 === 0;
+  const name = (zaqi ? "杂气" : "") + (god === "比肩" ? "建禄格" : god === "劫财" ? (yang ? "羊刃格" : "月劫格") : `${god}格`);
+  const combo = (COMBOS[god] || []).find(([need]) => need.some((n) => stemGods.includes(n)))?.[1] || null;
+
+  const dayGz = p.day.gan + p.day.zhi;
+  const outer = Object.keys(OUTER_DAY).filter((n) => OUTER_DAY[n].includes(dayGz));
+  if (JINSHEN.includes(dayGz) || (p.hour && JINSHEN.includes(p.hour.gan + p.hour.zhi))) outer.push("金神格");
+  if (p.hour) {
+    const hg = godOf(p.hour.gan);
+    const onlyHere = stemGods.filter((n) => n === hg).length === 1;
+    if (hg === "偏财" && onlyHere) outer.push("时上偏财");
+    if (hg === "七杀" && onlyHere) outer.push("时上一位贵");
+    if (p.day.gan === "辛" && p.hour.gan + p.hour.zhi === "戊子") outer.push("六阴朝阳");
+    const all = ["year", "month", "day", "hour"].map((k) => p[k]);
+    if (all.every((q) => q.gan === p.day.gan)) outer.push("天元一气");
+    if (all.every((q) => q.zhi === p.day.zhi)) outer.push("地支一气");
+  }
+
+  return { god, name, zaqi, tou, pick, combo, outer, yang };
+}
+
 export function buildReport(r, birthYear, nowYear) {
   const p = r.pillars;
   const me = ganEl(p.day.gan);
@@ -169,6 +234,7 @@ export function buildReport(r, birthYear, nowYear) {
 
   return {
     me,
+    geju: geju(p),
     gods: godsOf,
     xiyong: xiyong(p, wuxingStrength(p), me),
     relations: relations(me),

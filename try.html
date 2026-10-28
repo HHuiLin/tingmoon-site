@@ -57,6 +57,16 @@ section { padding-top: 56px; }
   .side .submit-row { position: sticky; bottom: -20px; background: var(--surface); margin-inline: -20px; margin-bottom: -20px; padding: 12px 20px 20px; border-top: 1px solid var(--line); }
   #cover { padding-top: 0; }
 }
+/* 手机和平板上第一次打开（还是示例）时：先看示例的总结和四柱，紧接着就是表单，五行图、大运这些详细内容放在表单后面。
+   报告外层用 display: contents 拆开，各节才能和表单一起排顺序。自己排过一次以后恢复成表单在上 */
+@media (max-width: 1023px) {
+  .layout.sample-first { display: flex; flex-direction: column; }
+  .layout.sample-first main, .layout.sample-first .report { display: contents; }
+  .layout.sample-first #cover { order: 1; padding-top: 0; }
+  .layout.sample-first .side { order: 2; padding-top: 48px; scroll-margin-top: 56px; }
+  .layout.sample-first .report > section:not(#cover) { order: 3; }
+  .layout.sample-first .foot { order: 4; }
+}
 @media (max-width: 599px) {
   .wrap { padding-top: 24px; }
   .form-card .ant-card-body { padding: 16px; }
@@ -150,6 +160,28 @@ h3 { font-size: 1.1rem; }
 /* 电脑上表单就在左边，不需要“填我的生日”这个跳转 */
 @media (min-width: 1024px) { .sample-go { display: none; } }
 
+/* 一句话总结：纸面上的一张笺，右上角压一个很淡的日主大字 */
+.summary { position: relative; overflow: hidden; margin: 0 0 22px; padding: 22px 22px 20px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.sum-seal { position: absolute; right: -6px; top: -26px; font-family: var(--serif); font-weight: 900; font-size: 9.5rem;
+  line-height: 1; color: currentColor; opacity: .07; pointer-events: none; user-select: none; }
+.sum-me { position: relative; font-size: .92rem; color: var(--ink-2); letter-spacing: .04em; }
+.sum-me b { font-family: var(--serif); font-weight: 900; font-size: 1.15rem; margin: 0 2px; }
+.sum-title { position: relative; font-family: var(--serif); font-weight: 900; color: var(--ink);
+  font-size: clamp(1.35rem, 4.6vw, 1.75rem); line-height: 1.35; margin: 6px 0 16px; }
+.sum-row { position: relative; display: flex; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; }
+.sum-k { font-size: .84rem; color: var(--ink-3); letter-spacing: .12em; flex: none; }
+.sum-geju { font-family: var(--serif); font-weight: 700; font-size: 1.1rem; color: var(--copper); letter-spacing: .04em; }
+.sum-geju i { font-style: normal; margin: 0 6px; opacity: .6; }
+.sum-text { position: relative; margin-top: 8px; color: var(--ink-2); line-height: 1.85; }
+.sum-ask { position: relative; margin-top: 10px; padding-left: 12px; border-left: 2px solid var(--copper);
+  font-family: var(--serif); color: var(--ink); line-height: 1.8; }
+.sum-outer { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); align-items: center; }
+.sum-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.term.tag { border: 1px solid color-mix(in srgb, var(--copper) 35%, var(--line)); border-radius: 999px;
+  padding: 3px 14px; font-size: .88rem; color: var(--copper); font-family: var(--serif); font-weight: 600; letter-spacing: .06em; }
+.term.tag:hover, .term.tag:focus-visible, .term.tag.ant-popover-open { background: var(--copper-soft); }
+
 /* 封面 */
 .who { font-size: .86rem; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .who b { color: var(--ink-2); font-weight: 500; }
@@ -166,6 +198,8 @@ h3 { font-size: 1.1rem; }
 .e-木 { color: var(--wood); } .e-火 { color: var(--fire); } .e-土 { color: var(--earth); }
 .e-金 { color: var(--metal); } .e-水 { color: var(--water); }
 .time-note { font-size: .82rem; color: var(--ink-3); margin-top: 10px; }
+/* 正文里的干支字：按五行上色，宋体加粗，和四柱里的大字是一套 */
+.gzt { font-family: var(--serif); font-weight: 700; }
 
 /* 看依据：Collapse 去掉外框，只留一行铜色小字 */
 .basis.ant-collapse { margin-top: 6px; }
@@ -183,20 +217,38 @@ h3 { font-size: 1.1rem; }
 
 /* 术语：虚线下划线，点开是 Popover */
 .term { background: none; border: 0; padding: 0; cursor: pointer; color: inherit; font: inherit;
-  border-bottom: 1px dashed var(--copper); line-height: 1.3; }
+  border-bottom: 1px dashed var(--copper); line-height: 1.3; position: relative; }
+/* 可点区域比字大一圈，不用瞄得那么准 */
+.term::before { content: ""; position: absolute; inset: -6px -5px; }
 .term:hover, .term:focus-visible { color: var(--copper); }
-.term-pop { max-width: 18rem; font-size: .9rem; line-height: 1.75; }
+.term-pop { max-width: 18rem; font-size: .9rem; line-height: 1.75; color: var(--ink-2); }
+.term.ant-popover-open { color: var(--copper); }
+/* 解释框只是读的，不接鼠标：它盖住别的术语时，直接点透过去，不用先关掉它 */
+.term-popover { pointer-events: none; }
+/* 弹出的解释：和纸面同一个底色，细边 + 很淡的阴影，像贴在页面上的一张小笺，不做成白色悬浮卡 */
+.term-popover .ant-popover-inner { background: var(--surface); border: 1px solid color-mix(in srgb, var(--copper) 22%, var(--line)); border-radius: 8px;
+  padding: 12px 16px 14px; box-shadow: 0 6px 22px rgba(60, 48, 34, .08); }
+.term-popover .ant-popover-title { margin-bottom: 4px; color: var(--copper); font-size: .86rem; font-weight: 600; letter-spacing: .14em; }
+.term-popover.ant-zoom-big-enter, .term-popover.ant-zoom-big-appear { animation-duration: .18s; }
 
 /* 五行图 */
 /* 图放大居中，说明放在图下面 */
 .cycle { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 20px; }
-.cycle svg { width: 100%; max-width: 27rem; height: auto; display: block; margin: 0 auto; overflow: visible; }
-/* 背景转盘：浅铜色祥云，90 秒顺时针转一圈；不喜欢动画的系统设置下保持不动 */
-.cycle .disc { transform-box: view-box; transform-origin: 210px 210px; animation: wx-spin 90s linear infinite; }
+.cycle svg { width: 100%; max-width: 30rem; height: auto; display: block; margin: 0 auto; overflow: visible; }
+/* 背景转盘：浅铜色的十二地支环和中间的太极，都在圆盘里面，90 秒顺时针转一圈；不喜欢动画的系统设置下保持不动 */
+.cycle .disc { transform-box: view-box; transform-origin: 240px 240px; animation: wx-spin 90s linear infinite; }
 @keyframes wx-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .cycle .disc { animation: none; } }
 .cycle .disc-stop { stop-color: var(--copper-soft); }
-.cycle .disc path { fill: none; stroke: var(--copper); stroke-width: 1.4; opacity: .16; stroke-linecap: round; }
+/* 十二地支环：平时很淡，命盘里有的那几个加圈、更实 */
+.cycle .zhi text { fill: currentColor; font-family: var(--serif); font-size: 15px; font-weight: 600; text-anchor: middle; dominant-baseline: central; opacity: .4; }
+.cycle .zhi circle { fill: none; stroke: currentColor; stroke-width: 1.2; opacity: .55; }
+.cycle .zhi-on text { opacity: .9; font-weight: 900; }
+.cycle .zhi-dot { fill: var(--copper); opacity: .35; }
+.cycle .tick { fill: none; stroke: var(--copper); stroke-width: 1; opacity: .3; }
+.cycle .taiji-yin { fill: var(--copper); opacity: .28; }
+.cycle .taiji-dot { fill: var(--copper); opacity: .28; }
+.cycle .taiji-hole { fill: var(--paper); }
 .cycle .ring { fill: none; stroke: var(--copper); stroke-width: 1; opacity: .14; }
 .cycle .ring-d { stroke-dasharray: 2 6; }
 /* 生：粗铜色弧线；克：细的淡铜线 */
@@ -212,6 +264,15 @@ h3 { font-size: 1.1rem; }
 .cycle .god { fill: currentColor; font-size: 16px; font-weight: 700; dominant-baseline: central; font-family: var(--serif); }
 .cycle .god-muted { fill: var(--ink-3); font-weight: 400; font-size: 14px; font-family: var(--sans); }
 .cycle .me-badge rect { fill: currentColor; }
+/* 手机上：图缩到 300 多像素，字按比例会小到 10px 左右。放大十神、生克、占比；外圈地支看不清就整圈不画（四柱里已经有） */
+@media (max-width: 599px) {
+  .cycle .god { font-size: 23px; }
+  .cycle .god-muted { font-size: 20px; }
+  .cycle .lk { font-size: 20px; }
+  .cycle .lk-ke { font-size: 17px; }
+  .cycle .np { font-size: 18px; }
+  .cycle .zhi, .cycle .zhi-dot { display: none; }
+}
 .cycle .me-badge text { fill: var(--surface); font-size: 13px; font-weight: 700; text-anchor: middle; dominant-baseline: central; letter-spacing: .1em; }
 .rels { margin: 10px 0 0; border-top: 1px solid var(--line); }
 .rels div { display: grid; grid-template-columns: 3.5em minmax(0, 1fr); gap: 12px; padding-block: 10px; border-bottom: 1px solid var(--line); }
@@ -220,7 +281,7 @@ h3 { font-size: 1.1rem; }
 .rels dd b { color: var(--ink); font-weight: 500; }
 .pro { font-size: .78rem; color: var(--ink-3); }
 
-/* 喜用：紧贴在五行图下面，和上下正文同宽、两端对齐；标题居中、两侧细线一直拉到栏边，下面幸运三栏平分整行 */
+/* 喜用：紧贴在五行图下面，和上下正文同宽、两端对齐；标题居中、两侧细线一直拉到栏边 */
 .xy { width: 100%; margin-top: -6px; }
 .xy-title { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .xy-title h3 { margin: 0; color: var(--copper); font-size: clamp(1.2rem, 4.6vw, 1.45rem); font-weight: 900; letter-spacing: .1em; white-space: nowrap; }
@@ -230,29 +291,6 @@ h3 { font-size: 1.1rem; }
 .xy-title i::after { content: ""; position: absolute; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--copper) 45%, var(--paper)); }
 .xy-title i:first-child::after { right: 0; } .xy-title i:last-child::after { left: 0; }
 .xy-lead b { color: var(--ink); font-weight: 600; }
-/* 三栏一直并排（和参考图一样）平分整行，上下细线和下面关系列表的分隔线呼应 */
-.luck { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-block: 18px 8px; padding-block: 14px;
-  border-block: 1px solid var(--line); }
-.luck-col { display: grid; justify-items: center; align-content: start; gap: 10px; padding: 2px 6px; }
-.luck-col + .luck-col { border-left: 1px solid var(--line); }
-.luck-h { font-size: .86rem; color: var(--ink-2); letter-spacing: .12em; }
-.luck-v { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.swatch-w { display: grid; justify-items: center; gap: 4px; }
-.swatch-w small { font-size: .76rem; color: var(--ink-3); }
-.swatch { width: 36px; height: 36px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--copper) 25%, var(--surface)); box-shadow: inset 0 -6px 10px rgba(0, 0, 0, .08); }
-/* 印章感的小方块：浅铜底、细边、衬线字 */
-.seal { display: inline-grid; place-items: center; min-width: 2.2em; padding: 3px 8px; border-radius: 6px; font-family: var(--serif); font-weight: 700; font-size: 1.05rem;
-  color: var(--copper); background: var(--copper-soft); border: 1px solid color-mix(in srgb, var(--copper) 30%, transparent); white-space: nowrap; }
-.seal-n { min-width: 1.75em; padding-inline: 4px; font-variant-numeric: tabular-nums; }
-/* 窄屏：三栏还是并排，字和色块缩一点；4 个数字排成两行 */
-@media (max-width: 519px) {
-  .luck-col { padding-inline: 3px; gap: 8px; }
-  .luck-h { font-size: .78rem; letter-spacing: .06em; }
-  .swatch { width: 30px; height: 30px; }
-  .seal { font-size: .95rem; padding-inline: 6px; }
-  .seal-n { min-width: 1.6em; padding-inline: 3px; }
-  .luck-col:last-child .luck-v { max-width: 5.2em; }
-}
 
 /* 大运 */
 .dayun.ant-timeline { margin-top: 22px; }
@@ -261,6 +299,15 @@ h3 { font-size: 1.1rem; }
 .dayun .now .age { color: var(--copper); }
 .dayun .ant-timeline-item { padding-bottom: 14px; }
 .dayun .gzs { letter-spacing: .1em; }
+/* 每段一句白话：平时淡一点，“现在”那段用正文色 */
+.dy-say { margin-top: 4px; font-size: .9rem; line-height: 1.7; color: var(--ink-3); }
+.dayun .now .dy-say { color: var(--ink); }
+.yr-say { margin-top: 14px; font-family: var(--serif); font-size: 1.05rem; line-height: 1.8; color: var(--ink); }
+/* 顺风 / 逆风：小字标签，顺风用铜色，其余用灰，不用红绿 */
+.wx { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 999px; font-family: var(--sans); font-size: .76rem; line-height: 1.7;
+  letter-spacing: .08em; vertical-align: 1px; border: 1px solid var(--line); color: var(--ink-3); }
+.wx-2 { color: var(--copper); border-color: color-mix(in srgb, var(--copper) 40%, var(--line)); background: var(--copper-soft); }
+.wx-1 { color: var(--ink-2); }
 
 /* 今年 */
 .year-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
@@ -269,6 +316,18 @@ h3 { font-size: 1.1rem; }
 /* 命盘表 */
 .chart .gzc { font-family: var(--serif); font-weight: 700; font-size: 1.2rem; }
 .chart td.me-col { background: var(--copper-soft) !important; }
+/* 命盘细节的折叠面板（antd Collapse）：纸色底细边框，标题铜色，右边 + / − */
+.chart-fold.ant-collapse { background: var(--surface); border-color: var(--line); border-radius: 6px; }
+.chart-fold.ant-collapse > .ant-collapse-item { border-bottom: 0; }
+.chart-fold.ant-collapse > .ant-collapse-item > .ant-collapse-header { padding: 14px 16px; align-items: center; }
+.chart-fold.ant-collapse > .ant-collapse-item > .ant-collapse-header:hover .fold-title { opacity: .8; }
+.chart-fold .ant-collapse-header-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.chart-fold .fold-title { font-family: var(--serif); font-weight: 700; color: var(--copper); letter-spacing: .06em; }
+.chart-fold .ant-collapse-expand-icon { height: auto !important; }
+.chart-fold .chev { color: var(--copper); font-size: 1.25rem !important; line-height: 1; }
+.chart-fold.ant-collapse .ant-collapse-content { background: transparent; border-top: 1px solid var(--line); }
+.chart-fold.ant-collapse .ant-collapse-content > .ant-collapse-content-box { padding: 16px; }
+@media (max-width: 599px) { .chart-fold.ant-collapse .ant-collapse-content > .ant-collapse-content-box { padding: 12px 8px; } }
 .chart th.ant-table-cell, .chart td.ant-table-cell { text-align: center; }
 .chart td.ant-table-cell.rowhead { text-align: center; color: var(--ink-3); font-size: .8rem; white-space: nowrap; }
 /* 每个格子里的字上下左右都居中 */
@@ -293,7 +352,7 @@ h3 { font-size: 1.1rem; }
 .gz-group h3 { font-family: var(--sans); font-size: .82rem; font-weight: 500; letter-spacing: .16em; color: var(--copper); margin-bottom: 4px; }
 .gz-rels { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .gz-rels li { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: 12px; align-items: start; padding-block: 12px; border-bottom: 1px solid var(--line); }
-.rel-tag { justify-self: start; padding: 1px 8px; border-radius: 4px; font-size: .78rem; font-weight: 700; white-space: nowrap; line-height: 1.7; }
+.rel-tag { justify-self: center; align-self: center; display: inline-flex; align-items: center; justify-content: center; min-width: 2.6em; padding: 1px 8px; border-radius: 4px; font-size: .78rem; font-weight: 700; white-space: nowrap; line-height: 1.7; text-align: center; }
 .rel-tag.good { color: var(--copper); background: var(--copper-soft); }
 .rel-tag.clash { color: var(--fire); background: color-mix(in srgb, var(--fire) 10%, var(--surface)); }
 .gz-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
@@ -338,7 +397,7 @@ async function loadEngine() {
   }
 }
 const {
-  paiPan, CITIES, REGIONS, ZHI, lunarToSolar, removeChinaDst,
+  paiPan, CITIES, REGIONS, GAN, ZHI, lunarToSolar, removeChinaDst,
   buildReport, ganEl, zhiEl, ELEMENTS, SHENG, KE, SHENG_PICTURE, KE_PICTURE,
 } = await loadEngine();
 
@@ -355,16 +414,17 @@ const html = htm.bind(React.createElement);
 const LIGHT = { paper: "#F1F2EE", surface: "#FAFAF7", ink: "#1C2120", ink3: "#7A817C", line: "#D8DBD3", copper: "#8A5E36" };
 const DARK = { paper: "#121514", surface: "#191D1B", ink: "#E5E7E1", ink3: "#858C86", line: "#2B312E", copper: "#CB9C6C" };
 
-function useDark() {
-  const mq = matchMedia("(prefers-color-scheme: dark)");
-  const [dark, setDark] = useState(mq.matches);
+function useMedia(query) {
+  const mq = matchMedia(query);
+  const [hit, setHit] = useState(mq.matches);
   useEffect(() => {
-    const f = (e) => setDark(e.matches);
+    const f = (e) => setHit(e.matches);
     mq.addEventListener("change", f);
     return () => mq.removeEventListener("change", f);
-  }, []);
-  return dark;
+  }, [query]);
+  return hit;
 }
+const useDark = () => useMedia("(prefers-color-scheme: dark)");
 
 function themeFor(dark) {
   const c = dark ? DARK : LIGHT;
@@ -415,13 +475,25 @@ const TERMS = {
   "羊刃": "性子刚、冲劲大。用得好是魄力，过头了容易冲动。",
   "魁罡": "性格刚强果断，爱憎分明，不服软。",
   "空亡": "这一柱的力量落空、打了折扣，相关的事容易有头无尾。",
+  "格局": "看出生月的地支里藏着哪种十神，哪个透到了天干上，就用它给整张命盘定个基调。月支是辰、戌、丑、未时，里面藏的东西杂，前面加“杂气”两个字。",
+  "外格": "主格局以外，日柱或时柱本身是某种特别的组合，古书单独给它起了名字。算是附加的小特点，不改变主格局。",
+  "魁罡格": "日柱是庚辰、庚戌、壬辰、戊戌之一。性格刚强果断、有威严，不喜欢被人管。",
+  "日贵格": "日柱是丁酉、丁亥、癸巳、癸卯之一，自己坐着贵人。待人温和有气度，难处容易有人帮。",
+  "日德格": "日柱是甲寅、丙辰、戊辰、庚辰、壬戌之一。心地宽厚、做事端正，一生少灾。",
+  "日刃格": "日柱是丙午、戊午、壬子之一，自己坐着羊刃。性子刚、冲劲足，敢闯敢拼，也要防一时冲动。",
+  "金神格": "日柱或时柱是乙丑、己巳、癸酉之一。性格硬、有决断，传统上说要遇到火来炼一炼才成器。",
+  "时上偏财": "出生时辰的天干是偏财，而且命盘里只有这一个。善于抓机会，传统上说晚年和子女辈有财。",
+  "时上一位贵": "出生时辰的天干是七杀，而且命盘里只有这一个。压力集中在一处，处理得好反而成就大。",
+  "六阴朝阳": "辛日生在戊子时。聪明清秀，传统上说适合靠头脑和文字吃饭。",
+  "天元一气": "四柱的天干是同一个字。性格纯粹，认准一个方向就不分心。",
+  "地支一气": "四柱的地支是同一个字。气势集中，适合一门心思做一件事。",
   "喜用神": "对你命盘最有利的五行。日主太强就要泄一泄、耗一耗，太弱就要生一生、帮一帮，起这个作用的五行就是喜用神。",
 };
 // 注意：模板里一律写 className，不写 class。Popover 这类组件开关时会改子元素的 className，
 // 写成 class 会在关闭后被清空，按钮退回浏览器默认样式
-function Term({ t, children }) {
-  return html`<${Popover} trigger="click" title=${t} content=${html`<div className="term-pop">${TERMS[t]}</div>`}>
-    <button type="button" className="term">${children || t}</button>
+function Term({ t, children, className }) {
+  return html`<${Popover} trigger="click" arrow=${false} rootClassName="term-popover" title=${t} content=${html`<div className="term-pop">${TERMS[t]}</div>`}>
+    <button type="button" className=${"term" + (className ? " " + className : "")}>${children || t}</button>
   <//>`;
 }
 
@@ -430,6 +502,9 @@ function Basis({ children, label = "看依据" }) {
 }
 
 const El = ({ e }) => html`<span className=${"el e-" + e}>${e}</span>`;
+// 正文里出现的天干、地支，每个字按它的五行上色，其余字原样
+const Gz = ({ s }) => [...s].map((ch, i) => GAN.includes(ch) ? html`<span key=${i} className=${"gzt e-" + ganEl(ch)}>${ch}</span>`
+  : ZHI.includes(ch) ? html`<span key=${i} className=${"gzt e-" + zhiEl(ch)}>${ch}</span>` : ch);
 
 // ---------------------------------------------------------------------------
 // 表单
@@ -585,7 +660,8 @@ function Sheet({ title, onCancel, onDone, doneDisabled, children }) {
     root.style.overflow = "hidden";
     return () => { removeEventListener("keydown", f); root.style.overflow = prev; };
   }, []);
-  return html`<div className="sheet-mask" onClick=${(e) => e.target === e.currentTarget && onCancel()}>
+  // 挂到 body 上：侧栏是 sticky，自己会形成一层叠放层，弹窗留在里面会被正文里带定位的元素盖住
+  return ReactDOM.createPortal(html`<div className="sheet-mask" onClick=${(e) => e.target === e.currentTarget && onCancel()}>
     <div className="sheet" role="dialog" aria-modal="true" aria-label=${title}>
       <div className="sheet-head">
         <button type="button" className="sheet-btn" onClick=${onCancel}>取消</button>
@@ -594,7 +670,7 @@ function Sheet({ title, onCancel, onDone, doneDisabled, children }) {
       </div>
       <div className="sheet-body">${children}</div>
     </div>
-  </div>`;
+  </div>`, document.body);
 }
 
 function PickRow({ display, sub, placeholder, onClick, label }) {
@@ -859,6 +935,61 @@ const WARN_TEXT = {
   "未提供具体时刻，子时按早子时（当日日柱）处理": "子时跨两天。没有具体钟点，按当天的日柱算。",
 };
 
+// 一句话总结：日主是什么样的“东西”，格局定下的性格基调，外格是附加的小特点
+const STEM_IMAGE = {
+  甲: "参天大树", 乙: "花草藤蔓", 丙: "当空的太阳", 丁: "灯火星光", 戊: "高山城墙",
+  己: "田园沃土", 庚: "刀剑矿石", 辛: "珠玉首饰", 壬: "江河大海", 癸: "雨露霜雪",
+};
+// 每种格局：标题、一句性格、一个留给读者自己想的问题
+const GEJU_TEXT = {
+  正官: { title: "规矩里长出来的体面", trait: "做事有分寸、守承诺，容易在组织里被看见、被托付。", ask: "代价是常被规矩拴着。你会为了稳妥，放过一次想冒的险吗？" },
+  七杀: { title: "压力越大，越能打", trait: "敢扛事、能拍板，难关会把你逼成能镇住场面的人。", ask: "可弦一直绷着也会累。你能允许自己偶尔松一口气吗？" },
+  正财: { title: "踏实挣来的才安心", trait: "看重实在的回报，钱和日子都过得有数。", ask: "稳是你的底气，也可能是你的边界。你会为一个没把握的机会多走一步吗？" },
+  偏财: { title: "机会来了，你接得住", trait: "对钱和人脉都敏感，出手大方，会抓机会。", ask: "来得快的也去得快。你会给自己留一份不动的底吗？" },
+  正印: { title: "被好好托着的人", trait: "有人照应、肯学习，心里有安全感。", ask: "被照顾惯了，也容易等别人推一把。你会自己先迈出那一步吗？" },
+  偏印: { title: "想得深，路也偏一点", trait: "直觉强，爱钻研冷门的东西，常有别人想不到的点子。", ask: "也容易想得多、做得少。你会把脑子里的东西拿出来试一试吗？" },
+  食神: { title: "会享受，也会创造", trait: "性子松弛，有口福也有手艺，做喜欢的事时最出彩。", ask: "舒服久了容易懒。你会为了更好的作品逼自己一把吗？" },
+  伤官: { title: "才华就是你的锋芒", trait: "聪明、敢说、不服管，表达和创作是你的天赋。", ask: "锋芒太露也容易得罪人。你会为了把事做成，收一收棱角吗？" },
+  比肩: { title: "靠自己站起来的人", trait: "独立、有主见，不太依赖别人，越做越稳。", ask: "什么都自己扛也累。你愿意把一部分交给别人吗？" },
+  劫财: { title: "心里有股不服输的劲", trait: "冲劲足、好胜心强，认准的事拼到底。", ask: "劲太猛也容易破财、伤和气。你会在冲之前先停一秒吗？" },
+};
+const COMBO_TEXT = {
+  官印相生: "身边又有印星托着，名声和贵人常常一起来。",
+  财官相生: "钱和地位能互相带动，挣到的也守得住。",
+  财官双美: "钱和地位能互相带动，挣到的也守得住。",
+  杀印相生: "压力能被化成本事，越难的局面越能成事。",
+  食神制杀: "能用才华和手艺化解压力，遇强不慌。",
+  食伤生财: "点子和手艺能直接变成钱。",
+  食神生财: "手艺和口碑会慢慢变成钱。",
+  伤官佩印: "锋芒有学识压着，聪明用在正道上。",
+  伤官生财: "才华能变现，适合靠本事吃饭。",
+  建禄用官: "自立之后也守规矩，容易被委以重任。",
+  建禄用财: "靠自己的双手挣钱，越干越有底。",
+  羊刃驾杀: "狠劲有地方用，压力越大越能镇住场面。",
+  羊刃用官: "冲劲有规矩约束，是能担事的人。",
+};
+
+function Summary({ data, rep }) {
+  const day = data.result.pillars.day;
+  const g = rep.geju;
+  const t = GEJU_TEXT[g.god];
+  return html`<div className=${"summary e-" + rep.me}>
+    <span className="sum-seal" aria-hidden="true">${day.gan}</span>
+    <p className="sum-me">日主是<b className=${"e-" + rep.me}>${day.gan}</b>，属${g.yang ? "阳" : "阴"}${rep.me}，像${STEM_IMAGE[day.gan]}</p>
+    <h2 className="sum-title">${t.title}</h2>
+    <div className="sum-row">
+      <span className="sum-k"><${Term} t="格局" /></span>
+      <span className="sum-geju">${g.name}${g.combo ? html`<i>·</i>${g.combo}` : ""}</span>
+    </div>
+    <p className="sum-text">${t.trait}${g.combo ? COMBO_TEXT[g.combo] : ""}</p>
+    <p className="sum-ask">${t.ask}</p>
+    ${g.outer.length > 0 && html`<div className="sum-row sum-outer">
+      <span className="sum-k"><${Term} t="外格" /></span>
+      <span className="sum-tags">${g.outer.map((n) => html`<${Term} key=${n} t=${n} className="tag" />`)}</span>
+    </div>`}
+  </div>`;
+}
+
 function Cover({ data, rep }) {
   const { input, raw, result: r } = data;
   const p = r.pillars;
@@ -876,8 +1007,9 @@ function Cover({ data, rep }) {
       <${Button} className="sample-go" onClick=${() => {
         document.querySelector(".side")?.scrollIntoView({ behavior: "smooth" });
         document.querySelector(".pick-row")?.focus({ preventScroll: true });
-      }}>填我的生日<//>
+      }}>换成我的生日<//>
     </div>`}
+    <${Summary} data=${data} rep=${rep} />
     <div className="who">
       <span><b>${input.sex}</b></span>
       <span>公历 ${sd.year} 年 ${sd.month} 月 ${sd.day} 日 ${timeText}</span>
@@ -895,7 +1027,7 @@ function Cover({ data, rep }) {
         </div>`;
       })}
     </div>
-    <p className="time-note">带框的“${p.day.gan}”就是你自己，叫<${Term} t="日主" />，属${rep.me}。${c ? html`<${React.Fragment}> 出生时间已换成${c.city}的<${Term} t="真太阳时" />：${c.localText.slice(11)}，${r.shichen}时。<//>` : ""}</p>
+    <p className="time-note">带框的“<${Gz} s=${p.day.gan} />”就是你自己，叫<${Term} t="日主" />，属${rep.me}。${c ? html`<${React.Fragment}> 出生时间已换成${c.city}的<${Term} t="真太阳时" />：${c.localText.slice(11)}，${r.shichen}时。<//>` : ""}</p>
     ${c && html`<${Basis} label="看时间怎么换算">
       <div className="steps">
         <div><span>出生证上的时间</span><b>${c.clockText.slice(11)}</b></div>
@@ -919,14 +1051,15 @@ function percents(wuxing) {
   return out;
 }
 
-// 祥云：一朵云的轮廓加一个小卷，用在背景转盘上
-const CLOUD = "M-20,8 C-27,8 -27,-3 -19,-3 C-18,-13 -5,-15 -1,-7 C3,-16 17,-14 17,-4 C25,-5 27,7 18,8 Z M-9,3 a5,5 0 1,1 6,-5 M5,2 a4,4 0 1,0 5,-4";
 
 // 五行关系图：五个圆围成一圈。外圈粗箭头是“生”（顺时针一路生下去），里面五角星的细线是“克”。
-// 圆里写五行和占比，旁边写它在你命盘里对应的十神；背景是一个慢慢顺时针转的祥云转盘。
+// 圆里写五行和占比，旁边写它在你命盘里对应的十神；背景是一个慢慢顺时针转的十二地支罗盘。
 function CycleSvg({ me, rep }) {
+  // 手机上整张图只有 300 多像素宽，字号在样式里放大；两个十神上下叠时行距也跟着拉开
+  const narrow = useMedia("(max-width: 599px)");
+  const lh = narrow ? 25 : 18;
   const order = ["火", "土", "金", "水", "木"];
-  const C = 210, R = 128, r = 37;
+  const C = 240, R = 122, r = 36; // 画布 480：十神小字最远到离中心约 200，全落在转盘里面
   const ang = (i) => (-90 + i * 72) * Math.PI / 180;
   const pt = (a, rad = R) => [C + rad * Math.cos(a), C + rad * Math.sin(a)];
   const f = (n) => n.toFixed(1);
@@ -958,19 +1091,17 @@ function CycleSvg({ me, rep }) {
   const relOf = (e) => SHENG[e] === me ? "生你" : SHENG[me] === e ? "你生" : KE[e] === me ? "克你" : "你克";
   const nodes = order.map((e, i) => {
     const a = ang(i), [x, y] = pt(a);
-    const cos = Math.cos(a);
-    // 十神标在圆的外侧：最上面的写在头顶，其余写在左右两边
+    // 十神统一一条规矩：顺着“圆心→这个圆”的方向往外推，落在圆的正外侧，居中摆放，两个名字上下叠
     const names = rep.gods[e].length ? rep.gods[e] : [e === me ? "" : relOf(e)].filter(Boolean);
     const muted = !rep.gods[e].length;
-    const top = Math.abs(cos) < 0.2;
-    const anchor = top ? "middle" : cos > 0 ? "start" : "end";
-    const gx = top ? x : x + (cos > 0 ? r + 10 : -(r + 10));
-    const gy0 = top ? y - r - 14 - (names.length - 1) * 18 : y - (names.length - 1) * 9;
+    const [gx, gyc] = pt(a, R + r + (narrow ? 26 : 22));
+    const gy0 = gyc - (names.length - 1) * lh / 2;
+    const anchor = "middle";
     return html`<g key=${e} className=${"e-" + e}>
       <circle className="node" cx=${f(x)} cy=${f(y)} r=${r} />
       <text className="nt" x=${f(x)} y=${f(y - 9)}>${e}</text>
       <text className="np" x=${f(x)} y=${f(y + 16)}>${pct[e]}%</text>
-      ${names.map((n, j) => html`<text key=${n} className=${"god" + (muted ? " god-muted" : "")} x=${f(gx)} y=${f(gy0 + j * 18)} textAnchor=${anchor}>${n}</text>`)}
+      ${names.map((n, j) => html`<text key=${n} className=${"god" + (muted ? " god-muted" : "")} x=${f(gx)} y=${f(gy0 + j * lh)} textAnchor=${anchor}>${n}</text>`)}
       ${e === me && html`<g className="me-badge">
         <rect x=${f(x - 25)} y=${f(y + r - 7)} width="50" height="24" rx="12" />
         <text x=${f(x)} y=${f(y + r + 5)}>日主</text>
@@ -978,15 +1109,31 @@ function CycleSvg({ me, rep }) {
     </g>`;
   });
 
-  // 背景转盘：两圈细环 + 外圈 10 朵、内圈 6 朵祥云
-  const clouds = (n, rad, s, off = 0) => Array.from({ length: n }, (_, i) => {
-    const deg = off + i * 360 / n, [x, y] = pt(deg * Math.PI / 180, rad);
-    return html`<path key=${rad + "-" + i} d=${CLOUD} transform=${`translate(${f(x)} ${f(y)}) rotate(${f(deg + 90)}) scale(${s})`} />`;
+  // 背景转盘：中间一个小太极（阴阳），外圈淡铜色带上一圈十二地支（午在上、子在下，像罗盘那样字头朝外）。
+  // 每个地支按它的五行上色；你命盘里出现的地支加一个小圈、颜色更实
+  const mine = new Set(rep.table.filter((t) => !t.unknown).map((t) => t.zhi));
+  const ZR = 212;
+  const zhiRing = [...ZHI].map((z, i) => {
+    const deg = 90 + i * 30; // 子在正下方，顺时针 丑 寅 卯……
+    const on = mine.has(z);
+    return html`<g key=${"z" + z} className=${"zhi e-" + zhiEl(z) + (on ? " zhi-on" : "")} transform=${`translate(${C} ${C}) rotate(${deg + 90})`}>
+      ${on && html`<circle cx="0" cy=${-ZR} r="11.5" />`}
+      <text x="0" y=${-ZR}>${z}</text>
+    </g>`;
   });
+  const zhiTicks = [...ZHI].map((z, i) => html`<circle key=${"t" + i} className="zhi-dot"
+    cx=${f(C + ZR * Math.cos((105 + i * 30) * Math.PI / 180))} cy=${f(C + ZR * Math.sin((105 + i * 30) * Math.PI / 180))} r="1.6" />`);
+  const TJ = 34;
+  const taiji = html`<g>
+    <path className="taiji-yin" d=${`M${C},${C - TJ} A${TJ},${TJ} 0 0 1 ${C},${C + TJ} A${TJ / 2},${TJ / 2} 0 0 1 ${C},${C} A${TJ / 2},${TJ / 2} 0 0 0 ${C},${C - TJ} Z`} />
+    <circle className="taiji-dot" cx=${C} cy=${C - TJ / 2} r="4.5" />
+    <circle className="taiji-hole" cx=${C} cy=${C + TJ / 2} r="4.5" />
+    <circle className="tick" cx=${C} cy=${C} r=${TJ} />
+  </g>`;
 
   const label = `五行关系图。外圈粗箭头是生，里面细线是克。你是${me}。` +
     order.map((e) => `${e} ${pct[e]}%${rep.gods[e].length ? "，" + rep.gods[e].join("、") : ""}`).join("；") + "。";
-  return html`<svg viewBox="0 0 420 420" role="img" aria-label=${label}>
+  return html`<svg viewBox="0 0 480 480" role="img" aria-label=${label}>
     <defs>
       <radialGradient id="wx-disc">
         <stop offset="35%" className="disc-stop" stopOpacity="0" />
@@ -997,11 +1144,11 @@ function CycleSvg({ me, rep }) {
       <marker id="wx-ke" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path className="ah-ke" d="M0,0 L8,4 L0,8 z" /></marker>
     </defs>
     <g className="disc" aria-hidden="true">
-      <circle cx=${C} cy=${C} r="206" fill="url(#wx-disc)" />
-      <circle className="ring" cx=${C} cy=${C} r="196" />
-      <circle className="ring ring-d" cx=${C} cy=${C} r="160" />
-      ${clouds(10, 178, 1.15)}
-      ${clouds(6, 92, 0.85, 30)}
+      <circle cx=${C} cy=${C} r="236" fill="url(#wx-disc)" />
+      <circle className="ring" cx=${C} cy=${C} r="226" />
+      ${taiji}
+      ${zhiTicks}
+      ${zhiRing}
     </g>
     ${ke}
     ${sheng}
@@ -1030,7 +1177,7 @@ function Cycle({ rep }) {
   </section>`;
 }
 
-// 喜用神 + 幸运颜色 / 方位 / 数字（扶抑法，规则见 engine/report.js 的 xiyong）
+// 喜用神（扶抑法，规则见 engine/report.js 的 xiyong）
 function XiYong({ rep }) {
   const x = rep.xiyong;
   const pc = (n) => Math.round(n * 100) + "%";
@@ -1041,7 +1188,7 @@ function XiYong({ rep }) {
     <p style=${{ marginTop: 6, marginBottom: 8 }}>${rep.wuxing.filter((w) => w.where.length).map((w) => `${w.element}：${w.where.join("、")}`).join("；")}。</p>
     <div className="steps">
       <div><span>和你同类的${x.me} + 生你的${x.shengMe}，占全盘</span><b>${pc(x.helpShare)}</b></div>
-      <div><span>出生月的“${x.monthZhi}”属${x.monthEl}，${x.deling ? "正好帮你（得令），再加 5%" : "不帮你（不得令），不加"}</span><b>${pc(x.index)}</b></div>
+      <div><span>出生月的“<${Gz} s=${x.monthZhi} />”属${x.monthEl}，${x.deling ? "正好帮你（得令），再加 5%" : "不帮你（不得令），不加"}</span><b>${pc(x.index)}</b></div>
     </div>
     <p style=${{ marginTop: 8 }}>到 55% 算身强，力量多了，喜欢把它泄出去（你生的）、花出去（你克的）；不到 45% 算身弱，喜欢有人生你、有同类帮你；中间算中和，按偏向给。</p>
     <p style=${{ marginTop: 6 }}>这是流派里最常见的“扶抑”看法。别的流派还会看季节冷暖（调候）、特殊格局，结论可能不同。</p>
@@ -1060,35 +1207,45 @@ function XiYong({ rep }) {
     <div className="xy-title"><i></i><h3>喜用${x.elements.join("、")}</h3><i></i></div>
     <p className="xy-lead">你的<${Term} t="日主" />属${x.me}，帮你的力量占${pc(x.index)}，算<b>${x.verdict}</b>${lean ? "，偏向不明显" : ""}。
       所以对你有利的是${x.elements.map((e) => `${REL[e]}的${e}`).join("、")}，叫<${Term} t="喜用神" />。</p>
-    <div className="luck">
-      <div className="luck-col">
-        <p className="luck-h">幸运颜色</p>
-        <div className="luck-v">${x.colors.map((c) => html`<span key=${c.element} className="swatch-w">
-          <span className="swatch" style=${{ background: c.hex }} aria-hidden="true"></span><small>${c.name}</small></span>`)}</div>
-      </div>
-      <div className="luck-col">
-        <p className="luck-h">幸运方位</p>
-        <div className="luck-v"><span className="seal">${x.direction}</span></div>
-      </div>
-      <div className="luck-col">
-        <p className="luck-h">幸运数字</p>
-        <div className="luck-v">${x.numbers.map((n, i) => html`<span key=${i} className="seal seal-n">${n}</span>`)}</div>
-      </div>
-    </div>
     ${x.hourUnknown && html`<p className="cap" style=${{ marginTop: 10 }}>不知道出生时间，少了时柱，这个判断可能不准。</p>`}
     ${why}
-    <p className="cap" style=${{ marginTop: 10 }}>颜色、方位、数字是传统五行的对应说法（数字用河图数），图个参考。</p>
   </div>`;
 }
 
+// 一段大运 / 一个流年的白话：天干地支里有几个是喜用神，定顺风还是逆风；两个十神各说一句这段时间多出来的事
+const GOD_PLAIN = {
+  比肩: "凡事靠自己，身边同辈、伙伴多",
+  劫财: "竞争多，钱也花得多",
+  食神: "适合发挥手艺，日子过得舒心",
+  伤官: "想表达、想突破，容易和规矩起摩擦",
+  正财: "踏实挣钱，把日子经营好",
+  偏财: "机会和外快多，也敢出手",
+  正官: "规矩、职位和责任变重",
+  七杀: "压力大、挑战多，也是扛事成长的时候",
+  正印: "有人照应，适合学习、充电",
+  偏印: "想独处、钻研，换个角度想事",
+};
+const WEATHER = ["逆风", "有顺有逆", "顺风"];
+function fortune(rep, gz, shishen) {
+  const fav = rep.xiyong.elements;
+  const hits = [ganEl(gz[0]), zhiEl(gz[1])].filter((e) => fav.includes(e)).length;
+  const themes = [...new Set(shishen.split(" · ").map((n) => GOD_PLAIN[n]))];
+  return { weather: fav.length ? WEATHER[hits] : null, hits, text: themes.join("；") + "。" };
+}
+const Weather = ({ f }) => f.weather && html`<span className=${"wx wx-" + f.hits}>${f.weather}</span>`;
+
 function Stages({ data, rep }) {
   const r = data.result;
-  const items = rep.dayun.map((d) => ({
-    key: d.index,
-    color: d.isNow ? "var(--copper)" : "var(--ink-3)",
-    className: d.isNow ? "now" : "",
-    children: html`<h3><span className="age">${d.ages.replace("-", "–").replace("岁", " 岁")}</span><span className="gzs">${d.gz}</span>${d.isNow && html`<${Tag} color="gold" bordered=${false}>现在<//>`}<span className="pro">${d.shishen}</span></h3>`,
-  }));
+  const items = rep.dayun.map((d) => {
+    const f = fortune(rep, d.gz, d.shishen);
+    return {
+      key: d.index,
+      color: d.isNow ? "var(--copper)" : "var(--ink-3)",
+      className: d.isNow ? "now" : "",
+      children: html`<h3><span className="age">${d.ages.replace("-", "–").replace("岁", " 岁")}</span><span className="gzs"><${Gz} s=${d.gz} /></span>${d.isNow && html`<${Tag} color="gold" bordered=${false}>现在<//>`}<span className="pro">${d.shishen}</span></h3>
+        <p className="dy-say"><${Weather} f=${f} />${f.text}</p>`,
+    };
+  });
   return html`
   <section id="stages">
     <p className="eyebrow">人生阶段</p>
@@ -1096,13 +1253,14 @@ function Stages({ data, rep }) {
     <p className="lead">八字把人生按 10 年分段，叫<${Term} t="大运" />。这是传统说法里每一段的“天气”，不是写好的剧本。${rep.nowStep ? `你现在在第 ${rep.nowStep.index} 段。` : ""}</p>
     <${Timeline} className="dayun" items=${items} />
     <${Basis}>
-      ${data.input.sex}命，出生年天干“${r.pillars.year.gan}”属${"甲丙戊庚壬".includes(r.pillars.year.gan) ? "阳" : "阴"}，大运${r.forward ? "顺着往后排" : "倒着往前排"}。从出生时刻${r.forward ? "往后数到下一个" : "往前数到上一个"}节气，按每 3 天折算 1 岁，${r.qiyun.text}起运。每段旁边的小字是这组干支对你来说是哪种十神，天干在前，地支在后。
+      ${data.input.sex}命，出生年天干“<${Gz} s=${r.pillars.year.gan} />”属${"甲丙戊庚壬".includes(r.pillars.year.gan) ? "阳" : "阴"}，大运${r.forward ? "顺着往后排" : "倒着往前排"}。从出生时刻${r.forward ? "往后数到下一个" : "往前数到上一个"}节气，按每 3 天折算 1 岁，${r.qiyun.text}起运。每段旁边的小字是这组干支对你来说是哪种十神，天干在前，地支在后。${rep.xiyong.elements.length ? `“顺风”“逆风”看的是这一段的天干、地支是不是你的喜用神（${rep.xiyong.elements.join("、")}）：两个都是算顺风，一个是算有顺有逆，都不是算逆风。逆风不等于倒霉，只是同样的事要多费点力。` : ""}
     <//>
   </section>`;
 }
 
 function ThisYear({ data, rep }) {
   const y = rep.year;
+  const f = fortune(rep, y.gz, y.shishen);
   return html`
   <section id="year">
     <p className="eyebrow">${y.year} 年</p>
@@ -1112,8 +1270,9 @@ function ThisYear({ data, rep }) {
         <span className="big"><span className=${"e-" + y.els[0]}>${y.gz[0]}</span><span className=${"e-" + y.els[1]}>${y.gz[1]}</span></span>
         <span className="cap">今年的<${Term} t="流年" />：天干属${y.els[0]}，地支属${y.els[1]}；对你来说是 ${y.shishen}</span>
       </div>
+      <p className="yr-say"><${Weather} f=${f} />今年对你来说：${f.text}</p>
       ${y.chong.length
-        ? html`<p style=${{ marginTop: 12 }}>今年的“${y.gz[1]}”和你${y.chong.map((c) => `${c.pos}的“${c.zhi}”`).join("、")}方向相对，叫<${Term} t="冲" />。传统上表示这一块会有变动，具体是什么事没法提前说准。不如年底回头看看，这一块有没有哪件事今年“动”了。</p>`
+        ? html`<p style=${{ marginTop: 12 }}>今年的“<${Gz} s=${y.gz[1]} />”和你${y.chong.map((c, i) => html`<${React.Fragment} key=${i}>${i ? "、" : ""}${c.pos}的“<${Gz} s=${c.zhi} />”<//>`)}方向相对，叫<${Term} t="冲" />。传统上表示这一块会有变动，具体是什么事没法提前说准。不如年底回头看看，这一块有没有哪件事今年“动”了。</p>`
         : html`<p style=${{ marginTop: 12 }}>今年的地支和你命盘里的字没有相冲，变动相对少。</p>`}
     <//>
   </section>`;
@@ -1138,13 +1297,23 @@ function Chart({ rep }) {
       ? html`<div className="cell-stack sha">${t.shensha.map((n) => html`<${Term} key=${n} t=${n} />`)}</div>`
       : html`<span className="none">—</span>`) },
   ];
+  // 大多数人不需要看这一块：用 antd 折叠面板默认收起，只留一行入口
+  const [open, setOpen] = useState([]);
+  const isOpen = open.length > 0;
   return html`
   <section id="chart">
     <p className="eyebrow">命盘细节</p>
     <h2>完整命盘，给想深挖的人</h2>
-    <${Table} className="chart" size="small" bordered columns=${cols} dataSource=${rows} pagination=${false} tableLayout="fixed" />
-    <p className="cap" style=${{ marginTop: 8 }}>点神煞的名字可以看它是什么意思。神煞只收了最常见的 14 个，各派查法不完全一样。</p>
-    <${GanzhiRelations} rep=${rep} />
+    <${Collapse} className="chart-fold" activeKey=${open} onChange=${setOpen} expandIconPosition="end"
+      expandIcon=${({ isActive }) => html`<span className="chev" aria-hidden="true">${isActive ? "−" : "+"}</span>`}
+      items=${[{
+        key: "chart",
+        label: html`<span className="fold-title">${isOpen ? "收起完整命盘" : "展开完整命盘"}</span><span className="cap">藏干、十神、神煞、干支之间的合冲刑害</span>`,
+        children: html`
+          <${Table} className="chart" size="small" bordered columns=${cols} dataSource=${rows} pagination=${false} tableLayout="fixed" />
+          <p className="cap" style=${{ marginTop: 8 }}>点神煞的名字可以看它是什么意思。神煞只收了最常见的 14 个，各派查法不完全一样。</p>
+          <${GanzhiRelations} rep=${rep} />`,
+      }]} />
   </section>`;
 }
 
@@ -1175,7 +1344,7 @@ function GanzhiRelations({ rep }) {
       ${items.length ? html`<ul className="gz-rels">${items.map((x, i) => html`<li key=${i}>
         <span className=${"rel-tag " + (REL_GOOD.includes(x.kind) ? "good" : "clash")}>${x.kind}</span>
         <div>
-          <p className="gz-name"><b>${x.name}</b><span className="gz-where">${where(x.where)}${x.near ? "" : "，隔着一柱，作用弱一些"}</span></p>
+          <p className="gz-name"><b><${Gz} s=${x.name} /></b><span className="gz-where">${where(x.where)}${x.near ? "" : "，隔着一柱，作用弱一些"}</span></p>
           <p className="gz-text">${relText(x)}</p>
         </div>
       </li>`)}</ul>` : html`<p className="cap">${empty}</p>`}
@@ -1191,7 +1360,7 @@ function GanzhiRelations({ rep }) {
 
 function Report({ data }) {
   const rep = useMemo(() => buildReport(data.result, data.result.solarDate.year, data.result.currentYear), [data]);
-  return html`<div>
+  return html`<div className="report">
     <${Cover} data=${data} rep=${rep} />
     <${Cycle} rep=${rep} />
     <${Stages} data=${data} rep=${rep} />
@@ -1211,7 +1380,7 @@ function App() {
   return html`
   <${ConfigProvider} theme=${themeFor(dark)}>
     <header className="bar"><div className="bar-in"><span className="brand">白话命书</span><${Tag} color="gold" bordered=${false}>试算<//></div></header>
-    <div className="wrap"><div className="layout">
+    <div className="wrap"><div className=${"layout" + (data?.sample ? " sample-first" : "")}>
       <aside className="side" aria-label="出生信息">
         <p className="eyebrow">白话八字 · 试算</p>
         <h1>排出你的八字</h1>
@@ -2330,6 +2499,71 @@ function gzShishen(dayGan, gz) {
   return `${g} · ${z}`;
 }
 
+/**
+ * 格局（子平法，看出生月取格）。流派差别很大，这里只取最通行的一种，当作性格基调来读。
+ * 1. 月支藏干里，有透到年、月、时天干上的就取透出的那个（本气优先）；都没透就取本气。
+ * 2. 月支是辰戌丑未（四季末的土月，藏干杂）叫“杂气”；这时取到比劫，就改取下一个藏干。
+ * 3. 取到比肩叫建禄格，劫财叫羊刃格（阳干）或月劫格（阴干），其余按十神叫“正官格”等。
+ * 4. 再看天干里有没有常见的搭档，给一个组合名，比如正官遇印叫“官印相生”。
+ */
+const MUKU = "辰戌丑未";
+const COMBOS = {
+  正官: [[["正印", "偏印"], "官印相生"], [["正财", "偏财"], "财官相生"]],
+  七杀: [[["正印", "偏印"], "杀印相生"], [["食神"], "食神制杀"]],
+  正财: [[["正官", "七杀"], "财官双美"], [["食神", "伤官"], "食伤生财"]],
+  偏财: [[["正官", "七杀"], "财官双美"], [["食神", "伤官"], "食伤生财"]],
+  正印: [[["正官"], "官印相生"], [["七杀"], "杀印相生"]],
+  偏印: [[["正官"], "官印相生"], [["七杀"], "杀印相生"]],
+  食神: [[["正财", "偏财"], "食神生财"], [["七杀"], "食神制杀"]],
+  伤官: [[["正印", "偏印"], "伤官佩印"], [["正财", "偏财"], "伤官生财"]],
+  比肩: [[["正官"], "建禄用官"], [["正财", "偏财"], "建禄用财"]],
+  劫财: [[["七杀"], "羊刃驾杀"], [["正官"], "羊刃用官"]],
+};
+// 外格：日柱或时柱本身就是某种特别组合，古书单独起了名字
+const OUTER_DAY = {
+  魁罡格: ["庚辰", "庚戌", "壬辰", "戊戌"],
+  日贵格: ["丁酉", "丁亥", "癸巳", "癸卯"],
+  日德格: ["甲寅", "丙辰", "戊辰", "庚辰", "壬戌"],
+  日刃格: ["丙午", "戊午", "壬子"],
+};
+const JINSHEN = ["乙丑", "己巳", "癸酉"];
+
+function geju(p) {
+  const d = GAN.indexOf(p.day.gan);
+  const godOf = (g) => showShishen(shishenOf(d, GAN.indexOf(g)));
+  const others = ["year", "month", "hour"].filter((k) => p[k]);
+  const stems = others.map((k) => p[k].gan);
+  const stemGods = stems.map(godOf);
+
+  const mz = p.month.zhi;
+  const zaqi = MUKU.includes(mz);
+  const cang = CANGGAN[mz];
+  const isBiJie = (g) => ["比肩", "劫财"].includes(godOf(g));
+  let pick = cang.find((g) => stems.includes(g) && !(zaqi && isBiJie(g)));
+  const tou = !!pick;
+  if (!pick) pick = zaqi && isBiJie(cang[0]) ? cang.find((g) => !isBiJie(g)) || cang[0] : cang[0];
+  const god = godOf(pick);
+  const yang = d % 2 === 0;
+  const name = (zaqi ? "杂气" : "") + (god === "比肩" ? "建禄格" : god === "劫财" ? (yang ? "羊刃格" : "月劫格") : `${god}格`);
+  const combo = (COMBOS[god] || []).find(([need]) => need.some((n) => stemGods.includes(n)))?.[1] || null;
+
+  const dayGz = p.day.gan + p.day.zhi;
+  const outer = Object.keys(OUTER_DAY).filter((n) => OUTER_DAY[n].includes(dayGz));
+  if (JINSHEN.includes(dayGz) || (p.hour && JINSHEN.includes(p.hour.gan + p.hour.zhi))) outer.push("金神格");
+  if (p.hour) {
+    const hg = godOf(p.hour.gan);
+    const onlyHere = stemGods.filter((n) => n === hg).length === 1;
+    if (hg === "偏财" && onlyHere) outer.push("时上偏财");
+    if (hg === "七杀" && onlyHere) outer.push("时上一位贵");
+    if (p.day.gan === "辛" && p.hour.gan + p.hour.zhi === "戊子") outer.push("六阴朝阳");
+    const all = ["year", "month", "day", "hour"].map((k) => p[k]);
+    if (all.every((q) => q.gan === p.day.gan)) outer.push("天元一气");
+    if (all.every((q) => q.zhi === p.day.zhi)) outer.push("地支一气");
+  }
+
+  return { god, name, zaqi, tou, pick, combo, outer, yang };
+}
+
 function buildReport(r, birthYear, nowYear) {
   const p = r.pillars;
   const me = ganEl(p.day.gan);
@@ -2376,6 +2610,7 @@ function buildReport(r, birthYear, nowYear) {
 
   return {
     me,
+    geju: geju(p),
     gods: godsOf,
     xiyong: xiyong(p, wuxingStrength(p), me),
     relations: relations(me),
@@ -2396,7 +2631,7 @@ function buildReport(r, birthYear, nowYear) {
 
 
 
-return { ganEl, zhiEl, SHENG, KE, ELEMENTS, showShishen, SHENG_PICTURE, KE_PICTURE, relations, wuxingStrength, xiyong, lucky, gzShishen, buildReport };
+return { ganEl, zhiEl, SHENG, KE, ELEMENTS, showShishen, SHENG_PICTURE, KE_PICTURE, relations, wuxingStrength, xiyong, lucky, gzShishen, geju, buildReport };
 })();
 return M;
 })();
