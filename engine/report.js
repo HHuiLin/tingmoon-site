@@ -95,16 +95,17 @@ export function xiyong(pillars, wuxing, me) {
 // 传统五行对应：颜色、方位、河图数（土的 10 在号码里按尾数 0 用）。
 // 颜色按最通行的说法：木青绿、火红紫、土黄棕、金白金银、水黑蓝。米白、土黄这类浅暖色属土，不要写给金。
 // 方位各写各的：金是西、水是北。合写成“西北”是错的，西北在八卦里是乾位，只对应金
+// 每种颜色给一个色块用的色值，偏沉稳，和页面的墨色、铜色放在一起不扎眼
 const LUCK = {
-  木: { color: "青、绿", hex: "#4F8A6B", dir: "东", nums: [3, 8] },
-  火: { color: "红、紫", hex: "#C0533F", dir: "南", nums: [2, 7] },
-  土: { color: "黄、棕", hex: "#B8893F", dir: "本地", nums: [5, 0] },
-  金: { color: "白、金、银", hex: "#C9CBCC", dir: "西", nums: [4, 9] },
-  水: { color: "黑、蓝", hex: "#1E2D44", dir: "北", nums: [1, 6] },
+  木: { colors: [["青", "#3F7A72"], ["绿", "#5A8A4E"]], dir: "东", nums: [3, 8] },
+  火: { colors: [["红", "#B8452F"], ["紫", "#74457E"]], dir: "南", nums: [2, 7] },
+  土: { colors: [["黄", "#C99A2E"], ["棕", "#8A6040"]], dir: "本地", nums: [5, 0] },
+  金: { colors: [["白", "#F4F3EF"], ["金", "#C2A14D"], ["银", "#B9BDC1"]], dir: "西", nums: [4, 9] },
+  水: { colors: [["黑", "#1F2124"], ["蓝", "#2E5A85"]], dir: "北", nums: [1, 6] },
 };
 export function lucky(elements) {
   return {
-    colors: elements.map((e) => ({ element: e, name: LUCK[e].color, hex: LUCK[e].hex })),
+    colors: elements.map((e) => ({ element: e, list: LUCK[e].colors.map(([name, hex]) => ({ name, hex })) })),
     directions: elements.map((e) => ({ element: e, dir: LUCK[e].dir })),
     numbers: elements.map((e) => ({ element: e, nums: LUCK[e].nums })),
   };

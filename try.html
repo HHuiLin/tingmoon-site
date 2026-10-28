@@ -323,6 +323,7 @@ h3 { font-size: 1.1rem; }
 .xy-use dd { margin: 0; color: var(--ink); }
 .xy-use .use-el { grid-column: 1 / -1; font-family: var(--serif); font-size: 1.1rem; font-weight: 900; color: currentColor; }
 .xy-use .use-el + dd { display: none; }
+.use-colors { display: flex; flex-wrap: wrap; gap: 2px 14px; }
 .swatch { display: inline-block; width: .9em; height: .9em; border-radius: 3px; vertical-align: -1px; margin-right: 4px; border: 1px solid var(--line); }
 
 /* 四个生活主题：免费卡片两列，手机一列；完整版在下面 */
@@ -1169,7 +1170,7 @@ function percents(wuxing) {
 
 
 // 五行关系图：五个圆围成一圈。外圈粗箭头是“生”（顺时针一路生下去），里面五角星的细线是“克”。
-// 图上“克”写成“管”：客户一看到“克”就以为是坏事，其实只是管住（堤坝管住水）
+// 图上保留“克”这个本来的叫法，图上方那句说明“克”只是管住、不是坏事；关系名称（约束你、你掌控）不用“克”
 // 圆里写五行和占比，旁边写它在你命盘里对应的十神；背景是一个慢慢顺时针转的十二地支罗盘。
 function CycleSvg({ me, rep }) {
   // 手机上整张图只有 300 多像素宽，字号在样式里放大；两个十神上下叠时行距也跟着拉开
@@ -1201,7 +1202,7 @@ function CycleSvg({ me, rep }) {
     const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, deg = upright(Math.atan2(uy, ux) * 180 / Math.PI);
     return html`<g key=${"k" + e}>
       <line className="ke" x1=${f(x1 + ux * (r + 6))} y1=${f(y1 + uy * (r + 6))} x2=${f(x2 - ux * (r + 8))} y2=${f(y2 - uy * (r + 8))} markerEnd="url(#wx-ke)" />
-      <text className="lk lk-ke" x=${f(mx)} y=${f(my)} transform=${`rotate(${f(deg)} ${f(mx)} ${f(my)})`}>管</text>
+      <text className="lk lk-ke" x=${f(mx)} y=${f(my)} transform=${`rotate(${f(deg)} ${f(mx)} ${f(my)})`}>克</text>
     </g>`;
   });
 
@@ -1248,7 +1249,7 @@ function CycleSvg({ me, rep }) {
     <circle className="tick" cx=${C} cy=${C} r=${TJ} />
   </g>`;
 
-  const label = `五行关系图。外圈粗箭头是生，里面细线是管。你是${me}。` +
+  const label = `五行关系图。外圈粗箭头是生，里面细线是克。你是${me}。` +
     order.map((e) => `${e} ${pct[e]}%${rep.gods[e].length ? "，" + rep.gods[e].join("、") : ""}`).join("；") + "。";
   return html`<svg viewBox="0 0 480 480" role="img" aria-label=${label}>
     <defs>
@@ -1278,7 +1279,7 @@ function Cycle({ rep }) {
   <section id="cycle">
     <p className="eyebrow">先看懂一张图</p>
     <h2>五行怎么互相影响</h2>
-    <p className="lead">五行之间只有两种关系：一个养一个，一个管一个。后面的判断都从这里来。</p>
+    <p className="lead">五行之间只有两种关系：生是一个养一个，克是一个管住一个，就像堤坝管住水，不是坏事。后面的判断都从这里来。</p>
     <div className="cycle">
       <${CycleSvg} me=${rep.me} rep=${rep} />
       <${XiYong} rep=${rep} />
@@ -1307,8 +1308,8 @@ function XiYongUse({ x }) {
     <h4>喜用神怎么用<span className="cap">　传统五行对应，作参考</span></h4>
     <div className="use-cols">
       ${x.elements.map((e, i) => html`<dl key=${e}>
-        <dt className=${"use-el e-" + e}><span className="swatch" style=${{ background: x.colors[i].hex }} />${e}</dt><dd />
-        <dt>颜色</dt><dd>${x.colors[i].name}</dd>
+        <dt className=${"use-el e-" + e}>${e}</dt><dd />
+        <dt>颜色</dt><dd className="use-colors">${x.colors[i].list.map((c) => html`<span key=${c.name}><span className="swatch" style=${{ background: c.hex }} />${c.name}</span>`)}</dd>
         <dt>方位</dt><dd>${x.directions[i].dir}</dd>
         <dt>数字</dt><dd>${x.numbers[i].nums.join("、")}</dd>
         <dt>行业</dt><dd>${INDUSTRY[e]}</dd>
@@ -2754,16 +2755,17 @@ function xiyong(pillars, wuxing, me) {
 // 传统五行对应：颜色、方位、河图数（土的 10 在号码里按尾数 0 用）。
 // 颜色按最通行的说法：木青绿、火红紫、土黄棕、金白金银、水黑蓝。米白、土黄这类浅暖色属土，不要写给金。
 // 方位各写各的：金是西、水是北。合写成“西北”是错的，西北在八卦里是乾位，只对应金
+// 每种颜色给一个色块用的色值，偏沉稳，和页面的墨色、铜色放在一起不扎眼
 const LUCK = {
-  木: { color: "青、绿", hex: "#4F8A6B", dir: "东", nums: [3, 8] },
-  火: { color: "红、紫", hex: "#C0533F", dir: "南", nums: [2, 7] },
-  土: { color: "黄、棕", hex: "#B8893F", dir: "本地", nums: [5, 0] },
-  金: { color: "白、金、银", hex: "#C9CBCC", dir: "西", nums: [4, 9] },
-  水: { color: "黑、蓝", hex: "#1E2D44", dir: "北", nums: [1, 6] },
+  木: { colors: [["青", "#3F7A72"], ["绿", "#5A8A4E"]], dir: "东", nums: [3, 8] },
+  火: { colors: [["红", "#B8452F"], ["紫", "#74457E"]], dir: "南", nums: [2, 7] },
+  土: { colors: [["黄", "#C99A2E"], ["棕", "#8A6040"]], dir: "本地", nums: [5, 0] },
+  金: { colors: [["白", "#F4F3EF"], ["金", "#C2A14D"], ["银", "#B9BDC1"]], dir: "西", nums: [4, 9] },
+  水: { colors: [["黑", "#1F2124"], ["蓝", "#2E5A85"]], dir: "北", nums: [1, 6] },
 };
 function lucky(elements) {
   return {
-    colors: elements.map((e) => ({ element: e, name: LUCK[e].color, hex: LUCK[e].hex })),
+    colors: elements.map((e) => ({ element: e, list: LUCK[e].colors.map(([name, hex]) => ({ name, hex })) })),
     directions: elements.map((e) => ({ element: e, dir: LUCK[e].dir })),
     numbers: elements.map((e) => ({ element: e, nums: LUCK[e].nums })),
   };
