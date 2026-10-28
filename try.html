@@ -4,10 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>白话命书 · 八字试算</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;700;900&display=swap">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/antd@5.24.9/dist/reset.css" integrity="sha384-Rh5FRX7P6eIAOLQJXihyUaEa7SElWzcO7ZQk3pb6YhVJVfBq1m7QAZXxSy+lIAuJ" crossorigin="anonymous">
+<!-- 不用谷歌字体：国内连不上，会卡住整页显示。字体直接用系统自带的（见下面 --serif / --sans） -->
+<link rel="stylesheet" href="vendor/antd-5.24.9-reset.css">
 <style>
 /* 版式沿用《白话八字样张》：单栏阅读，首屏四柱当封面，往下由浅入深。组件用 Ant Design，颜色在 ConfigProvider 里统一换成墨色 + 铜色 */
 :root {
@@ -303,7 +301,7 @@ h3 { font-size: 1.1rem; }
 .dy-say { margin-top: 4px; font-size: .9rem; line-height: 1.7; color: var(--ink-3); }
 .dayun .now .dy-say { color: var(--ink); }
 .yr-say { margin-top: 14px; font-family: var(--serif); font-size: 1.05rem; line-height: 1.8; color: var(--ink); }
-/* 顺风 / 逆风：小字标签，顺风用铜色，其余用灰，不用红绿 */
+/* 宜进取 / 宜稳进 / 宜蓄力：小字标签，宜进取用铜色，其余用灰，不用红绿 */
 .wx { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 999px; font-family: var(--sans); font-size: .76rem; line-height: 1.7;
   letter-spacing: .08em; vertical-align: 1px; border: 1px solid var(--line); color: var(--ink-3); }
 .wx-2 { color: var(--copper); border-color: color-mix(in srgb, var(--copper) 40%, var(--line)); background: var(--copper-soft); }
@@ -389,12 +387,14 @@ setTimeout(function () {
 }, 15000);
 </script>
 
-<!-- integrity：文件被改过一个字节，浏览器就拒绝运行。换版本时要重新算（jsdelivr 和 unpkg 各算一遍对照） -->
-<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.13/dayjs.min.js" integrity="sha384-DpVxUeeBWjUvUV1czyIHJAjh+jYUZFu2lLakbdua5vbwOrBGi1UgaKCHjTC+x3Ky" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/antd@5.24.9/dist/antd.min.js" integrity="sha384-FCR8bMKGmZ7P7KXvN7d/sAVra2mDkvFX7ipip2DrnFM8DPDJM8UKQjIHJKyva8IV" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js" integrity="sha384-toVdrLSMaw7Y55MowcKqkmFL/Ek6Sky62NOk0b5sDDZBu2wcoPyyQUt9unDVjXhL" crossorigin="anonymous"></script>
+<!-- 组件库放在自己网站的 vendor/ 里，不从 jsdelivr 读：jsdelivr 在国内经常连不上，连不上整页就出不来。
+     这些文件是 2026-10-28 从 jsdelivr 下载的原版，sha384 和原来页面里写的 integrity 逐个对过。
+     换版本：新文件放进 vendor/（文件名带版本号），改这里的文件名；tools/build-site.mjs 会整个复制 vendor/，不用改 -->
+<script src="vendor/react-18.3.1.min.js"></script>
+<script src="vendor/react-dom-18.3.1.min.js"></script>
+<script src="vendor/dayjs-1.11.13.min.js"></script>
+<script src="vendor/antd-5.24.9.min.js"></script>
+<script src="vendor/htm-3.1.1.umd.js"></script>
 
 <script type="module">
 // 排盘引擎：用本地服务器打开时直接读 engine/ 里最新的文件；
@@ -1282,10 +1282,11 @@ function XiYong({ rep }) {
   </div>`;
 }
 
-// 一段大运 / 一个流年的白话：天干地支里有几个是喜用神，定顺风还是逆风；两个十神各说一句这段时间多出来的事
+// 一段大运 / 一个流年的白话：天干地支里有几个是喜用神，定这段时间适合怎么做；两个十神各说一句这段时间多出来的事
+// 标签只说“适合怎么做”，不说好坏：不写“顺风/逆风”这类让人不舒服的判断
 const GOD_PLAIN = {
   比肩: "凡事靠自己，身边同辈、伙伴多",
-  劫财: "竞争多，钱也花得多",
+  劫财: "同辈往来多，适合比拼实力，也要留意开销",
   食神: "适合发挥手艺，日子过得舒心",
   伤官: "想表达、想突破，容易和规矩起摩擦",
   正财: "踏实挣钱，把日子经营好",
@@ -1295,7 +1296,7 @@ const GOD_PLAIN = {
   正印: "有人照应，适合学习、充电",
   偏印: "想独处、钻研，换个角度想事",
 };
-const WEATHER = ["逆风", "有顺有逆", "顺风"];
+const WEATHER = ["宜蓄力", "宜稳进", "宜进取"];
 function fortune(rep, gz, shishen) {
   const fav = rep.xiyong.elements;
   const hits = [ganEl(gz[0]), zhiEl(gz[1])].filter((e) => fav.includes(e)).length;
@@ -1323,7 +1324,7 @@ function Stages({ data, rep }) {
     <p className="lead">八字把人生按 10 年分段，叫<${Term} t="大运" />。这是传统说法里每一段的“天气”，不是写好的剧本。${rep.nowStep ? `你现在在第 ${rep.nowStep.index} 段。` : ""}</p>
     <${Timeline} className="dayun" items=${items} />
     <${Basis} label="看大运怎么排">
-      ${data.input.sex}命，出生年天干“<${Gz} s=${r.pillars.year.gan} />”属${"甲丙戊庚壬".includes(r.pillars.year.gan) ? "阳" : "阴"}，大运${r.forward ? "顺着往后排" : "倒着往前排"}。从出生时刻${r.forward ? "往后数到下一个" : "往前数到上一个"}节气，按每 3 天折算 1 岁，${r.qiyun.text}起运。每段旁边的小字是这组干支对你来说是哪种十神，天干在前，地支在后。${rep.xiyong.elements.length ? `“顺风”“逆风”看的是这一段的天干、地支是不是你的喜用神（${rep.xiyong.elements.join("、")}）：两个都是算顺风，一个是算有顺有逆，都不是算逆风。逆风不等于倒霉，只是同样的事要多费点力。` : ""}
+      ${data.input.sex}命，出生年天干“<${Gz} s=${r.pillars.year.gan} />”属${"甲丙戊庚壬".includes(r.pillars.year.gan) ? "阳" : "阴"}，大运${r.forward ? "顺着往后排" : "倒着往前排"}。从出生时刻${r.forward ? "往后数到下一个" : "往前数到上一个"}节气，按每 3 天折算 1 岁，${r.qiyun.text}起运。每段旁边的小字是这组干支对你来说是哪种十神，天干在前，地支在后。${rep.xiyong.elements.length ? `每段开头的小标签，看的是这一段的天干、地支是不是你的喜用神（${rep.xiyong.elements.join("、")}）：两个都是，助力多，宜进取；一个是，助力和消耗各半，宜稳进；都不是，宜蓄力。宜蓄力不是运气差，是做事要多下些功夫，适合打基础、攒实力。` : ""}
     <//>
     ${!data.sample && rep.nowStep?.index > 1 && html`<${Feedback} data=${data} part="stages" question="已经走过的几段，和你的经历对得上吗？" />`}
   </section>`;
