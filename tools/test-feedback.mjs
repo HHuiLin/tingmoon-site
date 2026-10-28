@@ -64,10 +64,20 @@ test("不合规的内容一律拒绝", async () => {
   assert.equal((await post("x".repeat(2000))).status, 413);
   assert.equal((await post({ id: ID, part: "summary", answer: "yes", reasons: [] }, { origin: "https://evil.test" })).status, 403);
   assert.equal((await onRequestPost({ request: new Request("https://example.test/api/feedback", { method: "POST", body: "{}" }), env: { DB } })).status, 415);
-  const viaPagesDev = new Request("https://bazi-cece.pages.dev/api/feedback", {
-    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: ID, part: "summary", answer: "yes", reasons: [] }),
+  assert.equal((await rows()).length, 1);
+});
+
+test("经 EdgeOne 转发：服务器看到的是 pages.dev，按浏览器带的 Origin 判断", async () => {
+  // 内容和“改选”那条一样，只是换个路径再交一次，不改变后面统计测试要用的数据
+  const body = JSON.stringify({ id: ID, part: "summary", answer: "no", reasons: ["没看懂", "说得太笼统"] });
+  const viaEdge = (origin) => onRequestPost({
+    request: new Request("https://bazi-cece.pages.dev/api/feedback", { method: "POST", headers: { "content-type": "application/json", origin }, body }),
+    env: { DB },
   });
-  assert.equal((await onRequestPost({ request: viaPagesDev, env: { DB } })).status, 403);
+  assert.equal((await viaEdge("https://bazi.tingmoon.com")).status, 204);
+  assert.equal((await viaEdge("https://bazi-cn.tingmoon.com")).status, 204);
+  assert.equal((await viaEdge("https://tingmoon.com.evil.test")).status, 403);
+  assert.equal((await viaEdge("http://bazi.tingmoon.com")).status, 403);
   assert.equal((await rows()).length, 1);
 });
 

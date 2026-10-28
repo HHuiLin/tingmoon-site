@@ -6,6 +6,7 @@ import { MODULES } from "../../../paid/registry.js";
 import { entitled, chartKeyOf } from "../../../paid/entitlement.js";
 import { buildReport } from "../../../engine/report.js";
 import { GAN, ZHI, shishenOf } from "../../../engine/bazi-core.js";
+import { originOk } from "../../../server/origin.js";
 
 const MAX_BODY = 4096;
 const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -41,8 +42,7 @@ export async function onRequestPost({ request, env, params }) {
   const mod = MODULES[params.module];
   if (!mod) return reply(404, { error: "没有这项内容" });
   if (!(request.headers.get("content-type") || "").startsWith("application/json")) return reply(415, { error: "只收 JSON" });
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) return reply(403, { error: "来源不对" });
+  if (!originOk(request)) return reply(403, { error: "来源不对" });
   const text = await request.text();
   if (text.length > MAX_BODY) return reply(413, { error: "内容太长" });
   let c;

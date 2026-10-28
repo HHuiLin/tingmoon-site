@@ -3,7 +3,9 @@
 // 部署在 Cloudflare Pages 上时自动生效（functions/ 目录就是 Pages Functions）。
 
 // themes 是“四个生活主题”的免费版，表里允许它要先跑 migrations/0003
-export const PARTS = ["summary", "stages", "year", "themes"];
+import { originOk } from "../../server/origin.js";
+
+export const PARTS =["summary", "stages", "year", "themes"];
 export const ANSWERS = ["yes", "half", "no"];
 export const REASONS = ["说得太笼统", "具体内容不对", "没看懂", "出生时间可能不准"];
 const MAX_BODY = 1024;
@@ -30,12 +32,11 @@ export function check(b) {
 }
 
 export async function onRequestPost({ request, env }) {
-  // 按人限流的规则挂在 bazi.tingmoon.com 上，*.pages.dev 不经过它，所以那边不收反馈
-  if (new URL(request.url).hostname.endsWith(".pages.dev")) return reply(403, "请在 bazi.tingmoon.com 提交");
+  // 原来这里拒收 *.pages.dev 来的请求（防刷规则只挂在 tingmoon.com 上）。接 EdgeOne 后它是从 pages.dev 回源的，
+  // 不能再拒；Cloudflare 上按人限流的规则也看不到真实用户了，防刷只剩下面的每日上限
   if (!(request.headers.get("content-type") || "").startsWith("application/json")) return reply(415, "只收 JSON");
   // 别的网站的页面不能往这里提交
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) return reply(403, "来源不对");
+  if (!originOk(request)) return reply(403, "来源不对");
   if (Number(request.headers.get("content-length") || 0) > MAX_BODY) return reply(413, "内容太长");
   const text = await request.text();
   if (text.length > MAX_BODY) return reply(413, "内容太长");
