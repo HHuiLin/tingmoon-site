@@ -1885,7 +1885,7 @@ function FullVersion({ data, rep, paid }) {
                 <${Button} color="primary" variant="filled" onClick=${load}>预览完整版<//>
                 <p className="cap" style=${{ marginTop: 8 }}>这个按钮只在本机出现，用来检查内容。线上还没开放付费。</p>
               <//>`
-            : html`<p className="cap">付费查看即将开放。</p>`}
+            : html`<p className="cap">即将开放</p>`}
           ${state !== "idle" && state !== "loading" && html`<p className="cap" style=${{ marginTop: 8 }}>${state}。</p>`}
         </div>`}
   </section>`;
