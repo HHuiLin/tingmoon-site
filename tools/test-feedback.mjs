@@ -49,12 +49,12 @@ test("同一个 id 撞到别的段落：不改原来那条", async () => {
   assert.equal(r[0].part, "summary");
 });
 
-test("后加的五节也能收（要先跑 migrations/0004）", async () => {
-  const ids = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222", "33333333-3333-4333-8333-333333333333", "44444444-4444-4444-8444-444444444444", "55555555-5555-4555-8555-555555555555"];
-  for (const [i, part] of ["voices", "comfort", "combos", "council", "months"].entries()) {
+test("后加的几节也能收（要先跑 migrations/0004、0005）", async () => {
+  const ids = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222", "33333333-3333-4333-8333-333333333333", "44444444-4444-4444-8444-444444444444", "55555555-5555-4555-8555-555555555555", "66666666-6666-4666-8666-666666666666"];
+  for (const [i, part] of ["voices", "comfort", "combos", "council", "months", "pair"].entries()) {
     assert.equal((await post({ id: ids[i], part, answer: "half", reasons: ["说得太笼统"] })).status, 204);
   }
-  assert.equal((await rows()).length, 6);
+  assert.equal((await rows()).length, 7);
   // 后面的测试按条数判断，收完把这几条删掉
   for (const id of ids) await DB.prepare("DELETE FROM feedback WHERE id = ?").bind(id).run();
 });

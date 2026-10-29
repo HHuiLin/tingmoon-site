@@ -20,6 +20,11 @@ mkdirSync(join(dist, "engine"));
 for (const f of readdirSync(join(root, "engine")).filter((f) => f.endsWith(".js"))) {
   copyFileSync(join(root, "engine", f), join(dist, "engine", f));
 }
+// 分享图要用的国风底图和日主印章
+mkdirSync(join(dist, "share"));
+for (const f of readdirSync(join(root, "share"))) {
+  copyFileSync(join(root, "share", f), join(dist, "share", f));
+}
 // 组件库（React、Ant Design 等）也放自己网站上，国内访客只用连这一个网站
 mkdirSync(join(dist, "vendor"));
 for (const f of readdirSync(join(root, "vendor"))) {

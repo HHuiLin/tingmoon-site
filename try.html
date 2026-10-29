@@ -35,7 +35,7 @@ h1, h2, h3 { font-family: var(--serif); margin: 0; line-height: 1.35; color: var
 p { margin: 0; }
 
 .bar { position: sticky; top: 0; z-index: 5; border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(8px); }
+  background: var(--paper); background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(8px); }
 .bar-in { max-width: var(--page); margin: 0 auto; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
   display: flex; align-items: center; gap: 12px; }
 .brand { font-family: var(--serif); font-weight: 700; font-size: 1.05rem; letter-spacing: .08em; }
@@ -109,8 +109,8 @@ h3 { font-size: 1.1rem; }
 .date-row .ant-input-number.short { width: 84px; }
 .submit-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
 /* 主按钮：浅铜底、铜色字、细铜边，不用大块深色 */
-.submit-row .ant-btn.ant-btn-variant-filled { background: var(--copper-soft); color: var(--copper); border: 1px solid color-mix(in srgb, var(--copper) 35%, transparent); padding-inline: 28px; letter-spacing: .08em; }
-.submit-row .ant-btn.ant-btn-variant-filled:hover { background: color-mix(in srgb, var(--copper-soft) 70%, var(--copper) 18%); color: var(--copper); }
+.submit-row .ant-btn.ant-btn-variant-filled { background: var(--copper-soft); color: var(--copper); border: 1px solid var(--copper); border: 1px solid color-mix(in srgb, var(--copper) 35%, transparent); padding-inline: 28px; letter-spacing: .08em; }
+.submit-row .ant-btn.ant-btn-variant-filled:hover { background: var(--copper-soft); background: color-mix(in srgb, var(--copper-soft) 70%, var(--copper) 18%); color: var(--copper); }
 /* 手指点的设备：分段按钮加高到 44px，好点 */
 @media (pointer: coarse) {
   .ant-segmented .ant-segmented-item-label { min-height: 40px; line-height: 40px; }
@@ -176,7 +176,7 @@ h3 { font-size: 1.1rem; }
 
 /* 示例提示：浅底细边，和“看依据”同一个语气，不做成警告色块 */
 .sample-note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 4px 0 18px; padding: 12px 14px;
-  background: var(--surface); border: 1px dashed color-mix(in srgb, var(--copper) 45%, transparent); border-radius: 4px; font-size: .9rem; color: var(--ink-2); }
+  background: var(--surface); border: 1px dashed var(--copper); border: 1px dashed color-mix(in srgb, var(--copper) 45%, transparent); border-radius: 4px; font-size: .9rem; color: var(--ink-2); }
 .sample-note p { flex: 1 1 16rem; }
 /* 电脑上表单就在左边，不需要“填我的生日”这个跳转 */
 @media (min-width: 1024px) { .sample-go { display: none; } }
@@ -199,7 +199,7 @@ h3 { font-size: 1.1rem; }
   font-family: var(--serif); color: var(--ink); line-height: 1.8; }
 .sum-outer { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); align-items: center; }
 .sum-tags { display: flex; flex-wrap: wrap; gap: 8px; }
-.term.tag { border: 1px solid color-mix(in srgb, var(--copper) 35%, var(--line)); border-radius: 999px;
+.term.tag { border: 1px solid var(--line); border: 1px solid color-mix(in srgb, var(--copper) 35%, var(--line)); border-radius: 999px;
   padding: 3px 14px; font-size: .88rem; color: var(--copper); font-family: var(--serif); font-weight: 600; letter-spacing: .06em; }
 .term.tag:hover, .term.tag:focus-visible, .term.tag.ant-popover-open { background: var(--copper-soft); }
 
@@ -224,7 +224,14 @@ h3 { font-size: 1.1rem; }
 
 /* 看依据：Collapse 去掉外框，只留一行铜色小字 */
 .basis.ant-collapse { margin-top: 6px; }
-.basis.ant-collapse > .ant-collapse-item > .ant-collapse-header { padding: 2px 0; color: var(--copper); font-size: .84rem; width: fit-content; }
+.basis.ant-collapse > .ant-collapse-item > .ant-collapse-header { padding: 2px 0; color: var(--copper); font-size: .84rem; width: fit-content; align-items: center; gap: 7px; white-space: nowrap; }
+.basis.ant-collapse > .ant-collapse-item > .ant-collapse-header .ant-collapse-expand-icon { height: auto; padding: 0 !important; margin: 0 !important; order: 2; }
+.basis .ant-collapse-header-text { flex: none; border-bottom: 1px solid transparent; transition: border-color .2s; }
+.basis .ant-collapse-header:hover .ant-collapse-header-text { border-bottom-color: currentColor; }
+/* 箭头自己画：一道细折角，收起朝下、展开朝上。不用组件库的图标（微信里的老浏览器会把它撑得很大） */
+.basis-chev { display: block; width: 6px; height: 6px; border-right: 1.4px solid currentColor; border-bottom: 1.4px solid currentColor;
+  transform: translateY(-2px) rotate(45deg); transition: transform .2s; opacity: .8; }
+.basis-chev.on { transform: translateY(1px) rotate(225deg); }
 .basis.ant-collapse .ant-collapse-content-box { padding: 10px 14px !important; font-size: .9rem; line-height: 1.8; color: var(--ink-2);
   background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
 .steps { display: grid; gap: 2px; }
@@ -247,7 +254,7 @@ h3 { font-size: 1.1rem; }
 /* 解释框只是读的，不接鼠标：它盖住别的术语时，直接点透过去，不用先关掉它 */
 .term-popover { pointer-events: none; }
 /* 弹出的解释：和纸面同一个底色，细边 + 很淡的阴影，像贴在页面上的一张小笺，不做成白色悬浮卡 */
-.term-popover .ant-popover-inner { background: var(--surface); border: 1px solid color-mix(in srgb, var(--copper) 22%, var(--line)); border-radius: 8px;
+.term-popover .ant-popover-inner { background: var(--surface); border: 1px solid var(--line); border: 1px solid color-mix(in srgb, var(--copper) 22%, var(--line)); border-radius: 8px;
   padding: 12px 16px 14px; box-shadow: 0 6px 22px rgba(60, 48, 34, .08); }
 .term-popover .ant-popover-title { margin-bottom: 4px; color: var(--copper); font-size: .86rem; font-weight: 600; letter-spacing: .14em; }
 .term-popover.ant-zoom-big-enter, .term-popover.ant-zoom-big-appear { animation-duration: .18s; }
@@ -276,10 +283,10 @@ h3 { font-size: 1.1rem; }
 .cycle .sheng { fill: none; stroke: var(--copper); stroke-width: 4; stroke-linecap: round; }
 .cycle .ah-sheng { fill: var(--copper); }
 .cycle .ke { stroke: var(--copper); stroke-width: 1.4; opacity: .5; }
-.cycle .ah-ke { fill: color-mix(in srgb, var(--copper) 55%, var(--paper)); }
+.cycle .ah-ke { fill: var(--paper); fill: color-mix(in srgb, var(--copper) 55%, var(--paper)); }
 .cycle .lk { fill: var(--copper); font-size: 15px; text-anchor: middle; dominant-baseline: central; font-family: var(--serif); }
 .cycle .lk-ke { font-size: 14px; opacity: .85; paint-order: stroke; stroke: var(--paper); stroke-width: 7px; stroke-linejoin: round; }
-.cycle .node { fill: color-mix(in srgb, currentColor 13%, var(--surface)); stroke: color-mix(in srgb, currentColor 55%, var(--surface)); stroke-width: 3; }
+.cycle .node { fill: var(--surface); fill: color-mix(in srgb, currentColor 13%, var(--surface)); stroke: currentColor; stroke: color-mix(in srgb, currentColor 55%, var(--surface)); stroke-width: 3; }
 .cycle .nt { fill: currentColor; font-family: var(--serif); font-weight: 900; font-size: 30px; text-anchor: middle; dominant-baseline: central; }
 .cycle .np { fill: currentColor; font-size: 15px; font-weight: 500; text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
 .cycle .god { fill: currentColor; font-size: 16px; font-weight: 700; dominant-baseline: central; font-family: var(--serif); }
@@ -307,9 +314,9 @@ h3 { font-size: 1.1rem; }
 .xy-title { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .xy-title h3 { margin: 0; color: var(--copper); font-size: clamp(1.2rem, 4.6vw, 1.45rem); font-weight: 900; letter-spacing: .1em; white-space: nowrap; }
 .xy-lead { color: var(--ink-2); text-align: justify; }
-.xy-title i { flex: 1; height: 1px; background: linear-gradient(to right, transparent, color-mix(in srgb, var(--copper) 40%, transparent)); position: relative; }
-.xy-title i:last-child { background: linear-gradient(to left, transparent, color-mix(in srgb, var(--copper) 40%, transparent)); }
-.xy-title i::after { content: ""; position: absolute; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--copper) 45%, var(--paper)); }
+.xy-title i { flex: 1; height: 1px; background: linear-gradient(to right, transparent, var(--copper)); background: linear-gradient(to right, transparent, color-mix(in srgb, var(--copper) 40%, transparent)); position: relative; }
+.xy-title i:last-child { background: linear-gradient(to left, transparent, var(--copper)); background: linear-gradient(to left, transparent, color-mix(in srgb, var(--copper) 40%, transparent)); }
+.xy-title i::after { content: ""; position: absolute; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--paper); background: color-mix(in srgb, var(--copper) 45%, var(--paper)); }
 .xy-title i:first-child::after { right: 0; } .xy-title i:last-child::after { left: 0; }
 .xy-lead b { color: var(--ink); font-weight: 600; }
 
@@ -327,7 +334,7 @@ h3 { font-size: 1.1rem; }
 /* 宜进取 / 宜稳进 / 宜蓄力：小字标签，宜进取用铜色，其余用灰，不用红绿 */
 .wx { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 999px; font-family: var(--sans); font-size: .76rem; line-height: 1.7;
   letter-spacing: .08em; vertical-align: 1px; border: 1px solid var(--line); color: var(--ink-3); }
-.wx-2 { color: var(--copper); border-color: color-mix(in srgb, var(--copper) 40%, var(--line)); background: var(--copper-soft); }
+.wx-2 { color: var(--copper); border-color: var(--line); border-color: color-mix(in srgb, var(--copper) 40%, var(--line)); background: var(--copper-soft); }
 .wx-1 { color: var(--ink-2); }
 /* 大运每段的细节：前 5 年 / 后 5 年 / 建议；“现在”那段直接展开，其余点开看 */
 .dy-more { margin-top: 6px; font-size: .88rem; line-height: 1.75; color: var(--ink-2); display: grid; gap: 2px; }
@@ -368,7 +375,6 @@ h3 { font-size: 1.1rem; }
 .vc-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .vc-name b { font-family: var(--serif); font-size: 1.1rem; color: var(--copper); letter-spacing: .08em; }
 .vc-name .vc-vol { margin-left: auto; }
-.vc-says { font-family: var(--serif); font-size: 1.05rem; }
 .vc-two { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; margin: 4px 0 0; font-size: .92rem; line-height: 1.7; }
 .vc-two dt { color: var(--ink-3); white-space: nowrap; }
 .vc-two dd { margin: 0; }
@@ -376,25 +382,51 @@ h3 { font-size: 1.1rem; }
 .vc-list li { display: grid; grid-template-columns: 2.6em 6.5em minmax(0, 1fr) 5.2em; align-items: center; gap: 10px; font-size: .92rem; }
 .vc-god { font-family: var(--serif); font-weight: 700; }
 .vc-who { color: var(--ink-2); }
-.vc-bar { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--line) 70%, transparent); overflow: hidden; }
+.vc-bar { height: 6px; border-radius: 3px; background: var(--line); background: color-mix(in srgb, var(--line) 70%, transparent); overflow: hidden; }
 .vc-bar i { display: block; height: 100%; border-radius: 3px; background: var(--copper); }
 .vc-vol { color: var(--ink-3); font-size: .82rem; text-align: right; }
 .vc-l0 .vc-god, .vc-l0 .vc-who { color: var(--ink-3); }
 .vc-l0 .vc-bar i { background: transparent; }
-.vc-l1 .vc-bar i { background: color-mix(in srgb, var(--copper) 40%, var(--line)); }
+.vc-l1 .vc-bar i { background: var(--line); background: color-mix(in srgb, var(--copper) 40%, var(--line)); }
 .th-card .th-more { color: var(--ink-2); font-size: .94rem; }
 /* 难的时候：几块平铺，不用卡片框，读起来像一封信 */
-.today { margin-bottom: 8px; padding: 16px 18px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--copper) 45%, var(--line)); background: color-mix(in srgb, var(--copper-soft) 55%, var(--surface)); display: grid; gap: 6px; }
+.today { margin-bottom: 8px; padding: 16px 18px; border-radius: 10px; border: 1px solid var(--line); border: 1px solid color-mix(in srgb, var(--copper) 45%, var(--line)); background: color-mix(in srgb, var(--copper-soft) 55%, var(--surface)); display: grid; gap: 6px; }
 .today-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .today-head b { font-family: var(--serif); font-size: 1.15rem; color: var(--copper); letter-spacing: .12em; }
 .today-head .wx { margin-left: auto; margin-right: 0; }
 .today-say { font-size: 1.02rem; line-height: 1.8; }
 .cf-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .cf-chip { font: inherit; font-size: .9rem; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; transition: background-color .12s ease-out, border-color .12s ease-out; }
-.cf-chip:hover:not(:disabled) { border-color: color-mix(in srgb, var(--copper) 50%, var(--line)); }
+.cf-chip:hover:not(:disabled) { border-color: var(--line); border-color: color-mix(in srgb, var(--copper) 50%, var(--line)); }
 .cf-chip[aria-pressed="true"] { border-color: var(--copper); background: var(--copper-soft); color: var(--copper); font-weight: 600; }
 .cf-chip:disabled { opacity: .45; cursor: not-allowed; }
 .cf-chip:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+/* 双人匹配度：结果开头一行搭配名，铜色衬线，和“今天”同一种分量 */
+.back-link { display: inline-block; margin-bottom: 14px; color: var(--copper); text-decoration: none; font-size: .92rem; }
+.back-link:hover { opacity: .8; }
+.pm-head { position: relative; }
+/* 发给朋友：卡片右上角一个小字按钮，不占正文的高度 */
+.share-mark { position: absolute; top: 10px; right: 10px; z-index: 1; font: inherit; font-size: .8rem; color: var(--copper); background: var(--surface); background: color-mix(in srgb, var(--surface) 80%, transparent);
+  border: 1px solid color-mix(in srgb, var(--copper) 35%, var(--line)); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+.share-mark:hover { background: var(--copper-soft); }
+.share-mark:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+.fb-share { color: var(--ink-3); }
+.invite-text { margin: 4px 0 0; padding: 14px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); line-height: 1.7; user-select: text; }
+.invite-url { display: block; margin-top: 4px; color: var(--copper); font-size: .85rem; word-break: break-all; }
+.share-pick { margin: 4px 0 12px; }
+.share-img { display: flex; justify-content: center; }
+.share-img img { width: 100%; max-width: 320px; aspect-ratio: 3 / 4; border-radius: 6px; border: 1px solid var(--line); -webkit-touch-callout: default; }
+.share-img .ant-skeleton-image { width: 100% !important; max-width: 320px; height: auto !important; aspect-ratio: 3 / 4; }
+.share-go { margin: 14px auto 0; max-width: 320px; display: grid; gap: 8px; }
+.share-tip { margin-top: 12px; text-align: center; color: var(--copper); font-weight: 600; }
+.pm-rel { margin-top: 16px; }
+.pm-rel h3 { font-size: 1.02rem; color: var(--copper); letter-spacing: .08em; }
+.pm-form { margin-top: 18px; max-width: 420px; }
+.pm-result { margin-top: 18px; }
+.pm-head { padding: 16px 18px; border-radius: 10px; border: 1px solid var(--line); border: 1px solid color-mix(in srgb, var(--copper) 45%, var(--line)); background: color-mix(in srgb, var(--copper-soft) 55%, var(--surface)); }
+.pm-name { font-family: var(--serif); font-size: 1.3rem; color: var(--copper); letter-spacing: .12em; margin: 2px 0 6px; }
+.pm-line { line-height: 1.8; }
+.pm-basis { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
 .cf { display: grid; gap: 18px; margin-top: 16px; }
 .cf-block h3 { font-size: 1.02rem; color: var(--copper); letter-spacing: .08em; margin-bottom: 4px; }
 .cf-list { margin: 8px 0 0; display: grid; gap: 10px; }
@@ -402,7 +434,7 @@ h3 { font-size: 1.1rem; }
 .cf-list dd { margin: 0; }
 .cf-list ul { margin: 0; padding-left: 1.1em; line-height: 1.85; }
 .cf-el { font-family: var(--serif); font-weight: 900; font-size: 1.1rem; line-height: 1.7; }
-.lock { margin-top: 16px; padding: 18px; border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--copper) 45%, var(--line)); background: color-mix(in srgb, var(--copper-soft) 45%, var(--surface)); }
+.lock { margin-top: 16px; padding: 18px; border-radius: 10px; border: 1px dashed var(--line); border: 1px dashed color-mix(in srgb, var(--copper) 45%, var(--line)); background: color-mix(in srgb, var(--copper-soft) 45%, var(--surface)); }
 .lock h3 { font-size: 1.05rem; margin-bottom: 8px; }
 .lock ul { margin: 0 0 12px; padding-left: 1.2em; color: var(--ink-2); line-height: 1.9; }
 .full-theme { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
@@ -454,7 +486,7 @@ h3 { font-size: 1.1rem; }
 .cycle svg.paused .disc { animation-play-state: paused; }
 .to-chart a, .pick-row { transition: transform .12s ease-out, background-color .12s ease-out; }
 .to-chart a:active { transform: scale(.99); }
-.pick-row:active { background: color-mix(in srgb, var(--copper-soft) 50%, var(--surface)); }
+.pick-row:active { background: var(--surface); background: color-mix(in srgb, var(--copper-soft) 50%, var(--surface)); }
 @media (prefers-reduced-motion: reduce) { .fb-why, .fb-done, .full-theme, .full-stages { animation: none; } .to-chart a, .pick-row { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .page > section { animation: none; } }
 
@@ -527,7 +559,7 @@ h3 { font-size: 1.1rem; }
 .boot-wrap { max-width: var(--page); margin: 0 auto; padding: 32px 16px; display: grid; gap: 64px; }
 .boot-col { display: grid; gap: 16px; align-content: start; }
 .boot-col i { display: block; height: 16px; border-radius: 4px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 6%, transparent) 25%, color-mix(in srgb, var(--ink) 15%, transparent) 37%, color-mix(in srgb, var(--ink) 6%, transparent) 63%);
+  background: linear-gradient(90deg, var(--ink) 25%, var(--ink) 37%, var(--ink) 63%); background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 6%, transparent) 25%, color-mix(in srgb, var(--ink) 15%, transparent) 37%, color-mix(in srgb, var(--ink) 6%, transparent) 63%);
   background-size: 400% 100%; animation: boot-shine 1.4s ease infinite; }
 .boot-col i.t { width: 24%; height: 12px; }
 .boot-col i.h { width: 50%; height: 24px; margin-bottom: 8px; }
@@ -577,6 +609,7 @@ setTimeout(function () {
 <script src="vendor/dayjs-1.11.13.min.js"></script>
 <script src="vendor/antd-5.24.9.min.js"></script>
 <script src="vendor/htm-3.1.1.umd.js"></script>
+<script src="vendor/qrcode-generator-1.4.4.js"></script>
 
 <script type="module">
 // 排盘引擎：线上一律用页面底部打包好的那份（tools/inline-engine.mjs 生成），它和页面永远是同一版。
@@ -586,7 +619,7 @@ async function loadEngine() {
   const local = ["localhost", "127.0.0.1"].includes(location.hostname);
   if (!local && window.BaziEngine) return Object.assign({}, ...Object.values(window.BaziEngine));
   try {
-    const mods = await Promise.all(["bazi", "cities", "regions", "bazi-core", "solar-time", "report", "themes"]
+    const mods = await Promise.all(["bazi", "cities", "regions", "bazi-core", "solar-time", "report", "themes", "pair"]
       .map((n) => import(`./engine/${n}.js`)));
     return Object.assign({}, ...mods);
   } catch (e) {
@@ -598,6 +631,7 @@ const {
   paiPan, CITIES, REGIONS, GAN, ZHI, lunarToSolar, removeChinaDst,
   buildReport, ganEl, zhiEl, ELEMENTS, SHENG, KE, SHENG_PICTURE, KE_PICTURE,
   themesFree, THEMES, gzGods, chongWith, comfortFree, godVoices, SCENE_ASK, SCENE_KEYS, ageBand,
+  pairMatch, PAIR_RELATIONS,
 } = await loadEngine();
 
 const { useState, useEffect, useLayoutEffect, useMemo, useRef } = React;
@@ -689,6 +723,8 @@ const TERMS = {
   "六阴朝阳": "辛日生在戊子时。聪明清秀，传统上说适合靠头脑和文字吃饭。",
   "天元一气": "四柱的天干是同一个字。性格纯粹，认准一个方向就不分心。",
   "地支一气": "四柱的地支是同一个字。气势集中，适合一门心思做一件事。",
+  "得令": "出生月的地支代表你出生的季节。它的五行和你同类，或者生你，就叫得令：像顺着季节出生，底气更足，所以帮你的力量再加 5%。",
+  "不得令": "出生月的地支代表你出生的季节。它的五行既不和你同类，也不生你，就叫不得令：季节没帮上你，所以不另外加。",
   "喜用神": "对你命盘最有利的五行。你的力量太多，需要有地方用出去；太少，需要有人养、有人帮。起这个作用的五行就是喜用神。",
 };
 // 注意：模板里一律写 className，不写 class。Popover 这类组件开关时会改子元素的 className，
@@ -700,7 +736,8 @@ function Term({ t, children, className }) {
 }
 
 function Basis({ children, label = "看依据" }) {
-  return html`<${Collapse} ghost className="basis" items=${[{ key: "b", label, children }]} />`;
+  return html`<${Collapse} ghost className="basis" items=${[{ key: "b", label, children }]}
+    expandIcon=${({ isActive }) => html`<i className=${"basis-chev" + (isActive ? " on" : "")} aria-hidden="true" />`} />`;
 }
 
 const El = ({ e }) => html`<span className=${"el e-" + e}>${e}</span>`;
@@ -853,7 +890,8 @@ function Wheel({ items, index, onChange, label, flex = 1 }) {
   </div>`;
 }
 
-function Sheet({ title, onCancel, onDone, doneDisabled, children }) {
+// 不传 onDone 时只有一个“关闭”（比如存图片的弹层，没有要确认的东西）
+function Sheet({ title, onCancel, onDone, doneDisabled, cancelText = "取消", children }) {
   // 关闭时先播放下滑淡出，播完再真正关（取消 / 完成都一样）；系统开了“减少动态效果”就直接关
   const [leaving, setLeaving] = useState(null);
   const leave = (fn) => {
@@ -875,9 +913,10 @@ function Sheet({ title, onCancel, onDone, doneDisabled, children }) {
   return ReactDOM.createPortal(html`<div className=${"sheet-mask" + (leaving ? " leaving" : "")} onClick=${(e) => e.target === e.currentTarget && cancel()}>
     <div className="sheet" role="dialog" aria-modal="true" aria-label=${title}>
       <div className="sheet-head">
-        <button type="button" className="sheet-btn" onClick=${cancel}>取消</button>
+        <button type="button" className="sheet-btn" onClick=${cancel}>${cancelText}</button>
         <span className="t">${title}</span>
-        <button type="button" className="sheet-btn ok" onClick=${() => leave(onDone)} disabled=${doneDisabled}>完成</button>
+        ${onDone ? html`<button type="button" className="sheet-btn ok" onClick=${() => leave(onDone)} disabled=${doneDisabled}>完成</button>`
+          : html`<span className="sheet-btn" aria-hidden="true"></span>`}
       </div>
       <div className="sheet-body">${children}</div>
     </div>
@@ -1201,7 +1240,7 @@ const fbSend = (body) => {
 // 只有 https 或本机地址才有 randomUUID；没有就只在本机记，不发
 const newId = () => crypto.randomUUID?.() ?? null;
 
-function Feedback({ data, part, question }) {
+function Feedback({ data, part, question, onShare }) {
   const id = part + "|" + JSON.stringify(data.input);
   const [rec, setRec] = useState(() => fbLoad()[id] || null);
   const [answer, setAnswer] = useState(null);
@@ -1218,7 +1257,8 @@ function Feedback({ data, part, question }) {
   const toggle = (x) => setReasons((rs) => rs.includes(x) ? rs.filter((y) => y !== x) : [...rs, x]);
 
   if (rec) return html`<div className="fb">
-    <p className="fb-done">已记下，谢谢<${Button} type="link" size="small" onClick=${() => { setRec(null); setAnswer(null); }}>改选<//></p>
+    <p className="fb-done">已记下，谢谢<${Button} type="link" size="small" onClick=${() => { setRec(null); setAnswer(null); }}>改选<//>
+      ${onShare && rec.answer === "yes" && html`<span className="fb-share">说中了？<${Button} type="link" size="small" onClick=${onShare}>发给朋友看看<//></span>`}</p>
     ${rec.reasons.includes("出生时间可能不准") && html`<p className="fb-tip">出生时间差十几分钟，时柱就可能变，性格和运势都会跟着变。可以改选“只知道时辰”，再排一次对比看看。</p>`}
   </div>`;
   return html`<div className="fb" role="group" aria-label=${question}>
@@ -1236,12 +1276,13 @@ function Feedback({ data, part, question }) {
   </div>`;
 }
 
-function Summary({ data, rep }) {
+function Summary({ data, rep, onShare }) {
   const day = data.result.pillars.day;
   const g = rep.geju;
   const t = GEJU_TEXT[g.god];
   return html`<div className=${"summary e-" + rep.me}>
     <span className="sum-seal" aria-hidden="true">${day.gan}</span>
+    ${onShare && html`<${ShareMark} onClick=${() => onShare("summary")} />`}
     <p className="sum-me">日主是<b className=${"e-" + rep.me}>${day.gan}</b>，属${g.yang ? "阳" : "阴"}${rep.me}，像${STEM_IMAGE[day.gan]}</p>
     <h2 className="sum-title">${t.title}</h2>
     <div className="sum-row">
@@ -1270,7 +1311,7 @@ function Who({ data }) {
   </div>`;
 }
 
-function Cover({ data, rep }) {
+function Cover({ data, rep, onShare }) {
   const { result: r } = data;
   const p = r.pillars;
   const c = r.correction;
@@ -1287,8 +1328,8 @@ function Cover({ data, rep }) {
         document.querySelector(".pick-row")?.focus({ preventScroll: true });
       }}>填我的出生信息<//>
     </div>`}
-    <${Summary} data=${data} rep=${rep} />
-    ${!data.sample && html`<${Feedback} data=${data} part="summary" question="这段性格，和你对得上吗？" />`}
+    <${Summary} data=${data} rep=${rep} onShare=${onShare} />
+    ${!data.sample && html`<${Feedback} data=${data} part="summary" question="这段性格，和你对得上吗？" onShare=${() => onShare("summary")} />`}
     <${Who} data=${data} />
     <div className="pillars" aria-label="四柱">
       ${["year", "month", "day", "hour"].map((k) => {
@@ -1467,7 +1508,7 @@ function Cycle({ rep }) {
 // 你性格里的 10 种倾向：十神当成 10 种性格倾向，命盘里哪种多，你就越习惯那样想事（engine/themes.js 的 godVoices）。
 // 免费版给出 10 种倾向各占多少分量和最重的两个；它们在具体难事里会怎么想，在完整版的“遇到难事，你会怎么想”里。
 // 不用“心里的声音”这种比喻：读的人要先翻译一遍，难过的人看了也容易多想
-function Voices({ data, rep }) {
+function Voices({ data, rep, go, onShare }) {
   const v = useMemo(() => godVoices(rep), [rep]);
   const max = v[0].score || 1;
   const top = v.filter((x) => x.level >= 2).slice(0, 2);
@@ -1479,7 +1520,6 @@ function Voices({ data, rep }) {
     ${rep.xiyong.hourUnknown && html`<p className="lead">不知道出生时间，少了时柱，下面的分量可能偏少。</p>`}
     ${top.length > 0 && html`<div className="vc-top">${top.map((x) => html`<div className="vc-card" key=${x.god}>
       <p className="vc-name"><b>${x.god}</b><span>${x.tag}</span><span className="vc-vol">分量${x.volume}</span></p>
-      <p className="vc-says">“${x.says}”</p>
       <dl className="vc-two">
         <dt>用得好时</dt><dd>${x.good}。</dd>
         <dt>用过头时</dt><dd>${x.over}。</dd>
@@ -1495,7 +1535,7 @@ function Voices({ data, rep }) {
       </li>`)}
     </ul>
     <//>
-    <p className="cap" style=${{ marginTop: 10 }}>遇到难事时，这几种想法各会怎么看，完整版里有。</p>
+    <p className="cap" style=${{ marginTop: 10 }}>遇到难事时，这几种想法各会怎么看，完整版里有。${!data.sample && html`<${React.Fragment}> 想知道 TA 最重的是哪种？<a href="#pair" onClick=${(e) => { e.preventDefault(); go("pair"); }}>看你们的搭配 ›</a><//>`}</p>
     <${Basis} label="看分量怎么算">
       <p>每种十神在命盘里出现多少：天干上的算 1 份；地支里藏的天干，主要的算 1 份、次要的算半份或三成。你自己（日柱的天干）不算。到 2 份算多，1 到 2 份算适中，不到 1 份算少，没有算无。</p>
       <p style=${{ marginTop: 6 }}>分量多不代表好，少也不代表缺点，只说明你更习惯哪种想法。</p>
@@ -1541,7 +1581,7 @@ function XiYong({ rep }) {
     <p style=${{ marginTop: 6, marginBottom: 8 }}>${rep.wuxing.filter((w) => w.where.length).map((w) => `${w.element}：${w.where.join("、")}`).join("；")}。</p>
     <div className="steps">
       <div><span>和你同类的${x.me} + 生你的${x.shengMe}，占全盘</span><b>${pc(x.helpShare)}</b></div>
-      <div><span>出生月的“<${Gz} s=${x.monthZhi} />”属${x.monthEl}，${x.deling ? "正好帮你（得令），再加 5%" : "不帮你（不得令），不加"}</span><b>${pc(x.index)}</b></div>
+      <div><span>出生月的“<${Gz} s=${x.monthZhi} />”属${x.monthEl}，${x.deling ? html`<${Term} t="得令" />，再加 5%` : html`<${Term} t="不得令" />，不加`}</span><b>${pc(x.index)}</b></div>
     </div>
     <p style=${{ marginTop: 8 }}>到 55% 算身强，力量多了，要有地方用出去：你产出的、你掌控的五行；不到 45% 算身弱，需要滋养你的、和你同类的五行来帮；中间算中和，按偏向给。</p>
     <p style=${{ marginTop: 6 }}>这是流派里最常见的“扶抑”看法。别的流派还会看季节冷暖（调候）、特殊格局，结论可能不同。</p>
@@ -1938,6 +1978,310 @@ function Comfort({ data, rep, paid }) {
   </section>`;
 }
 
+// 双人匹配度（engine/pair.js）：单独一页（网址 #pair），从八字测算页底部和“10 种倾向”进来。
+// 在这台手机上填对方的生日，马上看你们是哪种搭配。只用日柱和五行比，所以不问对方几点出生、出生地。
+// 对方的生日只在浏览器里算，不上传、不保存。
+// 对方的性别不影响比的结果（只影响大运往哪排），所以不问，排盘时随便填一个
+const PAIR_INITIAL = { calendar: "solar", date: { year: 1995, month: 1, day: 1 }, leap: false, timeMode: "none", shichen: "午" };
+function PairPage({ data, rep, go }) {
+  const [form] = Form.useForm();
+  const calendar = Form.useWatch("calendar", form) || PAIR_INITIAL.calendar;
+  const timeMode = Form.useWatch("timeMode", form) || PAIR_INITIAL.timeMode;
+  const [relation, setRelation] = useState("lover");
+  const [ta, setTa] = useState(null); // { input, rep }
+  const [error, setError] = useState(null);
+  const result = useMemo(() => ta && pairMatch(rep, ta.rep, relation), [rep, ta, relation]);
+  const run = (v) => {
+    setError(null);
+    try {
+      const { year, month, day } = v.date;
+      if (v.calendar === "solar" && day > daysIn(year, month)) throw new Error(`${year} 年 ${month} 月只有 ${daysIn(year, month)} 天，换一天再看`);
+      const input = { calendar: v.calendar, year, month, day, leap: Boolean(v.leap), time: v.timeMode === "shichen" ? { shichen: v.shichen } : null, sex: "女", city: null, tz: 8 };
+      const r = paiPan(input);
+      setTa({ input, rep: buildReport(r, r.solarDate.year, r.currentYear) });
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+  const again = () => { setTa(null); scrollTo({ top: 0, behavior: "smooth" }); };
+  const [invite, setInvite] = useState(false);
+  const openInvite = () => setInvite(true);
+  const back = (e) => { e.preventDefault(); go("main"); };
+  return html`
+  <section id="pair">
+    <a className="back-link" href="./" onClick=${back}>‹ 回到我的命盘</a>
+    <p className="eyebrow">双人匹配度</p>
+    <h2>你和 TA 是哪种搭配</h2>
+    <p className="lead">填 TA 的生日，看看你们合得来在哪、容易卡在哪。不用知道 TA 几点出生。</p>
+    ${data.sample ? html`<div className="sample-note" style=${{ marginTop: 16 }}>
+      <p>先排出你自己的命盘，才能和 TA 放在一起看。</p>
+      <${Button} onClick=${(e) => { back(e); requestAnimationFrame(() => document.querySelector(".side")?.scrollIntoView({ behavior: "smooth" })); }}>填我的出生信息<//>
+    </div>` : html`<${React.Fragment}>
+    <div className="pm-rel">
+      <h3>你们是什么关系</h3>
+      <div className="cf-chips" role="group" aria-label="你们是什么关系">
+        ${PAIR_RELATIONS.map((r) => html`<button type="button" key=${r.value} className="cf-chip" aria-pressed=${relation === r.value} onClick=${() => setRelation(r.value)}>${r.label}</button>`)}
+      </div>
+    </div>
+    ${!result && html`<${Form} form=${form} className="pm-form" layout="vertical" initialValues=${PAIR_INITIAL} onFinish=${run} requiredMark=${false}>
+      <${Form.Item} label="TA 的出生日期" style=${{ marginBottom: 6 }}>
+        <${Form.Item} name="calendar" noStyle>
+          <${Segmented} block options=${[{ label: "公历", value: "solar" }, { label: "农历", value: "lunar" }]} />
+        <//>
+      <//>
+      <${Form.Item} style=${{ marginBottom: 18 }}>
+        <${Form.Item} name="date" noStyle><${DateField} lunar=${calendar === "lunar"} /><//>
+        ${calendar === "lunar" && html`
+          <${Form.Item} name="leap" valuePropName="checked" noStyle><${Checkbox} style=${{ marginTop: 8 }}>闰月<//><//>`}
+      <//>
+      <${Form.Item} label="TA 的出生时辰" style=${{ marginBottom: 6 }}>
+        <${Form.Item} name="timeMode" noStyle>
+          <${Segmented} block options=${[{ label: "不知道", value: "none" }, { label: "知道时辰", value: "shichen" }]} />
+        <//>
+      <//>
+      ${timeMode === "shichen" && html`<${Form.Item} name="shichen"><${Select} options=${SHICHEN_OPTIONS} style=${{ width: 200 }} /><//>`}
+      <div className="submit-row" style=${{ marginTop: 18 }}>
+        <${Button} color="primary" variant="filled" htmlType="submit" size="large">看我们的搭配<//>
+        <span className="cap">TA 的生日只在你的浏览器里计算，不上传、不保存</span>
+      </div>
+      ${error && html`<${Alert} type="error" message=${error} showIcon style=${{ marginTop: 16 }} />`}
+    <//>`}
+    ${result && html`<div className="pm-result">
+      <div className="pm-head">
+        <p className="cap">你们是</p>
+        <p className="pm-name">${result.name}</p>
+        <p className="pm-line">${result.line}</p>
+        <${ShareMark} label="邀请好友填写" onClick=${openInvite} />
+      </div>
+      <div className="cf">
+        <div className="cf-block"><h3>合得来的地方</h3><p>${result.good[0]}</p></div>
+        <div className="cf-block"><h3>容易卡住的地方</h3><p>${result.rub[0]}</p></div>
+        <div className="cf-block"><h3>相处时可以做的一件事</h3><p>${result.tip}</p></div>
+      </div>
+      ${result.hourUnknown && html`<p className="cap" style=${{ marginTop: 12 }}>有一方没填出生时辰，五行多少少算了一柱，“补不补”这一项可能不准。</p>`}
+      <${Basis}><ul className="pm-basis">${result.basis.map((s) => html`<li key=${s}>${s}</li>`)}</ul><//>
+      <p className="cap">八字只说两个人习惯上的差别，不决定你们合不合适。</p>
+      <${Feedback} data=${{ input: { me: data.input, ta: ta.input, relation } }} part="pair" question="这个搭配，像你们俩吗？" onShare=${openInvite} />
+      <${Button} style=${{ marginTop: 16 }} onClick=${again}>再看一个人<//>
+    </div>`}
+    ${invite && result && html`<${InviteSheet} name=${result.name} onClose=${() => setInvite(false)} />`}
+    <//>`}
+  </section>`;
+}
+
+// ---------------------------------------------------------------------------
+// 发给朋友：把“最像你的一句话”画成一张图，图上带二维码，朋友扫一下就能打开，不用输网址。
+// 入口不放顶部栏，放在读到被说中的那一刻：性格卡片右上角、搭配结果右上角、选了“对得上”之后。
+// 图上不放生日、出生地、完整八字，也不放“不顺的时候”的内容。
+// 微信里的网页调不起系统分享，也不能下载文件，只能长按图片保存；其他手机浏览器能直接“发给朋友”。另有“复制链接”，带一句话
+// ---------------------------------------------------------------------------
+const IN_WECHAT = /MicroMessenger/i.test(navigator.userAgent);
+
+// 每张图的内容。图是发给别人看的：不写“我的日主是……”这种自我介绍，开头就是一句被说中的话，结尾问对方“你是哪一种”
+// 竖排标题按意思断开，一列最多 7 个字；没登记的按逗号断，再不行从中间断
+const VERT_BREAK = {
+  规矩里长出来的体面: ["规矩里", "长出来的体面"], 踏实挣来的才安心: ["踏实挣来的", "才安心"],
+  才华就是你的锋芒: ["才华", "就是你的锋芒"], 靠自己站起来的人: ["靠自己", "站起来的人"], 心里有股不服输的劲: ["心里有股", "不服输的劲"],
+};
+function vertCols(t) {
+  if (VERT_BREAK[t]) return VERT_BREAK[t];
+  if (t.includes("，")) return t.split("，");
+  if (t.length <= 7) return [t];
+  const h = Math.ceil(t.length / 2);
+  return [t.slice(0, h), t.slice(h)];
+}
+const SITE_URL = "https://bazi.tingmoon.com/";
+function shareCards(data, rep) {
+  const g = rep.geju, gan = data.result.pillars.day.gan, t = GEJU_TEXT[g.god];
+  return [
+    { key: "summary", label: "性格", gan, me: rep.me, title: t.title, text: t.trait + (g.combo ? COMBO_TEXT[g.combo] : ""),
+      hook: "扫码，看看你是哪一种", url: SITE_URL, copy: `八字说我是“${t.title}”，有点准。你是哪一种？` },
+  ];
+}
+
+// 按字折行；标点不放到行首，挤在上一行末尾
+function wrapText(ctx, text, maxW) {
+  const lines = [];
+  let line = "";
+  for (const ch of text) {
+    if (line && ctx.measureText(line + ch).width > maxW && !"，。、；：？！”’）".includes(ch)) { lines.push(line); line = ch; }
+    else line += ch;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+// 分享图的画法：国风底图 + 一句大字 + 一句性格 + 左下角日主印章 + 右下角二维码。
+// 底图按日主五行挑（share/art-*.jpg），印章按日主天干挑（share/seal-*.png，在 Figma「八字印章纹理」里一枚枚加的磨损）。
+// 图上不放“你会……吗？”这种问自己的话，只放对外展示的文案。颜色克制：大字用跟着底图走的哑色，金色只留给细线和小字。
+const SHARE_ART = {
+  水: { src: "share/art-shui.jpg", txt: "#F9F4DC", gold: "#d2ae78", h1: "#EFEBDD", h2: "#CFCDC4" },
+  木: { src: "share/art-mu.jpg", txt: "#F9F4DC", gold: "#d6b983", h1: "#EEF0DA", h2: "#C9D0B4" },
+  火: { src: "share/art-huo.jpg", txt: "#F9F4DC", gold: "#e0be8a", h1: "#F6E4CB", h2: "#E2BE98" },
+  土: { src: "share/art-tu.jpg", txt: "#F9F4DC", gold: "#e0be8a", h1: "#F7E8CC", h2: "#E7C896" },
+  金: { src: "share/art-jin.jpg", txt: "#2B3340", gold: "#8B6B3A", h1: "#3A3F47", h2: "#575B60", light: true },
+};
+// 每枚印章在卡上的大小（含四周 10px 留白）和歪的角度，像手盖的
+const SHARE_SEAL = {
+  甲: ["jia", 96, 170, 2], 乙: ["yi", 140, 140, 0], 丙: ["bing", 128, 128, 3], 丁: ["ding", 112, 154, -4], 戊: ["wu", 120, 120, -2],
+  己: ["ji", 120, 120, 2], 庚: ["geng", 120, 120, -3], 辛: ["xin", 238, 90, 2], 壬: ["ren", 116, 154, -2], 癸: ["gui", 128, 128, -3],
+};
+const imgCache = {};
+function loadImg(src) {
+  return (imgCache[src] ||= new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; }));
+}
+
+// 画一张 3:4 的图（1080×1440）
+async function drawCard(card) {
+  const W = 1080, H = 1440, M = 96;
+  const A = SHARE_ART[card.me] || SHARE_ART.土, [sf, sw, sh, srot] = SHARE_SEAL[card.gan];
+  const [bg, seal] = await Promise.all([loadImg(A.src), loadImg(`share/seal-${sf}.png`)]);
+  const cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  const x = cv.getContext("2d");
+  const SERIF = getComputedStyle(document.documentElement).getPropertyValue("--serif").trim() || "serif";
+  const spacing = (px) => { if ("letterSpacing" in x) x.letterSpacing = `${px}px`; };
+  x.drawImage(bg, 0, 0, W, H);
+
+  // 左上：一道金线 + 小标题
+  x.fillStyle = A.gold; x.globalAlpha = 0.7; x.fillRect(M, 122, 56, 1.5); x.globalAlpha = 1;
+  x.font = `400 24px ${SERIF}`; spacing(8); x.textBaseline = "middle";
+  x.fillText(`八字　${card.label}`, M + 72, 123);
+
+  // 大字：按意思断行，字号按最长那行算，不超出画面
+  const lines = vertCols(card.title), most = Math.max(...lines.map((l) => l.length));
+  const FS = Math.min(122, Math.floor((W - M * 2) / (most * 1.1))), LH = FS * 1.35, top = 300;
+  const g = x.createLinearGradient(0, top, 0, top + LH * lines.length);
+  g.addColorStop(0, A.h1); g.addColorStop(1, A.h2);
+  x.fillStyle = g; x.font = `500 ${FS}px ${SERIF}`; spacing(FS * 0.08); x.textBaseline = "top";
+  lines.forEach((l, k) => x.fillText(l, M - 4, top + k * LH));
+
+  // 一句性格
+  let y = top + LH * lines.length + 60;
+  x.fillStyle = A.txt; x.globalAlpha = 0.92; x.font = `400 30px ${SERIF}`; spacing(4);
+  for (const l of wrapText(x, card.text, 560)) { x.fillText(l, M + 2, y); y += 57; }
+  x.globalAlpha = 1;
+
+  // 左下：日主印章，像落款
+  x.save();
+  x.globalAlpha = 0.94; if (A.light) x.globalCompositeOperation = "multiply";
+  x.translate(86 + sw / 2, H - 90 - sh / 2); x.rotate(srot * Math.PI / 180);
+  x.drawImage(seal, -sw / 2, -sh / 2, sw, sh);
+  x.restore();
+
+  // 右下：二维码放在一张浅色小笺上，下面两行邀请 + 网址
+  const Q = 152, qx = W - M - Q, qy = H - 100 - 234;
+  x.fillStyle = "#F4ECDA"; x.beginPath(); x.roundRect(qx, qy, Q, Q, 6); x.fill();
+  if (window.qrcode) {
+    const q = qrcode(0, "M"); q.addData(card.url); q.make();
+    const n = q.getModuleCount(), cell = (Q - 20) / n;
+    x.fillStyle = "#1E1E1E";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) x.fillRect(qx + 10 + c * cell, qy + 10 + r * cell, cell + 0.4, cell + 0.4);
+  }
+  x.textAlign = "center"; x.textBaseline = "top";
+  x.fillStyle = A.txt; x.globalAlpha = 0.88; x.font = `400 18px ${SERIF}`; spacing(2);
+  [card.hook.slice(0, 5), card.hook.slice(5)].forEach((l, k) => x.fillText(l, qx + Q / 2, qy + Q + 14 + k * 27));
+  x.globalAlpha = 1; x.fillStyle = A.gold; x.font = `400 14px Georgia, serif`; spacing(1);
+  x.fillText("bazi.tingmoon.com", qx + Q / 2, qy + Q + 14 + 2 * 27 + 6);
+  return cv;
+}
+
+const canShareFiles = (() => {
+  try { return !IN_WECHAT && Boolean(navigator.canShare?.({ files: [new File([""], "a.png", { type: "image/png" })] })); } catch { return false; }
+})();
+
+// 复制文字：新浏览器用剪贴板接口，不行就退回老办法
+async function copyText(s) {
+  try { await navigator.clipboard.writeText(s); return true; } catch {}
+  const ta = document.createElement("textarea");
+  ta.value = s; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;opacity:0";
+  document.body.appendChild(ta); ta.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch {}
+  ta.remove();
+  return ok;
+}
+
+function ShareSheet({ cards, start, onClose }) {
+  const [i, setI] = useState(() => Math.max(0, cards.findIndex((c) => c.key === start)));
+  const [img, setImg] = useState(null); // { url, canvas }。显示用 data: 地址：网站的安全规则不放行 blob: 图片
+  const [note, setNote] = useState(null);
+  useEffect(() => {
+    setImg(null); setNote(null);
+    // 让骨架先画出来再画图，切换时不卡
+    let live = true;
+    const t = setTimeout(async () => { const canvas = await drawCard(cards[i]); if (live) setImg({ url: canvas.toDataURL("image/png"), canvas }); }, 30);
+    return () => { live = false; clearTimeout(t); };
+  }, [i]);
+  const card = cards[i];
+  const name = `白话命书-${card.label}.png`;
+  const send = async () => {
+    if (!img) return;
+    if (canShareFiles) {
+      const blob = await new Promise((ok) => img.canvas.toBlob(ok, "image/png"));
+      try { await navigator.share({ files: [new File([blob], name, { type: "image/png" })], text: `${card.copy} ${card.url}` }); } catch {}
+      return;
+    }
+    const a = document.createElement("a");
+    a.href = img.url; a.download = name; a.click();
+    setNote("已保存。没找到的话，长按图片也能保存。");
+  };
+  const copy = async () => setNote(await copyText(`${card.copy} ${card.url}`) ? "链接已复制，去微信粘贴给朋友" : "没复制成功，长按图片保存，图上有二维码");
+  return html`<${Sheet} title="发给朋友" cancelText="关闭" onCancel=${onClose}>
+    ${cards.length > 1 && html`<div className="cf-chips share-pick" role="group" aria-label="选一张">
+      ${cards.map((c, j) => html`<button type="button" key=${c.key} className="cf-chip" aria-pressed=${i === j} onClick=${() => setI(j)}>${c.label}</button>`)}
+    </div>`}
+    <div className="share-img">${img ? html`<img src=${img.url} alt=${card.title} />` : html`<${Skeleton.Image} active />`}</div>
+    ${IN_WECHAT && html`<p className="share-tip">长按图片，保存或发给朋友</p>`}
+    <div className="share-go">
+      ${!IN_WECHAT && html`<${Button} color="primary" variant="filled" size="large" block disabled=${!img} onClick=${send}>${canShareFiles ? "发给朋友" : "保存图片"}<//>`}
+      <${Button} size="large" block onClick=${copy}>复制链接<//>
+    </div>
+    <p className="sheet-note">${note || "图上有二维码，朋友扫一下就能打开，不用输网址。图上没有你的生日和出生地。"}</p>
+  <//>`;
+}
+
+// 卡片右上角的小按钮：只占角落，不加长页面
+const ShareMark = ({ onClick, label = "发给朋友" }) => html`<button type="button" className="share-mark" onClick=${onClick}>${label}</button>`;
+
+// 双人匹配度只发链接，不做分享图：结果适合两个人自己看。点“邀请好友填写”弹出这个弹层，先看到要发的话，再一键复制。
+// 手机浏览器里复制完直接跳微信（系统会先问“要打开微信吗”），到了微信粘贴就行；本来就在微信里、或者在电脑上，只复制。
+// 链接打开是双人页，里面不带任何人的生日
+const IS_PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+function InviteSheet({ name, onClose }) {
+  const url = SITE_URL + "#pair", text = `八字说我们俩是“${name}”。你也来填一下，看看你和身边的人是哪种搭配？`;
+  const [note, setNote] = useState(null);
+  const jump = IS_PHONE && !IN_WECHAT;
+  const copy = async () => {
+    if (!(await copyText(`${text} ${url}`))) return setNote("没复制成功，长按上面的文字也能复制");
+    if (!jump) return setNote(IN_WECHAT ? "已复制，回到聊天里粘贴给 TA" : "已复制，打开微信粘贴给 TA");
+    setNote("已复制，正在打开微信。打开后，在聊天框里粘贴就行");
+    location.href = "weixin://";
+  };
+  const other = async () => { try { await navigator.share({ title: "双人匹配度", text, url }); } catch {} };
+  return html`<${Sheet} title="邀请好友填写" cancelText="关闭" onCancel=${onClose}>
+    <p className="invite-text">${text}<span className="invite-url">${url}</span></p>
+    <div className="share-go">
+      <${Button} color="primary" variant="filled" size="large" block onClick=${copy}>${jump ? "复制，去微信粘贴" : "复制邀请"}<//>
+      ${!IN_WECHAT && navigator.share && html`<${Button} size="large" block onClick=${other}>用其他方式发送<//>`}
+    </div>
+    <p className="sheet-note">${note || "对方打开链接，填上自己的生日，就能看你们是哪种搭配。链接里没有你们俩的生日。"}</p>
+  <//>`;
+}
+
+// 八字测算页底部的入口：完整命盘、双人匹配度，同一种样式
+function ToMore({ go }) {
+  const row = (key, title, sub) => html`<a key=${key} href=${"#" + key} onClick=${(e) => { e.preventDefault(); go(key); }}>
+    <span className="to-chart-title">${title}</span>
+    <span className="cap">${sub}</span>
+    <span className="chev" aria-hidden="true">›</span>
+  </a>`;
+  return html`<section className="to-chart">
+    ${row("pair", "你和 TA 是哪种搭配", "填 TA 的生日就能看")}
+    ${row("chart", "看完整命盘", "藏干、十神、神煞、合冲刑害")}
+  </section>`;
+}
+
 function ChartPage({ data, rep }) {
   const cols = [{ title: "", dataIndex: "row", key: "row", className: "rowhead", width: 80 }];
   const NAME = { year: "年柱", month: "月柱", day: "日柱", hour: "时柱" };
@@ -2050,17 +2394,6 @@ function ShenshaList({ rep }) {
   </div>`;
 }
 
-// 第一页最底下：去完整命盘的入口
-function ToChart({ go }) {
-  return html`<section className="to-chart">
-    <a href="#chart" onClick=${(e) => { e.preventDefault(); go("chart"); }}>
-      <span className="to-chart-title">看完整命盘</span>
-      <span className="cap">藏干、十神、神煞、合冲刑害</span>
-      <span className="chev" aria-hidden="true">›</span>
-    </a>
-  </section>`;
-}
-
 // 四柱之间的合、冲、刑、害、破：天干一组、地支一组，每条一句白话
 const REL_GOOD = ["合", "三合", "半合", "三会"];
 function relText(x) {
@@ -2131,29 +2464,36 @@ function Report({ data, page, go }) {
     ));
   }, [data]);
   const paid = usePaid(data, rep);
+  // 发给朋友的弹层：start 是先显示哪一张。示例命盘不给存。双人匹配度只给自己看，不做分享图
+  const [share, setShare] = useState(null);
+  const onShare = data.sample ? null : (start) => setShare({ start });
   return html`<div className="report">
     <div className="page" hidden=${page !== "main"}>
       <${Today} paid=${paid} />
-      <${Cover} data=${data} rep=${rep} />
+      <${Cover} data=${data} rep=${rep} onShare=${onShare} />
       <${Cycle} rep=${rep} />
-      <${Voices} data=${data} rep=${rep} />
+      <${Voices} data=${data} rep=${rep} go=${go} onShare=${onShare} />
       <${Stages} data=${data} rep=${rep} />
       <${ThisYear} data=${data} rep=${rep} />
       <${Themes} data=${data} rep=${rep} />
       <${Comfort} data=${data} rep=${rep} paid=${paid} />
       <${FullVersion} data=${data} rep=${rep} paid=${paid} />
-      <${ToChart} go=${go} />
+      <${ToMore} go=${go} />
     </div>
+    <div className="page" hidden=${page !== "pair"}><${PairPage} data=${data} rep=${rep} go=${go} /></div>
     ${chartBuilt && html`<div className="page" hidden=${page !== "chart"}><${ChartPage} data=${data} rep=${rep} /></div>`}
+    ${share && html`<${ShareSheet} cards=${shareCards(data, rep)} start=${share.start} onClose=${() => setShare(null)} />`}
   </div>`;
 }
 
 // ---------------------------------------------------------------------------
 // 两页：八字测算（默认）和完整命盘（网址带 #chart）。同一张命盘，切换不重新排盘；
+// 双人匹配度（#pair）是八字测算下面的一页，不单独占一个标签：它要另一个人的生日，和前两页“看你自己”不是一类事。
+// 在这一页时，八字测算的标签亮着，点它回去
 // 出生信息不进网址，转发链接不会带出别人的生日。浏览器的返回键能回到上一页
 // ---------------------------------------------------------------------------
 const PAGES = [{ key: "main", title: "八字测算" }, { key: "chart", title: "完整命盘" }];
-const pageOfUrl = () => (location.hash === "#chart" ? "chart" : "main");
+const pageOfUrl = () => (location.hash === "#chart" ? "chart" : location.hash === "#pair" ? "pair" : "main");
 
 // 报告哪一块显示出错时，只把报告换成一句提示，顶部栏和表单照常能用；不然 React 会把整页清空，只剩底色
 // 换了一张命盘（reset 变了）就再试一次
@@ -2172,7 +2512,7 @@ class Guard extends React.Component {
 // 两页是并列的，用标签页切换（不用面包屑：面包屑表示上下级）
 function PageTabs({ page, go }) {
   return html`<div className="page-tabs-in">
-    <${Tabs} className="page-tabs" activeKey=${page} onChange=${go} items=${PAGES.map((p) => ({ key: p.key, label: p.title }))} />
+    <${Tabs} className="page-tabs" activeKey=${page === "chart" ? "chart" : "main"} onTabClick=${go} items=${PAGES.map((p) => ({ key: p.key, label: p.title }))} />
   </div>`;
 }
 
@@ -2190,7 +2530,7 @@ function App() {
   const go = (p) => {
     if (p === page) return;
     scrollOf.current[page] = scrollY;
-    history.pushState(null, "", p === "chart" ? "#chart" : location.pathname + location.search);
+    history.pushState(null, "", p === "main" ? location.pathname + location.search : "#" + p);
     setPage(p);
   };
   useLayoutEffect(() => { scrollTo({ top: scrollOf.current[page] || 0 }); }, [page]);
@@ -2200,8 +2540,8 @@ function App() {
     scrollOf.current = {};
     if (!first) requestAnimationFrame(() => document.querySelector("main .page:not([hidden]) section")?.scrollIntoView({ behavior: "smooth" }));
   };
-  // 手机上：第一页还是示例时，示例总结在表单前面；完整命盘页，命盘在表单前面
-  const order = page === "chart" ? " chart-first" : data?.sample ? " sample-first" : "";
+  // 手机上：第一页还是示例时，示例总结在表单前面；完整命盘页、双人匹配页，内容在表单前面
+  const order = page !== "main" ? " chart-first" : data?.sample ? " sample-first" : "";
   return html`
   <${ConfigProvider} theme=${themeFor(dark)}>
     <header className="bar">
@@ -3773,18 +4113,18 @@ function comfortFree(rep) {
 // 分量按 10 种十神各自算（不归成 5 类）：天干 1 份，地支藏干本气 1 份、中气半份、余气三成；日柱天干是你自己，不算。
 // ---------------------------------------------------------------------------
 const GOD_ORDER = ["比肩", "劫财", "食神", "伤官", "正财", "偏财", "正官", "七杀", "正印", "偏印"];
-// tag：这种倾向的短说法（说习惯，不说“某某样的人”）；says：它常说的一句话；good / over：用得好时、用过头时
+// tag：这种倾向的短说法（说习惯，不说“某某样的人”）；good / over：用得好时、用过头时
 const VOICES = {
-  比肩: { tag: "靠自己", says: "我自己来。", good: "独立、有主见，事情交给你很放心", over: "什么都自己扛，累了也不开口" },
-  劫财: { tag: "不服输", says: "试试看，不试怎么知道。", good: "行动快、敢争取，认准的事能拼到底", over: "一冲动就花钱、拍板，事后才算账" },
-  食神: { tag: "会享受", says: "先吃饱，再说。", good: "松弛、有品味，做喜欢的事时最有灵感", over: "舒服久了不想动，事情一拖再拖" },
-  伤官: { tag: "有话直说", says: "我直说了啊。", good: "聪明、敢说，一眼看出问题在哪", over: "话说得太直，伤了人自己还没察觉" },
-  正财: { tag: "算得清账", says: "先算算值不值。", good: "务实、有计划，钱和日子都过得有数", over: "太求稳，机会来了也不敢接" },
-  偏财: { tag: "人脉广", says: "我问问认识的人。", good: "大方、会来事，总能找到帮得上忙的人", over: "摊子铺得太大，钱和精力跟不上" },
-  正官: { tag: "讲分寸", says: "先冷静，按规矩来。", good: "稳重、守信，关键时候让人放心", over: "太在意规矩和别人的评价，活得有点累" },
-  七杀: { tag: "敢拍板", says: "想好了就去做。", good: "果断、扛得住，越急越能稳住场面", over: "对自己和别人都要求太狠，不给人喘气的空间" },
-  正印: { tag: "会照顾人", says: "先照顾好自己。", good: "温暖、包容，身边的人愿意靠近你", over: "总等别人推一把，自己迟迟不动" },
-  偏印: { tag: "爱琢磨", says: "换个角度看看。", good: "悟性高、想得深，常有别人想不到的角度", over: "想得多、做得少，一个人越想越绕" },
+  比肩: { tag: "靠自己", good: "独立、有主见，事情交给你很放心", over: "什么都自己扛，累了也不开口" },
+  劫财: { tag: "不服输", good: "行动快、敢争取，认准的事能拼到底", over: "一冲动就花钱、拍板，事后才算账" },
+  食神: { tag: "会享受", good: "松弛、有品味，做喜欢的事时最有灵感", over: "舒服久了不想动，事情一拖再拖" },
+  伤官: { tag: "有话直说", good: "聪明、敢说，一眼看出问题在哪", over: "话说得太直，伤了人自己还没察觉" },
+  正财: { tag: "算得清账", good: "务实、有计划，钱和日子都过得有数", over: "太求稳，机会来了也不敢接" },
+  偏财: { tag: "人脉广", good: "大方、会来事，总能找到帮得上忙的人", over: "摊子铺得太大，钱和精力跟不上" },
+  正官: { tag: "讲分寸", good: "稳重、守信，关键时候让人放心", over: "太在意规矩和别人的评价，活得有点累" },
+  七杀: { tag: "敢拍板", good: "果断、扛得住，越急越能稳住场面", over: "对自己和别人都要求太狠，不给人喘气的空间" },
+  正印: { tag: "会照顾人", good: "温暖、包容，身边的人愿意靠近你", over: "总等别人推一把，自己迟迟不动" },
+  偏印: { tag: "爱琢磨", good: "悟性高、想得深，常有别人想不到的角度", over: "想得多、做得少，一个人越想越绕" },
 };
 // 分四档，叫法和全站讲十神多少一致：多（≥ 2 份）、适中（1–2 份）、少（不到 1 份）、无（命盘里没有）
 const VOLUME = ["无", "少", "适中", "多"];
@@ -3828,6 +4168,165 @@ function gzGods(dayGan, gz) {
 
 
 return { ganEl, zhiEl, FAMILY_OF, FAMILY_PLAIN, POS_MEAN, familyStrength, spouseFamily, signals, PALACE, PALACE_NEED, THEMES, themesFree, STUCK, RESTORE, comfortFree, GOD_ORDER, VOICES, VOLUME, godVoices, SCENE_ASK, SCENE_KEYS, ageBand, heWith, chongWith, gzGods };
+})();
+M["pair"] = (() => {
+// 双人匹配度（免费版）：两张命盘放在一起，看是哪种搭配、合得来在哪、容易卡在哪。
+// 这个文件会公开发到网站上（试算页直接读），所以只放免费内容；以后的细讲放 paid/。
+// 只用日柱和五行比，不用时柱：很多人知道对方生日，但不知道几点出生。
+// 语气规矩同全站：不给分数、不说合不合适、不说好坏，只说两个人习惯上的差别和能做的一件事。
+
+const { GAN, shishenOf } = M["bazi-core"];
+const { ganEl, SHENG, KE, showShishen } = M["report"];
+const { godVoices, heWith, chongWith } = M["themes"];
+
+const PAIR_RELATIONS = [
+  { value: "lover", label: "伴侣" }, { value: "friend", label: "朋友" },
+  { value: "family", label: "家人" }, { value: "work", label: "同事" },
+];
+
+const GAN_HE = ["甲己", "乙庚", "丙辛", "丁壬", "戊癸"];
+const ganHe = (a, b) => GAN_HE.includes(a + b) || GAN_HE.includes(b + a);
+// 五行“多”和全站一致：占整张命盘 21% 以上
+const isMany = (rep, el) => rep.wuxing.find((w) => w.element === el).share >= 0.21;
+
+// 六种搭配：不分高低。line 是一句话；tip 按关系给“相处时可以做的一件事”
+const PAIR_TYPES = {
+  he: {
+    name: "一见如故型",
+    line: "两个人的日主相合，像天生会被对方吸引，很容易聊到一起。",
+    tip: {
+      lover: "亲近来得快，吵架也别憋着。有分歧时，当天把话说开。",
+      friend: "聊得来是福气。偶尔约一件新的事一起做，别只停在聊天。",
+      family: "你们本来就亲，有不同意见时，直接说出来，比互相猜好。",
+      work: "合作起来顺手，但别因为关系好就省掉把分工写清楚。",
+    },
+  },
+  spark: {
+    name: "火花型",
+    line: "两个人的日支相冲，节奏和习惯差别大，容易争，也容易互相激发。",
+    tip: {
+      lover: "吵完很快和好是你们的本事。吵之前先约好：不翻旧账。",
+      friend: "意见不同时，把它当成两种看法，不用分出谁对谁错。",
+      family: "生活习惯差别大，给彼此留一块各自说了算的地方。",
+      work: "开会容易争，争完方案常常更好。争的是事，不是人。",
+    },
+  },
+  mutual: {
+    name: "互相补位型",
+    // line 也会画到分享图上，发给对方看，所以不写“你”“TA”
+    line: "两个人各自缺的那一块，正好是对方命盘里多的。在一起，像互相补上了。",
+    tip: {
+      lover: "你们互相补的地方，正是对方最需要的。把“谢谢你”说出口。",
+      friend: "遇到难事时，可以先想想对方会怎么做，常常能找到出路。",
+      family: "你们各有长处，家里的事按擅长分工，比平均分更省心。",
+      work: "按各自擅长的分工，一个人做不好的，两个人能做好。",
+    },
+  },
+  care: {
+    name: "一个照顾一个型",
+    line: "一方的日主生另一方的日主，像一个在照顾，一个被照顾。",
+    tip: {
+      lover: "照顾人的一方也需要被照顾。被照顾的一方，偶尔反过来照顾一次。",
+      friend: "被照顾的一方，记得主动问一句“你最近怎么样”。",
+      family: "付出多的那一方，累了要说出来，别等对方猜。",
+      work: "带人的一方，适当放手；被带的一方，多试着自己拿主意。",
+    },
+  },
+  push: {
+    name: "一个推一个型",
+    line: "一方的日主管着另一方的日主，一个给压力，也给方向。",
+    tip: {
+      lover: "推的一方，先听完再给意见；被推的一方，想要什么直接说。",
+      friend: "催你的那个人往往是真心为你好，但也可以说“我想慢一点”。",
+      family: "提要求之前先问问对方的想法，压力就会变成支持。",
+      work: "一个定方向，一个去落实。定方向的人记得给对方留出余地。",
+    },
+  },
+  same: {
+    name: "同频型",
+    line: "两个人的日主是同一种五行，想事情的方式很像，很多话不用解释。",
+    tip: {
+      lover: "你们容易一起卡在同一件事上。卡住时，找第三个人听听意见。",
+      friend: "你们很懂彼此，也容易一起钻牛角尖。偶尔拉对方出去换换脑子。",
+      family: "相处起来省心，但遇到难事别两个人一起闷着，找人说说。",
+      work: "配合默契，但看问题的角度也一样。重要决定，多问一个不同背景的人。",
+    },
+  },
+};
+
+// 日主之间是哪种关系（从“你”这边看 TA）：same 同类、tCare TA 生你、iCare 你生 TA、tPush TA 管你、iPush 你管 TA
+function dayRelation(a, b) {
+  if (a === b) return "same";
+  if (SHENG[b] === a) return "tCare";
+  if (SHENG[a] === b) return "iCare";
+  if (KE[b] === a) return "tPush";
+  return "iPush";
+}
+
+/**
+ * 两张命盘比一比。me、ta 是 buildReport 的结果；relation 是 PAIR_RELATIONS 里的 value。
+ * 返回 { type, name, line, good: [...], rub: [...], tip, basis: [...], hourUnknown }
+ * good、rub 按重要程度排，页面上先给第一条
+ */
+function pairMatch(me, ta, relation = "friend") {
+  const dm = me.table.find((t) => t.key === "day"), dt = ta.table.find((t) => t.key === "day");
+  const elMe = me.me, elTa = ta.me;
+  const rel = dayRelation(elMe, elTa);
+  const tGod = showShishen(shishenOf(GAN.indexOf(dm.gan), GAN.indexOf(dt.gan))); // TA 对你是哪种十神
+  const iGod = showShishen(shishenOf(GAN.indexOf(dt.gan), GAN.indexOf(dm.gan))); // 你对 TA 是哪种十神
+  const he = ganHe(dm.gan, dt.gan);
+  const zhiHe = heWith(dm.zhi, dt.zhi), zhiChong = chongWith(dm.zhi, dt.zhi), zhiSame = dm.zhi === dt.zhi;
+  // 喜用神：你喜的五行 TA 命盘里多不多，反过来也看。命盘五行太集中、喜用神不下结论的，这一项跳过
+  const iGet = me.xiyong.elements.filter((e) => isMany(ta, e));
+  const tGet = ta.xiyong.elements.filter((e) => isMany(me, e));
+  const vMe = godVoices(me)[0], vTa = godVoices(ta)[0];
+
+  const type = he ? "he" : zhiChong ? "spark" : iGet.length && tGet.length ? "mutual"
+    : rel === "same" ? "same" : rel.endsWith("Care") ? "care" : "push";
+
+  // 每条记下它来自哪种搭配，最后把和搭配类型对应的那条排到最前面
+  const good = [], rub = [];
+  if (he) good.push(["he", "你们的日主相合，见面就容易有亲近感，话也说得到一块。"]);
+  if (zhiHe) good.push(["", "你们的日支相合，生活节奏、过日子的习惯容易合拍。"]);
+  if (iGet.length && tGet.length) good.push(["mutual", `你需要的${iGet.join("、")}，TA 命盘里多；TA 需要的${tGet.join("、")}，你命盘里多。在一起，两个人都容易觉得被补上了。`]);
+  else if (iGet.length) good.push(["", `你需要的${iGet.join("、")}，TA 命盘里多。和 TA 在一起，你容易觉得踏实、被补上了。`]);
+  else if (tGet.length) good.push(["", `TA 需要的${tGet.join("、")}，你命盘里多。TA 在你身边，容易觉得踏实、被补上了。`]);
+  if (rel === "tCare") good.push(["care", `TA 的${elTa}生你的${elMe}，TA 在你身边，你容易安心。`]);
+  if (rel === "iCare") good.push(["care", `你的${elMe}生 TA 的${elTa}，你在 TA 身边，TA 容易安心。`]);
+  if (rel === "tPush") good.push(["push", `TA 的${elTa}管着你的${elMe}，你犹豫时，TA 常能推你一把。`]);
+  if (rel === "iPush") good.push(["push", `你的${elMe}管着 TA 的${elTa}，TA 犹豫时，你常能推 TA 一把。`]);
+  if (rel === "same") good.push(["same", `你们的日主同是${elMe}，想事情的方式像，很多话不用解释。`]);
+  if (vMe.god === vTa.god) good.push(["", `你们最重的倾向都是${vMe.god}（${vMe.tag}），常常想到一块去。`]);
+  else good.push(["", `你最重的倾向是${vMe.god}（${vMe.tag}），TA 是${vTa.god}（${vTa.tag}）。遇事两个人看的角度不同，正好能互相提醒。`]);
+
+  // “TA”后面跟汉字时要空一格，和全站写法一致
+  const who = (ta) => (ta ? "TA " : "你");
+  if (zhiChong) rub.push("你们的日支相冲，作息、习惯差别大，容易为小事争起来。");
+  if (zhiSame) rub.push("你们的日支相同，脾气上的硬处也一样，谁都不想先让一步。");
+  if (rel === "tPush" || rel === "iPush") rub.push(`${who(rel === "tPush")}管的那一面用多了，${who(rel === "iPush")}会觉得喘不过气。`);
+  if (rel === "tCare" || rel === "iCare") rub.push(`${who(rel === "tCare")}照顾得多，容易累；${who(rel === "iCare")}被照顾惯了，容易等对方先动。`);
+  if (rel === "same") rub.push("你们的盲点也一样，遇到同一种难事，容易一起卡住。");
+  if (vMe.god === vTa.god) rub.push(`你们都${vMe.tag}。用过头时（${vMe.over}），两个人会一起这样，没人拉一把。`);
+  if (he) rub.push("亲近来得快，有分歧时反而不习惯说开。");
+
+  const basis = [
+    `你的日柱是${dm.gan}${dm.zhi}（日主${elMe}），TA 的日柱是${dt.gan}${dt.zhi}（日主${elTa}）。`,
+    `TA 的日主对你来说是${tGod}，你的日主对 TA 来说是${iGod}。`,
+    he ? `${dm.gan}和${dt.gan}是天干五合。` : null,
+    zhiHe ? `${dm.zhi}和${dt.zhi}是地支六合。` : zhiChong ? `${dm.zhi}和${dt.zhi}是地支六冲。` : zhiSame ? `日支都是${dm.zhi}。` : `${dm.zhi}和${dt.zhi}之间没有合、冲。`,
+    me.xiyong.elements.length ? `你的喜用神是${me.xiyong.elements.join("、")}。` : "你的命盘五行很集中，喜用神说法不一，这一项没算。",
+    ta.xiyong.elements.length ? `TA 的喜用神是${ta.xiyong.elements.join("、")}。` : "TA 的命盘五行很集中，喜用神说法不一，这一项没算。",
+  ].filter(Boolean);
+
+  const t = PAIR_TYPES[type];
+  return {
+    type, name: t.name, line: t.line,
+    good: [...good.filter(([k]) => k === type), ...good.filter(([k]) => k !== type)].map(([, s]) => s), rub, tip: t.tip[relation] || t.tip.friend, basis,
+    hourUnknown: me.xiyong.hourUnknown || ta.xiyong.hourUnknown,
+  };
+}
+
+return { PAIR_RELATIONS, PAIR_TYPES, pairMatch };
 })();
 return M;
 })();
