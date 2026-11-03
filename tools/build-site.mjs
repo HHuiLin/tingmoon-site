@@ -55,6 +55,10 @@ writeFileSync(join(dist, "_headers"), `/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+/mark
+  ! Content-Security-Policy
+  Content-Security-Policy: ${markCsp}
+  Cache-Control: no-store
 /mark.html
   ! Content-Security-Policy
   Content-Security-Policy: ${markCsp}
