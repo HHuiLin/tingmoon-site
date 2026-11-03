@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>开通额度 · 白话命书</title>
+<title>开通额度和会员 · 白话命书</title>
 <meta name="robots" content="noindex, nofollow">
 <style>
 /* 开通额度：只有自己用。页面谁都打得开，但没有口令什么都看不到、做不了。口令只放在这个标签页里，关掉就没了 */
@@ -38,7 +38,7 @@ code { font-size: 1rem; font-weight: 700; user-select: all; overflow-wrap: anywh
 </head>
 <body>
 <main>
-  <h1>开通额度</h1>
+  <h1>开通额度和会员</h1>
   <p class="cap">先到支付宝核对到账金额和备注的订单号，对上了再开通。</p>
   <form id="login">
     <input id="token" type="password" placeholder="开通口令" aria-label="开通口令" autocomplete="off" required>
@@ -76,7 +76,7 @@ function card(o) {
   if (o.status === "paid") { c.className = "card"; tag.className = "done"; tag.textContent = "已开通 " + when(o.paidAt); }
   top.append(money, tag);
   const id = document.createElement("code"); id.textContent = o.id;
-  const who = document.createElement("p"); who.className = "cap"; who.textContent = o.email + " · 加 " + o.credits + " 次额度";
+  const who = document.createElement("p"); who.className = "cap"; who.textContent = o.email + " · " + o.title;
   const btn = document.createElement("button"); btn.type = "button"; btn.textContent = "核对好了，开通";
   // 点两下才开通：开通后不能在这里撤回
   let armed = false;

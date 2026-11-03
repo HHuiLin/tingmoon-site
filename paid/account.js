@@ -8,9 +8,21 @@
 //   ADMIN_TOKEN         人工开通额度用的口令（admin.html 和 POST /api/account/grant）
 //   PAY_DEV=1           只给本机：页面上出现“模拟付款”
 
+// kind：bazi 八字次数（users.credits）、pair 合盘次数（extra_credits）、member 月会员（credits 是积分；firstFen 是首次开通的价格）
+// 订单表的 credits 列：次数套餐是次数，会员是积分
 export const PACKS = {
-  one: { title: "解锁 1 张命盘", credits: 1, fen: 990 },
-  five: { title: "解锁 5 张命盘", credits: 5, fen: 3900, note: "给家人朋友也看看" },
+  one: { kind: "bazi", title: "八字 1 次", credits: 1, fen: 990 },
+  five: { kind: "bazi", title: "八字 5 次", credits: 5, fen: 3900, note: "给家人朋友也看看", best: true },
+  pair1: { kind: "pair", title: "合盘 1 段", credits: 1, fen: 699 },
+  pair5: { kind: "pair", title: "合盘 5 段", credits: 5, fen: 1999 },
+  pair10: { kind: "pair", title: "合盘 10 段", credits: 10, fen: 2999, best: true },
+  m1: { kind: "member", title: "普通月会员", credits: 450, fen: 10900, firstFen: 9900 },
+  m2: { kind: "member", title: "高级月会员", credits: 1000, fen: 19900, firstFen: 16800, best: true },
+};
+// 功能 → 用哪种次数、扣几次、折成几积分（会员的积分优先，不够再用次数）
+export const COSTS = {
+  themes: { kind: "bazi", credits: 1, points: 20 },
+  pair: { kind: "pair", credits: 1, points: 10 },
 };
 export const SUPPORT_URL = "https://t.me/LinTingMoon_bot";
 // 每邀请几位新用户换 1 次额度，每月最多换几次（北京时间按自然月算）
@@ -153,13 +165,27 @@ export async function useCode(env, email, purpose, code) {
 
 // ---- 额度 ----
 // 下面两处的 changes()=1：只有前一句真的改到了才往下走。D1 的 batch 是一个事务，要么都成要么都不成，重复点、并发点都不会多扣多加
-export async function spendCredit(env, userId, chartKey, module, cost) {
+// 先用会员积分（本周期里够扣的那一份），积分不够再用对应的次数。两步各自是一个事务，第二步会再确认没解锁过，所以不会扣两次
+export async function spendCredit(env, userId, chartKey, module, cost, { points = 0, kind = "bazi" } = {}) {
   const now = iso();
+  if (points > 0) {
+    await env.DB.batch([
+      env.DB.prepare(`UPDATE member_periods SET points_left = points_left - ?1 WHERE id = (SELECT id FROM member_periods WHERE user_id = ?2 AND starts_at <= ?3 AND ends_at > ?3 AND points_left >= ?1 ORDER BY ends_at LIMIT 1)
+        AND NOT EXISTS (SELECT 1 FROM unlocks WHERE user_id = ?2 AND chart_key = ?4 AND module = ?5)`).bind(points, userId, now, chartKey, module),
+      env.DB.prepare("INSERT INTO credit_log (id, user_id, delta, reason, ref, created_at) SELECT ?, ?, ?, 'unlock-points', ?, ? WHERE changes() = 1")
+        .bind(randomHex(12), userId, -points, module, now),
+      env.DB.prepare("INSERT INTO unlocks (user_id, chart_key, module, created_at) SELECT ?, ?, ?, ? WHERE changes() = 1")
+        .bind(userId, chartKey, module, now),
+    ]);
+    if (await hasUnlock(env, userId, chartKey, module)) return true;
+  }
+  const take = kind === "pair"
+    ? env.DB.prepare("UPDATE extra_credits SET credits = credits - ? WHERE user_id = ? AND kind = 'pair' AND credits >= ? AND NOT EXISTS (SELECT 1 FROM unlocks WHERE user_id = ? AND chart_key = ? AND module = ?)")
+    : env.DB.prepare("UPDATE users SET credits = credits - ? WHERE id = ? AND credits >= ? AND NOT EXISTS (SELECT 1 FROM unlocks WHERE user_id = ? AND chart_key = ? AND module = ?)");
   await env.DB.batch([
-    env.DB.prepare("UPDATE users SET credits = credits - ? WHERE id = ? AND credits >= ? AND NOT EXISTS (SELECT 1 FROM unlocks WHERE user_id = ? AND chart_key = ? AND module = ?)")
-      .bind(cost, userId, cost, userId, chartKey, module),
-    env.DB.prepare("INSERT INTO credit_log (id, user_id, delta, reason, ref, created_at) SELECT ?, ?, ?, 'unlock', ?, ? WHERE changes() = 1")
-      .bind(randomHex(12), userId, -cost, module, now),
+    take.bind(cost, userId, cost, userId, chartKey, module),
+    env.DB.prepare("INSERT INTO credit_log (id, user_id, delta, reason, ref, created_at) SELECT ?, ?, ?, ?, ?, ? WHERE changes() = 1")
+      .bind(randomHex(12), userId, -cost, kind === "pair" ? "unlock-pair" : "unlock", module, now),
     env.DB.prepare("INSERT INTO unlocks (user_id, chart_key, module, created_at) SELECT ?, ?, ?, ? WHERE changes() = 1")
       .bind(userId, chartKey, module, now),
   ]);
@@ -168,52 +194,90 @@ export async function spendCredit(env, userId, chartKey, module, cost) {
 export const hasUnlock = async (env, userId, chartKey, module) =>
   !!(await env.DB.prepare("SELECT 1 FROM unlocks WHERE user_id = ? AND chart_key = ? AND module = ?").bind(userId, chartKey, module).first());
 
+const MEMBER_KEYS = Object.keys(PACKS).filter((k) => PACKS[k].kind === "member");
+const inList = (keys) => keys.map(() => "?").join(", ");
+// 会员首充优惠：这个账号还没成功付过会员的钱，也没有“说付好了、等着开通”的会员单
+export async function firstCharge(env, userId) {
+  const row = await env.DB.prepare(`SELECT 1 FROM orders o WHERE o.user_id = ? AND o.pack IN (${inList(MEMBER_KEYS)})
+    AND (o.status = 'paid' OR EXISTS (SELECT 1 FROM order_claims c WHERE c.order_id = o.id)) LIMIT 1`).bind(userId, ...MEMBER_KEYS).first();
+  return !row;
+}
 export async function createOrder(env, userId, packKey) {
   const pack = PACKS[packKey];
   const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE user_id = ? AND status = 'pending' AND created_at > ?").bind(userId, iso(Date.now() - DAY)).first();
   if (n >= 5) return { error: "待开通的订单太多了，先联系我处理一下" };
+  let fen = pack.fen;
+  if (pack.kind === "member") {
+    if (await firstCharge(env, userId)) fen = pack.firstFen;
+    // 换会员套餐重新下单时，作废还没说付款的旧会员单，免得两张首充价的单都付了
+    await env.DB.prepare(`DELETE FROM orders WHERE user_id = ? AND status = 'pending' AND pack IN (${inList(MEMBER_KEYS)})
+      AND NOT EXISTS (SELECT 1 FROM order_claims c WHERE c.order_id = orders.id)`).bind(userId, ...MEMBER_KEYS).run();
+  }
   const id = "TM" + Date.now().toString(36).toUpperCase() + randomHex(2).toUpperCase();
   await env.DB.prepare("INSERT INTO orders (id, user_id, pack, credits, amount_fen, status, created_at) VALUES (?, ?, ?, ?, ?, 'pending', ?)")
-    .bind(id, userId, packKey, pack.credits, pack.fen, iso()).run();
-  return { order: { id, pack: packKey, title: pack.title, credits: pack.credits, fen: pack.fen } };
+    .bind(id, userId, packKey, pack.credits, fen, iso()).run();
+  return { order: { id, pack: packKey, title: pack.title, credits: pack.credits, fen } };
 }
 // 用户说付好了：记一笔，第一次时发信提醒人工核对。不加额度
 export async function claimOrder(env, userId, orderId) {
   if (typeof orderId !== "string") return false;
-  const order = await env.DB.prepare("SELECT id, credits, amount_fen FROM orders WHERE id = ? AND user_id = ? AND status = 'pending'").bind(orderId, userId).first();
+  const order = await env.DB.prepare("SELECT id, pack, credits, amount_fen FROM orders WHERE id = ? AND user_id = ? AND status = 'pending'").bind(orderId, userId).first();
   if (!order) return false;
   const r = await env.DB.prepare("INSERT OR IGNORE INTO order_claims (order_id, claimed_at) VALUES (?, ?)").bind(order.id, iso()).run();
+  if (r.meta.changes && env.BOT_NOTIFY_URL && env.BAZI_BOT_SECRET) {
+    // 通知 Telegram 机器人：机器人给阿霖发一条带“开通”按钮的消息。发不出去不影响用户，邮件和开通命令仍可用
+    const u = await env.DB.prepare("SELECT email FROM users WHERE id = ?").bind(userId).first();
+    await fetch(env.BOT_NOTIFY_URL, {
+      method: "POST", headers: { "x-bazi-secret": env.BAZI_BOT_SECRET, "content-type": "application/json" },
+      body: JSON.stringify({ orderId: order.id, email: u?.email ?? "", credits: order.credits, title: PACKS[order.pack]?.title ?? "", fen: order.amount_fen }),
+      signal: AbortSignal.timeout(8000),
+    }).catch((e) => console.error("机器人通知没发出去", e));
+  }
   if (r.meta.changes && env.NOTIFY_EMAIL && env.RESEND_API_KEY && env.MAIL_FROM) {
     // 通知发不出去也不影响用户：开通页里照样能看到这张单
     await fetch("https://api.resend.com/emails", {
       method: "POST", headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
       body: JSON.stringify({ from: env.MAIL_FROM, to: env.NOTIFY_EMAIL, subject: `有人付款待确认 ¥${order.amount_fen / 100}`,
-        text: `订单号 ${order.id}，${order.credits} 次，¥${order.amount_fen / 100}。\n先到支付宝核对到账和备注，再到开通页确认：https://bazi.tingmoon.com/admin.html` }),
+        text: `订单号 ${order.id}，${PACKS[order.pack]?.title ?? order.credits}，¥${order.amount_fen / 100}。\n先到支付宝核对到账和备注，再到 Telegram 机器人收到的那条消息里点“开通”。` }),
     }).catch((e) => console.error("付款通知没发出去", e));
   }
   return true;
 }
+const withTitle = (o) => ({ ...o, title: PACKS[o.pack]?.title ?? `${o.credits}` });
 // 开通页要看的单：说付好了的排最前面
 export async function pendingOrders(env) {
-  const { results } = await env.DB.prepare(`SELECT o.id, o.credits, o.amount_fen AS fen, o.created_at AS createdAt, u.email, c.claimed_at AS claimedAt
+  const { results } = await env.DB.prepare(`SELECT o.id, o.pack, o.credits, o.amount_fen AS fen, o.created_at AS createdAt, u.email, c.claimed_at AS claimedAt
     FROM orders o JOIN users u ON u.id = o.user_id LEFT JOIN order_claims c ON c.order_id = o.id
     WHERE o.status = 'pending' AND o.created_at > ? ORDER BY c.claimed_at IS NULL, COALESCE(c.claimed_at, o.created_at) DESC LIMIT 50`).bind(iso(Date.now() - 14 * DAY)).all();
-  return results;
+  return results.map(withTitle);
 }
 // 按订单号查一张单，不管有没有开通、过了多久。粘贴时多了空格、大小写不对也能查到
 export async function findOrder(env, orderId) {
   const id = typeof orderId === "string" ? orderId.trim().toUpperCase() : "";
   if (!/^TM[0-9A-Z]{6,30}$/.test(id)) return null;
-  return env.DB.prepare(`SELECT o.id, o.status, o.credits, o.amount_fen AS fen, o.created_at AS createdAt, o.paid_at AS paidAt, u.email, c.claimed_at AS claimedAt
-    FROM orders o JOIN users u ON u.id = o.user_id LEFT JOIN order_claims c ON c.order_id = o.id WHERE o.id = ?`).bind(id).first();
+  return env.DB.prepare(`SELECT o.id, o.pack, o.status, o.credits, o.amount_fen AS fen, o.created_at AS createdAt, o.paid_at AS paidAt, u.email, c.claimed_at AS claimedAt
+    FROM orders o JOIN users u ON u.id = o.user_id LEFT JOIN order_claims c ON c.order_id = o.id WHERE o.id = ?`).bind(id).first().then((r) => r && withTitle(r));
 }
 // 确认收到钱以后开通：人工开通、以后的收款回调都走这里。同一张订单只会加一次
 export async function grantOrder(env, orderId) {
   const now = iso();
+  const order = await env.DB.prepare("SELECT pack FROM orders WHERE id = ?").bind(orderId).first();
+  const kind = PACKS[order?.pack]?.kind || "bazi";
+  // 第一句抢到“待开通 → 已开通”的才往下走（changes() = 1），所以同一张单只会加一次
+  const take = env.DB.prepare("UPDATE orders SET status = 'paid', paid_at = ? WHERE id = ? AND status = 'pending'").bind(now, orderId);
+  const give = kind === "pair"
+    ? env.DB.prepare("INSERT INTO extra_credits (user_id, kind, credits) SELECT user_id, 'pair', credits FROM orders WHERE id = ? AND changes() = 1 ON CONFLICT (user_id, kind) DO UPDATE SET credits = credits + excluded.credits").bind(orderId)
+    : kind === "member"
+      // 新周期接在已有周期后面：还有没过期的会员时，从它结束的那一刻开始（提前续费不浪费，也不叠加积分）
+      ? env.DB.prepare(`INSERT INTO member_periods (id, user_id, order_id, plan, points_total, points_left, starts_at, ends_at)
+          SELECT ?1, o.user_id, o.id, o.pack, o.credits, o.credits, s.st, strftime('%Y-%m-%dT%H:%M:%fZ', s.st, '+1 month')
+          FROM orders o, (SELECT MAX(?2, COALESCE((SELECT MAX(ends_at) FROM member_periods WHERE user_id = (SELECT user_id FROM orders WHERE id = ?3)), ?2)) AS st) s
+          WHERE o.id = ?3 AND changes() = 1`).bind(randomHex(12), now, orderId)
+      : env.DB.prepare("UPDATE users SET credits = credits + (SELECT credits FROM orders WHERE id = ?) WHERE id = (SELECT user_id FROM orders WHERE id = ?) AND changes() = 1").bind(orderId, orderId);
   const res = await env.DB.batch([
-    env.DB.prepare("UPDATE orders SET status = 'paid', paid_at = ? WHERE id = ? AND status = 'pending'").bind(now, orderId),
-    env.DB.prepare("UPDATE users SET credits = credits + (SELECT credits FROM orders WHERE id = ?) WHERE id = (SELECT user_id FROM orders WHERE id = ?) AND changes() = 1").bind(orderId, orderId),
-    env.DB.prepare("INSERT INTO credit_log (id, user_id, delta, reason, ref, created_at) SELECT ?, user_id, credits, 'order', id, ? FROM orders WHERE id = ? AND changes() = 1").bind(randomHex(12), now, orderId),
+    take, give,
+    env.DB.prepare("INSERT INTO credit_log (id, user_id, delta, reason, ref, created_at) SELECT ?, user_id, credits, ?, id, ? FROM orders WHERE id = ? AND changes() = 1")
+      .bind(randomHex(12), kind === "member" ? "member" : kind === "pair" ? "order-pair" : "order", now, orderId),
   ]);
   return res[0].meta.changes === 1;
 }
@@ -266,14 +330,43 @@ export async function redeemInvite(env, userId) {
   return res[0].meta.changes === 1;
 }
 
+// 会员：现在有效的那个周期，以及排在后面的周期
+async function memberView(env, userId) {
+  const now = iso();
+  const { results } = await env.DB.prepare("SELECT plan, points_total, points_left, starts_at, ends_at FROM member_periods WHERE user_id = ? AND ends_at > ? ORDER BY starts_at").bind(userId, now).all();
+  const cur = results.find((r) => r.starts_at <= now);
+  return {
+    active: cur ? { plan: cur.plan, title: PACKS[cur.plan]?.title, pointsLeft: cur.points_left, pointsTotal: cur.points_total, endsAt: cur.ends_at } : null,
+    queued: results.filter((r) => r.starts_at > now).map((r) => ({ plan: r.plan, title: PACKS[r.plan]?.title, startsAt: r.starts_at })),
+    firstCharge: await firstCharge(env, userId),
+  };
+}
+
+// 新账号送 1 次八字额度（WELCOME_GIFT=1 才送）。同一个邮箱（按邀请的规则归一）只送一次；每天最多送 GIFT_DAILY_MAX 个（默认 50），免得被批量注册刷空。
+// 三句在一个事务里，主键冲突或超上限时后两句都不执行（changes() = 0）
+export const giftOn = (env) => env.WELCOME_GIFT === "1";
+export async function giveWelcome(env, userId, email) {
+  if (!giftOn(env)) return false;
+  const now = iso(), max = Number(env.GIFT_DAILY_MAX) || 50;
+  const res = await env.DB.batch([
+    env.DB.prepare("INSERT OR IGNORE INTO welcome_gifts (email_key, user_id, created_at) SELECT ?1, ?2, ?3 WHERE (SELECT COUNT(*) FROM welcome_gifts WHERE created_at > ?4) < ?5")
+      .bind(inviteKey(email), userId, now, iso(Date.now() - DAY), max),
+    env.DB.prepare("UPDATE users SET credits = credits + 1 WHERE id = ? AND changes() = 1").bind(userId),
+    env.DB.prepare("INSERT INTO credit_log (id, user_id, delta, reason, ref, created_at) SELECT ?, ?, 1, 'welcome', NULL, ? WHERE changes() = 1").bind(randomHex(12), userId, now),
+  ]);
+  return res[0].meta.changes === 1;
+}
+
 // 页面要显示的账号信息
 export async function accountView(env, user) {
   if (!user) return null;
   const { results: unlocks } = await env.DB.prepare("SELECT chart_key, module FROM unlocks WHERE user_id = ? ORDER BY created_at DESC LIMIT 200").bind(user.id).all();
   const pending = await env.DB.prepare(`SELECT o.id, o.pack, o.credits, o.amount_fen AS fen, c.claimed_at AS claimedAt FROM orders o LEFT JOIN order_claims c ON c.order_id = o.id
     WHERE o.user_id = ? AND o.status = 'pending' ORDER BY o.created_at DESC LIMIT 1`).bind(user.id).first();
+  const pair = await env.DB.prepare("SELECT credits FROM extra_credits WHERE user_id = ? AND kind = 'pair'").bind(user.id).first();
   return {
-    email: user.email, credits: user.credits,
+    email: user.email, credits: user.credits, pairCredits: pair?.credits ?? 0,
+    member: await memberView(env, user.id),
     unlocks: unlocks.map((u) => ({ chartKey: u.chart_key, module: u.module })),
     pending: pending ? { ...pending, title: PACKS[pending.pack]?.title } : null,
     invite: await inviteView(env, user.id),

@@ -2,7 +2,7 @@
 // 除了 me 和 grant，都要开放后才能用（paid/account.js 的 accountOpen）；没开时 me 只回 open: false，页面和现在一样。
 
 import {
-  PACKS, SUPPORT_URL, accountOpen, normEmail, passBad, newPass, passOk, loginLocked, noteLogin, startSession, endSession, currentUser,
+  PACKS, COSTS, SUPPORT_URL, giftOn, giveWelcome, accountOpen, normEmail, passBad, newPass, passOk, loginLocked, noteLogin, startSession, endSession, currentUser,
   sendCode, useCode, createOrder, grantOrder, claimOrder, pendingOrders, findOrder, clientIp, overLimit, accountView, sameSecret, recordInvite, redeemInvite,
 } from "../../../paid/account.js";
 import { originOk } from "../../../server/origin.js";
@@ -20,7 +20,7 @@ async function me({ env, request }) {
   const open = accountOpen(env);
   const body = { open, preview: env.PAID_PREVIEW === "1", payDev: env.PAY_DEV === "1" };
   if (!open) return reply(200, { ...body, user: null });
-  return reply(200, { ...body, packs: PACKS, support: env.SUPPORT_URL || SUPPORT_URL, supportWechat: env.SUPPORT_WECHAT || null, supportEmail: env.SUPPORT_EMAIL || null, payQr: env.ALIPAY_QR || null, user: await accountView(env, await currentUser(env, request)) });
+  return reply(200, { ...body, packs: PACKS, costs: COSTS, welcomeGift: giftOn(env), support: env.SUPPORT_URL || SUPPORT_URL, supportWechat: env.SUPPORT_WECHAT || null, supportEmail: env.SUPPORT_EMAIL || null, payQr: env.ALIPAY_QR || null, user: await accountView(env, await currentUser(env, request)) });
 }
 
 const ACTIONS = {
@@ -47,7 +47,10 @@ const ACTIONS = {
     if (!r.meta.changes) return reply(409, { error: "这个邮箱已经注册过，直接登录就好" });
     // 算不算邀请都不能影响注册
     try { await recordInvite(env, id, email, body.invite); } catch (e) { console.error("记录邀请失败", e); }
-    return reply(200, { ok: true }, await startSession(env, request, id, true));
+    // 送额度也不能影响注册
+    let gift = false;
+    try { gift = await giveWelcome(env, id, email); } catch (e) { console.error("送额度失败", e); }
+    return reply(200, { ok: true, gift }, await startSession(env, request, id, true));
   },
   async login({ env, request, body }) {
     const email = normEmail(body.email);

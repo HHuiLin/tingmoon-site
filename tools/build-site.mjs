@@ -16,7 +16,7 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist);
 copyFileSync(join(root, "try.html"), join(dist, "index.html"));
 copyFileSync(join(root, "legal.html"), join(dist, "legal.html"));
-copyFileSync(join(root, "admin.html"), join(dist, "admin.html"));
+// admin.html 不再发布：开通改在 Telegram 机器人里点按钮，网上不留任何开通入口
 // 试算页先读 ./engine/*.js，读不到才用页面里打包的那份
 mkdirSync(join(dist, "engine"));
 for (const f of readdirSync(join(root, "engine")).filter((f) => f.endsWith(".js"))) {
@@ -54,9 +54,6 @@ writeFileSync(join(dist, "_headers"), `/*
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 /vendor/*
   Cache-Control: public, max-age=31536000, immutable
-/admin.html
-  X-Robots-Tag: noindex, nofollow
-  Cache-Control: no-store
 /legal.html
   X-Robots-Tag: noindex
 `);

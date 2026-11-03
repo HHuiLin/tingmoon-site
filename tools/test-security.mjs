@@ -226,11 +226,11 @@ const LINES_SRC = readFileSync(join(root, "paid", "themes-full.js"), "utf8");
 const phrases = [...LINES_SRC.matchAll(/"([一-鿿，。、]{22,})"/g)].map((m) => m[1]).slice(0, 80);
 ok(`付费文字没进网页（抽查 ${phrases.length} 句）`, phrases.length > 10 && phrases.every((p) => !blob.includes(p)));
 ok("没有密钥、口令、测试账号", !/re_[A-Za-z0-9]{12,}|local-test-only|local-flow-test|flow1@|Bearer [0-9a-f]{20}/.test(blob));
-ok("页面里没有写死的管理口令", !/ADMIN_TOKEN\s*[:=]\s*["'][^"']+/.test(readFileSync(join(dist, "admin.html"), "utf8")));
+ok("线上不发布管理页", !existsSync(join(dist, "admin.html")));
 const wr = readFileSync(join(root, "wrangler.jsonc"), "utf8");
 ok("线上配置没有打开测试开关", !/"(PAID_PREVIEW|PAY_DEV|MAIL_DEV)"/.test(wr) && !/RESEND_API_KEY"\s*:|ADMIN_TOKEN"\s*:/.test(wr));
 const hdr = readFileSync(join(dist, "_headers"), "utf8");
-ok("有安全响应头，开通页不许收录和缓存", /frame-ancestors 'none'/.test(hdr) && /\/admin\.html\n\s+X-Robots-Tag: noindex/.test(hdr) && /no-store/.test(hdr));
+ok("有安全响应头", /frame-ancestors 'none'/.test(hdr));
 const rb = readFileSync(join(dist, "robots.txt"), "utf8");
 ok("robots.txt 拒绝 AI 爬虫，也挡 /api/ 和开通页", /GPTBot/.test(rb) && /Bytespider/.test(rb) && /Disallow: \/api\//.test(rb) && /Disallow: \/admin\.html/.test(rb));
 

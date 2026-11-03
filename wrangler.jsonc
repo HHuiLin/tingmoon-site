@@ -6,7 +6,7 @@
   // 不保密的设置放这里（用了这个文件，Cloudflare 后台就不能再改这些）。密钥在后台加：Settings → Variables and Secrets，选 Encrypt。
   // 开放登录：等 RESEND_API_KEY 配好，在这里加 "ACCOUNT_OPEN": "1" 再部署
   "vars": {
-    "ACCOUNT_OPEN": "1",
+    "ACCOUNT_OPEN": "1", "WELCOME_GIFT": "1", "BOT_NOTIFY_URL": "https://lintingmoon-contact.linn00415.workers.dev/bazi-order",
     "MAIL_FROM": "白话命书 <noreply@mail.tingmoon.com>", "DAILY_MAIL_MAX": "100",
     "ALIPAY_QR": "share/alipay-qr.png", "SUPPORT_WECHAT": "Lyric_HL", "SUPPORT_URL": "https://t.me/LinTingMoon_bot"
   },
