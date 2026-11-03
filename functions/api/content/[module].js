@@ -6,6 +6,7 @@ import { MODULES } from "../../../paid/registry.js";
 import { entitled, loggedIn, chartKeyOf } from "../../../paid/entitlement.js";
 import { buildReport } from "../../../engine/report.js";
 import { GAN, ZHI, shishenOf } from "../../../engine/bazi-core.js";
+import { clientIp, overLimit, freeScenePick } from "../../../paid/account.js";
 import { originOk } from "../../../server/origin.js";
 
 const MAX_BODY = 4096;
@@ -49,6 +50,7 @@ export async function onRequestPost({ request, env, params }) {
   try { c = JSON.parse(text); } catch { return reply(400, { error: "格式不对" }); }
   const bad = checkChart(c);
   if (bad) return reply(400, { error: bad });
+  if (await overLimit(env, "content", clientIp(request), 120)) return reply(429, { error: "操作太频繁，过一会儿再试" });
 
   const chartKey = await chartKeyOf(c);
   // 免费模块（registry 里 free: true）不扣额度，只看有没有登录
@@ -58,5 +60,10 @@ export async function onRequestPost({ request, env, params }) {
   const rep = buildReport(toResult(c), c.birthYear, c.currentYear);
   const content = mod.build(rep, c.sex, c);
   if (content && content.error) return reply(400, { error: content.error });
+  // 免费的“选一种难事”：页面上的限制防不住脚本，服务器再查一次（先生成再查，乱填的难事不会占掉名额）
+  if (mod.free && ok.user) {
+    const no = await freeScenePick(env, ok.user.id, chartKey, c.scene);
+    if (no) return reply(no.status, { error: no.error, need: no.need, module: params.module });
+  }
   return reply(200, { module: params.module, title: mod.title, content });
 }

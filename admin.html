@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>开通额度 · 白话命书</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+/* 开通额度：只有自己用。页面谁都打得开，但没有口令什么都看不到、做不了。口令只放在这个标签页里，关掉就没了 */
+:root { --paper: #F1F2EE; --surface: #FAFAF7; --ink: #1C2120; --ink-2: #4A524F; --ink-3: #7A817C; --line: #D8DBD3; --copper: #8A5E36; --copper-soft: #EAE1D5;
+  --serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif; --sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+@media (prefers-color-scheme: dark) { :root { --paper: #121514; --surface: #191D1B; --ink: #E5E7E1; --ink-2: #B3B8B2; --ink-3: #858C86; --line: #2B312E; --copper: #CB9C6C; --copper-soft: #2C2520; color-scheme: dark; } }
+html, body { background: var(--paper); margin: 0; }
+body { color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.7; -webkit-font-smoothing: antialiased; }
+main { max-width: 34rem; margin: 0 auto; padding: 24px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); }
+h1 { font-family: var(--serif); font-size: 1.5rem; margin: 0 0 4px; }
+.cap { font-size: .84rem; color: var(--ink-3); margin: 0; }
+input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 8px 12px; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+button { min-height: 44px; padding: 8px 16px; font: inherit; color: var(--copper); background: var(--copper-soft); border: 1px solid var(--copper); border-radius: 6px; cursor: pointer; }
+button:disabled { opacity: .55; cursor: default; }
+button.ok { color: var(--surface); background: var(--copper); font-weight: 700; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+form { display: grid; gap: 10px; margin-top: 16px; }
+form.find { grid-template-columns: 1fr auto; }
+#found { margin-top: 10px; }
+.done { font-size: .84rem; font-weight: 700; color: var(--ink-2); }
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 16px 0 10px; }
+.card { padding: 14px; margin-bottom: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; display: grid; gap: 6px; }
+.card.said { border-color: var(--copper); }
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.money { font-family: var(--serif); font-size: 1.35rem; font-weight: 700; color: var(--copper); }
+.tag { font-size: .8rem; color: var(--copper); font-weight: 700; }
+code { font-size: 1rem; font-weight: 700; user-select: all; overflow-wrap: anywhere; }
+.err { color: var(--copper); font-weight: 600; }
+.empty { padding: 32px 0; text-align: center; color: var(--ink-3); }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>开通额度</h1>
+  <p class="cap">先到支付宝核对到账金额和备注的订单号，对上了再开通。</p>
+  <form id="login">
+    <input id="token" type="password" placeholder="开通口令" aria-label="开通口令" autocomplete="off" required>
+    <button class="ok" type="submit">进入</button>
+    <p class="err" id="login-err" role="alert" hidden></p>
+  </form>
+  <section id="list" hidden>
+    <form id="find" class="find">
+      <input id="find-id" placeholder="按订单号查，如 TM 开头的那串" aria-label="订单号" autocomplete="off" required>
+      <button type="submit">查询</button>
+    </form>
+    <div id="found"></div>
+    <div class="bar"><span class="cap" id="count"></span><button type="button" id="reload">刷新</button></div>
+    <p class="err" id="list-err" role="alert" hidden></p>
+    <div id="cards"></div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let token = "";
+try { token = sessionStorage.getItem("bazi-admin") || ""; } catch {}
+const call = async (action, body) => {
+  const res = await fetch("/api/account/" + action, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + token }, body: JSON.stringify(body || {}) });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(j.error || "没连上，过一会儿再试"), { status: res.status });
+  return j;
+};
+const show = (el, text) => { el.textContent = text || ""; el.hidden = !text; };
+const when = (s) => new Date(s).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+function card(o) {
+  const c = document.createElement("article"); c.className = "card" + (o.claimedAt ? " said" : "");
+  const top = document.createElement("div"); top.className = "top";
+  const money = document.createElement("span"); money.className = "money"; money.textContent = "¥" + o.fen / 100;
+  const tag = document.createElement("span"); tag.className = o.claimedAt ? "tag" : "cap"; tag.textContent = o.claimedAt ? "说付好了 " + when(o.claimedAt) : "下单 " + when(o.createdAt) + "，还没说付款";
+  if (o.status === "paid") { c.className = "card"; tag.className = "done"; tag.textContent = "已开通 " + when(o.paidAt); }
+  top.append(money, tag);
+  const id = document.createElement("code"); id.textContent = o.id;
+  const who = document.createElement("p"); who.className = "cap"; who.textContent = o.email + " · 加 " + o.credits + " 次额度";
+  const btn = document.createElement("button"); btn.type = "button"; btn.textContent = "核对好了，开通";
+  // 点两下才开通：开通后不能在这里撤回
+  let armed = false;
+  btn.onclick = async () => {
+    if (!armed) { armed = true; btn.className = "ok"; btn.textContent = "再点一次，确认开通 ¥" + o.fen / 100; return; }
+    btn.disabled = true; btn.textContent = "开通中";
+    try { await call("grant", { orderId: o.id }); $("found").replaceChildren(); await load(); }
+    catch (e) { btn.disabled = false; armed = false; btn.className = ""; btn.textContent = "核对好了，开通"; show($("list-err"), e.message); }
+  };
+  c.append(top, id, who);
+  if (o.status !== "paid") c.append(btn);
+  return c;
+}
+async function load() {
+  show($("list-err"), "");
+  try {
+    const { orders } = await call("admin-orders");
+    try { sessionStorage.setItem("bazi-admin", token); } catch {}
+    $("login").hidden = true; $("list").hidden = false;
+    $("count").textContent = orders.length ? `待开通 ${orders.length} 张（近 14 天）` : "";
+    const empty = document.createElement("p"); empty.className = "empty"; empty.textContent = "现在没有待开通的订单";
+    $("cards").replaceChildren(...(orders.length ? orders.map(card) : [empty]));
+  } catch (e) {
+    if (e.status === 403) {
+      token = ""; try { sessionStorage.removeItem("bazi-admin"); } catch {}
+      $("login").hidden = false; $("list").hidden = true; show($("login-err"), "口令不对");
+    } else show($("list").hidden ? $("login-err") : $("list-err"), e.message);
+  }
+}
+$("login").onsubmit = (ev) => { ev.preventDefault(); token = $("token").value.trim(); $("token").value = ""; show($("login-err"), ""); load(); };
+$("reload").onclick = load;
+$("find").onsubmit = async (ev) => {
+  ev.preventDefault(); show($("list-err"), "");
+  try {
+    const { order } = await call("admin-order", { orderId: $("find-id").value });
+    const none = document.createElement("p"); none.className = "empty"; none.textContent = "没有这张订单，核对一下订单号";
+    $("found").replaceChildren(order ? card(order) : none);
+  } catch (e) { show($("list-err"), e.message); }
+};
+if (token) load();
+</script>
+</body>
+</html>

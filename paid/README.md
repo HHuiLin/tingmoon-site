@@ -38,17 +38,42 @@
 - 本机默认：`PAID_PREVIEW=1`，不用登录，有"预览完整版"按钮。
 - 本机走真实流程：launch.json 的 `bazi-account`（环境变量 `ACCOUNT=1`，端口 8794）。验证码打印在服务器窗口里，有"模拟付款"。
 
-## 开放前要做的事
+## 邀请换额度
 
-1. 对远程 D1 跑 `migrations/0006_accounts.sql`。
-2. 在 Cloudflare Pages 设环境变量：`ACCOUNT_OPEN=1`、`RESEND_API_KEY`、`MAIL_FROM`（发件域名要在 Resend 验证）、`ADMIN_TOKEN`（长随机串，存成加密变量）。
-3. 收款方式和联系入口：现在 `SUPPORT_URL` 指向 Telegram 留言机器人，国内用户多半打不开，要换成微信等。
-4. 服务条款、隐私说明、退款说明。现在注册页只有一段告知文字，不能代替它们。
-5. **上线前实测**：PBKDF2 10 万次在 Cloudflare 免费版的 CPU 限额下能不能跑完（本机测不出来），Set-Cookie 经过 EdgeOne 能不能正常到浏览器。
+- 每个账号有一条专属链接 `https://bazi.tingmoon.com/?yq=邀请码`，分享卡的二维码和“邀请好友填写”也都带上它。
+- 朋友通过链接注册、验证邮箱才算一位。同一个邮箱只算一次（去掉 `+别名`，Gmail 还去掉点）。
+- 每 3 位换 1 次额度，每月最多换 5 次（北京时间），在 `account.js` 的 `INVITE_NEED`、`INVITE_MONTH_MAX` 改。没换完的人数留到下月。
+- 发出去的文字不提奖励：微信不让诱导分享。
+- 防不住换不同邮箱刷，所以有每月上限；真被刷了，查 `invites` 表，按条款取消额度。
+
+## 防刷和防抓取
+
+攻击测试是 `tools/test-security.mjs`（假的邮件服务，不会真发信），改了账号、付款或内容接口都要跑。
+
+- **限流：** 同一来源每小时：验证码 5 次、登录 20 次、注册 10 次、内容 120 次、反馈 60 次。同一邮箱每天最多 5 封。限流表只存摘要，不存 IP 和邮箱原文。
+- **选难事：** 服务器限制每张命盘一种、每账号每天 10 张新命盘。
+- **反馈：** 开放后只收登录用户的，只接受固定选项，没有自由文本。网站本身不接 AI，用户的话不会进任何模型，所以“投毒”主要防假反馈。
+- **robots.txt：** 声明拒绝 AI 爬虫，只有守规矩的会听。
+- **只收 EdgeOne 转来的：** `functions/api/_middleware.js` 要求请求带 `X-Tm-Origin-Secret`，值等于加密变量 `ORIGIN_SECRET`。EdgeOne 规则引擎对 `bazi.tingmoon.com`、`bazi-cn.tingmoon.com` 用“修改 HTTP 回源请求头 → 设置”写入这个头，并把 `X-Tm-Client-IP` 设成客户端 IP 变量。**顺序不能反：** 先配 EdgeOne，再设变量并部署，否则正式网址的接口全被拒。出问题就删掉 `ORIGIN_SECRET` 再部署。
+- **已知缺口：** 免费内容在浏览器里，本来就能被抓；真正保护的是付费文字。换不同真实邮箱的批量注册只能靠每月兑换上限和每天发信总量兜底。
+
+## 开放步骤
+
+没配好发信时，`ACCOUNT_OPEN=1` 也不生效（`accountOpen`），因为开放后所有功能都要登录，发不出验证码等于整站不能用。
+
+1. 对远程 D1 跑 `migrations/` 里的 `0006` 到 `0009`。
+2. 部署一次，开关先不开，确认线上和以前一样。
+3. 密钥在 Cloudflare 后台加（Workers & Pages → bazi-cece → Settings → Variables and Secrets → Add，选 Encrypt）：`RESEND_API_KEY`、`ADMIN_TOKEN`（长随机串）。
+4. 不保密的设置在 `wrangler.jsonc` 的 `vars`（后台改不了）：`MAIL_FROM`（发件域名是 Resend 上验证的 `mail.tingmoon.com`）、`DAILY_MAIL_MAX`、付款联系方式。在这里加 `"ACCOUNT_OPEN": "1"` 后部署，到 EdgeOne 清缓存。
+5. **开放后马上实测**，本机测不出来：真实邮件能否收到（QQ、163 邮箱都试，看垃圾箱）；PBKDF2 10 万次在 Cloudflare 免费版的 CPU 限额下能否跑完；Set-Cookie 经过 EdgeOne 能否到浏览器；有问题就从 `wrangler.jsonc` 删掉 `ACCOUNT_OPEN` 再部署一次，立刻退回不用登录。
+
+条款页是 `legal.html`，初稿，开放前要确认退款规则和联系方式。
 
 ## 人工开通额度
 
-用户下单后把订单号发过来，确认收到钱后：
+下单页显示支付宝收款码（`ALIPAY_QR`，图片放 `share/alipay-qr.png`，不进仓库，只随部署上传）。用户付款并备注订单号，点“我已付款”后发信通知 `NOTIFY_EMAIL`（加密变量）。点“我已付款”不加额度，开通只能由人确认。
+
+**平时用手机打开 `https://bazi.tingmoon.com/admin.html`，输入 `ADMIN_TOKEN`**，核对支付宝到账金额和备注后点两下开通。也可以用命令：
 
 ```bash
 curl -X POST https://bazi.tingmoon.com/api/account/grant -H "authorization: Bearer <ADMIN_TOKEN>" -H "content-type: application/json" -d '{"orderId":"订单号"}'
@@ -60,5 +85,5 @@ curl -X POST https://bazi.tingmoon.com/api/account/grant -H "authorization: Bear
 
 - 收款回调（要验签，不能只信浏览器）。
 - 退款：现在没有退额度的接口，只能手动改 D1 并记一条 `credit_log`。
-- 会员和积分、邀请换额度（参考 2026-11-03 看的 Auracle：邀请 3 人换 1 次，每月最多换 30 次）。
+- 会员和积分（参考 2026-11-03 看的 Auracle：月会员 ¥109 起，共享积分）。
 - 定价参考（2026-10-28 看的应用商店标价）：测测会员首月 9.9 元、之后 25 元/月、58 元/季、178 元/年；万年历会员 39 元/月、终身 108 元，“每日一签” 1 元一次。Auracle：八字 1 次 ¥9.99、5 次 ¥39.99。

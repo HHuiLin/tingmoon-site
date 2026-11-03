@@ -4,11 +4,11 @@
 // 不存生日原文，只存 chartKey（四柱和性别算出来的摘要）。
 // 但四柱本身能大致对应到出生的那两个小时，摘要也能被挨个试出来，所以 unlocks 表要当敏感数据保管、不对外。
 
-import { currentUser, hasUnlock, spendCredit } from "./account.js";
+import { accountOpen, currentUser, hasUnlock, spendCredit } from "./account.js";
 
 export async function entitled({ env, module, chartKey, request, cost = 1, spend = false }) {
   if (env.PAID_PREVIEW === "1") return { ok: true, via: "preview" };
-  if (env.ACCOUNT_OPEN !== "1" || !env.DB) return { ok: false, need: "closed", reason: "付费查看还没开放" };
+  if (!accountOpen(env)) return { ok: false, need: "closed", reason: "付费查看还没开放" };
   const user = await currentUser(env, request);
   if (!user) return { ok: false, need: "login", reason: "先登录，才能看完整版" };
   if (await hasUnlock(env, user.id, chartKey, module)) return { ok: true, via: "unlock" };
@@ -19,8 +19,9 @@ export async function entitled({ env, module, chartKey, request, cost = 1, spend
 
 // 免费模块（比如选一种难事）：不扣额度，但开放登录后也要先登录
 export async function loggedIn({ env, request }) {
-  if (env.PAID_PREVIEW === "1" || env.ACCOUNT_OPEN !== "1" || !env.DB) return { ok: true };
-  return (await currentUser(env, request)) ? { ok: true } : { ok: false, need: "login", reason: "先登录，才能看这一段" };
+  if (env.PAID_PREVIEW === "1" || !accountOpen(env)) return { ok: true };
+  const user = await currentUser(env, request);
+  return user ? { ok: true, user } : { ok: false, need: "login", reason: "先登录，才能看这一段" };
 }
 
 // 一张命盘的摘要：同一张命盘永远得到同一串字符，用来把订单绑到命盘上

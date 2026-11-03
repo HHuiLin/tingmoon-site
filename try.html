@@ -185,7 +185,11 @@ h3 { font-size: 1.1rem; }
 .summary { position: relative; overflow: hidden; margin: 0 0 22px; padding: 22px 22px 20px;
   background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
 .sum-seal { position: absolute; right: -6px; top: -26px; font-family: var(--serif); font-weight: 900; font-size: 9.5rem;
-  line-height: 1; color: currentColor; opacity: .07; pointer-events: none; user-select: none; }
+  line-height: 1; color: var(--copper); opacity: .3; pointer-events: none; user-select: none; } /* 铜色：山水是灰墨，字靠颜色分开，不用去动山水 */
+/* 卡片背景的山水：和解锁块那幅不同，靠右下，左边淡出；压得很淡，字都在它上面 */
+.sum-ss { position: absolute; right: 0; bottom: 0; width: 74%; height: 100%; background: var(--ink-2); opacity: .2; pointer-events: none;
+  -webkit-mask: url("share/shanshui-card.webp") right bottom / cover no-repeat; mask: url("share/shanshui-card.webp") right bottom / cover no-repeat; }
+@media (max-width: 639px) { .sum-ss { width: 100%; opacity: .16; } }
 .sum-me { position: relative; font-size: .92rem; color: var(--ink-2); letter-spacing: .04em; }
 .sum-me b { font-family: var(--serif); font-weight: 900; font-size: 1.15rem; margin: 0 2px; }
 .sum-title { position: relative; font-family: var(--serif); font-weight: 900; color: var(--ink);
@@ -442,8 +446,6 @@ h3 { font-size: 1.1rem; }
   -webkit-mask: url("share/shanshui.webp") center bottom / cover no-repeat; mask: url("share/shanshui.webp") center bottom / cover no-repeat; }
 .lock { position: relative; overflow: hidden; padding-bottom: 148px; }
 .lock-ss { position: absolute; left: 0; right: 0; bottom: 0; height: 140px; opacity: .75; }
-.ss-foot { padding-top: 40px; }
-.ss-foot .shanshui { aspect-ratio: 15 / 4; }
 /* 账号和额度 */
 .acct-chip { position: relative; margin-left: auto; }
 .acct-chip b { font-weight: 700; color: var(--copper); }
@@ -498,6 +500,20 @@ h3 { font-size: 1.1rem; }
 .acct-pack em { font-family: var(--serif); font-style: normal; font-size: 1.15rem; font-weight: 700; color: var(--copper); }
 .acct-order code { font-size: .9rem; color: var(--copper); user-select: all; }
 .acct-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.acct-amount { font-family: var(--serif); font-size: 1.2rem; color: var(--copper); }
+.acct-qr { width: fit-content; max-width: 100%; margin: 10px auto; padding: 10px; background: #fff; border-radius: 10px; } /* 二维码一定要白底，夜间模式也一样，不然扫不出来 */
+.acct-qr img { display: block; width: 220px; max-width: 100%; height: auto; }.acct-contact span, .acct-contact a { margin-right: 10px; white-space: nowrap; }
+.acct-contact a { color: var(--copper); }
+.acct-contact code { color: var(--ink-2); user-select: all; }
+.acct-how { margin: 0; padding-left: 1.3em; font-size: .9rem; color: var(--ink-2); line-height: 1.8; }
+.acct-how code { color: var(--copper); user-select: all; }
+.acct-invite { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.acct-progress { display: flex; align-items: center; gap: 6px; }
+.acct-progress i { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--ink-3); background: var(--paper); transition: background-color .2s, border-color .2s; }
+.acct-progress i.on { background: var(--copper); border-color: var(--copper); }
+.acct-progress span { margin-left: 4px; font-weight: 600; }
+.acct-link { margin-top: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); overflow-wrap: anywhere; line-height: 1.5; }
+.acct-link code { font-size: .84rem; color: var(--ink-2); user-select: all; }
 .acct-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
 .acct-foot .cap { overflow-wrap: anywhere; }
 .full-theme { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
@@ -759,6 +775,20 @@ const ShanShui = ({ className = "" }) => html`<div className=${"shanshui " + cla
 // 这是页面上的门：排盘和双人匹配在浏览器里计算，懂技术的人绕得过去；付费内容和选难事的文字在服务器上，绕不过去。
 // ---------------------------------------------------------------------------
 const AcctCtx = React.createContext(null);
+// 邀请：别人点开带 ?yq=邀请码 的链接，先记在这台设备上，注册时一起发给服务器。记完把它从地址栏去掉，免得对方再转发时算错人。
+// 分享出去的话里不提奖励，只说内容本身：微信不让诱导分享
+const YQ_KEY = "bazi-invite";
+(() => {
+  const u = new URL(location.href), yq = u.searchParams.get("yq");
+  if (!yq) return;
+  if (/^[0-9a-f]{10}$/.test(yq)) try { localStorage.setItem(YQ_KEY, yq); } catch {}
+  u.searchParams.delete("yq");
+  history.replaceState(null, "", u.pathname + u.search + u.hash);
+})();
+const yqSaved = () => { try { return localStorage.getItem(YQ_KEY); } catch { return null; } };
+const yqClear = () => { try { localStorage.removeItem(YQ_KEY); } catch {} };
+let myYq = null; // 登录后自己的邀请码，所有发出去的链接都带上它
+const siteLink = (hash = "") => "https://bazi.tingmoon.com/" + (myYq ? `?yq=${myYq}` : "") + hash;
 const accountApi = async (action, body) => {
   const res = await fetch("/api/account/" + action, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body || {}) });
   const j = await res.json().catch(() => ({}));
@@ -772,7 +802,8 @@ function useAccountState() {
     try {
       const res = await fetch("/api/account/me");
       const j = res.ok ? await res.json() : {};
-      setSt({ ready: true, open: !!j.open, preview: !!j.preview, payDev: !!j.payDev, user: j.user || null, packs: j.packs || null, support: j.support || null });
+      myYq = j.user?.invite?.code || null;
+      setSt({ ready: true, open: !!j.open, preview: !!j.preview, payDev: !!j.payDev, user: j.user || null, packs: j.packs || null, support: j.support || null, supportWechat: j.supportWechat || null, supportEmail: j.supportEmail || null, payQr: j.payQr || null });
     } catch { setSt((s) => ({ ...s, ready: true })); }
   };
   useEffect(() => { refresh(); }, []);
@@ -837,7 +868,11 @@ function AuthBody({ reason, onDone }) {
   };
   const submit = async (v) => {
     setBusy(true); setErr(null);
-    try { await accountApi(mode, v); await onDone(mode); }
+    try {
+      await accountApi(mode, mode === "register" ? { ...v, invite: yqSaved() } : v);
+      if (mode === "register") yqClear();
+      await onDone(mode);
+    }
     catch (e) { setErr(e.message); setBusy(false); }
   };
   const needCode = mode !== "login";
@@ -869,7 +904,7 @@ function AuthBody({ reason, onDone }) {
         <${Button} type="link" size="small" style=${{ padding: 0 }} onClick=${() => change("reset")}>忘记密码？<//>
       </div>`}
       ${mode === "register" && html`<${Form.Item} name="agree" valuePropName="checked" rules=${[{ validator: (_, v) => (v ? Promise.resolve() : Promise.reject(new Error("先勾选同意，才能注册"))) }]}>
-        <${Checkbox}><span className="cap">我知道服务器会保存我的邮箱、额度、解锁记录和由四柱算出的摘要，不保存生日和出生地；内容是了解自己的一个角度，不是保证。</span><//>
+        <${Checkbox}><span className="cap">我已阅读并同意<a href="legal.html" target="_blank" rel="noopener">服务条款和隐私说明</a>。内容是了解自己的一个角度，不是保证。</span><//>
       <//>`}
       ${err && html`<${Alert} type="error" message=${err} showIcon style=${{ marginBottom: 14 }} />`}
       <${Button} block color="primary" variant="filled" htmlType="submit" size="large" loading=${busy}>${mode === "login" ? "登录" : mode === "register" ? "注册并登录" : "重设并登录"}<//>
@@ -879,6 +914,42 @@ function AuthBody({ reason, onDone }) {
 }
 
 // 我的额度：看余额 → 选额度 → 下单 → 把订单号发给我付款，确认后我开通（人工开通，以后接上收款只换这一步）
+// 邀请朋友：进度、专属链接、够了就换 1 次额度。发出去的话不提奖励
+function InviteBlock() {
+  const acct = useContext(AcctCtx);
+  const [tip, setTip] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const v = acct.user?.invite;
+  if (!v) return null;
+  const link = siteLink();
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(`我在看白话命书，用大白话讲八字，有点准。你也来看看：${link}`); setTip("已复制，发给朋友就行"); }
+    catch { setTip("没复制成功，手动选中上面的链接吧"); }
+  };
+  const redeem = async () => {
+    setBusy(true);
+    try { await accountApi("invite-redeem"); await acct.refresh(); setTip("换好了，额度加了 1 次"); }
+    catch (e) { setTip(e.message); }
+    setBusy(false);
+  };
+  const full = v.monthUsed >= v.monthMax;
+  const have = Math.min(v.left, v.need);
+  return html`<div className="acct-invite">
+    <p className="eyebrow">邀请朋友</p>
+    <div className="acct-progress" role="img" aria-label=${`已有 ${have} 位，满 ${v.need} 位可换 1 次`}>
+      ${Array.from({ length: v.need }, (_, i) => html`<i key=${i} className=${i < have ? "on" : ""}></i>`)}
+      <span>${v.canRedeem ? "可以换 1 次额度了" : full ? "本月换满了，下月继续" : `再邀请 ${v.need - have} 位，换 1 次额度`}</span>
+    </div>
+    <p className="acct-link"><code>${link}</code></p>
+    <div className="acct-actions">
+      ${v.canRedeem && html`<${Button} color="primary" variant="filled" loading=${busy} onClick=${redeem}>换 1 次额度<//>`}
+      <${Button} color=${v.canRedeem ? "default" : "primary"} variant=${v.canRedeem ? "outlined" : "filled"} onClick=${copy}>复制邀请<//>
+    </div>
+    ${tip && html`<p className="cap" role="status" style=${{ marginTop: 8 }}>${tip}</p>`}
+    <p className="cap" style=${{ marginTop: 8 }}>朋友用你的链接注册并验证邮箱才算，同一个邮箱只算一次。已邀请 ${v.total} 位，本月已换 ${v.monthUsed}/${v.monthMax} 次，没换完的人数留到下月。</p>
+  </div>`;
+}
+
 function CreditsBody({ onLogout }) {
   const acct = useContext(AcctCtx);
   const [pack, setPack] = useState("one");
@@ -886,6 +957,7 @@ function CreditsBody({ onLogout }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   const [tip, setTip] = useState(null);
+  const [paidId, setPaidId] = useState(null); // 这次点过“我已付款”的订单
   const [repick, setRepick] = useState(false); // 下了单又想换一个额度
   const shown = repick ? null : order || acct.user?.pending;
   const buy = async () => {
@@ -906,6 +978,17 @@ function CreditsBody({ onLogout }) {
     try { await accountApi("dev-pay", { orderId: shown.id }); setOrder(null); setTip(null); await acct.refresh(); }
     catch (e) { setErr(e.message); }
   };
+  const claimed = shown && (shown.claimedAt || (paidId === shown.id));
+  const paid = async () => {
+    setBusy(true); setErr(null);
+    try { await accountApi("order-paid", { orderId: shown.id }); setPaidId(shown.id); await acct.refresh(); }
+    catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+  const copyWechat = async () => {
+    try { await navigator.clipboard.writeText(acct.supportWechat); setTip("已复制微信号，加我时把订单号发过来"); }
+    catch { setTip("没复制成功，手动记一下微信号吧"); }
+  };
   if (!acct.user) return null;
   return html`<${React.Fragment}>
     <${ShanShui} className="acct-ss" />
@@ -914,14 +997,40 @@ function CreditsBody({ onLogout }) {
       <div><span className="cap">剩余</span><p className="acct-num"><b>${acct.user.credits}</b> 次</p></div>
       <p className="cap">解锁一张命盘的完整版扣 1 次，解锁后这张命盘一直能看。</p>
     </div>
-    ${shown
+    ${shown && acct.payQr
+      ? html`<div className="acct-step">
+          <p className="eyebrow">贰 · 扫码付款</p>
+          <p>${shown.title}，请付 <b className="acct-amount">${yuan(shown.fen)}</b></p>
+          <div className="acct-qr"><img src=${acct.payQr} alt="支付宝收款码" /></div>          <ol className="acct-how">
+            <li>用支付宝扫码，或截图后到支付宝里识别。</li>
+            <li>金额填 ${yuan(shown.fen)}，备注填订单号：<code>${shown.id}</code> <${Button} size="small" type="link" onClick=${copy}>复制<//></li>
+            <li>付完点下面的按钮，我核对后手动开通，不是马上到账。</li>
+          </ol>
+          <div className="acct-actions">
+            ${claimed
+              ? html`<${Button} color="primary" variant="filled" disabled=${true}>已通知，等我开通<//>`
+              : html`<${Button} color="primary" variant="filled" loading=${busy} onClick=${paid}>我已付款<//>`}
+            <${Button} onClick=${check}>刷新额度<//>
+            ${!claimed && html`<${Button} type="link" onClick=${() => { setRepick(true); setTip(null); }}>换一个额度<//>`}
+            ${acct.payDev && html`<${Button} type="dashed" onClick=${devPay}>模拟付款（只在本机）<//>`}
+          </div>
+          ${tip && html`<p className="cap" role="status" style=${{ marginTop: 8 }}>${tip}</p>`}
+          <p className="cap acct-contact" style=${{ marginTop: 8 }}>等太久或付款遇到问题，把订单号发给我：
+            ${acct.supportWechat && html`<span>微信 <code>${acct.supportWechat}</code></span>`}
+            ${acct.support && html`<a href=${acct.support} target="_blank" rel="noopener">Telegram</a>`}
+            ${acct.supportEmail && html`<a href=${"mailto:" + acct.supportEmail}>${acct.supportEmail}</a>`}
+          </p>
+        </div>`
+      : shown
       ? html`<div className="acct-step">
           <p className="eyebrow">贰 · 付款开通</p>
           <p>${shown.title}，<b>${yuan(shown.fen)}</b></p>
           <p className="acct-order">订单号 <code>${shown.id}</code> <${Button} size="small" type="link" onClick=${copy}>复制<//></p>
-          <p className="cap">把订单号发给我，我告诉你怎么付款，确认收到后手动开通。</p>
+          <p className="cap">${acct.supportWechat ? html`加微信 <code>${acct.supportWechat}</code>，把订单号发给我。` : "把订单号发给我。"}我告诉你怎么付款，确认收到后手动开通。</p>
           <div className="acct-actions">
-            <${Button} color="primary" variant="filled" href=${acct.support} target="_blank" rel="noopener">联系我付款<//>
+            ${acct.supportWechat
+              ? html`<${Button} color="primary" variant="filled" onClick=${copyWechat}>复制微信号<//>`
+              : html`<${Button} color="primary" variant="filled" href=${acct.support} target="_blank" rel="noopener">联系我付款<//>`}
             <${Button} onClick=${check}>刷新额度<//>
             <${Button} type="link" onClick=${() => { setRepick(true); setTip(null); }}>换一个额度<//>
             ${acct.payDev && html`<${Button} type="dashed" onClick=${devPay}>模拟付款（只在本机）<//>`}
@@ -940,6 +1049,7 @@ function CreditsBody({ onLogout }) {
           <${Button} block color="primary" variant="filled" size="large" loading=${busy} onClick=${buy}>下单<//>
         </div>`}
     ${err && html`<${Alert} type="error" message=${err} showIcon style=${{ marginTop: 14 }} />`}
+    <${InviteBlock} />
     <div className="acct-foot"><span className="cap">${acct.user.email}</span><${Button} type="link" size="small" style=${{ padding: 0 }} onClick=${onLogout}>退出登录<//></div>
   <//>`;
 }
@@ -1561,6 +1671,7 @@ function Summary({ data, rep, onShare }) {
   const g = rep.geju;
   const t = GEJU_TEXT[g.god];
   return html`<div className=${"summary e-" + rep.me}>
+    <div className="sum-ss" aria-hidden="true"></div>
     <span className="sum-seal" aria-hidden="true">${day.gan}</span>
     ${onShare && html`<${ShareMark} onClick=${() => onShare("summary")} />`}
     <p className="sum-me">日主是<b className=${"e-" + rep.me}>${day.gan}</b>，属${g.yang ? "阳" : "阴"}${rep.me}，像${STEM_IMAGE[day.gan]}</p>
@@ -2409,12 +2520,11 @@ function vertCols(t) {
   const h = Math.ceil(t.length / 2);
   return [t.slice(0, h), t.slice(h)];
 }
-const SITE_URL = "https://bazi.tingmoon.com/";
 function shareCards(data, rep) {
   const g = rep.geju, gan = data.result.pillars.day.gan, t = GEJU_TEXT[g.god];
   return [
     { key: "summary", label: "性格", gan, me: rep.me, title: t.title, text: t.trait + (g.combo ? COMBO_TEXT[g.combo] : ""),
-      hook: "扫码，看看你是哪一种", url: SITE_URL, copy: `八字说我是“${t.title}”，有点准。你是哪一种？` },
+      hook: "扫码，看看你是哪一种", url: siteLink(), copy: `八字说我是“${t.title}”，有点准。你是哪一种？` },
   ];
 }
 
@@ -2568,7 +2678,7 @@ const ShareMark = ({ onClick, label = "发给朋友" }) => html`<button type="bu
 // 链接打开是双人页，里面不带任何人的生日
 const IS_PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 function InviteSheet({ name, onClose }) {
-  const url = SITE_URL + "#pair", text = `八字说我们俩是“${name}”。你也来填一下，看看你和身边的人是哪种搭配？`;
+  const url = siteLink("#pair"), text = `八字说我们俩是“${name}”。你也来填一下，看看你和身边的人是哪种搭配？`;
   const [note, setNote] = useState(null);
   const jump = IS_PHONE && !IN_WECHAT;
   const copy = async () => {
@@ -2798,7 +2908,6 @@ function Report({ data, page, go }) {
       <${Comfort} data=${data} rep=${rep} paid=${paid} />
       <${FullVersion} data=${data} rep=${rep} paid=${paid} />
       <${ToMore} go=${go} />
-      <section className="ss-foot"><${ShanShui} /></section>
     </div>
     <div className="page" hidden=${page !== "pair"}><${PairPage} data=${data} rep=${rep} go=${go} /></div>
     ${chartBuilt && html`<div className="page" hidden=${page !== "chart"}><${ChartPage} data=${data} rep=${rep} /></div>`}

@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Miniflare } from "miniflare";
 import { onRequest } from "../functions/api/account/[action].js";
+import { createOrder } from "../paid/account.js";
 import { onRequestPost as contentPost } from "../functions/api/content/[module].js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -106,6 +107,90 @@ const r2 = await hit("reset", { email, code: codes[0], password: "new-pass-5678"
 ok("重设密码成功", r2.status === 200);
 ok("重设后其他设备退出", (await hit("me", undefined, c2)).json.user === null);
 ok("新密码能登录", (await hit("login", { email, password: "new-pass-5678" })).status === 200);
+
+const signup = async (mail, invite) => {
+  codes = [];
+  await hit("send-code", { email: mail, purpose: "register" });
+  return hit("register", { email: mail, code: codes[0], password: pass, agree: true, invite });
+};
+// 我已付款 → 开通页 → 人工开通
+const buyer = (await signup("buyer@example.test")).cookie;
+const adminHit = (action, body, token = "test-admin") => hit(action, body, null, env, { authorization: `Bearer ${token}` });
+const bo = (await hit("order", { pack: "one" }, buyer)).json.order;
+const stranger = (await hit("login", { email, password: "new-pass-5678" })).cookie;
+ok("别人不能替这张单点已付款", (await hit("order-paid", { orderId: bo.id }, stranger)).status === 404);
+ok("没登录不能点已付款", (await hit("order-paid", { orderId: bo.id })).status === 401);
+ok("开通页要口令", (await adminHit("admin-orders", {}, "nope")).status === 403);
+ok("没点已付款时也列出，但没标记", (await adminHit("admin-orders", {})).json.orders.find((o) => o.id === bo.id)?.claimedAt === null);
+ok("点已付款成功", (await hit("order-paid", { orderId: bo.id }, buyer)).status === 200);
+ok("点已付款不加额度", (await hit("me", undefined, buyer)).json.user.credits === 0);
+ok("买家能看到已点过", !!(await hit("me", undefined, buyer)).json.user.pending.claimedAt);
+const listed = (await adminHit("admin-orders", {})).json.orders;
+ok("说付好了的排最前面，带邮箱和金额", listed[0].id === bo.id && listed[0].email === "buyer@example.test" && listed[0].fen === 990);
+ok("开通成功", (await adminHit("grant", { orderId: bo.id })).json.granted === true);
+ok("到账 1 次，订单从列表消失", (await hit("me", undefined, buyer)).json.user.credits === 1 && !(await adminHit("admin-orders", {})).json.orders.some((o) => o.id === bo.id));
+ok("开通后不能再点已付款", (await hit("order-paid", { orderId: bo.id }, buyer)).status === 404);
+
+// 订单号：批量下单不重复，每张都查得到，查到的就是这张单
+const ids = [];
+for (let i = 0; i < 500; i += 25) { // 每批 25 单同时下，本机的模拟数据库一次扛不住 500 个并发
+  const batch = await Promise.all(Array.from({ length: 25 }, (_, k) => createOrder(env, `load-${i + k}`, (i + k) % 2 ? "one" : "five")));
+  ids.push(...batch.map((m) => m.order.id));
+}
+ok("下 500 单（每批 25 单同时下），订单号都不一样", new Set(ids).size === 500);
+for (let i = 0; i < 500; i += 1) await DB.prepare("INSERT OR IGNORE INTO users (id, email, pass_hash, pass_salt, pass_iters, created_at) VALUES (?, ?, 'x', 'x', 1, 'x')").bind(`load-${i}`, `load-${i}@example.test`).run();
+let found = 0;
+for (let i = 0; i < 500; i += 1) {
+  const r = (await adminHit("admin-order", { orderId: ids[i] })).json.order;
+  if (r && r.id === ids[i] && r.email === `load-${i}@example.test` && r.status === "pending" && r.fen === (i % 2 ? 990 : 3900)) found++;
+}
+ok("500 张都能按订单号查到，人和金额都对", found === 500);
+ok("多空格、小写也能查", (await adminHit("admin-order", { orderId: `  ${ids[0].toLowerCase()} ` })).json.order?.id === ids[0]);
+ok("没有的订单号查不到", (await adminHit("admin-order", { orderId: "TM000000000" })).json.order === null);
+ok("乱填的不会报错", (await adminHit("admin-order", { orderId: "'; DROP TABLE orders;--" })).json.order === null);
+ok("没口令不能查", (await adminHit("admin-order", { orderId: ids[0] }, "nope")).status === 403);
+const paidOne = (await adminHit("admin-order", { orderId: bo.id })).json.order;
+ok("已开通的单也查得到，显示已开通", paidOne?.status === "paid" && !!paidOne.paidAt);
+await DB.prepare("UPDATE orders SET created_at = '2020-01-01T00:00:00.000Z' WHERE id = ?").bind(ids[1]).run();
+ok("很久以前的单不在待开通列表，但查得到", !(await adminHit("admin-orders", {})).json.orders.some((o) => o.id === ids[1]) && (await adminHit("admin-order", { orderId: ids[1] })).json.order?.id === ids[1]);
+await DB.prepare("DELETE FROM orders WHERE user_id LIKE 'load-%'").run();
+
+// 发信没配好：开关开着也当没开，免得所有人都收不到验证码、网站锁死
+ok("开了开关但没配发信时不算开放", (await hit("me", undefined, null, { DB, ACCOUNT_OPEN: "1" })).json.open === false);
+ok("配好发信才算开放", (await hit("me", undefined, null, { DB, ACCOUNT_OPEN: "1", RESEND_API_KEY: "x", MAIL_FROM: "a@b.test" })).json.open === true);
+ok("没开放时选难事不要登录", (await read("scene", { scene: "x" }, null, { DB, ACCOUNT_OPEN: "1" })).json.need !== "login");
+
+// 邀请
+const host = (await signup("inviter@example.test")).cookie;
+const inv = async (ck = host) => (await hit("me", undefined, ck)).json.user.invite;
+const code = (await inv()).code;
+ok("每个账号有自己的邀请码，刷新不变", /^[0-9a-f]{10}$/.test(code) && (await inv()).code === code);
+await signup("nobody1@example.test", "0000000000");
+await signup("nobody2@example.test", "../../etc");
+ok("邀请码不对不计数，也不影响注册", (await inv()).total === 0);
+await signup("friend1@example.test", code);
+ok("朋友注册后算 1 位", (await inv()).total === 1 && (await inv()).canRedeem === false);
+await signup("friend1+x@example.test", code);
+ok("同一邮箱加别名不重复算", (await inv()).total === 1);
+await signup("f.g@gmail.com", code);
+await signup("fg@gmail.com", code);
+ok("Gmail 加点不重复算", (await inv()).total === 2);
+ok("人数不够不能换", (await hit("invite-redeem", {}, host)).status === 409);
+await signup("friend3@example.test", code);
+const before = (await inv());
+ok("够 3 位可以换", before.total === 3 && before.canRedeem === true);
+const rs = await Promise.all([1, 2, 3].map(() => hit("invite-redeem", {}, host)));
+ok("连点三下只换 1 次", rs.filter((r) => r.status === 200).length === 1);
+const after = (await hit("me", undefined, host)).json.user;
+ok("换到 1 次额度，人数扣掉 3 位", after.credits === 1 && after.invite.left === 0 && after.invite.total === 3);
+ok("没登录不能换", (await hit("invite-redeem", {})).status === 401);
+for (let i = 0; i < 15; i++) await signup(`bulk${i}@example.test`, code);
+for (let i = 0; i < 6; i++) await hit("invite-redeem", {}, host);
+const capped = (await hit("me", undefined, host)).json.user;
+ok("每月最多换 5 次", capped.credits === 5 && capped.invite.monthUsed === 5 && capped.invite.canRedeem === false);
+ok("超出的邀请留着下月换", capped.invite.total === 18 && capped.invite.left === 3);
+const { n: logs } = await DB.prepare("SELECT COUNT(*) AS n FROM credit_log WHERE reason = 'invite'").first();
+ok("每次兑换都有流水", logs === 5);
 
 await mf.dispose();
 log(failed ? `\n有 ${failed} 项失败` : "\n全部通过");

@@ -15,6 +15,8 @@ await import("./inline-engine.mjs");
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist);
 copyFileSync(join(root, "try.html"), join(dist, "index.html"));
+copyFileSync(join(root, "legal.html"), join(dist, "legal.html"));
+copyFileSync(join(root, "admin.html"), join(dist, "admin.html"));
 // 试算页先读 ./engine/*.js，读不到才用页面里打包的那份
 mkdirSync(join(dist, "engine"));
 for (const f of readdirSync(join(root, "engine")).filter((f) => f.endsWith(".js"))) {
@@ -52,7 +54,15 @@ writeFileSync(join(dist, "_headers"), `/*
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 /vendor/*
   Cache-Control: public, max-age=31536000, immutable
+/admin.html
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+/legal.html
+  X-Robots-Tag: noindex
 `);
+// 搜索引擎可以收录首页；声明不许拿来训练 AI。只有守规矩的爬虫会听，真正的内容保护靠服务器上的登录、解锁和限流
+const AI_BOTS = ["GPTBot", "ChatGPT-User", "OAI-SearchBot", "ClaudeBot", "Claude-Web", "anthropic-ai", "CCBot", "Google-Extended", "Bytespider", "PerplexityBot", "Amazonbot", "Applebot-Extended", "meta-externalagent", "FacebookBot", "cohere-ai", "Diffbot", "Omgilibot", "YouBot"];
+writeFileSync(join(dist, "robots.txt"), `${AI_BOTS.map((b) => `User-agent: ${b}`).join("\n")}\nDisallow: /\n\nUser-agent: *\nDisallow: /api/\nDisallow: /admin.html\n`);
 // vendor/ 的文件名带版本号，内容永远不变，所以让浏览器缓存一年：客户第二次打开不用再跨境下载这 1.6MB
 
 // 旧链接 /try.html 跳到首页

@@ -5,6 +5,14 @@
 // 不带 Origin 的（不是浏览器发的）照旧放行：Origin 只挡得住别的网站的页面，挡不住脚本，防刷靠每日上限。
 const SITE = /^https:\/\/([a-z0-9-]+\.)*tingmoon\.com$/;
 
+const sha256 = async (text) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+// 请求是不是 EdgeOne 转来的（见 functions/api/_middleware.js）。比较摘要，比对时间不随内容变化
+export async function originSecretOk(request, env) {
+  if (!env.ORIGIN_SECRET) return true;
+  const [a, b] = await Promise.all([sha256(request.headers.get("x-tm-origin-secret") || ""), sha256(env.ORIGIN_SECRET)]);
+  return a.every((x, i) => x === b[i]);
+}
+
 export function originOk(request) {
   const origin = request.headers.get("origin");
   return !origin || SITE.test(origin) || origin === new URL(request.url).origin;

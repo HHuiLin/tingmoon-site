@@ -1,9 +1,9 @@
 // /api/account/<动作>：注册、登录、看额度、下单。具体做法都在 paid/account.js。
-// 除了 me 和 grant，都要 ACCOUNT_OPEN=1 才开放；线上没开时 me 只回 open: false，页面和现在一样。
+// 除了 me 和 grant，都要开放后才能用（paid/account.js 的 accountOpen）；没开时 me 只回 open: false，页面和现在一样。
 
 import {
-  PACKS, SUPPORT_URL, normEmail, passBad, newPass, passOk, loginLocked, noteLogin, startSession, endSession, currentUser,
-  sendCode, useCode, createOrder, grantOrder, accountView, sameSecret,
+  PACKS, SUPPORT_URL, accountOpen, normEmail, passBad, newPass, passOk, loginLocked, noteLogin, startSession, endSession, currentUser,
+  sendCode, useCode, createOrder, grantOrder, claimOrder, pendingOrders, findOrder, clientIp, overLimit, accountView, sameSecret, recordInvite, redeemInvite,
 } from "../../../paid/account.js";
 import { originOk } from "../../../server/origin.js";
 
@@ -12,12 +12,15 @@ const reply = (status, body, cookie) => new Response(JSON.stringify(body), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...(cookie ? { "set-cookie": cookie } : {}) },
 });
 const isCode = (s) => typeof s === "string" && /^\d{6}$/.test(s);
+// 同一个来源每小时最多试几次：挡住脚本刷验证码、猜密码、批量注册
+const LIMITS = { "send-code": 5, register: 10, login: 20, reset: 10, order: 20, "order-paid": 20, "invite-redeem": 20, logout: 60, "dev-pay": 60 };
+const SLOW = "操作太频繁，过一会儿再试";
 
 async function me({ env, request }) {
-  const open = env.ACCOUNT_OPEN === "1" && !!env.DB;
+  const open = accountOpen(env);
   const body = { open, preview: env.PAID_PREVIEW === "1", payDev: env.PAY_DEV === "1" };
   if (!open) return reply(200, { ...body, user: null });
-  return reply(200, { ...body, packs: PACKS, support: SUPPORT_URL, user: await accountView(env, await currentUser(env, request)) });
+  return reply(200, { ...body, packs: PACKS, support: env.SUPPORT_URL || SUPPORT_URL, supportWechat: env.SUPPORT_WECHAT || null, supportEmail: env.SUPPORT_EMAIL || null, payQr: env.ALIPAY_QR || null, user: await accountView(env, await currentUser(env, request)) });
 }
 
 const ACTIONS = {
@@ -25,6 +28,8 @@ const ACTIONS = {
     const email = normEmail(body.email);
     if (!email) return reply(400, { error: "邮箱格式不对" });
     if (!["register", "reset"].includes(body.purpose)) return reply(400, { error: "格式不对" });
+    // 同一个邮箱每天最多 5 封，不管从哪儿发起：不能拿我们的网站去轰炸别人的邮箱
+    if (await overLimit(env, "mail-to", email, 5, 86400000)) return reply(429, { error: SLOW });
     const bad = await sendCode(env, email, body.purpose);
     return bad ? reply(429, { error: bad }) : reply(200, { ok: true });
   },
@@ -40,6 +45,8 @@ const ACTIONS = {
     const r = await env.DB.prepare("INSERT OR IGNORE INTO users (id, email, pass_hash, pass_salt, pass_iters, created_at) VALUES (?, ?, ?, ?, ?, ?)")
       .bind(id, email, p.pass_hash, p.pass_salt, p.pass_iters, new Date().toISOString()).run();
     if (!r.meta.changes) return reply(409, { error: "这个邮箱已经注册过，直接登录就好" });
+    // 算不算邀请都不能影响注册
+    try { await recordInvite(env, id, email, body.invite); } catch (e) { console.error("记录邀请失败", e); }
     return reply(200, { ok: true }, await startSession(env, request, id, true));
   },
   async login({ env, request, body }) {
@@ -79,6 +86,16 @@ const ACTIONS = {
     const r = await createOrder(env, user.id, body.pack);
     return r.error ? reply(429, { error: r.error }) : reply(200, r);
   },
+  async "order-paid"({ env, request, body }) {
+    const user = await currentUser(env, request);
+    if (!user) return reply(401, { error: "先登录" });
+    return (await claimOrder(env, user.id, body.orderId)) ? reply(200, { ok: true }) : reply(404, { error: "没有这张待付款的订单" });
+  },
+  async "invite-redeem"({ env, request }) {
+    const user = await currentUser(env, request);
+    if (!user) return reply(401, { error: "先登录，才能兑换" });
+    return (await redeemInvite(env, user.id)) ? reply(200, { ok: true }) : reply(409, { error: "现在还换不了：邀请人数不够，或者本月已经换满了" });
+  },
   // 只给本机：模拟“已收到钱”
   async "dev-pay"({ env, request, body }) {
     if (env.PAY_DEV !== "1") return reply(404, { error: "没有这项内容" });
@@ -101,16 +118,21 @@ export async function onRequest({ request, env, params }) {
   try { body = JSON.parse(text); } catch { return reply(400, { error: "格式不对" }); }
   if (!body || typeof body !== "object") return reply(400, { error: "格式不对" });
 
-  // 人工开通：确认收到钱后用口令调用，不走页面，所以不看来源
-  if (action === "grant") {
+  // 人工开通（admin.html 或命令行）：凭口令，所以不看来源
+  if (action === "grant" || action === "admin-orders" || action === "admin-order") {
     const token = (request.headers.get("authorization") || "").replace(/^Bearer /, "");
+    if (!env.DB) return reply(403, { error: "口令不对" });
+    if (await overLimit(env, "admin", clientIp(request), 120)) return reply(429, { error: SLOW });
     if (!(await sameSecret(token, env.ADMIN_TOKEN))) return reply(403, { error: "口令不对" });
+    if (action === "admin-orders") return reply(200, { orders: await pendingOrders(env) });
+    if (action === "admin-order") return reply(200, { order: await findOrder(env, body.orderId) });
     if (typeof body.orderId !== "string") return reply(400, { error: "缺订单号" });
     return reply(200, { granted: await grantOrder(env, body.orderId) });
   }
   if (!originOk(request)) return reply(403, { error: "来源不对" });
-  if (env.ACCOUNT_OPEN !== "1" || !env.DB) return reply(403, { error: "登录还没开放" });
+  if (!accountOpen(env)) return reply(403, { error: "登录还没开放" });
   const run = Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : null;
   if (!run) return reply(404, { error: "没有这项内容" });
+  if (await overLimit(env, action, clientIp(request), LIMITS[action] || 30)) return reply(429, { error: SLOW });
   return run({ env, request, body });
 }
