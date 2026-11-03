@@ -1,0 +1,967 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>临听月 · 慢慢听</title>
+<meta name="description" content="先安静下来，再听一听：听自己，听书里的人，听一点道理。">
+<link rel="canonical" href="https://tingmoon.com/">
+<meta name="theme-color" content="#EFEAE0">
+<meta name="color-scheme" content="light only">
+<!-- 网站图标：朱文印“听”。新浏览器用矢量版，老浏览器和手机桌面用图片版 -->
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- 分享卡片：链接发到 Telegram、微博、X 等地方时显示的标题、一句话和大图 -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="临听月">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:url" content="https://tingmoon.com/">
+<meta property="og:title" content="临听月 · 慢慢听">
+<meta property="og:description" content="先安静下来，再听一听：听自己，听书里的人，听一点道理。">
+<meta property="og:image" content="https://tingmoon.com/assets/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="临听月：一滴墨在宣纸上洇开，旁边是“听”字和几圈涟漪">
+<meta name="twitter:card" content="summary_large_image">
+<!-- 微信抓链接时会把图裁成小方块，所以单独给一张方形图 -->
+<meta itemprop="name" content="临听月 · 慢慢听">
+<meta itemprop="description" content="先安静下来，再听一听：听自己，听书里的人，听一点道理。">
+<meta itemprop="image" content="https://tingmoon.com/icon-512.png">
+<script>
+  document.documentElement.classList.add("js");
+  // 保险：页面加载完 2.5 秒后，脚本还没走到“移步换景”（说明中途出错了），就撤掉 js 标记，所有内容直接显示，不留空白
+  addEventListener("load", () => setTimeout(() => { if (!document.documentElement.classList.contains("lz-ok")) document.documentElement.classList.remove("js"); }, 2500));
+  // 浏览器会不会做“换页动画”，会的话换页交给它（见 assets/liuzhuan.css）
+  if (window.CSSViewTransitionRule) document.documentElement.classList.add("lz-vt");
+  // 灯下：晚上 7 点到早上 6 点自动换成暖一点的纸色。网址后面加 ?deng=1 或 ?deng=0 可以手动看两种样子
+  (() => {
+    const q = new URLSearchParams(location.search).get("deng"), h = new Date().getHours();
+    if (q === "1" || (q !== "0" && (h >= 19 || h < 6))) document.documentElement.classList.add("dengxia");
+  })();
+</script>
+<link rel="stylesheet" href="assets/liuzhuan.css">
+<link rel="stylesheet" href="assets/moyi.css">
+<style>
+  /* 马善政楷书（开源 OFL）：只截了“慢听临月”四个字，2.5KB，用在竖排和朱印落款 */
+  @font-face {
+    font-family: "临听月楷"; font-display: swap;
+    src: url("assets/mashanzheng-sub.woff2") format("woff2");
+    unicode-range: U+4E34, U+542C, U+6162, U+6708;
+  }
+  /* 宋体：本机有思源宋体就直接用，没有再下载只含本页用字的小字体（tools/make-fonts.py 生成） */
+  @font-face {
+    font-family: "临听月宋"; font-weight: 400; font-display: swap;
+    src: local("Noto Serif SC"), local("Source Han Serif SC"), local("Noto Serif CJK SC"), url("assets/song-400.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "临听月宋"; font-weight: 500 600; font-display: swap;
+    src: local("Noto Serif SC Medium"), local("Source Han Serif SC Medium"), local("Noto Serif CJK SC Medium"), url("assets/song-500.woff2") format("woff2");
+  }
+  /* 临听月自己的一套：纸、墨、三种淡彩。墨色偏暖，彩都压低饱和 */
+  :root {
+    --paper: #EFEAE0;      /* 生宣 */
+    --paper-rgb: 239, 234, 224;
+    --card: #FBF8F1;
+    --ink: #24221F;        /* 浓墨 */
+    --ink-soft: #3F3B36;   /* 中墨 */
+    --ink-mute: #6B655C;   /* 淡墨：小字也要看得清，对比度 4.8 */
+    --line: #C9C2B6;       /* 宿墨灰 */
+    --line-soft: rgba(63, 59, 54, .12);
+    --zhaojian: #A8453A;   /* 朱 · 照见 */
+    --shufang: #A88B5C;    /* 赭 · 书房 */
+    --yiyang: #4A6272;     /* 黛 · 颐养 */
+    --serif: "临听月宋", "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", serif;
+    --sans: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; overflow-x: clip; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.8 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+    /* 中文排版细节（赫蹏 / Han.css 的讲究）：行首标点挤压、中西文之间自动留空、按词断行、句末标点可以悬挂 */
+    text-spacing-trim: trim-start;
+    text-autospace: normal;
+    word-break: auto-phrase;
+    line-break: strict;
+    hanging-punctuation: allow-end;
+  }
+  /* 很淡的纸纹 */
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .5;
+    background-image:
+      radial-gradient(rgba(92, 55, 25, .035) 1px, transparent 1px),
+      radial-gradient(rgba(92, 55, 25, .025) 1px, transparent 1px);
+    background-size: 3px 3px, 7px 7px;
+    background-position: 0 0, 1px 2px;
+  }
+  a { color: inherit; }
+  .wrap { position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  /* 门牌 */
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(var(--paper-rgb), .82);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(63, 59, 54, .1);
+  }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .mark { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .mark b { font: 500 18px/1 var(--serif); letter-spacing: .2em; }
+  .seal {
+    display: inline-grid; place-items: center; width: 22px; height: 22px;
+    border: 1.5px solid var(--zhaojian); border-radius: 3px; transform: rotate(-3deg);
+    color: var(--zhaojian); font: 400 14px/1 "临听月楷", var(--serif);
+  }
+  /* 导航退到背景里：小字、淡色、字距开 */
+  nav { display: flex; gap: 36px; font-size: 12.5px; letter-spacing: .18em; }
+  nav a { text-decoration: none; color: var(--ink-soft); opacity: .86; transition: opacity .2s; }
+  nav a:hover { opacity: 1; }
+  nav .off { color: var(--ink-mute); opacity: .5; cursor: default; }
+
+  /* 第一屏 · 门 */
+  .gate { min-height: calc(100vh - 60px); display: grid; align-content: center; padding-top: 80px; padding-bottom: 100px; position: relative; }
+  /* 烘云托月（assets/yue.js）：云是白底的视频，和纸色相乘，白天、灯下都接得上；月亮和水纹现场画。
+     第一屏不能自成一层，否则云只能和自己相乘，透不出下面的纸 */
+  .gate { z-index: auto; }
+  .yun-tai, .yue-wei, .shui {
+    position: absolute; top: 0; bottom: 0; left: calc((100% - 100vw) / 2); width: 100vw; pointer-events: none;
+  }
+  .yun-tai { z-index: -2; overflow: hidden; container-type: size; mix-blend-mode: multiply; }
+  .shui { z-index: -1; height: 100%; display: block; }
+  .yue-wei { z-index: 1; container-type: size; --mx: .7; --my: .34; }
+  .yun-tai { --mx: .7; --my: .34; }
+  /* 画面是 16:9，月亮在画面的 (70%, 34%)。把这一点摆到第一屏的 --mx、--my 上，不管怎么裁，云和月都对得上 */
+  .yue-wu {
+    --kuan: max(100cqw, calc(100cqh * 16 / 9));
+    position: absolute; width: var(--kuan); aspect-ratio: 16 / 9;
+    left: calc(100cqw * var(--mx) - var(--kuan) * .7);
+    top: calc(100cqh * var(--my) - var(--kuan) * 9 / 16 * .34);
+  }
+  .yun-tai video { display: block; width: 100%; height: 100%; }
+  /* 月亮：可以拖、可以点。半径占画面高度的 11.8% */
+  .yue {
+    position: absolute; left: 70%; top: 34%; width: 13.675%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none;
+    transform: translate(-50%, -50%); pointer-events: auto; cursor: grab; touch-action: pan-y; -webkit-tap-highlight-color: transparent;
+    opacity: 0; transition: opacity 2.2s ease .4s;
+  }
+  .yue-dao .yue, .yue.tui { opacity: 1; }
+  .yue.na { cursor: grabbing; }
+  .yue canvas { display: block; width: 100%; height: 100%; }
+  .yue.tui { background: #F5F1E8; cursor: default; }
+  .yue:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 6px; }
+  /* 提示：鼠标放上去才浮出来，在月亮下方，不碰左边的按钮 */
+  .yue-ti {
+    position: absolute; left: 70%; top: calc(34% + var(--kuan) * .0768 + 12px); transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+    font: 400 12px/1.6 var(--sans); letter-spacing: .14em; color: var(--ink-soft); opacity: 0; transition: opacity .6s ease;
+  }
+  .yue:hover ~ .yue-ti, .yue:focus-visible ~ .yue-ti { opacity: .85; }
+  .yue[aria-expanded="true"] ~ .yue-ti { opacity: 0; }
+  /* 调月相的小面板：贴着月亮下方，没有框，只有一层很薄的纸色 */
+  .yue-ban {
+    position: absolute; left: 70%; top: calc(34% + var(--kuan) * .0768 + 14px); width: 276px; margin-left: -138px; padding: 10px 14px 12px;
+    pointer-events: auto; border-radius: 2px; background: rgba(var(--paper-rgb), .78);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); text-align: center; font-family: var(--serif); color: var(--ink-soft);
+  }
+  .yue-ban[hidden] { display: none; }
+  .yue-ban output { display: block; font-size: 14px; line-height: 1.7; letter-spacing: .12em; color: var(--ink); }
+  .yue-ban input {
+    display: block; width: 100%; height: 22px; margin: 6px 0 0; padding: 0; background: none; cursor: pointer; -webkit-appearance: none; appearance: none;
+  }
+  .yue-ban input::-webkit-slider-runnable-track { height: 1px; background: linear-gradient(90deg, transparent, rgba(63, 59, 54, .55) 12%, rgba(63, 59, 54, .55) 88%, transparent); }
+  .yue-ban input::-moz-range-track { height: 1px; background: rgba(63, 59, 54, .45); }
+  .yue-ban input::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; margin-top: -5px; border-radius: 50%; background: var(--zhaojian); }
+  .yue-ban input::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 50%; background: var(--zhaojian); }
+  .yue-ban input:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 2px; }
+  .yue-ji { display: flex; justify-content: space-between; align-items: baseline; font: 400 12px/1.6 var(--sans); letter-spacing: .08em; color: var(--ink-mute); }
+  .yue-hui { padding: 0 0 1px; border: 0; border-bottom: 1px solid rgba(168, 69, 58, .5); background: none; cursor: pointer; font: inherit; color: var(--ink-soft); letter-spacing: .1em; }
+  .yue-hui[hidden] { visibility: hidden; display: inline; }
+  .yue-hui:hover { color: var(--ink); border-color: var(--zhaojian); }
+  .yue-hui:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 3px; }
+  /* 竖排落款 */
+  .vert {
+    position: absolute; left: 43%; top: 13%;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    font: 400 15px/1 var(--serif); color: var(--ink-mute);
+  }
+  .vert span:first-child { writing-mode: vertical-rl; font: 400 19px/1.35 "临听月楷", var(--serif); letter-spacing: .15em; color: var(--ink-soft); }
+  .vert .seal { width: 20px; height: 20px; font-size: 12.5px; }
+  /* 时令：大字上面一行小字，按今天的节气写“这几天听什么”（安缦式的“小标签 + 大标题”） */
+  .shiling-wei { position: relative; z-index: 3; margin: 0 0 30px; }
+  .shiling {
+    display: flex; align-items: center; gap: 12px; min-height: 1.6em; padding: 0; border: 0; background: none; cursor: pointer;
+    font: 400 13px/1.6 var(--serif); letter-spacing: .32em; color: var(--ink-mute); text-align: left;
+  }
+  .shiling:empty { visibility: hidden; }
+  .shiling b { font-weight: 500; color: var(--ink-soft); letter-spacing: .4em; }
+  .shiling i { width: 18px; height: 1px; background: var(--zhaojian); opacity: .7; }
+  .shiling span { transition: color .25s; }
+  .shiling i { transition: width .45s var(--e-chu), opacity .3s; }
+  /* 能点的小巧思：句末三个小墨点，就是这个节气的“三候”。这几天是哪一候，哪个点是朱色并轻轻呼吸；
+     鼠标放上去，朱线拉长、三点散开，像在说“后面还有” */
+  .sandian { display: inline-flex; align-items: center; gap: 5px; margin-left: 2px; transition: gap .35s var(--e-chu); }
+  .sandian u { width: 3.5px; height: 3.5px; border-radius: 50%; background: var(--ink-mute); opacity: .45; text-decoration: none; }
+  .sandian u.xian { background: var(--zhaojian); opacity: .9; animation: huxi 3.2s ease-in-out infinite; }
+  @keyframes huxi { 0%, 100% { transform: scale(1); opacity: .9; } 50% { transform: scale(1.6); opacity: .55; } }
+  .shiling:hover span, .shiling[aria-expanded="true"] span { color: var(--ink-soft); }
+  .shiling:hover i, .shiling[aria-expanded="true"] i { width: 30px; opacity: 1; }
+  .shiling:hover .sandian, .shiling[aria-expanded="true"] .sandian { gap: 8px; }
+  .shiling:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 6px; }
+  /* 展开：不要框，像书页边的批注小字，在这行下面慢慢舒展开；收起时整块折回去 */
+  .jieqi-ka {
+    display: grid; grid-template-rows: 0fr; opacity: 0;
+    transition: grid-template-rows .55s var(--e-chu), opacity .4s ease, margin .55s var(--e-chu);
+    margin-top: 0; font-family: var(--serif); color: var(--ink-mute);
+  }
+  .jieqi-ka > div { overflow: hidden; min-height: 0; }
+  .jieqi-ka.kai { grid-template-rows: 1fr; opacity: 1; margin-top: 16px; }
+  .ka-hou { list-style: none; margin: 0; padding: 0 0 0 30px; display: flex; flex-wrap: wrap; gap: 6px 26px; position: relative; font-size: 14px; letter-spacing: .12em; }
+  .ka-hou::before { content: ""; position: absolute; left: 0; top: .9em; width: 18px; height: 1px; background: var(--line); }
+  .ka-hou em { font: normal 400 11.5px var(--sans); letter-spacing: .16em; margin-right: 8px; }
+  .ka-hou li.xian { color: var(--ink); }
+  .ka-hou li.xian em { color: var(--zhaojian); }
+  .ka-xia { margin: 10px 0 0; padding-left: 30px; font: 400 12.5px/1.8 var(--sans); letter-spacing: .08em; }
+  .ka-xia b { font-weight: 500; color: var(--ink-soft); }
+  .ka-xia .bu { white-space: nowrap; }
+  .ka-qu {
+    display: inline-flex; align-items: center; gap: 8px; margin: 6px 0 0 30px; text-decoration: none;
+    font: 400 12.5px/1.8 var(--sans); letter-spacing: .08em; color: var(--ink-soft);
+    border-bottom: 1px solid rgba(168, 69, 58, .45); padding-bottom: 1px;
+  }
+  .ka-qu i { font-style: normal; color: var(--zhaojian); transition: transform .2s; }
+  .ka-qu:hover { color: var(--ink); border-color: var(--zhaojian); }
+  .ka-qu:hover i { transform: translateX(3px); }
+  .ka-qu:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
+  .ka-qu.ka-rili { display: flex; width: fit-content; margin-top: 10px; border-bottom-color: var(--line); }
+  .ka-qu.ka-rili:hover { border-bottom-color: var(--ink-soft); }
+  /* 上次来过：再来时，按钮下面淡淡一行，说这之后网站添了什么。只记在访客自己的浏览器里 */
+  .huilai { margin: 26px 0 0; font: 400 13px/1.8 var(--serif); letter-spacing: .1em; color: var(--ink-mute); position: relative; }
+  .huilai[hidden] { display: none; }
+  .huilai a { color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
+  .huilai a:hover { color: var(--ink); border-color: var(--ink-soft); }
+  .huilai a:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
+  .huilai:not([hidden]) { animation: fuxian .8s var(--e-chu) 1.7s both; }
+  /* 雨声开关：默认关着，放在首屏左下角，很小 */
+  .yusheng {
+    position: absolute; left: 24px; bottom: 36px; z-index: 2;
+    display: none; align-items: center; gap: 10px; padding: 6px 0;
+    border: 0; background: none; cursor: pointer;
+    font: 400 12.5px/1 var(--sans); letter-spacing: .2em; color: var(--ink-mute);
+    transition: color .2s;
+  }
+  .js .yusheng { display: inline-flex; }
+  .yusheng:hover, .yusheng.kai { color: var(--ink-soft); }
+  .yusheng svg { width: 22px; height: 14px; overflow: visible; }
+  .yusheng svg line { stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; transform-origin: center; transform-box: fill-box; }
+  .yusheng.kai svg line { animation: bo 1.2s ease-in-out infinite alternate; }
+  .yusheng.kai svg line:nth-child(2) { animation-delay: .3s; }
+  .yusheng.kai svg line:nth-child(3) { animation-delay: .6s; }
+  .yusheng.kai svg line:nth-child(4) { animation-delay: .15s; }
+  @keyframes bo { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+  .yusheng:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
+  .gate h1 {
+    margin: 0 0 34px; font: 500 clamp(44px, 8vw, 88px)/1.15 var(--serif); letter-spacing: .18em;
+    position: relative;
+  }
+  /* 重点在“听”：临、月淡下去，声波落进下面的水里 */
+  .gate h1 .dim { color: var(--line); }
+  .gate h1 .ting { position: relative; display: inline-block; }
+  .gate p.lead { margin: 0 0 56px; max-width: 26em; font: 400 clamp(17px, 2vw, 20px)/1.9 var(--serif); color: var(--ink-soft); position: relative; }
+  .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 26px; position: relative; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px; text-decoration: none;
+    background: transparent; color: var(--ink-soft); border: 1px solid rgba(63, 59, 54, .42);
+    padding: 12px 26px; border-radius: 2px; font-size: 15px; letter-spacing: .08em;
+    transition: background .2s, border-color .2s;
+  }
+  .btn:hover { background: rgba(59, 58, 62, .05); border-color: var(--ink-soft); }
+  .link { font-size: 15px; color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+  .link:hover { border-color: var(--ink-soft); }
+
+  /* 屋 */
+  /* 屋与屋之间：一笔干笔代替直线 */
+  /* 天头地脚：上留白比下留白大，像线装书的版面；侘寂：三道分隔线各画各的，不重复 */
+  section.room { padding: 136px 0 112px; background: url("assets/brush.svg") center top / calc(160px * var(--bi, 1)) 14px no-repeat; }
+  main > section.room:nth-of-type(2) { background-image: url("assets/brush2.svg"); background-size: calc(176px * var(--bi, 1)) 15px; }
+  main > section.room:nth-of-type(3) { background-image: url("assets/brush3.svg"); background-size: calc(140px * var(--bi, 1)) 13px; background-position: calc(50% + 14px) top; }
+  /* 疏可走马，密不透风：首屏极疏，屋里的标题和内容挨得紧一点 */
+  .room-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
+  .room-head h2 { margin: 0; font: 500 30px/1.2 var(--serif); letter-spacing: .2em; }
+  .room-head .dot {
+    width: 13px; height: 13px; align-self: center;
+    -webkit-mask: url("assets/ink-dot.svg") center / contain no-repeat;
+    mask: url("assets/ink-dot.svg") center / contain no-repeat;
+  }
+  .room-head span.sub { color: var(--ink-mute); font-size: 15px; }
+  .room-head .state { margin-left: auto; font-size: 13px; color: var(--ink-mute); letter-spacing: .1em; }
+
+  .grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; }
+
+  /* 当前主推：浅色卡，靠留白、细线和右下的卦爻区分 */
+  .feature {
+    position: relative; overflow: hidden; color: var(--ink); text-decoration: none;
+    background: var(--paper); border: 1px solid rgba(63, 59, 54, .14); border-radius: 4px;
+    padding: 40px 40px 36px; min-height: 340px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  /* 四柱记号（assets/sizhu.js）：年月日时四柱，日主朱框；底下一条大运刻度。靠右下，不碰左边的字。
+     排过自己的命盘显示自己的，没排过显示示例。--u 是整体缩放，窄屏收小 */
+  .feature .yao { --u: .8; position: absolute; z-index: 0; right: 36px; bottom: 30px; width: calc(232px * var(--u)); pointer-events: none; }
+  .sz-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(6px * var(--u)); }
+  .sz-col { display: grid; justify-items: center; padding: calc(8px * var(--u)) 0 calc(7px * var(--u)); border: 1px solid rgba(63, 59, 54, .24); border-radius: 3px; line-height: 1.35;
+    opacity: 0; transform: translateY(8px); filter: blur(3px);
+    transition: opacity .6s var(--e-chu), transform .6s var(--e-chu), filter .6s var(--e-chu), border-color .6s var(--e-chu);
+    transition-delay: calc(var(--i) * 90ms); }
+  .sz-col.me { border-color: rgba(63, 59, 54, .24); }
+  .sz.is-in .sz-col { opacity: 1; transform: none; filter: none; }
+  .sz.is-in .sz-col.me { border-color: var(--zhaojian); transition-delay: 520ms; } /* 日主最后圈上朱框 */
+  .sz-l, .sz-s { font: normal max(10px, calc(11px * var(--u)))/1.5 var(--sans); color: var(--ink-mute); letter-spacing: .04em; }
+  .sz-col.me .sz-l, .sz-col.me .sz-s:first-of-type { color: var(--zhaojian); }
+  .sz-g, .sz-z { font: 500 calc(30px * var(--u))/1.3 var(--serif); color: var(--ink-soft); }
+  .sz-col.me .sz-g { color: var(--zhaojian); }
+  .sz-z { width: 70%; margin-top: calc(4px * var(--u)); padding-top: calc(4px * var(--u)); border-top: 1px solid rgba(63, 59, 54, .16); text-align: center; }
+  .sz-col.wu .sz-g, .sz-col.wu .sz-z { color: var(--ink-mute); opacity: .5; }
+  .sz-dy { position: relative; display: flex; justify-content: space-between; margin: calc(16px * var(--u)) calc(4px * var(--u)) 0; padding-top: calc(8px * var(--u)); }
+  .sz-dy::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(63, 59, 54, .3); transform: scaleX(0); transform-origin: left; transition: transform .9s var(--e-chu) .5s; }
+  .sz.is-in .sz-dy::before { transform: scaleX(1); }
+  .sz-t { position: relative; font: normal max(10px, calc(11px * var(--u)))/1.4 var(--sans); color: var(--ink-mute); opacity: 0; transition: opacity .5s ease; transition-delay: calc(.7s + var(--i) * 80ms); }
+  .sz-t::before { content: ""; position: absolute; left: 50%; top: calc(-8px * var(--u)); height: calc(5px * var(--u)); width: 1px; background: rgba(63, 59, 54, .45); }
+  .sz-t.now { color: var(--zhaojian); font-weight: 600; }
+  .sz-t.now::before { background: var(--zhaojian); width: 1.5px; top: calc(-9px * var(--u)); height: calc(7px * var(--u)); }
+  .sz.is-in .sz-t { opacity: 1; }
+  .sz-cap { margin: calc(10px * var(--u)) 0 0; font-size: max(10px, calc(11px * var(--u))); line-height: 1.5; color: var(--ink-mute); letter-spacing: .06em; opacity: 0; transition: opacity .6s ease 1.1s; }
+  .sz.is-in .sz-cap { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .sz-col, .sz-t, .sz-cap, .sz-dy::before { transition: none; } }
+  .feature::after {
+    content: ""; position: absolute; left: 40px; top: 0; width: 36px; height: 2px; background: var(--zhaojian);
+  }
+  .feature:hover { border-color: var(--line); box-shadow: 0 12px 36px -24px rgba(59, 58, 62, .35); }
+  .feature > * { position: relative; z-index: 1; }
+  .feature .tag { font-size: 13px; letter-spacing: .2em; color: var(--zhaojian); }
+  .feature h3 { margin: 14px 0 12px; font: 500 34px/1.3 var(--serif); letter-spacing: .12em; }
+  .feature p { margin: 0; max-width: 22em; color: var(--ink-soft); }
+  .feature .go {
+    margin-top: 36px; align-self: flex-start; display: inline-flex; align-items: center; gap: 10px;
+    font-size: 15px; letter-spacing: .08em; color: var(--ink-soft);
+    border-bottom: 1px solid var(--zhaojian); padding-bottom: 3px;
+  }
+  .feature .go i { font-style: normal; transition: transform .2s; }
+  .feature:hover .go i { transform: translateX(4px); }
+
+  .card {
+    background: rgba(255, 254, 248, .55); border: 1px solid var(--line-soft); border-radius: 4px;
+    padding: 32px; display: flex; flex-direction: column; justify-content: space-between; min-height: 200px;
+  }
+  .card h3 { margin: 0 0 10px; font: 500 21px/1.4 var(--serif); letter-spacing: .08em; }
+  .card p { margin: 0; color: var(--ink-mute); font-size: 15px; text-wrap: pretty; }
+  .card .soon { margin-top: 24px; font-size: 13px; color: var(--ink-mute); letter-spacing: .15em; }
+  .card.dashed { background: transparent; border-style: dashed; border-color: var(--line); }
+  /* 开了门的屋：和照见的八字卡是一家——浅纸、细线框、顶上一道色、底下一行“去”；
+     但每张的记号各不相同：八字是卦爻，书房是一小排书脊，颐养是一段节气圈。颜色也各用自己屋的色 */
+  .men {
+    --c: var(--ink-soft);
+    position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
+    min-height: 300px; padding: 34px 34px 30px; text-decoration: none; color: var(--ink);
+    background: var(--paper); border: 1px solid rgba(63, 59, 54, .14); border-radius: 4px;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .men::after { content: ""; position: absolute; left: 34px; top: 0; width: 30px; height: 2px; background: var(--c); }
+  .men:hover { border-color: var(--line); box-shadow: 0 12px 36px -24px rgba(59, 58, 62, .35); }
+  .men:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
+  .men > div:not(.men-ji), .men .go { position: relative; z-index: 1; }
+  .men .tag { font-size: 13px; letter-spacing: .2em; color: var(--c); }
+  .men h3 { margin: 12px 0 10px; font: 500 24px/1.4 var(--serif); letter-spacing: .1em; max-width: 11em; }
+  .men p { margin: 0; max-width: 16em; font-size: 15px; color: var(--ink-soft); text-wrap: pretty; }
+  .men p cite { display: block; margin-top: 4px; font: normal 400 12.5px/1.6 var(--serif); letter-spacing: .08em; color: var(--ink-mute); }
+  .men .go {
+    margin-top: 28px; align-self: flex-start; display: inline-flex; align-items: center; gap: 10px;
+    font-size: 14.5px; letter-spacing: .08em; color: var(--ink-soft); border-bottom: 1px solid var(--c); padding-bottom: 3px;
+  }
+  .men .go i { font-style: normal; transition: transform .2s; }
+  .men:hover .go i { transform: translateX(4px); }
+  /* 书房的记号：右下角一小排书脊立在一条细线上；鼠标放上去，其中一本往上抽出一截 */
+  .men-shu { --c: var(--shufang); }
+  .men-ji { position: absolute; right: 30px; bottom: 34px; display: flex; align-items: flex-end; gap: 2px; padding-bottom: 1px;
+    border-bottom: 1px solid rgba(63, 59, 54, .28); pointer-events: none; }
+  .men-ji i { width: var(--w); height: var(--h); background: var(--s); border-radius: 1px 1px 0 0;
+    box-shadow: inset 1px 0 0 rgba(255, 255, 255, .18), inset -1px 0 0 rgba(0, 0, 0, .14);
+    transition: transform .4s var(--e-chu); }
+  .men-shu:hover .men-ji i:nth-child(6), .men-shu:focus-visible .men-ji i:nth-child(6) { transform: translateY(-12px); }
+  /* 颐养的记号：右上角露出一段二十四节气圈，朱点是现在，轻轻呼吸；鼠标放上去，圈转过一个节气 */
+  .men-yang { --c: var(--yiyang); }
+  .men-lun { position: absolute; right: -70px; top: -70px; width: 240px; height: 240px; pointer-events: none;
+    transition: transform .9s var(--e-chu); }
+  .men-yang:hover .men-lun, .men-yang:focus-visible .men-lun { transform: rotate(15deg); }
+  .men-lun .hx { animation: huxi 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
+  .rooms-later { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .later { padding: 0; }
+  .later .room-head { margin-bottom: 20px; }
+  /* 两间屋并排时卡片一样高 */
+  .later { display: flex; flex-direction: column; }
+  .later > .men { flex: 1; }
+
+  /* 关于 */
+  .about { display: grid; grid-template-columns: 220px 1fr; gap: 40px; }
+  .about p { margin: 0 0 14px; font: 400 18px/2 var(--serif); color: var(--ink-soft); max-width: 30em; text-wrap: pretty; }
+
+  /* 留言 */
+  .note { text-align: center; padding: 132px 0 148px; }
+  .note h2 { margin: 0 0 14px; font: 500 30px/1.3 var(--serif); letter-spacing: .2em; }
+  .note p { margin: 0 0 36px; color: var(--ink-mute); text-wrap: balance; }
+
+  footer { border-top: 1px solid rgba(63, 59, 54, .1); padding: 28px 0 40px; font-size: 13px; color: var(--ink-mute); position: relative; z-index: 1; }
+  footer .wrap { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  footer .nasa { font-size: 11.5px; letter-spacing: .02em; opacity: .8; }
+  footer .luokuan { display: flex; align-items: center; gap: 16px; }
+  /* 右下角朱印落款：朱文（红字、细框），边缘用滤镜做一点磨损 */
+  .zhuyin {
+    display: inline-flex; flex-direction: column; align-items: center; padding: 6px 5px;
+    border: 1.4px solid rgba(168, 69, 58, .9); border-radius: 2px; transform: rotate(-2deg);
+    font: 400 15px/1.12 "临听月楷", var(--serif); color: rgba(168, 69, 58, .92);
+    filter: url(#mohen); position: relative; cursor: default;
+  }
+  /* 印章盖下去：鼠标放上去（手机上按住），印往下一按，印泥在四周轻轻晕开一圈 */
+  .zhuyin::after {
+    content: ""; position: absolute; inset: -3px; border-radius: 3px; pointer-events: none;
+    box-shadow: 0 0 0 1px rgba(168, 69, 58, .28), 0 0 6px rgba(168, 69, 58, .18); opacity: 0;
+  }
+  .zhuyin:hover, .zhuyin:active { animation: gai .55s var(--e-chu); }
+  .zhuyin:hover::after, .zhuyin:active::after { animation: niyin 1.2s ease-out; }
+  @keyframes gai { 0% { transform: rotate(-2deg) scale(1); } 35% { transform: rotate(-2deg) scale(.9); } 100% { transform: rotate(-2deg) scale(1); } }
+  @keyframes niyin { 0%, 30% { opacity: 0; transform: scale(.96); } 45% { opacity: 1; } 100% { opacity: 0; transform: scale(1.12); } }
+
+  /* 静静待一会儿：在首屏不动二十来秒，再落一滴墨，竖排旁浮出一句话 */
+  .huiying {
+    position: absolute; left: calc(43% + 34px); top: 13%; margin: 0;
+    writing-mode: vertical-rl; font: 400 13px/1.9 var(--serif); letter-spacing: .32em; color: var(--ink-mute);
+    opacity: 0; transform: translateY(-8px); transition: opacity 3s ease, transform 3s ease; pointer-events: none;
+  }
+  .gate.jing .huiying { opacity: .85; transform: none; }
+
+  /* 灯下：天黑以后，纸色暖一点、墨也偏暖，左上角像有一盏灯照着。不变成深色 */
+  .dengxia {
+    --paper: #EDE4D3; --paper-rgb: 237, 228, 211; --card: #F7F0E2;
+  }
+  .dengxia body::after {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse 70% 60% at 12% 0%, rgba(255, 208, 140, .16), transparent 70%),
+                radial-gradient(ellipse 120% 90% at 50% 120%, rgba(120, 90, 50, .06), transparent 70%);
+  }
+
+  /* 推门 · 序破急：墨珠落下的同时，“听”先从纸里洇出来（序），临、月随后，
+     引言和按钮渐快（破），竖排落款最后干脆一落（急） */
+  @keyframes fuxian { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes luo { from { opacity: 0; transform: translateY(-6px) scale(1.04); } to { opacity: 1; transform: none; } }
+  @keyframes yinchu { from { opacity: 0; filter: blur(14px); transform: scale(1.04); } to { opacity: 1; filter: blur(0); transform: none; } }
+  .shiling { animation: fuxian 1.6s ease-out .1s both; }
+  .gate h1 .ting { animation: yinchu 2.4s var(--e-chu) .3s both; }
+  .gate h1 .dim { display: inline-block; animation: yinchu 2.2s var(--e-chu) 1s both; }
+  .gate h1 .dim:last-child { animation-delay: 1.2s; }
+  .gate .lead { animation: fuxian 1.1s var(--e-chu) 1.3s both; }
+  .gate .acts, .yusheng { animation: fuxian .7s var(--e-chu) 1.75s both; }
+  .vert { animation: luo .32s var(--e-chu) 2.25s both; }
+  .gate.yuan .sandian u.xian { animation-play-state: paused; }
+
+  /* 移步换景：滑到哪间屋，屋名和内容才慢慢浮现（没有脚本时直接显示） */
+  .js .jian { opacity: 0; transform: translateY(14px); transition: opacity 1.1s ease, transform 1.1s var(--e-chu); }
+  .js .jian.dao { opacity: 1; transform: none; }
+  .js .jian + .jian, .js .jian.ci { transition-delay: .18s; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shiling, .gate h1 .ting, .gate h1 .dim, .gate .lead, .gate .acts, .yusheng, .vert, .zhuyin, .zhuyin::after,
+    .sandian u.xian, .yusheng.kai svg line, .men-lun .hx { animation: none !important; }
+    .huiying { transition: none; }
+    .js .jian { opacity: 1; transform: none; transition: none; }
+  }
+
+  /* 手机 */
+  @media (max-width: 760px) {
+    .wrap { padding: 0 16px; }
+    nav { gap: 16px; font-size: 13px; }
+    nav .off { display: none; }
+    .gate { min-height: auto; padding-top: 72px; padding-bottom: 80px; }
+    /* 手机上字占满宽度：月亮挪到按钮右下方，云只留在月亮周围，不压字 */
+    .yun-tai, .yue-wei { --mx: .8; --my: .76; }
+    .yun-tai video {
+      -webkit-mask-image: radial-gradient(ellipse 28% 33% at 70% 34%, #000 40%, transparent 100%);
+      mask-image: radial-gradient(ellipse 28% 33% at 70% 34%, #000 40%, transparent 100%);
+    }
+    .yue-ban { width: 244px; margin-left: -190px; }
+    .yue-ti { transform: translateX(-78%); }
+    /* 面板展开时把下面的屋名往下让，不压字 */
+    .gate { transition: margin-bottom .6s var(--e-chu); }
+    .gate:has(.yue[aria-expanded="true"]) { margin-bottom: 72px; }
+    .vert { display: none; }
+    section.room { padding: 76px 0 60px; }
+    .yusheng { left: 16px; bottom: 24px; }
+    .shiling { letter-spacing: .2em; }
+    .shiling-wei { margin-bottom: 22px; }
+    .huiying { display: none; }
+    .grid, .rooms-later, .about { grid-template-columns: 1fr; }
+    .men { padding: 28px 24px 26px; min-height: 280px; }
+    .men::after { left: 24px; }
+    .men h3 { font-size: 22px; }
+    .men-lun { right: -116px; top: -116px; } /* 窄屏卡片窄，圈再往角里收，朱点别压到字 */
+    .men p { max-width: 14em; }
+    .about { gap: 12px; }
+    .feature { padding: 30px 24px 28px; min-height: 300px; }
+    .feature h3 { font-size: 28px; }
+    /* 窄屏卡片窄、字在上面：记号不再叠在右下，改成排在文字和“去测一测”之间，靠右 */
+    .feature .yao { --u: .9; position: relative; right: auto; bottom: auto; order: 1; align-self: flex-end; margin: 22px 0 0; width: min(100%, 250px); }
+    .feature .go { order: 2; }
+    .card { padding: 24px; min-height: 0; }
+    .room-head .state { margin-left: 0; width: 100%; }
+    .note { padding: 80px 0 90px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="mark" href="#top"><span class="seal">听</span><b>临听月</b></a>
+    <nav>
+      <a href="#zhaojian">照见</a>
+      <a href="shufang.html" data-ming="#shufang h2" data-bei="assets/shufang.json">书房</a>
+      <a href="yiyang.html" data-ming="#yiyang h2" data-ming-zi="yiyang-ming">颐养</a>
+      <a href="#about">关于</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <!-- 第一屏 · 门 -->
+  <div class="wrap gate">
+    <div class="yun-tai" aria-hidden="true"><div class="yue-wu"><video src="assets/yue/yun.mp4" poster="assets/yue/yun.jpg" muted loop playsinline disablepictureinpicture preload="none" tabindex="-1"></video></div></div>
+    <canvas class="shui" aria-hidden="true"></canvas>
+    <div class="yue-wei">
+      <div class="yue-wu">
+        <button class="yue" type="button" aria-label="月亮" aria-expanded="false" aria-controls="yue-ban"><canvas></canvas></button>
+        <span class="yue-ti" aria-hidden="true">拖动，转一转 · 点一下，看圆缺</span>
+        <div class="yue-ban" id="yue-ban" hidden>
+          <output>今夜</output>
+          <input type="range" min="-15" max="15" step=".25" value="0" aria-label="看前后半个月的月相">
+          <div class="yue-ji"><span>半月前</span><button class="yue-hui" type="button" hidden>回到今夜</button><span>半月后</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="vert" aria-hidden="true"><span>慢慢听</span><span class="seal">听</span></div>
+    <p class="huiying" aria-hidden="true">停下来的人，才听得见</p>
+    <div class="shiling-wei">
+      <button class="shiling" id="shiling" type="button" aria-expanded="false" aria-controls="jieqi-ka"></button>
+      <div class="jieqi-ka" id="jieqi-ka"></div>
+    </div>
+    <h1 aria-label="临听月"><span class="dim">临</span><span class="ting">听</span><span class="dim">月</span></h1>
+    <p class="lead">先安静下来，再听一听：<br>听自己，听书里的人，听一点道理。</p>
+    <div class="acts">
+      <a class="btn" href="https://bazi.tingmoon.com">测一测八字</a>
+      <a class="link" href="#zhaojian">先逛逛</a>
+    </div>
+    <p class="huilai" id="huilai" hidden></p>
+    <button class="yusheng" type="button">
+      <svg viewBox="0 0 22 14" aria-hidden="true"><line x1="2" y1="3" x2="2" y2="11"/><line x1="8" y1="1" x2="8" y2="13"/><line x1="14" y1="4" x2="14" y2="10"/><line x1="20" y1="2" x2="20" y2="12"/></svg>
+      <span>开一点雨声</span>
+    </button>
+  </div>
+
+  <!-- 照见 · 已开门 -->
+  <section class="room" id="zhaojian">
+    <div class="wrap">
+      <div class="room-head jian">
+        <i class="dot" style="background:var(--zhaojian)"></i>
+        <h2>照见</h2>
+        <span class="sub">测一测自己</span>
+      </div>
+      <div class="grid jian ci">
+        <a class="feature" href="https://bazi.tingmoon.com">
+          <div>
+            <div class="tag">白话命书</div>
+            <h3>用大白话，讲你的八字</h3>
+            <p>填上生日，读一读自己的性格和今天。<br>准不准，你说了算。</p>
+          </div>
+          <span class="go">去测一测 <i>→</i></span>
+        </a>
+        <div class="card dashed">
+          <div>
+            <h3>心理小知识</h3>
+            <p>换个角度看自己，<br>一篇讲明白一个心理现象。</p>
+          </div>
+          <span class="soon">筹备中</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 书房、颐养都开门了 -->
+  <section class="room">
+    <div class="wrap rooms-later">
+      <div class="later jian" id="shufang">
+        <div class="room-head">
+          <i class="dot" style="background:var(--shufang)"></i>
+          <h2>书房</h2>
+          <span class="sub">读本书</span>
+        </div>
+        <a class="men men-shu" href="shufang.html" data-ming="#shufang h2" data-bei="assets/shufang.json">
+          <div>
+            <div class="tag">书单与读书笔记</div>
+            <h3>读过、觉得值得的书</h3>
+            <p>一本本立在架上，配一段我的话。</p>
+          </div>
+          <div class="men-ji" aria-hidden="true"><i style="--w:16px;--h:92px;--s:#56604F"></i><i style="--w:13px;--h:84px;--s:#6B4B3D"></i><i style="--w:9px;--h:78px;--s:#E6DECD"></i><i style="--w:8px;--h:74px;--s:#DDD3BF"></i><i style="--w:11px;--h:80px;--s:#8A7058"></i><i style="--w:14px;--h:88px;--s:#7D4C3D"></i><i style="--w:12px;--h:82px;--s:#4E5A66"></i><i style="--w:10px;--h:79px;--s:#DDD7C6"></i><i style="--w:9px;--h:76px;--s:#E9E2D4"></i><i style="--w:13px;--h:85px;--s:#EEE7D9"></i></div>
+          <span class="go">进书房 <i>→</i></span>
+        </a>
+      </div>
+      <div class="later jian ci" id="yiyang">
+        <div class="room-head">
+          <i class="dot" style="background:var(--yiyang)"></i>
+          <h2 title="出自《周易·颐卦》">颐养</h2>
+          <span class="sub">古人怎么养生</span>
+        </div>
+        <a class="men men-yang" href="yiyang.html" data-ming="#yiyang h2" data-ming-zi="yiyang-ming" id="men-yang">
+          <svg class="men-lun" id="men-lun" viewBox="-120 -120 240 240" aria-hidden="true"></svg>
+          <div>
+            <div class="tag" id="my-tag">当令 · 霜降</div>
+            <h3 id="my-ti">早半小时上床</h3>
+            <p id="my-ju">早卧早起，与鸡俱兴，使志安宁。<cite>《素问·四气调神大论》</cite></p>
+          </div>
+          <span class="go" id="my-go">读这一篇 <i>→</i></span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 关于 -->
+  <section class="room" id="about">
+    <div class="wrap about">
+      <div class="room-head jian"><h2>关于</h2></div>
+      <div class="jian ci">
+        <p>我是阿霖，一个慢慢学、慢慢做的人。</p>
+        <p>在快的日子里，留一处慢的地方。</p>
+        <p>听自己，也听一点道理。<br>走之前，可以和我说说话。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 留言 -->
+  <section class="room note">
+    <div class="wrap">
+      <h2 class="jian">留言</h2>
+      <p class="jian ci">想说点什么，或者发现哪里不对，都可以告诉我。</p>
+      <a class="btn jian ci" href="https://t.me/LinTingMoon_bot" data-lz="zhi">给我留言</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>临听月 · tingmoon.com<br><small class="nasa">月面资料：NASA's Scientific Visualization Studio</small></span>
+    <span class="luokuan"><span>慢慢听，不着急</span><span class="zhuyin" aria-label="临听月">临<br>听<br>月</span></span>
+  </div>
+</footer>
+
+<!-- 印章磨损滤镜：边缘轻轻抖一下，像真刻的章 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="mohen" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/>
+  </filter>
+</svg>
+
+<script src="assets/yiyang-data.js"></script>
+<script src="assets/liuzhuan.js" defer></script>
+<script src="assets/moyi.js" defer></script>
+<script src="assets/vendor/motion.js" defer></script>
+<script src="assets/xian.js" defer></script>
+<script src="assets/sizhu.js" defer></script>
+<script src="assets/vendor/astronomy.js" defer></script>
+<script src="assets/yue.js" defer></script>
+<script src="assets/dong.js" defer></script>
+<script>
+(() => {
+  const jing = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* 时令：按今天的节气，写一句“这几天听什么”；点开能看三候和下一个节气。
+     节气日期用寿星公式推算（21 世纪通用，误差一般不超过一天）。
+     每项：名字、公式常数、这几天听什么、三候（《逸周书·时训解》的七十二候）、这几天开什么声音 */
+  const JIEQI = [
+    ["小寒", 5.4055, "听炉火噼啪", "雁北乡|鹊始巢|雉始雊", "huo"], ["大寒", 20.12, "听冰封的河", "鸡始乳|征鸟厉疾|水泽腹坚", "huo"],
+    ["立春", 3.87, "听冰下有水", "东风解冻|蛰虫始振|鱼陟负冰", "feng"], ["雨水", 18.73, "听雨落进泥里", "獭祭鱼|候雁北|草木萌动", "yu"],
+    ["惊蛰", 5.63, "听第一声雷", "桃始华|仓庚鸣|鹰化为鸠", "yu"], ["春分", 20.646, "听风换了方向", "玄鸟至|雷乃发声|始电", "yu"],
+    ["清明", 4.81, "听细雨打新叶", "桐始华|田鼠化为鴽|虹始见", "yu"], ["谷雨", 20.1, "听雨催着种子", "萍始生|鸣鸠拂其羽|戴胜降于桑", "yu"],
+    ["立夏", 5.52, "听树叶变厚", "蝼蝈鸣|蚯蚓出|王瓜生", "yu"], ["小满", 21.04, "听麦穗慢慢饱", "苦菜秀|靡草死|麦秋至", "yu"],
+    ["芒种", 5.678, "听田里的忙", "螳螂生|鵙始鸣|反舌无声", "yu"], ["夏至", 21.37, "听最长的一天", "鹿角解|蜩始鸣|半夏生", "lei"],
+    ["小暑", 7.108, "听热风过巷", "温风至|蟋蟀居壁|鹰始挚", "lei"], ["大暑", 22.83, "听午后一场雷雨", "腐草为萤|土润溽暑|大雨时行", "lei"],
+    ["立秋", 7.5, "听第一阵凉风", "凉风至|白露降|寒蝉鸣", "feng"], ["处暑", 23.13, "听暑气退去", "鹰乃祭鸟|天地始肃|禾乃登", "feng"],
+    ["白露", 7.646, "听露水落草尖", "鸿雁来|玄鸟归|群鸟养羞", "feng"], ["秋分", 23.042, "听秋声各半", "雷始收声|蛰虫坯户|水始涸", "feng"],
+    ["寒露", 8.318, "听夜里变凉", "鸿雁来宾|雀入大水为蛤|菊有黄华", "feng"], ["霜降", 23.438, "听霜落在瓦上", "豺乃祭兽|草木黄落|蛰虫咸俯", "feng"],
+    ["立冬", 7.438, "听万物收起来", "水始冰|地始冻|雉入大水为蜃", "huo"], ["小雪", 22.36, "听雪还没落", "虹藏不见|天气上升地气下降|闭塞而成冬", "huo"],
+    ["大雪", 7.18, "听雪压竹枝", "鹖鴠不鸣|虎始交|荔挺出", "huo"], ["冬至", 21.94, "听最长的一夜", "蚯蚓结|麋角解|水泉动", "huo"],
+  ];
+  const riqi = (nian, i) => {
+    const y = nian % 100, yue = Math.floor(i / 2);
+    const tian = Math.floor(y * 0.2422 + JIEQI[i][1]) - Math.floor((i < 4 ? y - 1 : y) / 4);
+    return new Date(nian, yue, tian);
+  };
+  const jin = new Date(); jin.setHours(0, 0, 0, 0);
+  let dang = [23, riqi(jin.getFullYear() - 1, 23)];
+  for (let i = 0; i < 24; i++) { const d = riqi(jin.getFullYear(), i); if (d <= jin) dang = [i, d]; }
+  const [ji, kai] = dang;
+  const di = Math.round((jin - kai) / 864e5) + 1;
+  let xiaJi = 0, xiaRi = null;
+  for (const nian of [jin.getFullYear(), jin.getFullYear() + 1]) {
+    for (let i = 0; i < 24 && !xiaRi; i++) { const d = riqi(nian, i); if (d > jin) { xiaJi = i; xiaRi = d; } }
+    if (xiaRi) break;
+  }
+  const shengYu = Math.round((xiaRi - jin) / 864e5);
+  const hou = Math.min(2, Math.floor((di - 1) / 5));
+  // 今日干支：和八字页（bazi.tingmoon.com）同一个算法，按儒略日数推 60 甲子
+  const GAN = "甲乙丙丁戊己庚辛壬癸", ZHI = "子丑寅卯辰巳午未申酉戌亥";
+  const jdn = (y, m, d) => {
+    const a = Math.floor((14 - m) / 12), yy = y + 4800 - a, mm = m + 12 * a - 3;
+    return d + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045;
+  };
+  const gzI = (((jdn(jin.getFullYear(), jin.getMonth() + 1, jin.getDate()) + 49) % 60) + 60) % 60;
+  const ganzhi = GAN[gzI % 10] + ZHI[gzI % 12];
+  const shiling = document.getElementById("shiling"), ka = document.getElementById("jieqi-ka");
+  const sanDian = [0, 1, 2].map(k => `<u${k === hou ? ' class="xian"' : ""}></u>`).join("");
+  shiling.innerHTML = `<b>${JIEQI[ji][0]}</b><i></i><span>${JIEQI[ji][2]}</span><em class="sandian">${sanDian}</em>`;
+  shiling.setAttribute("aria-label", `${JIEQI[ji][0]}，${JIEQI[ji][2]}。展开看三候`);
+  shiling.title = "这个节气的三候";
+  /* 节气日历：苹果手机、电脑上用“订阅”（以后自动更新）；安卓手机大多订阅不了，改成下载文件导入；本机预览没有 https，也用下载 */
+  const riLi = /Android/i.test(navigator.userAgent) || location.protocol !== "https:"
+    ? { href: "jieqi.ics", xia: true }
+    : { href: `webcal://${location.host}/jieqi.ics`, xia: false };
+  ka.innerHTML = `<div>
+    <ol class="ka-hou" title="一个节气十五天左右，古人再分成三候，每候五天，各记一种天地间的变化">${JIEQI[ji][3].split("|").map((h, k) =>
+      `<li${k === hou ? ' class="xian" aria-current="true"' : ""}><em>${["初候", "二候", "三候"][k]}</em>${h}</li>`).join("")}</ol>
+    <p class="ka-xia">第 ${di} 天 · 今天是${ganzhi}日 · 离<b>${JIEQI[xiaJi][0]}</b>还有 ${shengYu} 天<span class="bu">（${xiaRi.getMonth() + 1} 月 ${xiaRi.getDate()} 日）</span></p>
+    <a class="ka-qu" href="https://bazi.tingmoon.com">${ganzhi}日对你是什么样的一天？去八字页看看 <i>→</i></a>
+    <a class="ka-qu ka-rili" href="${riLi.href}"${riLi.xia ? " download" : ""} data-lz="zhi" title="每个节气当天早上 8 点，日历提醒一次">把节气加进日历 <i>→</i></a>
+  </div>`;
+  let zhanKai = false;
+  const kaiKa = zhang => {
+    zhanKai = zhang; shiling.setAttribute("aria-expanded", zhang);
+    ka.classList.toggle("kai", zhang); ka.inert = !zhang; ka.setAttribute("aria-hidden", !zhang);
+  };
+  kaiKa(false);
+  shiling.addEventListener("click", ev => { ev.stopPropagation(); kaiKa(!zhanKai); });
+  document.addEventListener("click", ev => { if (zhanKai && !ka.contains(ev.target)) kaiKa(false); });
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape" && zhanKai) { kaiKa(false); shiling.focus(); } });
+
+  /* 颐养卡：跟着节气换。这个节气写好了就放这一篇；还没写就预告这一篇，提一句最近写好的 */
+  if (window.YIYANG) {
+    const Y = window.YIYANG, { xian, pian } = Y.dang(jin), [m, , ju, chu, ti] = Y.JQ[xian];
+    const tag = document.getElementById("my-tag"), h = document.getElementById("my-ti"), p = document.getElementById("my-ju"), go = document.getElementById("my-go");
+    tag.textContent = `当令 · ${m}`;
+    h.textContent = ti;
+    if (Y.WEN[m]) {
+      p.replaceChildren(Y.WEN[m].ju.replace(/^.*……/, ""), Object.assign(document.createElement("cite"), { textContent: Y.WEN[m].chu }));
+      go.firstChild.textContent = "读这一篇 ";
+    } else {
+      p.textContent = pian >= 0 ? `这一篇还在写，先读《${Y.JQ[pian][4]}》` : "这一篇还在写";
+      go.firstChild.textContent = "去颐养看看 ";
+    }
+    // 右上角那段节气圈：24 个点，三层三种淡彩，朱点是现在
+    const lun = document.getElementById("men-lun"), ns = "http://www.w3.org/2000/svg", SE = { 天: "#4A6272", 心: "#6E7A6A", 身: "#A88B5C" };
+    const yuan = (a, cls) => { const c = document.createElementNS(ns, "circle"); for (const k in a) c.setAttribute(k, a[k]); if (cls) c.setAttribute("class", cls); return c; };
+    lun.append(yuan({ r: 92, fill: "none", stroke: "rgba(63,59,54,.12)" }));
+    Y.JQ.forEach(([mm, ct], i) => {
+      const a = (i - xian) * 15 * Math.PI / 180 + Math.PI * .75, x = Math.cos(a) * 92, y = Math.sin(a) * 92;
+      if (i === xian) lun.append(yuan({ cx: x, cy: y, r: 5, fill: "#A8453A", opacity: .5 }, "hx"));
+      const c = yuan({ cx: x, cy: y, r: i === xian ? 4.5 : 3, opacity: i === xian ? 1 : Y.WEN[mm] ? .9 : .45 });
+      c.style.fill = i === xian ? "#A8453A" : SE[Y.CENG[ct]];
+      lun.append(c);
+    });
+  }
+
+  /* 上次来过：记下这次来的日子（只存在访客自己的浏览器里）；再来时，如果这之后网站添了东西，按钮下面淡淡说一句 */
+  (async () => {
+    const ri = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const jinRi = ri(jin);
+    let shang = null;
+    try { shang = localStorage.getItem("tingmoon:lai"); localStorage.setItem("tingmoon:lai", jinRi); } catch (e) { return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(shang || "") || shang >= jinRi) return;
+    let xin = [];
+    try {
+      const r = await fetch("assets/gengxin.json");
+      if (r.ok) xin = ((await r.json()).xin || []).filter(x => x && x.ri > shang && x.ri <= jinRi && x.wen);
+    } catch (e) { return; } // 取不到就什么都不说，不打扰
+    if (!xin.length) return;
+    // 上次来是哪个节气；还在同一个节气就说几天前
+    const [y, m, d] = shang.split("-").map(Number), na = new Date(y, m - 1, d);
+    let shangJi = 23;
+    for (let i = 0; i < 24; i++) if (riqi(y, i) <= na) shangJi = i;
+    const tian = Math.round((jin - na) / 864e5);
+    const shi = shangJi === ji ? `${tian} 天前` : JIEQI[shangJi][0];
+    const p = document.getElementById("huilai"), di = xin[0];
+    p.textContent = `你上次来是${shi}，这之后添了 ${xin.length} 样：`;
+    const a = Object.assign(document.createElement("a"), { href: /^[a-z0-9._#/-]+$/i.test(di.dizhi || "") ? di.dizhi : "#zhaojian", textContent: di.wen + (xin.length > 1 ? " 等" : "") + " →" });
+    p.append(a);
+    p.hidden = false;
+  })();
+
+  /* 移步换景：滑到哪间屋，哪间屋才浮现 */
+  document.documentElement.classList.add("lz-ok");
+  const jians = document.querySelectorAll(".jian");
+  if ("IntersectionObserver" in window && !jing) {
+    const kan = new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add("dao"); kan.unobserve(e.target); }
+    }), { rootMargin: "0px 0px -12% 0px" });
+    jians.forEach(el => kan.observe(el));
+  } else {
+    jians.forEach(el => el.classList.add("dao"));
+  }
+
+  /* 声音跟着节气换：春到初夏是雨，盛夏是雷雨，立春和秋天是风，冬天是炉火。
+     全部用浏览器现场合成，不下载任何音频 */
+  const SHENG = { yu: "雨声", lei: "雷雨声", feng: "风声", huo: "炉火声" };
+  const zhong = JIEQI[ji][4], ming = SHENG[zhong];
+  let yin = null;
+  const kaiSheng = lei => {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === "suspended") ac.resume();
+    const zong = ac.createGain(); zong.gain.value = 0; zong.connect(ac.destination);
+    const ji = [], hou = (fn, ms) => ji.push(setTimeout(fn, ms));
+    // 噪声底子：粉噪声沙沙，褐噪声闷闷的
+    const zao = (miao, he) => {
+      const len = Math.floor(ac.sampleRate * miao), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0, last = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        if (he) { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; }
+        else { b0 = 0.997 * b0 + w * 0.029; b1 = 0.985 * b1 + w * 0.032; b2 = 0.95 * b2 + w * 0.048; d[i] = (b0 + b1 + b2 + w * 0.02) * 0.6; }
+      }
+      return buf;
+    };
+    const xun = (buf, ...nodes) => {
+      const s = ac.createBufferSource(); s.buffer = buf; s.loop = true;
+      nodes.reduce((a, b) => a.connect(b), s).connect(zong); s.start(); return s;
+    };
+    const lv = (type, f, q = 0.7) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+    const zy = v => { const g = ac.createGain(); g.gain.value = v; return g; };
+    let mubiao = 0.22;
+
+    if (lei === "yu" || lei === "lei") {
+      // 沙沙的雨 + 偶尔一滴落在檐上；盛夏再加远处的雷
+      xun(zao(3), lv("highpass", 500), lv("lowpass", 3800), zy(lei === "lei" ? 0.75 : 0.55));
+      const di1 = () => {
+        const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+        o.type = "sine"; o.frequency.setValueAtTime(1400 + Math.random() * 1600, t);
+        o.frequency.exponentialRampToValueAtTime(600, t + 0.08);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05 + Math.random() * 0.05, t + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+        o.connect(g).connect(zong); o.start(t); o.stop(t + 0.15);
+        hou(di1, 180 + Math.random() * 900);
+      };
+      di1();
+      if (lei === "lei") {
+        const leiBuf = zao(4, true);
+        const leisheng = () => {
+          const t = ac.currentTime, s = ac.createBufferSource(), g = ac.createGain();
+          s.buffer = leiBuf; g.gain.setValueAtTime(0, t);
+          g.gain.linearRampToValueAtTime(0.7 + Math.random() * 0.4, t + 0.25 + Math.random() * 0.4);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 3.6);
+          s.connect(lv("lowpass", 160)).connect(g).connect(zong); s.start(t); s.stop(t + 3.8);
+          hou(leisheng, 9000 + Math.random() * 14000);
+        };
+        hou(leisheng, 2500);
+      }
+    } else if (lei === "feng") {
+      // 风：一段噪声穿过一个慢慢移动的“窄口”，时强时弱，像风过屋檐
+      const kou = lv("bandpass", 420, 0.9), qiang = zy(0.6);
+      xun(zao(4), kou, qiang);
+      xun(zao(3), lv("highpass", 2200), zy(0.05));
+      const zhuan = () => {
+        const t = ac.currentTime;
+        kou.frequency.setTargetAtTime(240 + Math.random() * 700, t, 1.4);
+        qiang.gain.setTargetAtTime(0.3 + Math.random() * 0.7, t, 1.2);
+        hou(zhuan, 2200 + Math.random() * 3000);
+      };
+      zhuan();
+      mubiao = 0.26;
+    } else {
+      // 炉火：低低的呼呼声 + 噼啪的炭火
+      xun(zao(4, true), lv("lowpass", 380), zy(0.5));
+      const pa = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.04), ac.sampleRate), pd = pa.getChannelData(0);
+      for (let i = 0; i < pd.length; i++) pd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / pd.length, 3);
+      const pi = () => {
+        const n = Math.random() < 0.25 ? 2 + Math.floor(Math.random() * 2) : 1;
+        for (let k = 0; k < n; k++) {
+          const t = ac.currentTime + k * (0.02 + Math.random() * 0.05), s = ac.createBufferSource(), g = ac.createGain();
+          s.buffer = pa; s.playbackRate.value = 0.6 + Math.random() * 1.2;
+          g.gain.value = 0.08 + Math.random() * 0.3;
+          s.connect(lv("highpass", 1200 + Math.random() * 1500)).connect(g).connect(zong); s.start(t);
+        }
+        hou(pi, 60 + Math.random() * 520);
+      };
+      pi();
+      mubiao = 0.3;
+    }
+    zong.gain.linearRampToValueAtTime(mubiao, ac.currentTime + 1.8);
+    return { ac, zong, ting: () => ji.forEach(clearTimeout) };
+  };
+  // 点一下首屏，响一声很轻的磬（只在声音开着时）
+  const qing = () => {
+    if (!yin) return;
+    const { ac, zong } = yin, t = ac.currentTime;
+    [[528, 0.05], [792, 0.022], [1320, 0.01]].forEach(([f, v]) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * 4, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 2.6);
+      o.connect(g).connect(zong); o.start(t); o.stop(t + 2.7);
+    });
+  };
+  const anniu = document.querySelector(".yusheng");
+  anniu.querySelector("span").textContent = `开一点${ming}`;
+  anniu.addEventListener("click", () => {
+    const kai = !anniu.classList.contains("kai");
+    anniu.classList.toggle("kai", kai);
+    anniu.querySelector("span").textContent = kai ? `关掉${ming}` : `开一点${ming}`;
+    if (kai) { yin = kaiSheng(zhong); }
+    else if (yin) {
+      const y = yin; yin = null; y.ting();
+      y.zong.gain.linearRampToValueAtTime(0, y.ac.currentTime + 0.8);
+      setTimeout(() => y.ac.close(), 900);
+    }
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (!yin) return;
+    if (document.hidden) yin.ac.suspend(); else yin.ac.resume();
+  });
+
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([e]) => document.querySelector(".gate").classList.toggle("yuan", !e.isIntersecting)).observe(document.querySelector(".gate"));
+  }
+
+  /* 静静待一会儿：停在首屏二十秒不动，再落一滴墨，浮出一句话。只出现一次 */
+  const menJ = document.querySelector(".gate");
+  let dengDai;
+  const chongLai = () => {
+    clearTimeout(dengDai);
+    if (menJ.classList.contains("jing")) return;
+    dengDai = setTimeout(() => {
+      if (scrollY < menJ.offsetHeight * 0.4 && document.visibilityState === "visible") {
+        menJ.classList.add("jing");
+        if (window.shuiBo) window.shuiBo();
+        ["pointermove", "scroll", "keydown", "touchstart"].forEach(t => removeEventListener(t, chongLai));
+      } else chongLai();
+    }, 20000);
+  };
+  ["pointermove", "scroll", "keydown", "touchstart"].forEach(t => addEventListener(t, chongLai, { passive: true }));
+  chongLai();
+
+  /* 在空白处点一下：涟漪交给整站共用的 moyi.js，这里只在雨声开着时敲一声磬 */
+  document.addEventListener("lz-dian", qing);
+})();
+</script>
+
+</body>
+</html>

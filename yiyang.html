@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>颐养 · 临听月</title>
+<meta name="description" content="古人怎么养生：跟着节气，一篇讲一个古人的道理。只讲《黄帝内经》、嵇康《养生论》、曹庭栋《老老恒言》三本书。">
+<link rel="canonical" href="https://tingmoon.com/yiyang.html">
+<meta name="theme-color" content="#EFEAE0">
+<meta name="color-scheme" content="light only">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>
+  document.documentElement.classList.add("js");
+  // 保险：页面加载完 2.5 秒后，脚本还没走到“移步换景”（说明中途出错了），就撤掉 js 标记，所有内容直接显示，不留空白
+  addEventListener("load", () => setTimeout(() => { if (!document.documentElement.classList.contains("lz-ok")) document.documentElement.classList.remove("js"); }, 2500));
+  if (window.CSSViewTransitionRule) document.documentElement.classList.add("lz-vt");
+  (() => {
+    const q = new URLSearchParams(location.search).get("deng"), h = new Date().getHours();
+    if (q === "1" || (q !== "0" && (h >= 19 || h < 6))) document.documentElement.classList.add("dengxia");
+  })();
+</script>
+<link rel="stylesheet" href="assets/liuzhuan.css">
+<link rel="stylesheet" href="assets/moyi.css">
+<style>
+  @font-face {
+    font-family: "临听月楷"; font-display: swap;
+    src: url("assets/mashanzheng-sub.woff2") format("woff2");
+    unicode-range: U+4E34, U+542C, U+6162, U+6708;
+  }
+  /* 颐养页多用到的几个书法字：天心身、春夏秋冬、今（tools/make-fonts.py 生成） */
+  @font-face {
+    font-family: "临听月楷"; font-display: swap;
+    src: url("assets/kai-yiyang.woff2") format("woff2");
+    unicode-range: U+5929, U+5FC3, U+8EAB, U+6625, U+590F, U+79CB, U+51AC, U+4ECA;
+  }
+  @font-face {
+    font-family: "临听月宋"; font-weight: 400; font-display: swap;
+    src: local("Noto Serif SC"), local("Source Han Serif SC"), local("Noto Serif CJK SC"), url("assets/song-400.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "临听月宋"; font-weight: 500 600; font-display: swap;
+    src: local("Noto Serif SC Medium"), local("Source Han Serif SC Medium"), local("Noto Serif CJK SC Medium"), url("assets/song-500.woff2") format("woff2");
+  }
+  /* 和首页同一套纸墨；颐养是黛色，三层各一种淡彩 */
+  :root {
+    --paper: #EFEAE0; --paper-rgb: 239, 234, 224; --card: #FBF8F1;
+    --ink: #24221F; --ink-soft: #3F3B36; --ink-mute: #6B655C; --line: #C9C2B6; --line-soft: rgba(63, 59, 54, .12);
+    --zhaojian: #A8453A; --yiyang: #4A6272;
+    --tian: #4A6272; --xin: #6E7A6A; --shen: #A88B5C;
+    --kai: "临听月楷", "Ma Shan Zheng", "STKaiti", "KaiTi", serif;
+    --serif: "临听月宋", "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", serif;
+    --sans: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  .dengxia { --paper: #EDE4D3; --paper-rgb: 237, 228, 211; --card: #F7F0E2; }
+  * { box-sizing: border-box; }
+  html { overflow-x: clip; scrollbar-gutter: stable; scroll-behavior: smooth; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+    background: var(--paper); color: var(--ink); font: 16px/1.8 var(--sans); -webkit-font-smoothing: antialiased;
+    text-spacing-trim: trim-start; text-autospace: normal; word-break: auto-phrase; line-break: strict;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .5;
+    background-image: radial-gradient(rgba(92, 55, 25, .035) 1px, transparent 1px), radial-gradient(rgba(92, 55, 25, .025) 1px, transparent 1px);
+    background-size: 3px 3px, 7px 7px; background-position: 0 0, 1px 2px;
+  }
+  .dengxia body::after {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse 70% 60% at 12% 0%, rgba(255, 208, 140, .16), transparent 70%);
+  }
+  a { color: inherit; }
+  .wrap { position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(var(--paper-rgb), .82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(63, 59, 54, .1);
+  }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .mark { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .mark b { font: 500 18px/1 var(--serif); letter-spacing: .2em; }
+  .seal {
+    display: inline-grid; place-items: center; width: 22px; height: 22px;
+    border: 1.5px solid var(--zhaojian); border-radius: 3px; transform: rotate(-3deg);
+    color: var(--zhaojian); font: 400 14px/1 "临听月楷", var(--serif);
+  }
+  nav { display: flex; gap: 36px; font-size: 12.5px; letter-spacing: .18em; }
+  nav a { text-decoration: none; color: var(--ink-soft); opacity: .86; transition: opacity .2s; }
+  nav a:hover { opacity: 1; }
+  nav a[aria-current] { opacity: 1; color: var(--ink); box-shadow: 0 1px 0 var(--yiyang); }
+
+  main { flex: 1; position: relative; z-index: 1; }
+
+  /* 门头：屋名，竖排镇屋之句，旁边三行讲这句话说的是什么。右边一缕线香 */
+  .tou { position: relative; padding: 104px 0 24px; }
+  /* 一缕线香（assets/xian.js）：门头右边，烟慢慢往上走 */
+  .xiang { position: absolute; z-index: -1; right: -20px; top: 40px; width: min(420px, 50vw); height: 470px; pointer-events: none; }
+  @media (max-width: 760px) { .xiang { right: -24px; top: 60px; width: 46vw; height: 280px; opacity: .75; } }
+  .hang { display: flex; align-items: baseline; gap: 16px; }
+  .dot { width: 13px; height: 13px; align-self: center; background: var(--yiyang);
+    -webkit-mask: url("assets/ink-dot.svg") center / contain no-repeat; mask: url("assets/ink-dot.svg") center / contain no-repeat; }
+  h1 { margin: 0; font: 500 38px/1.2 var(--serif); letter-spacing: .2em; view-transition-name: yiyang-ming; }
+  .zhen { display: flex; gap: 40px; align-items: flex-start; margin-top: 44px; }
+  .zhen blockquote { margin: 0; writing-mode: vertical-rl; font: 500 22px/2 var(--serif); letter-spacing: .32em; color: var(--ink); height: 15em; }
+  .zhen blockquote small { display: block; margin-right: 14px; font: 400 12.5px/2 var(--serif); letter-spacing: .2em; color: var(--ink-mute); }
+  .zhen .shuo { max-width: 28em; padding-top: 6px; font: 400 17px/2.1 var(--serif); color: var(--ink-soft); text-wrap: pretty; }
+  .zhen .shuo p { margin: 0 0 14px; }
+
+  /* 推门 · 序破急：屋名慢慢起，引文随后 */
+  @keyframes fuxian { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .hang { animation: fuxian 1.6s var(--e-chu) .1s both; }
+  .zhen blockquote { animation: fuxian 1.2s var(--e-chu) .6s both; }
+  .zhen .shuo { animation: fuxian 1s var(--e-chu) 1s both; }
+  /* 移步换景：滑到哪一块，那一块才浮现 */
+  .js .jian { opacity: 0; transform: translateY(14px); transition: opacity 1.1s ease, transform 1.1s var(--e-chu); }
+  .js .jian.dao { opacity: 1; transform: none; }
+
+  .bi { display: block; height: 15px; margin: 64px auto; background: url("assets/brush2.svg") center / 176px 15px no-repeat; }
+  .bi.b3 { background-image: url("assets/brush3.svg"); background-size: 140px 13px; }
+  h2 { margin: 0 0 8px; font: 500 24px/1.4 var(--serif); letter-spacing: .2em; }
+  .h2-sub { margin: 0 0 30px; color: var(--ink-mute); font-size: 14.5px; }
+  section { scroll-margin-top: 84px; }
+
+  /* —— 当令 · 册页：这一篇排成一页线装书——双线版框、朱色界行（乌丝栏）、竖排右起，书口一对鱼尾写篇名，页角一方朱印 —— */
+  .ce { display: flex; justify-content: center; }
+  .ce-ye { position: relative; max-width: 100%; padding: 28px; background: var(--card); border: 1px solid rgba(63, 59, 54, .18);
+    box-shadow: 0 30px 60px -40px rgba(36, 34, 31, .45); }
+  .ce-kuang { direction: rtl; overflow-x: auto; padding: 18px 2px; border: 2px solid rgba(36, 34, 31, .72); outline: 1px solid rgba(36, 34, 31, .4); outline-offset: 3px;
+    scrollbar-width: thin; }
+  .ce-nei {
+    writing-mode: vertical-rl; height: 470px; margin: 0; direction: ltr;
+    font: 400 16px/44px var(--serif); letter-spacing: .16em; color: var(--ink-soft);
+    /* 每一行就是一栏，栏与栏之间一道淡朱线 */
+    background: repeating-linear-gradient(to left, transparent 0 43px, rgba(168, 69, 58, .26) 43px 44px);
+  }
+  .ce-nei p { margin: 0; }
+  .ce-nei small { margin-left: .8em; font-size: 12px; letter-spacing: .2em; color: var(--ink-mute); }
+  .ce-nei .ti { font: 500 22px/44px var(--serif); letter-spacing: .3em; color: var(--ink); }
+  .ce-nei .xiao { font-size: 12.5px; color: var(--zhaojian); letter-spacing: .3em; }
+  .ce-nei .ju { font: 500 18px/44px var(--serif); color: var(--ink); }
+  .ce-nei .chu { font-size: 12.5px; color: var(--ink-mute); letter-spacing: .1em; }
+  .ce-nei .shi { color: var(--zhaojian); }
+  .ce-nei .ti2 { font-size: 12.5px; color: var(--ink-mute); }
+  /* 书口：一栏窄格，上下各一个鱼尾 */
+  .ce-kou { inline-size: 100%; block-size: 44px; display: flex; align-items: center; justify-content: center; gap: 12px;
+    border-left: 1px solid rgba(36, 34, 31, .5); border-right: 1px solid rgba(36, 34, 31, .5); background: var(--card);
+    font-size: 12px; letter-spacing: .3em; color: var(--ink-mute); }
+  .ce-kou i { width: 0; height: 0; border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-left: 9px solid rgba(36, 34, 31, .72); }
+  .ce-kou i:last-child { transform: rotate(180deg); }
+  .ce-yin { position: absolute; left: 36px; bottom: 36px; width: 38px; height: 38px; display: grid; place-items: center; text-align: center;
+    border: 1.6px solid rgba(168, 69, 58, .85); color: rgba(168, 69, 58, .9); font: 400 14px/1.05 "临听月楷", var(--serif); transform: rotate(-3deg); filter: url(#mohen); }
+  .ce-ye.huan { animation: fuxian .6s var(--e-chu) both; }
+
+  /* —— 天 · 心 · 身：三个大字，楷书淡墨写在留白里，背后洇一点各自的颜色；抽屉像古书题签竖着挂在字旁 —— */
+  .sanzi { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .zi-ge { position: relative; isolation: isolate; min-height: 400px; padding: 30px 26px 56px; display: flex; gap: 22px; border-left: 1px solid rgba(63, 59, 54, .12); }
+  .zi-ge:first-child { border-left: 0; }
+  .zi { flex: none; writing-mode: vertical-rl; font: 400 150px/1 var(--kai); color: var(--c); opacity: .92; }
+  .zi-ge::before { content: ""; position: absolute; z-index: -1; left: 4px; top: 60px; width: 220px; height: 220px; border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--c) 14%, transparent), transparent 70%); }
+  .zi-lie { display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 12px; padding-top: 8px; }
+  .qian { writing-mode: vertical-rl; padding: 12px 6px; background: rgba(255, 253, 247, .75); border: 1px solid rgba(63, 59, 54, .16);
+    box-shadow: inset 0 0 0 3px rgba(255, 253, 247, .75), inset 0 0 0 4px rgba(63, 59, 54, .08);
+    font: 500 15px/1 var(--serif); letter-spacing: .4em; color: var(--ink); }
+  .qian small { display: block; margin-top: .6em; font: 400 11.5px/1 var(--sans); letter-spacing: .2em; color: var(--c); }
+  .zi-ju { writing-mode: vertical-rl; max-height: 270px; font: 400 13.5px/1.9 var(--serif); letter-spacing: .14em; color: var(--ink-mute); }
+  .zi-ju cite { font-style: normal; font-size: 12px; color: var(--ink-mute); opacity: .8; }
+  .zi-shu { position: absolute; left: 26px; bottom: 22px; font-size: 12px; letter-spacing: .2em; color: var(--ink-mute); }
+
+  /* —— 一年二十四篇 · 手卷：从右往左展开；左右滑、滚轮、拖纸面都能展开，左轴垂下的丝绳也能拉 —— */
+  .juan { --p: 0; --kai: 0px; position: relative; display: flex; align-items: stretch; height: 300px; margin-bottom: 92px; }
+  .juan-zhi {
+    flex: 1; min-width: 0; direction: rtl; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; cursor: grab;
+    background: #F6F1E7; padding: 11px 0;
+  }
+  /* 绫边：上下两道云纹素绫（Figma AI 素材，assets/juan/ling.jpg），压一道细线；跟着纸一起展开 */
+  .juan::before, .juan::after {
+    content: ""; position: absolute; left: 0; right: 0; height: 11px; z-index: 1; pointer-events: none;
+    background: url("assets/juan/ling.jpg") left center / 240px auto repeat-x;
+  }
+  .juan::before { top: 0; box-shadow: inset 0 -1px 0 rgba(63, 59, 54, .2); }
+  .juan::after { bottom: 0; box-shadow: inset 0 1px 0 rgba(63, 59, 54, .2); }
+  .juan-zhi::-webkit-scrollbar { display: none; }
+  .juan-zhi:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
+  .juan.la .juan-zhi, .juan-zhi.tuo { cursor: grabbing; }
+  .juan-nei { display: flex; height: 100%; width: max-content; }
+  .ji { position: relative; display: flex; padding: 0 18px; }
+  .ji::before { content: ""; position: absolute; inset: 14px 0; z-index: 0; pointer-events: none;
+    background: linear-gradient(180deg, transparent, var(--se) 28%, var(--se) 72%, transparent); opacity: .45; }
+  .ji + .ji { border-right: 1px dashed rgba(63, 59, 54, .12); }
+  .ji-ming { position: relative; z-index: 1; align-self: flex-start; margin: 22px 10px 0 4px; writing-mode: vertical-rl;
+    font: 400 32px/1 var(--kai); color: var(--ink-soft); opacity: .7; }
+  .jq {
+    position: relative; z-index: 1; width: 52px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0;
+    padding: 0 0 22px; border: 0; background: none; cursor: pointer; font: inherit; color: var(--ink-soft);
+  }
+  .jq i { width: 1px; height: 46px; margin-bottom: 12px; background: rgba(63, 59, 54, .32); transition: height .3s; }
+  .jq.xie i { width: 5px; height: 5px; border-radius: 50%; margin-bottom: 16px; background: var(--c, var(--ink-soft)); }
+  .jq span { writing-mode: vertical-rl; font: 400 14px/1 var(--serif); letter-spacing: .3em; transition: color .2s; }
+  .jq:hover span, .jq.xuan span { color: var(--ink); }
+  .jq:hover i { height: 58px; }
+  .jq.xuan span { text-decoration: underline; text-decoration-color: rgba(168, 69, 58, .5); text-underline-offset: 6px; }
+  .jq:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: -4px; }
+  .jq.jin span { color: var(--zhaojian); }
+  .jq-yin { position: absolute; bottom: 132px; left: 50%; width: 30px; height: 30px; margin-left: -15px; display: grid; place-items: center;
+    border: 1.5px solid rgba(168, 69, 58, .85); color: rgba(168, 69, 58, .92); font: 400 17px/1 var(--kai); transform: rotate(-4deg); filter: url(#mohen); }
+  /* 卷轴：水墨笔意——淡赭墨干笔擦出木纹，上下轴头一层淡罩染（Figma AI 素材，assets/juan/zhou-mo.png）。
+     上下各伸出纸面一截；越往后读，左边没展开的那卷越细，右边读过卷起来的越粗 */
+  .zhou { position: relative; z-index: 2; flex: none; margin: -22px 0;
+    background: url("assets/juan/zhou-mo.png") center / 100% 100% no-repeat; }
+  .zhou.zuo { width: calc(15px + 11px * (1 - var(--p))); transform: translateX(var(--kai)); }
+  .zhou.you { width: calc(15px + 11px * var(--p)); }
+  /* 丝绳和玉别子：挂在左边卷轴下面；按住往左拉，卷子就往左展开 */
+  .sheng { position: absolute; top: calc(100% - 26px); left: 50%; width: 132px; height: 129px; cursor: grab; touch-action: none;
+    transform-origin: 0 0; }
+  /* 丝绳是一笔靛灰墨线，绳头一枚透明淡彩的青白玉别子（Figma AI 素材，assets/juan/sheng-mo.png） */
+  .sheng img { display: block; width: 100%; height: 100%; transform-origin: 0 0; pointer-events: none; user-select: none; }
+  .sheng:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
+  .juan.la .sheng { cursor: grabbing; }
+  .sheng-ti { position: absolute; top: calc(100% + 72px); left: calc(50% + 150px); white-space: nowrap; font-size: 12px; letter-spacing: .2em; color: var(--ink-mute);
+    transition: opacity .6s; }
+  .juan.dongguo .sheng-ti { opacity: 0; }
+  /* 还没滑到时卷着：纸收在右边，左轴停在右轴旁边；滑到了就展开 */
+  .js .juan:not(.zhan) .juan-zhi, .js .juan:not(.zhan)::before, .js .juan:not(.zhan)::after { clip-path: inset(0 0 0 100%); }
+  .juan.zhan .juan-zhi, .juan.zhan::before, .juan.zhan::after { clip-path: inset(0 0 0 0); transition: clip-path 1.6s var(--e-man); }
+  .juan.zhan .zhou.zuo { transition: transform 1.6s var(--e-man), width .3s; }
+
+  /* 选中的那个节气：卷子下面一张小笺 */
+  .jq-ka { max-width: 560px; margin-left: auto; padding: 22px 26px; border: 1px solid var(--line-soft); border-radius: 4px; background: rgba(255, 254, 248, .55); }
+  .jq-ka .ming { margin: 0; font: 500 22px/1.3 var(--serif); letter-spacing: .2em; }
+  .jq-ka .ming small { margin-left: 12px; font: 400 13px var(--sans); letter-spacing: .2em; color: var(--c); }
+  .jq-ka .ju { margin: 12px 0 8px; font: 400 16px/1.9 var(--serif); color: var(--ink); }
+  .jq-ka .ju cite { display: block; font: normal 400 12px/1.6 var(--serif); letter-spacing: .08em; color: var(--ink-mute); }
+  .jq-ka .ti { margin: 0; font-size: 13.5px; color: var(--ink-mute); }
+  .du, .rili {
+    display: inline-flex; align-items: center; gap: 8px; padding: 0 0 2px; border: 0; background: none; cursor: pointer; text-decoration: none;
+    font: 400 14px/1.8 var(--sans); letter-spacing: .1em; color: var(--ink-soft); border-bottom: 1px solid var(--line);
+  }
+  .du { margin-top: 12px; border-bottom-color: rgba(168, 69, 58, .5); }
+  .du i, .rili i { font-style: normal; transition: transform .2s; }
+  .du:hover, .rili:hover { color: var(--ink); border-bottom-color: var(--ink-soft); }
+  .du:hover i, .rili:hover i { transform: translateX(3px); }
+  .du:focus-visible, .rili:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
+  .rili-hang { max-width: 560px; margin: 16px 0 0 auto; font-size: 13px; color: var(--ink-mute); text-align: right; }
+  .rili-hang .rili { margin-right: 12px; }
+
+  /* 三本书 */
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 13px 14px; border-bottom: 1px solid var(--line-soft); text-align: left; vertical-align: top; }
+  th { font: 400 12px/1.4 var(--sans); letter-spacing: .2em; color: var(--ink-mute); }
+  td:first-child { font-family: var(--serif); font-weight: 500; white-space: nowrap; }
+  .fenqi-tou { margin: 34px 0 0; font: 400 11.5px/1 var(--sans); letter-spacing: .3em; color: var(--ink-mute); }
+  .fenqi { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; font: 400 14.5px/1.9 var(--serif); color: var(--ink-soft); }
+  .fenqi b { font-weight: 500; color: var(--ink); }
+
+  /* 收尾：一句提醒，留言的门 */
+  .liuyan { text-align: center; padding: 104px 24px 112px; }
+  .liuyan .tixing { margin: 0 0 36px; font: 400 13px/2 var(--serif); letter-spacing: .14em; color: var(--ink-mute); }
+  .liuyan p { margin: 0 0 30px; color: var(--ink-mute); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px; text-decoration: none; cursor: pointer;
+    background: transparent; color: var(--ink-soft); border: 1px solid rgba(63, 59, 54, .42);
+    padding: 11px 24px; border-radius: 2px; font: 400 15px/1.4 var(--sans); letter-spacing: .08em;
+    transition: background .2s, border-color .2s;
+  }
+  .btn:hover { background: rgba(59, 58, 62, .05); border-color: var(--ink-soft); }
+  .btn:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
+
+  footer { border-top: 1px solid rgba(63, 59, 54, .1); padding: 28px 0 40px; font-size: 13px; color: var(--ink-mute); position: relative; z-index: 1; }
+  footer .wrap { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  footer .luokuan { display: flex; align-items: center; gap: 16px; }
+  .zhuyin {
+    display: inline-flex; flex-direction: column; align-items: center; padding: 6px 5px;
+    border: 1.4px solid rgba(168, 69, 58, .9); border-radius: 2px; transform: rotate(-2deg);
+    font: 400 15px/1.12 "临听月楷", var(--serif); color: rgba(168, 69, 58, .92); filter: url(#mohen);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .hang, .zhen blockquote, .zhen .shuo, .ce-ye.huan { animation: none; }
+    .js .jian { opacity: 1; transform: none; transition: none; }
+    .juan.zhan .juan-zhi, .juan.zhan::before, .juan.zhan::after, .juan.zhan .zhou.zuo { transition: none; }
+  }
+  @media (max-width: 860px) {
+    .sanzi { grid-template-columns: 1fr; }
+    .zi-ge { min-height: 0; padding: 28px 8px 52px; border-left: 0; border-top: 1px solid rgba(63, 59, 54, .12); }
+    .zi-ge:first-child { border-top: 0; }
+    .zi { font-size: 118px; }
+    .jq-ka, .rili-hang { margin-left: 0; max-width: none; text-align: left; }
+  }
+  @media (max-width: 720px) {
+    /* 手机上竖排太难读：册页改横排，界行改成横线 */
+    .ce-ye { padding: 16px; }
+    .ce-kuang { direction: ltr; padding: 6px 18px; }
+    .ce-nei { writing-mode: horizontal-tb; height: auto; line-height: 2.2;
+      background: repeating-linear-gradient(to bottom, transparent 0 calc(2.2em - 1px), rgba(168, 69, 58, .2) calc(2.2em - 1px) 2.2em); }
+    .ce-nei .ti, .ce-nei .ju { line-height: 2.2; }
+    .ce-kou { inline-size: auto; block-size: auto; padding: 4px 0; margin: 6px 0; border: 0; border-top: 1px solid rgba(36, 34, 31, .5); border-bottom: 1px solid rgba(36, 34, 31, .5); }
+    .ce-kou i { transform: rotate(90deg); } .ce-kou i:last-child { transform: rotate(-90deg); }
+    .ce-yin { left: auto; right: 24px; bottom: 24px; }
+  }
+  /* —— 手机：手卷换成一把折扇（桌面仍是手卷）——
+     二十四片扇叶，立春在右、大寒在左；拇指左右滑换节气，点扇叶也行。
+     动画只用一条缓动 var(--e-chu)，起步快、收尾慢，不回弹；上下的标题、小笺、日历都不变 */
+  .h2-sub .sj { display: none; }
+  .shan { display: none; }
+  .shan-kai { transform-box: view-box; transform-origin: 187.5px 200px; }
+  .shan-ye { cursor: pointer; outline: none; filter: drop-shadow(0 1px 1.2px rgba(70, 45, 20, .2));
+    transition: transform .6s var(--e-chu), filter .6s var(--e-chu); }
+  .shan-ye.xuan { transform: translate(var(--dx), var(--dy)); filter: drop-shadow(0 4px 5px rgba(70, 45, 20, .3)); }
+  .shan-ye text { font: 400 14px var(--serif); fill: var(--ink); transition: opacity .8s ease .5s, fill .3s; pointer-events: none; }
+  .shan-ye.xuan text { fill: var(--ink); font-weight: 500; }
+  .shan-ye.jin text { fill: var(--zhaojian); }
+  .shan-liang { opacity: 0; transition: opacity .5s var(--e-chu); pointer-events: none; }
+  .shan-ye.xuan .shan-liang { opacity: 1; }
+  .shan-bian { stroke: var(--zhaojian); stroke-width: 1; stroke-opacity: 0; transition: stroke-opacity .5s; pointer-events: none; }
+  .shan-ye.xuan .shan-bian { stroke-opacity: .65; }
+  .shan-ye:focus-visible .shan-bian { stroke: var(--ink-soft); stroke-opacity: .85; }
+  .shan-gu { stroke: rgba(112, 84, 48, .32); stroke-width: .6; pointer-events: none; }
+  .shan-gen { stroke: #B89B6E; stroke-width: .9; stroke-opacity: .7; pointer-events: none; }
+  .shan-dian { fill: var(--c); pointer-events: none; }
+  .shan-yin rect { fill: rgba(168, 69, 58, .07); stroke: rgba(168, 69, 58, .85); stroke-width: 1.3; }
+  .shan-yin text { font: 400 14px var(--kai); fill: rgba(168, 69, 58, .92); text-anchor: middle; dominant-baseline: central; }
+  .shan-yin { filter: url(#mohen); pointer-events: none; }
+  #shan-ji text { font: 400 24px var(--kai); fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+  #shan-ji, .shan-wen { transition: opacity 1s ease .6s; }
+  .jq-xia { display: block; }
+  .jq-lian { display: none; }
+  @media (max-width: 720px) {
+    .juan { display: none; }
+    .h2-sub .pc { display: none; }
+    .h2-sub .sj { display: inline; }
+    .shan { display: block; margin: 6px -6px 22px; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+      background: radial-gradient(ellipse 62% 80% at 50% 100%, rgba(255, 253, 247, .85), transparent 72%); }
+    .shan svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .js .shan-kai { transform: rotate(var(--cl)); transition: transform 1.3s var(--e-chu) calc(var(--i) * 26ms); }
+    .js .shan.kai .shan-kai { transform: none; }
+    .js .shan:not(.kai) .shan-ye text, .js .shan:not(.kai) #shan-ji, .js .shan:not(.kai) .shan-wen { opacity: 0; }
+    .jq-xia { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+    .jq-xia .du { margin-top: 0; }
+    .jq-lian { display: flex; gap: 18px; margin-left: auto; }
+    .jq-lian button { padding: 6px 0; border: 0; background: none; cursor: pointer; font: 400 13px/1.4 var(--serif); letter-spacing: .1em; color: var(--ink-mute); }
+    .jq-lian button:hover { color: var(--ink); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .js .shan-kai, .shan-ye, .shan-ye text, .shan-liang, .shan-bian, #shan-ji, .shan-wen { transition: none; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 16px; }
+    nav { gap: 16px; font-size: 13px; }
+    .tou { padding-top: 60px; }
+    h1 { font-size: 32px; }
+    .zhen { flex-direction: column; gap: 22px; margin-top: 30px; }
+    .zhen blockquote { writing-mode: horizontal-tb; height: auto; font-size: 19px; letter-spacing: .12em; }
+    .zhen blockquote small { margin: 6px 0 0; }
+    .zhen .shuo { font-size: 16px; }
+    .bi { margin: 48px auto; }
+
+    .jq { width: 46px; }
+    table { font-size: 13px; } th, td { padding: 10px 8px; }
+    td:first-child { white-space: normal; }
+    .liuyan { padding: 76px 16px 84px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="mark" href="./"><span class="seal">听</span><b>临听月</b></a>
+    <nav>
+      <a href="./#zhaojian">照见</a>
+      <a href="shufang.html">书房</a>
+      <a href="yiyang.html" aria-current="page">颐养</a>
+      <a href="./#about">关于</a>
+    </nav>
+  </div>
+</header>
+
+<main class="lz-ru">
+  <section class="wrap tou">
+    <div class="xiang" aria-hidden="true"></div>
+    <div class="hang">
+      <i class="dot" aria-hidden="true"></i>
+      <h1 title="出自《周易·颐卦》">颐养</h1>
+    </div>
+    <div class="zhen">
+      <blockquote>山下有雷，颐<br>君子以慎言语，节饮食<small>《周易·颐·象传》</small></blockquote>
+      <div class="shuo">
+        <p>颐，是腮颊。山在上不动，雷在下动，像一张说话、吃饭的嘴。</p>
+        <p>古人看着它，想到养生：话，出口慢一点；饭，入口少一点。</p>
+        <p>话少了，才听得见。这里跟着节气，一篇讲一个古人的道理。</p>
+      </div>
+    </div>
+  </section>
+
+  <i class="bi" aria-hidden="true"></i>
+
+  <section class="wrap jian" id="dangling-qu" aria-labelledby="dl-h">
+    <h2 id="dl-h">当令</h2>
+    <p class="h2-sub" id="dl-sub"></p>
+    <div class="ce">
+      <article class="ce-ye" id="ce-ye" aria-live="polite">
+        <div class="ce-kuang"><div class="ce-nei" id="ce-nei"></div></div>
+        <span class="ce-yin" aria-hidden="true">慢<br>听</span>
+      </article>
+    </div>
+  </section>
+
+  <i class="bi b3" aria-hidden="true"></i>
+
+  <section class="wrap jian">
+    <h2>天 · 心 · 身</h2>
+    <p class="h2-sub">先顺天，再安心，然后好好过日子</p>
+    <div class="sanzi">
+      <div class="zi-ge" style="--c:var(--tian)">
+        <div class="zi" aria-hidden="true">天</div>
+        <div class="zi-lie">
+          <span class="qian">顺时<small>天</small></span>
+          <span class="zi-ju">春夏养阳，秋冬养阴，以从其根<cite>　《素问》</cite></span>
+        </div>
+        <span class="zi-shu">《黄帝内经》 · 4 篇</span>
+      </div>
+      <div class="zi-ge" style="--c:var(--xin)">
+        <div class="zi" aria-hidden="true">心</div>
+        <div class="zi-lie">
+          <span class="qian">调神<small>心</small></span>
+          <span class="zi-ju">修性以保神，安心以全身<cite>　嵇康</cite></span>
+        </div>
+        <span class="zi-shu">嵇康《养生论》 · 6 篇</span>
+      </div>
+      <div class="zi-ge" style="--c:var(--shen)">
+        <div class="zi" aria-hidden="true">身</div>
+        <div class="zi-lie">
+          <span class="qian">起居<small>身</small></span>
+          <span class="qian">饮食<small>身</small></span>
+          <span class="qian">动形<small>身</small></span>
+          <span class="zi-ju">食饮有节，起居有常<cite>　《素问》</cite></span>
+        </div>
+        <span class="zi-shu">曹庭栋《老老恒言》 · 14 篇</span>
+      </div>
+    </div>
+  </section>
+
+  <i class="bi" aria-hidden="true"></i>
+
+  <section class="wrap jian">
+    <h2>一年二十四篇</h2>
+    <p class="h2-sub"><span class="pc">一年展成一卷，从右往左读；朱印那一格是现在</span><span class="sj">一年是一把折扇，拇指左右滑，看每个节气；朱印那一片是现在</span></p>
+    <div class="shan" id="shan">
+      <svg viewBox="0 0 375 218" role="group" aria-label="二十四节气折扇，左右滑动换节气">
+        <defs>
+          <radialGradient id="shan-hui" gradientUnits="userSpaceOnUse" cx="187.5" cy="200" r="168">
+            <stop offset=".3" stop-color="#50371E" stop-opacity=".16"/><stop offset=".62" stop-color="#50371E" stop-opacity="0"/><stop offset="1" stop-color="#FFFCF3" stop-opacity=".18"/>
+          </radialGradient>
+          <radialGradient id="shan-ding" cx=".4" cy=".35" r=".8">
+            <stop offset="0" stop-color="#FFF8E0"/><stop offset=".6" stop-color="#D1BD94"/><stop offset="1" stop-color="#8F734C"/>
+          </radialGradient>
+          <filter id="shan-ying" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="5"/></filter>
+          <filter id="shan-wenli" x="0" y="0" width="100%" height="100%">
+            <feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="7"/>
+            <feColorMatrix values="0 0 0 0 .35  0 0 0 0 .25  0 0 0 0 .15  0 0 0 .9 -.4"/>
+          </filter>
+          <clipPath id="shan-clip"><path id="shan-clip-d"/></clipPath>
+        </defs>
+        <ellipse cx="187.5" cy="203" rx="150" ry="5" fill="rgba(70,45,20,.22)" filter="url(#shan-ying)"/>
+        <g id="shan-qun"></g>
+        <g class="shan-wen" clip-path="url(#shan-clip)" pointer-events="none"><rect width="375" height="218" filter="url(#shan-wenli)" opacity=".5"/></g>
+        <g id="shan-ji" pointer-events="none"></g>
+        <g pointer-events="none" style="filter: drop-shadow(0 1.5px 1.5px rgba(70,45,20,.3))">
+          <line x1="187.5" y1="200" x2="363.5" y2="200" stroke="#8A6E50" stroke-width="3" stroke-linecap="round"/>
+          <line x1="11.5" y1="200" x2="187.5" y2="200" stroke="#8A6E50" stroke-width="3" stroke-linecap="round"/>
+          <line x1="192" y1="199.1" x2="354" y2="199.1" stroke="#D9C6A0" stroke-width=".8" opacity=".7"/>
+          <line x1="21" y1="199.1" x2="183" y2="199.1" stroke="#D9C6A0" stroke-width=".8" opacity=".7"/>
+          <circle cx="187.5" cy="200" r="6" fill="url(#shan-ding)" stroke="rgba(110,80,55,.5)" stroke-width=".8"/>
+          <circle cx="187.5" cy="200" r="1.8" fill="#6E5139"/>
+        </g>
+      </svg>
+    </div>
+    <div class="juan" id="juan">
+      <div class="zhou zuo" id="zhou-zuo">
+        <span class="sheng" id="sheng" role="button" tabindex="0" aria-label="拉开手卷：往左拉展开，左右方向键也可以">
+          <img id="sheng-tu" src="assets/juan/sheng-mo.png" alt="" draggable="false" width="132" height="129">
+        </span>
+        <span class="sheng-ti" aria-hidden="true">左右滑动，展开这一卷</span>
+      </div>
+      <div class="juan-zhi" id="juan-zhi" tabindex="0" role="group" aria-label="二十四节气手卷，左右滑动看全年">
+        <div class="juan-nei" id="juan-nei"></div>
+      </div>
+      <div class="zhou you" aria-hidden="true"></div>
+    </div>
+    <div class="jq-ka" id="jq-ka" aria-live="polite"></div>
+    <p class="rili-hang"><a class="rili" id="rili" href="jieqi.ics" download data-lz="zhi">把节气加进日历 <i>→</i></a>每个节气当天早上提醒一次</p>
+  </section>
+
+  <i class="bi b3" aria-hidden="true"></i>
+
+  <section class="wrap jian">
+    <h2>三本书</h2>
+    <p class="h2-sub">这间屋的道理，只从这三本书里来</p>
+    <table>
+      <thead><tr><th>书</th><th>最看重</th><th>管哪一层</th></tr></thead>
+      <tbody>
+        <tr><td>《黄帝内经》</td><td>顺时，有常有节</td><td>天，也给心和身打底</td></tr>
+        <tr><td>嵇康《养生论》</td><td>养神为先，少私寡欲</td><td>心</td></tr>
+        <tr><td>曹庭栋《老老恒言》</td><td>睡、坐、走、吃这些小事</td><td>身</td></tr>
+        <tr><td>旁证</td><td>《吕氏春秋》“流水不腐”、华佗“人体欲得劳动”</td><td>身 · 动形</td></tr>
+      </tbody>
+    </table>
+    <p class="fenqi-tou">三本书不一样的地方</p>
+    <ul class="fenqi">
+      <li><b>先心还是先物</b>：嵇康说先修心，曹庭栋连枕头、席子都讲究。这里先心后物。</li>
+      <li><b>一套规矩还是看人</b>：《内经》给所有人一套四季作息，曹庭栋专写给老人，看身体来。规矩当方向，不当打卡。</li>
+      <li><b>养神还是服食</b>：嵇康同一篇也讲服食（吃丹药一类），这里只取养神。</li>
+    </ul>
+  </section>
+
+  <section class="wrap liuyan">
+    <p class="tixing jian">这里讲的都是古人的看法，不讲治病，也不开方<br>身体不舒服，先去看医生</p>
+    <p class="jian">读到哪一句有感触，也可以告诉我</p>
+    <a class="btn jian" href="https://t.me/LinTingMoon_bot" data-lz="zhi">给我留言</a>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>临听月 · tingmoon.com</span>
+    <span class="luokuan"><span>慢慢听，不着急</span><span class="zhuyin" aria-label="临听月">临<br>听<br>月</span></span>
+  </div>
+</footer>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="mohen" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/>
+  </filter>
+</svg>
+
+<script src="assets/yiyang-data.js"></script>
+<script src="assets/liuzhuan.js" defer></script>
+<script src="assets/moyi.js" defer></script>
+<script src="assets/vendor/motion.js" defer></script>
+<script src="assets/xian.js" defer></script>
+<script src="assets/dong.js" defer></script>
+<script>
+(() => {
+  const Y = window.YIYANG, { JQ, CENG, WEN } = Y;
+  const jing = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const { xian: XIAN, pian: PIAN } = Y.dang();
+  const $ = id => document.getElementById(id);
+
+  const yuan = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  /* —— 当令 · 册页：放一篇文章。默认放这个节气的；没写就放最近写好的那篇 —— */
+  const fang = (i, huan) => {
+    const [m, ct, , , ti] = JQ[i], w = WEN[m];
+    if (!w) return;
+    const kou = yuan("div", "ce-kou"); kou.append(yuan("i"), `颐养 · ${m}`, yuan("i"));
+    const duan = (biao, text, cls) => { const p = yuan("p", cls); if (biao) p.append(yuan("small", null, biao)); p.append(text); return p; };
+    $("ce-nei").replaceChildren(
+      yuan("p", "ti", ti),
+      yuan("p", "xiao", `${m} · ${CENG[ct]} · ${ct}`),
+      yuan("p", "ju", w.ju),
+      yuan("p", "chu", `——${w.chu}`),
+      kou,
+      duan("白话", w.baihua),
+      ...w.daoli.map((t, k) => duan(k ? "" : "古人为什么这么说", t)),
+      duan("今天能做的一件小事", w.xiaoshi, "shi"),
+      yuan("p", "ti2", "这是古人的看法，身体不舒服先去看医生"),
+    );
+    $("ce-ye").setAttribute("aria-label", `${m}，${ti}`);
+    $("dl-sub").textContent = i === XIAN ? `现在是${JQ[XIAN][0]}，读这一篇`
+      : huan ? `${m}的一篇`
+      : `现在是${JQ[XIAN][0]}，这一篇还在写，先读${m}`;
+    if (huan && !jing) { const a = $("ce-ye"); a.classList.remove("huan"); void a.offsetWidth; a.classList.add("huan"); }
+  };
+  if (PIAN >= 0) fang(PIAN, false);
+  else $("dangling-qu").hidden = true; // 一篇都没写的时候整块不出现
+
+  /* —— 一年二十四篇 · 手卷 —— */
+  const C = { 天: "var(--tian)", 心: "var(--xin)", 身: "var(--shen)" };
+  const JI = [["春", "#C9D6C1"], ["夏", "#E3D3B0"], ["秋", "#E2CFB8"], ["冬", "#CBD3DA"]];
+  const juan = $("juan"), zhi = $("juan-zhi"), nei = $("juan-nei"), ka = $("jq-ka"), sheng = $("sheng");
+  const anniu = [];
+  JI.forEach(([jm, se], k) => {
+    const ji = yuan("div", "ji"); ji.style.setProperty("--se", se);
+    ji.append(Object.assign(yuan("span", "ji-ming", jm), { ariaHidden: "true" }));
+    for (let i = k * 6; i < k * 6 + 6; i++) {
+      const [m, ct] = JQ[i], xie = !!WEN[m];
+      const b = yuan("button", "jq" + (xie ? " xie" : "") + (i === XIAN ? " jin" : ""));
+      b.type = "button"; b.style.setProperty("--c", C[CENG[ct]]);
+      b.setAttribute("aria-label", `${m}，${CENG[ct]} · ${ct}${i === XIAN ? "，现在" : ""}${xie ? "，已写" : ""}`);
+      if (i === XIAN) b.append(Object.assign(yuan("em", "jq-yin", "今"), { ariaHidden: "true" }));
+      b.append(yuan("i"), yuan("span", null, m));
+      b.addEventListener("click", () => { if (!zhi.dataset.tuoGuo) xuan(i); });
+      ji.append(b); anniu[i] = b;
+    }
+    nei.append(ji);
+  });
+  let xuanI = XIAN, shanXuan = () => {};
+  const xuan = i => {
+    xuanI = i;
+    const [m, ct, ju, chu, ti] = JQ[i], xie = !!WEN[m];
+    ka.style.setProperty("--c", C[CENG[ct]]);
+    const ming = yuan("p", "ming", m); ming.append(yuan("small", null, `${CENG[ct]} · ${ct}`));
+    const p = yuan("p", "ju", ju); p.append(yuan("cite", null, chu));
+    ka.replaceChildren(ming, p, yuan("p", "ti", xie ? `已写 ·《${ti}》` : `还没写 · 暂定《${ti}》`));
+    const xia = yuan("div", "jq-xia");
+    if (xie) {
+      const b = yuan("button", "du"); b.type = "button"; b.innerHTML = "读这一篇 <i>→</i>";
+      b.addEventListener("click", () => { fang(i, true); $("dangling-qu").scrollIntoView({ block: "start" }); });
+      xia.append(b);
+    }
+    // 手机上折扇旁边的前后节气（桌面隐藏）
+    const lian = yuan("div", "jq-lian");
+    const lj = (k, zuo) => { const b = yuan("button", null, zuo ? `‹ ${JQ[k][0]}` : `${JQ[k][0]} ›`); b.type = "button"; b.addEventListener("click", () => xuan(k)); return b; };
+    if (i > 0) lian.append(lj(i - 1, true));
+    if (i < 23) lian.append(lj(i + 1, false));
+    xia.append(lian); ka.append(xia);
+    anniu.forEach((x, k) => { x.classList.toggle("xuan", k === i); x.setAttribute("aria-pressed", k === i); });
+    shanXuan(i);
+    if (!jing && ka.dataset.zai) ka.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.16, 1, .3, 1)" });
+    ka.dataset.zai = "1";
+  };
+  xuan(XIAN);
+
+  /* —— 手机：折扇。二十四片扇叶，立春在右、大寒在左；左右滑、点扇叶都能换节气 —— */
+  {
+    const NS = "http://www.w3.org/2000/svg", PX = 187.5, PY = 200, R0 = 50, R1 = 168, BU = 7.5, RAD = Math.PI / 180;
+    const dian = (a, r) => [PX + r * Math.cos(a * RAD), PY - r * Math.sin(a * RAD)];
+    const f = n => n.toFixed(2);
+    const sv = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.append(e); return e; };
+    // 一片扇形：从角度 a1 到 a2（逆时针），内外半径 r0、r1
+    const wedge = (a1, a2, r0, r1) => {
+      const [x1, y1] = dian(a1, r0), [x2, y2] = dian(a1, r1), [x3, y3] = dian(a2, r1), [x4, y4] = dian(a2, r0);
+      return `M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}A${r1} ${r1} 0 0 0 ${f(x3)} ${f(y3)}L${f(x4)} ${f(y4)}A${r0} ${r0} 0 0 1 ${f(x1)} ${f(y1)}Z`;
+    };
+    const SHAN_SE = ["#D3DEC4", "#E9D8AE", "#E6D0B2", "#CCD4D9"]; // 春夏秋冬的纸色
+    const shan = $("shan"), qun = $("shan-qun");
+    $("shan-clip-d").setAttribute("d", wedge(0, 180, R0 - 2, R1));
+    const ye = [];
+    for (let i = 0; i < 24; i++) {
+      const [m, ct] = JQ[i], xie = !!WEN[m], th = BU / 2 + BU * i, a1 = th - BU / 2 - .3, a2 = th + BU / 2 + .3;
+      const kai = sv("g", { class: "shan-kai" }, qun);
+      kai.style.setProperty("--cl", BU * i + "deg"); kai.style.setProperty("--i", i);
+      const g = sv("g", { class: "shan-ye" + (i === XIAN ? " jin" : ""), role: "button", tabindex: "0", "data-i": i,
+        "aria-label": `${m}，${CENG[ct]} · ${ct}${i === XIAN ? "，现在" : ""}${xie ? "，已写" : ""}` }, kai);
+      g.style.setProperty("--dx", f(Math.cos(th * RAD) * 5) + "px"); g.style.setProperty("--dy", f(-Math.sin(th * RAD) * 5) + "px");
+      g.style.setProperty("--c", C[CENG[ct]]);
+      sv("path", { d: wedge(a1, a2, R0, R1), fill: SHAN_SE[i / 6 | 0] }, g);                   // 纸色
+      sv("path", { d: wedge(a1, th, R0, R1), fill: "rgba(70,48,24,.075)" }, g);                // 褶皱：一半暗
+      sv("path", { d: wedge(th, a2, R0, R1), fill: "rgba(255,252,243,.30)" }, g);              // 褶皱：一半亮
+      sv("path", { d: wedge(a1, a2, R0, R1), fill: "url(#shan-hui)" }, g);                     // 近轴压暗、边缘提亮
+      sv("path", { class: "shan-liang", d: wedge(a1, a2, R0, R1), fill: "rgba(255,253,247,.5)" }, g);
+      sv("path", { class: "shan-bian", d: wedge(a1 + .3, a2 - .3, R0, R1), fill: "none" }, g);
+      const [gx1, gy1] = dian(a2 - .3, R0 + 2), [gx2, gy2] = dian(a2 - .3, R1 - 1), [hx, hy] = dian(a2 - .3, 6);
+      sv("line", { class: "shan-gu", x1: f(gx1), y1: f(gy1), x2: f(gx2), y2: f(gy2) }, g);   // 扇骨
+      sv("line", { class: "shan-gen", x1: f(hx), y1: f(hy), x2: f(gx1), y2: f(gy1) }, g);    // 骨根（纸以下露出来的一截）
+      [[m[0], 148], [m[1], 129]].forEach(([ch, r]) => {
+        const [cx, cy] = dian(th, r);
+        sv("text", { x: f(cx), y: f(cy), transform: `rotate(${f(90 - th)} ${f(cx)} ${f(cy)})`, "text-anchor": "middle", "dominant-baseline": "central" }, g).textContent = ch;
+      });
+      if (xie) { const [dx, dy] = dian(th, 109); sv("circle", { class: "shan-dian", cx: f(dx), cy: f(dy), r: 2.2 }, g); }
+      if (i === XIAN) {
+        const [sx, sy] = dian(th, R1 + 13);
+        const yin = sv("g", { class: "shan-yin", transform: `translate(${f(sx)} ${f(sy)}) rotate(-4)` }, g);
+        sv("rect", { x: -11, y: -11, width: 22, height: 22, rx: 2 }, yin);
+        sv("text", { x: 0, y: 1 }, yin).textContent = "今";
+      }
+      ye.push(g);
+    }
+    // 春夏秋冬：每六片的正中，一个淡淡的大字
+    const ji = $("shan-ji");
+    ["春", "夏", "秋", "冬"].forEach((z, k) => {
+      const th = BU / 2 + BU * (k * 6 + 2.5), [cx, cy] = dian(th, 89);
+      const t = sv("text", { x: f(cx), y: f(cy), opacity: ".42", transform: `rotate(${f(90 - th)} ${f(cx)} ${f(cy)})` }, ji); t.textContent = z;
+    });
+    shanXuan = i => ye.forEach((g, k) => { g.classList.toggle("xuan", k === i); g.setAttribute("aria-pressed", k === i); });
+    shanXuan(xuanI);
+
+    // 点扇叶选节气；按住左右拖，每拖一小段换一个（往左拖 = 往后，往立春的反方向、大寒那边走）
+    let pa = null;
+    shan.addEventListener("pointerdown", ev => { pa = { x: ev.clientX, i: xuanI, dong: false, el: ev.target.closest(".shan-ye") }; });
+    shan.addEventListener("pointermove", ev => {
+      if (!pa) return;
+      const dx = ev.clientX - pa.x;
+      if (!pa.dong && Math.abs(dx) > 8) { pa.dong = true; try { shan.setPointerCapture(ev.pointerId); } catch (e) {} }
+      if (pa.dong) { const n = Math.max(0, Math.min(23, pa.i + Math.round(-dx / 20))); if (n !== xuanI) xuan(n); }
+    });
+    const song = () => { if (!pa) return; if (!pa.dong && pa.el) xuan(+pa.el.dataset.i); pa = null; };
+    shan.addEventListener("pointerup", song); shan.addEventListener("pointercancel", () => { pa = null; });
+    shan.addEventListener("keydown", ev => {
+      if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") { ev.preventDefault(); const n = Math.max(0, Math.min(23, xuanI + (ev.key === "ArrowLeft" ? 1 : -1))); xuan(n); ye[n].focus(); }
+      else if ((ev.key === "Enter" || ev.key === " ") && ev.target.dataset && ev.target.dataset.i) { ev.preventDefault(); xuan(+ev.target.dataset.i); }
+    });
+    // 滑到折扇时，二十四片从合拢展开
+    if (jing || !("IntersectionObserver" in window)) shan.classList.add("kai");
+    else {
+      const kan2 = new IntersectionObserver(([e]) => { if (e.isIntersecting) { kan2.disconnect(); shan.classList.add("kai"); } }, { rootMargin: "0px 0px -15% 0px" });
+      kan2.observe(shan);
+    }
+  }
+
+  // 卷轴粗细：读到哪儿（0 = 刚打开，1 = 卷尾），左边没展开的越来越细，右边卷起来的越来越粗
+  const jinDu = () => {
+    const zong = zhi.scrollWidth - zhi.clientWidth;
+    juan.style.setProperty("--p", zong > 0 ? Math.min(1, Math.abs(zhi.scrollLeft) / zong).toFixed(3) : 0);
+  };
+  let jdDeng = false;
+  zhi.addEventListener("scroll", () => { if (!jdDeng) { jdDeng = true; requestAnimationFrame(() => { jdDeng = false; jinDu(); }); } }, { passive: true });
+  addEventListener("resize", jinDu);
+
+  // 拉绳子：按住玉别子往左拉，卷子往左展开；绳子跟着被拉长一点，松手弹回
+  // 绳子从左轴底下垂下来；往左拉时，绳子跟着往左偏、被拉长一点
+  const tu = $("sheng-tu");
+  let laD = 0;
+  const laSheng = dx => {
+    const d = Math.max(-60, Math.min(20, dx)), a = Math.abs(d);
+    laD = d;
+    tu.style.transform = d ? `skewX(${(-d * .35).toFixed(1)}deg) scaleY(${(1 + a / 260).toFixed(3)})` : "";
+  };
+  let la = null;
+  sheng.addEventListener("pointerdown", ev => {
+    la = { x: ev.clientX, s: zhi.scrollLeft }; sheng.setPointerCapture(ev.pointerId); juan.classList.add("la", "dongguo"); ev.preventDefault();
+  });
+  sheng.addEventListener("pointermove", ev => {
+    if (!la) return;
+    const dx = ev.clientX - la.x;
+    zhi.scrollLeft = la.s + dx * 2.2; // 往左拉（dx 为负）就往左展开
+    laSheng(dx);
+  });
+  const fang2 = () => {
+    if (!la) return;
+    la = null; juan.classList.remove("la");
+    if (jing) { laSheng(0); return; }
+    const t0 = performance.now(), d0 = laD;
+    const tan = now => { const k = Math.min(1, (now - t0) / 420), e = 1 - Math.pow(1 - k, 3); laSheng(d0 * (1 - e) * Math.cos(k * 6)); if (k < 1) requestAnimationFrame(tan); else laSheng(0); };
+    requestAnimationFrame(tan);
+  };
+  sheng.addEventListener("pointerup", fang2);
+  sheng.addEventListener("pointercancel", fang2);
+  sheng.addEventListener("keydown", ev => {
+    if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") { ev.preventDefault(); zhi.scrollBy({ left: ev.key === "ArrowLeft" ? -160 : 160, behavior: jing ? "auto" : "smooth" }); juan.classList.add("dongguo"); }
+  });
+
+  // 用鼠标在纸上按住拖：卷子跟着走（手机上本来就能滑）；拖过就不算点了节气
+  let tuo = null;
+  zhi.addEventListener("pointerdown", ev => { if (ev.pointerType === "mouse" && ev.button === 0) tuo = { x: ev.clientX, s: zhi.scrollLeft, dong: false }; });
+  addEventListener("pointermove", ev => {
+    if (!tuo) return;
+    const dx = ev.clientX - tuo.x;
+    if (!tuo.dong && Math.abs(dx) > 5) { tuo.dong = true; zhi.classList.add("tuo"); zhi.dataset.tuoGuo = "1"; juan.classList.add("dongguo"); }
+    if (tuo.dong) zhi.scrollLeft = tuo.s - dx;
+  });
+  addEventListener("pointerup", () => {
+    if (!tuo) return;
+    tuo = null; zhi.classList.remove("tuo");
+    setTimeout(() => delete zhi.dataset.tuoGuo, 0);
+  });
+  // 访客自己动过卷子（滚轮、手指滑、键盘），“拉开”的提示就收起来；自动移到“今”那一下不算
+  for (const t of ["wheel", "touchstart", "keydown"]) zhi.addEventListener(t, () => juan.classList.add("dongguo"), { once: true, passive: true });
+  // 鼠标滚轮：在卷子上往下滚 = 往左展开，往上滚 = 卷回去；滚到卷头或卷尾就交还给页面，接着往下读
+  zhi.addEventListener("wheel", ev => {
+    if (Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return; // 触控板本来就能左右滑
+    const zong = zhi.scrollWidth - zhi.clientWidth, zai = Math.abs(zhi.scrollLeft);
+    const xiang = ev.deltaY > 0 ? 1 : -1; // 1 = 往后读（往左）
+    if ((xiang > 0 && zai >= zong - 1) || (xiang < 0 && zai <= 1)) return;
+    ev.preventDefault();
+    zhi.scrollLeft -= ev.deltaY * (ev.deltaMode === 1 ? 32 : 1);
+  }, { passive: false });
+
+  // 滑到手卷时，它自己从右往左展开；展开后慢慢移到“今”那一格，绳子轻轻晃一下
+  const zhanKai = () => {
+    juan.classList.add("zhan"); juan.style.setProperty("--kai", "0px"); juan.style.setProperty("--kai-y", "0px");
+    const dao = () => {
+      const b = anniu[XIAN], zr = zhi.getBoundingClientRect(), br = b.getBoundingClientRect();
+      zhi.scrollBy({ left: br.left + br.width / 2 - (zr.left + zr.width / 2), behavior: jing ? "auto" : "smooth" });
+      if (!jing) sheng.animate([{ transform: "rotate(0)" }, { transform: "rotate(7deg)" }, { transform: "rotate(-4deg)" }, { transform: "rotate(2deg)" }, { transform: "rotate(0)" }],
+        { duration: 1600, easing: "ease-out" });
+    };
+    jing ? dao() : setTimeout(dao, 1500);
+  };
+  if (jing || !("IntersectionObserver" in window)) zhanKai();
+  else {
+    // 卷着的时候：电脑上左轴停在右轴旁边（往右挪一个纸宽），手机上地杆贴着天杆（往上挪一个纸高）
+    const kaiKuan = () => { if (!juan.classList.contains("zhan")) { juan.style.setProperty("--kai", zhi.clientWidth + "px"); juan.style.setProperty("--kai-y", zhi.offsetHeight + "px"); } };
+    kaiKuan(); addEventListener("resize", kaiKuan);
+    const kan = new IntersectionObserver(([e]) => { if (e.isIntersecting) { kan.disconnect(); zhanKai(); } }, { rootMargin: "0px 0px -20% 0px" });
+    kan.observe(juan);
+  }
+  jinDu();
+
+  /* 节气日历：苹果手机、电脑上订阅（以后自动更新）；安卓和本机预览改成下载文件 */
+  if (!/Android/i.test(navigator.userAgent) && location.protocol === "https:") {
+    const r = $("rili"); r.href = `webcal://${location.host}/jieqi.ics`; r.removeAttribute("download");
+  }
+
+  /* 移步换景 */
+  document.documentElement.classList.add("lz-ok");
+  const jians = document.querySelectorAll(".jian");
+  if ("IntersectionObserver" in window && !jing) {
+    const kan = new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add("dao"); kan.unobserve(e.target); }
+    }), { rootMargin: "0px 0px -8% 0px" });
+    jians.forEach(x => kan.observe(x));
+  } else jians.forEach(x => x.classList.add("dao"));
+})();
+</script>
+</body>
+</html>

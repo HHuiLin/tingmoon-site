@@ -1,0 +1,4 @@
+# Cloudflare Pages 读这个文件：告诉浏览器和手机日历，jieqi.ics 是日历文件；一小时内用缓存，之后再来取新的
+/jieqi.ics
+  Content-Type: text/calendar; charset=utf-8
+  Cache-Control: public, max-age=3600

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 28" width="320" height="28">
+  <!-- 第二笔：起笔轻、中段略顿、收笔带出一点飞白 -->
+  <defs>
+    <filter id="dry" x="-5%" y="-60%" width="110%" height="220%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8 0.14" numOctaves="3" seed="19" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="4" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.3 2.6" numOctaves="2" seed="8" result="g"/>
+      <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.4 1.75" result="gaps"/>
+      <feComposite in="d" in2="gaps" operator="in"/>
+    </filter>
+  </defs>
+  <path filter="url(#dry)" fill="#3F3B36" fill-opacity=".42" d="M8 14 C 40 12.5, 90 11, 150 12.5 C 170 13, 180 10.5, 200 11.5 C 250 13, 290 12, 314 15 C 270 16.5, 210 17, 160 16.5 C 120 16, 70 17.5, 30 17 C 18 16.8, 10 16, 8 14 Z"/>
+</svg>

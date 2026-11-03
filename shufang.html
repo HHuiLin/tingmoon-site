@@ -1,0 +1,998 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>书房 · 临听月</title>
+<meta name="description" content="读过、觉得值得的书，配一段我的话。">
+<link rel="canonical" href="https://tingmoon.com/shufang.html">
+<meta name="theme-color" content="#EFEAE0">
+<meta name="color-scheme" content="light only">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- 书单早一点开始取，不用等页面画完 -->
+<link rel="preload" href="assets/shufang.json" as="fetch" crossorigin>
+<script>
+  document.documentElement.classList.add("js");
+  // 保险：页面加载完 2.5 秒后，脚本还没走到“移步换景”（说明中途出错了），就撤掉 js 标记，所有内容直接显示，不留空白
+  addEventListener("load", () => setTimeout(() => { if (!document.documentElement.classList.contains("lz-ok")) document.documentElement.classList.remove("js"); }, 2500));
+  if (window.CSSViewTransitionRule) document.documentElement.classList.add("lz-vt");
+  (() => {
+    const q = new URLSearchParams(location.search).get("deng"), h = new Date().getHours();
+    if (q === "1" || (q !== "0" && (h >= 19 || h < 6))) document.documentElement.classList.add("dengxia");
+  })();
+</script>
+<link rel="stylesheet" href="assets/liuzhuan.css">
+<link rel="stylesheet" href="assets/moyi.css">
+<style>
+  @font-face {
+    font-family: "临听月楷"; font-display: swap;
+    src: url("assets/mashanzheng-sub.woff2") format("woff2");
+    unicode-range: U+4E34, U+542C, U+6162, U+6708;
+  }
+  @font-face {
+    font-family: "临听月宋"; font-weight: 400; font-display: swap;
+    src: local("Noto Serif SC"), local("Source Han Serif SC"), local("Noto Serif CJK SC"), url("assets/song-400.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "临听月宋"; font-weight: 500 600; font-display: swap;
+    src: local("Noto Serif SC Medium"), local("Source Han Serif SC Medium"), local("Noto Serif CJK SC Medium"), url("assets/song-500.woff2") format("woff2");
+  }
+  /* 和首页同一套纸墨 */
+  :root {
+    --paper: #EFEAE0; --paper-rgb: 239, 234, 224; --card: #FBF8F1;
+    --ink: #24221F; --ink-soft: #3F3B36; --ink-mute: #6B655C; --line: #C9C2B6; --line-soft: rgba(63, 59, 54, .12);
+    --zhaojian: #A8453A; --shufang: #A88B5C;
+    --serif: "临听月宋", "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", serif;
+    --sans: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    /* 书架上每本书的高度，所有尺寸都从它算出来 */
+    --H: clamp(250px, min(40vh, 30vw), 420px);
+    --D: calc(var(--H) * .64);
+  }
+  .dengxia { --paper: #EDE4D3; --paper-rgb: 237, 228, 211; --card: #F7F0E2; }
+  * { box-sizing: border-box; }
+  html { overflow-x: clip; scrollbar-gutter: stable; }
+  html:has(dialog.xiang[open]) { overflow: hidden; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+    background: var(--paper); color: var(--ink); font: 16px/1.8 var(--sans); -webkit-font-smoothing: antialiased;
+    text-spacing-trim: trim-start; text-autospace: normal; word-break: auto-phrase; line-break: strict;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .5;
+    background-image: radial-gradient(rgba(92, 55, 25, .035) 1px, transparent 1px), radial-gradient(rgba(92, 55, 25, .025) 1px, transparent 1px);
+    background-size: 3px 3px, 7px 7px; background-position: 0 0, 1px 2px;
+  }
+  .dengxia body::after {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse 70% 60% at 12% 0%, rgba(255, 208, 140, .16), transparent 70%);
+  }
+  a { color: inherit; }
+  .wrap { position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(var(--paper-rgb), .82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(63, 59, 54, .1);
+  }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .mark { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .mark b { font: 500 18px/1 var(--serif); letter-spacing: .2em; }
+  .seal {
+    display: inline-grid; place-items: center; width: 22px; height: 22px;
+    border: 1.5px solid var(--zhaojian); border-radius: 3px; transform: rotate(-3deg);
+    color: var(--zhaojian); font: 400 14px/1 "临听月楷", var(--serif);
+  }
+  nav { display: flex; gap: 36px; font-size: 12.5px; letter-spacing: .18em; }
+  nav a { text-decoration: none; color: var(--ink-soft); opacity: .86; transition: opacity .2s; }
+  nav a:hover { opacity: 1; }
+  nav a[aria-current] { opacity: 1; color: var(--ink); box-shadow: 0 1px 0 var(--shufang); }
+  nav .off { color: var(--ink-mute); opacity: .5; cursor: default; }
+
+  main { flex: 1; position: relative; z-index: 1; }
+
+  /* 门头：和首页“屋”的写法一样——墨点、屋名、一句短的“来做什么”，右边一行小字是现状；
+     下面一句引言（首页首屏的写法），再一行怎么用。右边垂着一排竹帘（见 assets/xian.js） */
+  .tou { position: relative; padding-top: 60px; }
+  .tou .hang { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  .tou .state { margin-left: auto; font-size: 13px; letter-spacing: .1em; color: var(--ink-mute); }
+  .tou .lead { margin: 16px 0 0; max-width: 26em; font: 400 clamp(16px, 1.8vw, 18px)/1.9 var(--serif); color: var(--ink-soft); }
+  /* 竹帘（assets/xian.js）：门头右边垂下一排细线，风过时轻轻摆 */
+  /* 静静待一会儿（首页的手法）：停在门头二十秒不动，右边浮出一句竖排的话，只出现一次 */
+  .huiying {
+    position: absolute; right: 30px; top: 150px; margin: 0; writing-mode: vertical-rl; pointer-events: none;
+    font: 400 13px/1.9 var(--serif); letter-spacing: .32em; color: var(--ink-mute);
+    opacity: 0; transform: translateY(-8px); transition: opacity 3s ease, transform 3s ease;
+  }
+  .tou.jing .huiying { opacity: .85; transform: none; }
+  /* 推门 · 序破急（首页的入场节奏）：屋名慢慢起，引言渐快，提示最后； */
+  @keyframes fuxian { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .tou .hang { animation: fuxian 1.6s var(--e-chu) .1s both; }
+  .tou .lead { animation: fuxian 1s var(--e-chu) .7s both; }
+  /* 移步换景：滑到哪里，哪里才浮出来 */
+  .js .jian { opacity: 0; transform: translateY(14px); transition: opacity 1.1s ease, transform 1.1s var(--e-chu); }
+  .js .jian.dao { opacity: 1; transform: none; }
+  /* 收尾：和首页一样，最后留一句话和一个留言的门 */
+  .liuyan { text-align: center; padding: 72px 24px 120px; }
+  .liuyan p { margin: 0 0 30px; color: var(--ink-mute); text-wrap: balance; }
+  .tou .dot { width: 13px; height: 13px; align-self: center; background: var(--shufang);
+    -webkit-mask: url("assets/ink-dot.svg") center / contain no-repeat; mask: url("assets/ink-dot.svg") center / contain no-repeat; }
+  .tou h1 { margin: 0; font: 500 38px/1.2 var(--serif); letter-spacing: .2em; view-transition-name: shufang-ming; }
+  .tou .sub { color: var(--ink-mute); font-size: 15px; }
+
+  /* ——— 书架：一排书脊站在一道很淡的托面上，当前这本抽出来、转身亮出封面 ———
+     所有位置都从书的高度 --H 算，所以任何屏幕上构图一样。舞台里的位置（自上而下）：
+     分类标签 0 → 书架 56 → 书脚 96+H → 书名 136+H */
+  .tai { position: relative; z-index: 1; height: calc(var(--H) + 256px); margin-top: 22px; overflow-x: clip; }
+  .jx {
+    position: absolute; left: 0; right: 0; top: 56px; height: calc(var(--H) + 80px); z-index: 1;
+    perspective: 2200px; perspective-origin: 50% 50%; touch-action: pan-y;
+  }
+  .stage { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+  .probe { position: absolute; left: 0; top: 0; width: 0; height: var(--H); visibility: hidden; pointer-events: none; }
+  /* 托面：不做木板、不围框，一层浅浅的纸色台面，前沿一根细线，底下一抹影子，两头淡进纸里 */
+  .ban {
+    position: absolute; left: 0; right: 0; top: calc(96px + var(--H) - 3px); z-index: 0; height: 22px; margin: 0 8px;
+    border-bottom: 1px solid rgba(63, 59, 54, .34);
+    background: linear-gradient(180deg, rgba(168, 139, 92, 0), rgba(168, 139, 92, .16) 60%, rgba(168, 139, 92, .26));
+    box-shadow: 0 5px 0 -1px rgba(168, 139, 92, .14), 0 20px 28px -18px rgba(36, 34, 31, .42);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  }
+
+  /* 一本书是一个长方体：正面是书脊，右侧面是封面。整本向左转 90 度，封面就对着你 */
+  .tape { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; will-change: transform; cursor: pointer; }
+  .sp, .cv { position: absolute; top: calc(var(--H) / -2); height: var(--H); backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 2px; }
+  .sp { width: var(--ws); left: calc(var(--ws) / -2); transform: translateZ(calc(var(--D) / 2)); }
+  .cv { width: var(--D); left: calc(var(--D) / -2); transform: rotateY(90deg) translateZ(calc(var(--ws) / 2)); box-shadow: 0 30px 60px -28px rgba(20, 16, 10, calc(var(--o, 0) * .55)); }
+  /* 光：书转过来时，书脊暗下去，封面亮起来，像光从侧面照过 */
+  .sp::after, .cv::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #000; pointer-events: none; }
+  .sp::after { opacity: calc(var(--o, 0) * .55); }
+  .cv::after { opacity: calc((1 - var(--o, 0)) * .5); }
+  /* 新上架：上次来过之后放上来的书，书顶上方一个朱色小点 */
+  .xd { position: absolute; left: 50%; top: -15px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--zhaojian); opacity: .85; }
+
+  /* 书脊：圆背，左边受光、右边背光（颜色、装帧沿用原来书架上的画法，字号跟着书高放大） */
+  .jm {
+    position: absolute; inset: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center;
+    background-color: var(--se); color: var(--zi); border-radius: 2px;
+    transform: scale(var(--qian, 1)); transform-origin: 50% 100%;
+    box-shadow: inset 0 0 0 999px rgba(36, 34, 31, var(--an, 0)), inset 0 1px 0 rgba(255, 255, 255, .16), inset -1px 0 0 rgba(0, 0, 0, .2), 3px 0 5px -2px rgba(36, 34, 31, .3);
+  }
+  .jm::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(90deg, rgba(0, 0, 0, .14), rgba(255, 255, 255, .13) 24%, rgba(255, 255, 255, 0) 48%, rgba(0, 0, 0, .18));
+  }
+  .jm b {
+    position: relative; z-index: 1; margin-top: 15%; writing-mode: vertical-rl; white-space: nowrap;
+    font: 500 calc(min(14, var(--d0) * .55) * var(--k, 2) * 1px)/1 var(--serif); letter-spacing: .26em;
+  }
+  .jm small {
+    position: absolute; z-index: 1; bottom: 7%; writing-mode: vertical-rl; white-space: nowrap;
+    font: 400 calc(min(10, var(--d0) * .36) * var(--k, 2) * 1px)/1 var(--serif); letter-spacing: .2em; opacity: .78;
+  }
+  /* 精装：布纹，上下各两道烫线 */
+  .zh-jing .jm {
+    background-image:
+      linear-gradient(var(--zi), var(--zi)), linear-gradient(var(--zi), var(--zi)), linear-gradient(var(--zi), var(--zi)), linear-gradient(var(--zi), var(--zi)),
+      repeating-linear-gradient(45deg, rgba(255, 255, 255, .045) 0 1px, transparent 1px 3px), repeating-linear-gradient(-45deg, rgba(0, 0, 0, .06) 0 1px, transparent 1px 3px);
+    background-size: 100% 2px, 100% 2px, 100% 2px, 100% 2px, auto, auto;
+    background-position: 0 5%, 0 6.3%, 0 93.7%, 0 95%, 0 0, 0 0;
+    background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat, repeat;
+  }
+  .zh-jing .jm b { margin-top: 20%; }
+  /* 平装：纸面，顶上一小块点缀色 */
+  .zh-ping .jm::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 7%; background: var(--dian); opacity: .85; }
+  .zh-ping .jm b { margin-top: 24%; }
+  /* 线装：立着时看到的是书口——一层层纸边，两侧夹着封面的细边，中间插一张写了书名的书签 */
+  .zh-xian .jm {
+    background: repeating-linear-gradient(90deg, #EEE7D7 0 1px, #E2D9C6 1px 2px);
+    box-shadow: inset 0 0 0 999px rgba(36, 34, 31, var(--an, 0)), inset 3px 0 0 var(--se), inset -3px 0 0 var(--se), 3px 0 5px -2px rgba(36, 34, 31, .3);
+    color: #3F3B36;
+  }
+  .zh-xian .jm::after { background: linear-gradient(90deg, rgba(0, 0, 0, .06), rgba(255, 255, 255, .1) 30%, rgba(0, 0, 0, .1)); }
+  .zh-xian .jm b {
+    margin-top: 12%; padding: calc(var(--k, 2) * 3px) 0; width: calc(100% - 10px); display: flex; justify-content: center;
+    background: #F6F1E6; box-shadow: 0 0 0 .5px rgba(63, 59, 54, .3);
+    font-weight: 400; font-size: calc(min(12.5, var(--d0) * .58) * var(--k, 2) * 1px); letter-spacing: .2em;
+  }
+
+  /* —— 封面（字号跟着封面宽度走，书架上和详情里都是同一套画法）—— */
+  .fm { position: absolute; inset: 0; overflow: hidden; background-color: var(--se); color: var(--zi); text-align: left; font-size: calc(var(--D) / 10); }
+  .fm::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+    background: linear-gradient(90deg, rgba(0, 0, 0, .2), transparent .35em, rgba(255, 255, 255, .09) .55em, rgba(0, 0, 0, .05) .8em, transparent 1.1em),
+                linear-gradient(160deg, rgba(255, 255, 255, .12), transparent 42%, rgba(0, 0, 0, .1));
+  }
+  /* 线装：书口在左、订线在右，左上贴一条题签 */
+  .zh-xian .fm { background-image: radial-gradient(rgba(255, 255, 255, .07) .04em, transparent .05em); background-size: .28em .28em; }
+  .zh-xian .fm::before { background: linear-gradient(270deg, rgba(0, 0, 0, .16), transparent 1.4em), linear-gradient(160deg, rgba(255, 255, 255, .1), transparent 45%, rgba(0, 0, 0, .1)); }
+  .zh-xian .fm::after {
+    --x: rgba(242, 236, 224, .85);
+    content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 1.15em; z-index: 2;
+    background:
+      radial-gradient(circle, rgba(25, 22, 19, .55) 0 .06em, transparent .08em) .25em 11% / .3em .3em no-repeat,
+      radial-gradient(circle, rgba(25, 22, 19, .55) 0 .06em, transparent .08em) .25em 37% / .3em .3em no-repeat,
+      radial-gradient(circle, rgba(25, 22, 19, .55) 0 .06em, transparent .08em) .25em 63% / .3em .3em no-repeat,
+      radial-gradient(circle, rgba(25, 22, 19, .55) 0 .06em, transparent .08em) .25em 89% / .3em .3em no-repeat,
+      linear-gradient(var(--x), var(--x)) .38em 11.5% / .8em .05em no-repeat,
+      linear-gradient(var(--x), var(--x)) .38em 37.2% / .8em .05em no-repeat,
+      linear-gradient(var(--x), var(--x)) .38em 62.8% / .8em .05em no-repeat,
+      linear-gradient(var(--x), var(--x)) .38em 88.5% / .8em .05em no-repeat,
+      linear-gradient(var(--x), var(--x)) .38em 0 / .05em 100% no-repeat;
+  }
+  .tiqian {
+    position: absolute; left: .9em; top: .9em; z-index: 1; width: 1.85em; height: 60%;
+    display: flex; align-items: flex-start; justify-content: center; padding-top: .5em;
+    writing-mode: vertical-rl; font: 500 1.08em/1 var(--serif); letter-spacing: .3em; color: #2C2A27;
+    background: #EEE7D7; box-shadow: inset 0 0 0 .04em rgba(60, 50, 40, .3), inset 0 0 0 .16em #EEE7D7, inset 0 0 0 .2em rgba(60, 50, 40, .2);
+  }
+  /* 精装：布面纹理，双线框，烫铜色书名 */
+  .zh-jing .fm {
+    background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, .045) 0 1px, transparent 1px 3px),
+                      repeating-linear-gradient(-45deg, rgba(0, 0, 0, .06) 0 1px, transparent 1px 3px);
+  }
+  .kuang { position: absolute; inset: .75em .75em .75em 1.2em; border: 1px solid color-mix(in srgb, var(--zi) 60%, transparent); }
+  .kuang::after { content: ""; position: absolute; inset: .2em; border: 1px solid color-mix(in srgb, var(--zi) 35%, transparent); }
+  .zh-jing .bt {
+    position: absolute; left: 1.2em; right: .75em; top: 27%; text-align: center;
+    font: 500 1.16em/1.3 var(--serif); letter-spacing: .3em; text-indent: .3em; text-shadow: 0 1px 0 rgba(0, 0, 0, .25);
+  }
+  .zh-jing .bt::after { content: ""; display: block; width: 1.4em; height: 1px; margin: .7em auto 0; background: currentColor; opacity: .6; }
+  .zh-jing .zz { position: absolute; left: 1.2em; right: .75em; bottom: 1.9em; text-align: center; font: 400 .6em/1 var(--serif); letter-spacing: .3em; text-indent: .3em; opacity: .85; }
+  /* 平装：纸面，大字书名，一块点缀色 */
+  .zh-ping .fm { background-image: radial-gradient(rgba(92, 55, 25, .05) .04em, transparent .05em); background-size: .24em .24em; }
+  .zh-ping .bt { position: absolute; left: 1.25em; right: .9em; top: 1.3em; font: 500 1.05em/1.45 var(--serif); letter-spacing: .14em; }
+  .zh-ping .zz { position: absolute; left: 1.25em; bottom: 1.2em; font: 400 .58em/1 var(--sans); letter-spacing: .2em; opacity: .7; }
+  .kuai { position: absolute; background: var(--dian); }
+  .kuai.yuan { right: 1.1em; bottom: 2.5em; width: 3.4em; height: 3.4em; border-radius: 50%; opacity: .88; }
+  .kuai.hu { left: 1.25em; right: 0; bottom: 2.6em; height: 1.7em; opacity: .75;
+    box-shadow: 0 -.5em 0 -.42em var(--dian), 0 -.85em 0 -.46em var(--dian); }
+
+  /* —— 分类标签：像目录上的小格子，底下一块淡赭色滑到当前这本所在的类 —— */
+  .lei { position: absolute; left: 50%; top: 0; z-index: 3; display: flex; gap: 0; font-size: 0; letter-spacing: 0; transform: translateX(-50%); max-width: 100vw; }
+  .lei button {
+    position: relative; z-index: 1; height: 26px; margin: 0 0 0 -1px; padding: 0 15px 0 calc(15px - .2em);
+    border: 1px solid rgba(63, 59, 54, .42); background: transparent; cursor: pointer; white-space: nowrap;
+    font: 400 12.5px/1 var(--serif); letter-spacing: .2em; color: var(--ink-soft); transition: color .45s;
+  }
+  .lei button:first-of-type { margin-left: 0; }
+  .lei button.on { color: var(--ink); }
+  .lei button:hover { background: rgba(168, 139, 92, .1); }
+  .lei button:active { background: rgba(168, 139, 92, .2); }
+  .lei button:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 3px; }
+  .lei .zhi {
+    position: absolute; left: 0; top: 0; z-index: 0; width: 0; height: 26px; pointer-events: none;
+    background: rgba(168, 139, 92, .2); box-shadow: inset 0 -2px 0 var(--shufang);
+    transition: width .6s var(--e-chu), transform .6s var(--e-chu);
+  }
+
+  /* —— 翻开的圆环：落在封面左下角，等书停稳了才冒出来 —— */
+  .kai-q {
+    position: absolute; z-index: 4; left: calc(50% - var(--D) / 2 - 6px); top: calc(96px + var(--H) * .86); width: 46px; height: 46px; padding: 0;
+    border: 1px solid var(--ink-soft); border-radius: 50%; background: rgba(var(--paper-rgb), .78); color: var(--ink);
+    font: 500 12px/1 var(--serif); letter-spacing: .1em; text-indent: .1em; cursor: pointer;
+    transform: translate(-50%, -50%) scale(0); -webkit-tap-highlight-color: transparent;
+  }
+  .kai-q:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
+
+  /* —— 书名：三行，每行一个遮罩，换书时旧的滑出去、新的滑进来 —— */
+  .shuoming {
+    position: absolute; left: 50%; top: calc(96px + var(--H) + 38px); z-index: 2; width: min(92vw, 760px); transform: translateX(-50%);
+    display: grid; gap: 7px; justify-items: center; text-align: center; pointer-events: none;
+  }
+  .mk { position: relative; width: 100%; overflow: hidden; }
+  .mk > span { display: block; }
+  .mk > span:not(:first-child) { position: absolute; left: 0; right: 0; top: 0; }
+  .cm-ti { font: 500 clamp(24px, 2.4vw, 30px)/1.4 var(--serif); letter-spacing: .16em; text-indent: .16em; }
+  .cm-zhe { font: 400 14px/1.7 var(--serif); letter-spacing: .14em; text-indent: .14em; color: var(--ink-mute); }
+  .cm-lei { font: 400 12px/1.7 var(--serif); letter-spacing: .3em; text-indent: .3em; color: var(--ink-mute); opacity: .85; }
+
+  /* —— 左右箭头 —— */
+  .ya {
+    position: absolute; z-index: 4; top: calc(96px + var(--H) + 32px); width: 44px; height: 44px; padding: 0; border: 0; background: none;
+    display: grid; place-items: center; color: var(--ink-soft); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .ya svg { width: 18px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.2; transition: transform .45s var(--e-chu); }
+  .ya.zuo { left: 20px; } .ya.you { right: 20px; }
+  .ya.zuo:hover svg { transform: translateX(-4px); } .ya.you:hover svg { transform: translateX(4px); }
+  .ya:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: -6px; }
+
+  /* —— 光标：只在书架这块出现。书脊上缩小，封面上变成一枚浅色圆盘，里面写“翻开” —— */
+  .cur { position: fixed; left: 0; top: 0; z-index: 20; width: 96px; height: 96px; margin: -48px 0 0 -48px; pointer-events: none; display: none; will-change: transform; }
+  .guang .cur { display: block; }
+  .guang .tai, .guang .tai * { cursor: none; }
+  @property --s { syntax: "<number>"; inherits: false; initial-value: 0; }
+  /* 平时是一滴墨：边缘是晕开的，跟着鼠标慢半拍，快了就被拉长一点，停下又收圆 */
+  .cur .d {
+    position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(36, 34, 31, .82) 30%, rgba(36, 34, 31, .45) 62%, rgba(36, 34, 31, 0) 100%);
+    transform: rotate(var(--rot, 0rad)) scale(calc(var(--s) * var(--sx, 1)), calc(var(--s) * var(--sy, 1)));
+    transition: --s .3s var(--e-chu);
+  }
+  /* 在封面上：墨晕成一小片淡纸色的水渍，里面写“翻开” */
+  .cur .q {
+    position: absolute; inset: 0; border-radius: 50%; transform: scale(.2);
+    background: radial-gradient(circle, rgba(251, 248, 241, .94) 52%, rgba(232, 222, 202, .7) 74%, rgba(232, 222, 202, 0) 100%);
+    transition: transform .6s var(--e-chu), opacity .4s ease; opacity: 0;
+  }
+  .cur b { position: absolute; inset: 0; display: grid; place-items: center; transform: scale(.6); opacity: 0; transition: transform .5s var(--e-chu), opacity .3s ease;
+    font: 500 13px/1 var(--serif); letter-spacing: .2em; text-indent: .2em; color: var(--ink); }
+  .cur.on .d { --s: 1; }
+  .cur.spine .d { --s: 1.25; }
+  .cur.anniu .d { --s: .6; }
+  .cur.open .d { --s: 0; }
+  .cur.open .q { transform: scale(1); opacity: 1; }
+  .cur.open b { transform: scale(1); opacity: 1; }
+
+  /* —— 书架的几种状态：正在搬、网慢、没搬来、空着 —— */
+  .ying-hang { position: absolute; left: 0; right: 0; top: 96px; height: var(--H); display: flex; align-items: flex-end; justify-content: center; gap: 4px; pointer-events: none; }
+  .ying-hang:empty { display: none; }
+  .shu-ying {
+    flex: none; width: calc(var(--w) * var(--k, 2) * .5px); height: calc(var(--h) / 196 * var(--H)); border: 1px dashed rgba(63, 59, 54, .22); border-radius: 1px;
+    background: linear-gradient(90deg, rgba(63, 59, 54, .05), rgba(63, 59, 54, .02));
+    animation: deng 1.8s ease-in-out calc(var(--i) * 140ms) infinite alternate;
+  }
+  @keyframes deng { from { opacity: .35; } to { opacity: .9; } }
+  .tai[data-zt="shi"] .shu-ying, .tai[data-zt="kong"] .shu-ying { animation: none; opacity: .4; }
+  .zt { position: absolute; left: 0; right: 0; top: calc(96px + var(--H) + 38px); z-index: 2; padding: 0 16px; text-align: center; }
+  .zt h2 { margin: 0 0 6px; font: 500 19px/1.5 var(--serif); letter-spacing: .14em; }
+  .zt p { margin: 0; font: 400 14px/1.9 var(--serif); letter-spacing: .1em; color: var(--ink-mute); }
+  .zt > * { animation: lz-lai .5s var(--e-chu) both; }
+  .zt .btn { margin-top: 22px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px; text-decoration: none; cursor: pointer;
+    background: transparent; color: var(--ink-soft); border: 1px solid rgba(63, 59, 54, .42);
+    padding: 11px 24px; border-radius: 2px; font: 400 15px/1.4 var(--sans); letter-spacing: .08em;
+    transition: background .2s, border-color .2s;
+  }
+  .btn:hover { background: rgba(59, 58, 62, .05); border-color: var(--ink-soft); }
+  .btn:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
+  .btn:disabled { opacity: .5; cursor: progress; }
+
+  /* —— 详情：一张纸从封面里长出来，铺满整个屏幕；封面像墨洇开一样显出来，字一行行从遮罩里升起 —— */
+  dialog.xiang {
+    position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0;
+    background: var(--card); color: var(--ink); overflow: hidden;
+  }
+  dialog.xiang[open] { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr); gap: 4vw; padding: 100px 6vw 56px 7vw; }
+  dialog.xiang::backdrop { background: transparent; }
+  .xiang .he {
+    position: absolute; top: 24px; left: 32px; z-index: 2; display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px 0 14px;
+    border: 1px solid rgba(63, 59, 54, .42); background: transparent; cursor: pointer;
+    font: 400 13px/1 var(--serif); letter-spacing: .2em; color: var(--ink-soft); transition: border-color .2s, color .2s;
+  }
+  .xiang .he i { font-style: normal; font-size: 17px; line-height: 1; color: var(--ink-mute); }
+  .xiang .he:hover { color: var(--ink); border-color: var(--ink-soft); }
+  .xiang .he:focus-visible, .xz-fan button:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
+  .xz-mark { position: absolute; top: 0; left: 0; right: 0; height: 76px; display: flex; align-items: center; justify-content: center; gap: 10px; pointer-events: none; }
+  .xz-mark b { font: 500 16px/1 var(--serif); letter-spacing: .2em; }
+  .xz-zuo { align-self: center; max-width: 520px; max-height: 100%; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; padding: 2px 0; }
+  .m { overflow: hidden; padding-bottom: .12em; }
+  .m[hidden] { display: none; }
+  .mi { display: block; margin: 0; transform: translateY(110%); }
+  .xz-lbl { font: 400 12.5px/1.6 var(--serif); letter-spacing: .3em; color: var(--ink-mute); }
+  .xz-ming { font: 500 clamp(40px, 5.2vw, 78px)/1.15 var(--serif); letter-spacing: .12em; }
+  .xz-zhe { font: 400 14px/1.7 var(--serif); letter-spacing: .14em; color: var(--ink-mute); }
+  .xz-jie { font: 400 17px/2 var(--serif); color: var(--ink-soft); max-width: 36em; text-wrap: pretty; }
+  .yao { margin: 0 0 8px; font: 400 11.5px/1 var(--sans); letter-spacing: .3em; color: var(--ink-mute); }
+  .xz-zhai blockquote { margin: 0; font: 500 clamp(18px, 2vw, 22px)/1.8 var(--serif); letter-spacing: .08em; color: var(--ink); text-wrap: pretty; }
+  .xz-zhai .chu { margin: 6px 0 0; font: 400 12.5px/1.6 var(--serif); letter-spacing: .12em; color: var(--ink-mute); }
+  .hua p { margin: 0; font: 400 15.5px/2 var(--serif); color: var(--ink-soft); text-wrap: pretty; }
+  .hua p.dai { color: var(--ink-mute); font-size: 14px; }
+  .xz-fan { display: flex; gap: 28px; padding: 6px 4px 4px; }
+  .xz-fan button { padding: 4px 0; border: 0; border-bottom: 1px solid rgba(63, 59, 54, .3); background: none; cursor: pointer; font: 400 13.5px/1 var(--serif); letter-spacing: .16em; color: var(--ink-soft); transition: color .2s, border-color .2s; }
+  .xz-fan button:hover { color: var(--ink); border-bottom-color: var(--ink-soft); }
+  .xz-fan button[hidden] { display: none; }
+  .xz-you { display: flex; justify-content: center; align-items: center; min-height: 0; }
+  .xz-you svg { height: min(100%, 78vh); max-width: 100%; aspect-ratio: 474 / 740; overflow: visible; transition: filter .8s ease; }
+  /* 影子等墨洇完了再加：洇的时候每一帧都在重画，带着滤镜会卡 */
+  .xz-you svg.ying { filter: drop-shadow(0 24px 26px rgba(36, 34, 31, .26)); }
+
+  footer { border-top: 1px solid rgba(63, 59, 54, .1); padding: 28px 0 40px; font-size: 13px; color: var(--ink-mute); position: relative; z-index: 1; }
+  footer .wrap { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  footer .luokuan { display: flex; align-items: center; gap: 16px; }
+  .zhuyin {
+    display: inline-flex; flex-direction: column; align-items: center; padding: 6px 5px;
+    border: 1.4px solid rgba(168, 69, 58, .9); border-radius: 2px; transform: rotate(-2deg);
+    font: 400 15px/1.12 "临听月楷", var(--serif); color: rgba(168, 69, 58, .92); filter: url(#mohen);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shu-ying, .zt > *, .tou .hang, .tou .lead { animation: none; }
+    .js .jian { opacity: 1; transform: none; transition: none; }
+    .lei .zhi, .ya svg, .cur .q, .cur .d, .cur b { transition: none; }
+  }
+
+  /* 手机：书矮一点；手指左右拖就是翻书架；详情改成一列，封面在上、字在下，整页上下滑 */
+  @media (max-width: 767px) {
+    :root { --H: min(60vw, 40svh); }
+    .wrap { padding: 0 16px; }
+    nav { gap: 16px; font-size: 13px; }
+    nav .off { display: none; }
+    .tou { padding-top: 56px; }
+    .tou .state { margin-left: 0; width: 100%; }
+    .huiying { display: none; }
+    .liuyan { padding: 56px 16px 84px; }
+    .tou h1 { font-size: 32px; }
+    .lei button { padding: 0 9px 0 calc(9px - .2em); font-size: 12px; }
+    .ya.zuo { left: 6px; } .ya.you { right: 6px; }
+    .cm-ti { font-size: 24px; }
+    .ban { top: calc(96px + var(--H) - 3px); }
+    dialog.xiang[open] { display: flex; flex-direction: column; gap: 24px; padding: 84px 22px 40px; overflow-y: auto; }
+    .xiang .he { top: 20px; left: 16px; }
+    .xz-mark { height: 64px; }
+    .xz-you { order: -1; flex: none; height: 46svh; }
+    .xz-you svg { height: 100%; }
+    .xz-zuo { max-width: none; max-height: none; overflow: visible; }
+    .xz-ming { font-size: 42px; }
+    .xz-jie { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="mark" href="./"><span class="seal">听</span><b>临听月</b></a>
+    <nav>
+      <a href="./#zhaojian">照见</a>
+      <a href="shufang.html" aria-current="page">书房</a>
+      <a href="yiyang.html">颐养</a>
+      <a href="./#about">关于</a>
+    </nav>
+  </div>
+</header>
+
+<main class="lz-ru">
+  <section class="wrap tou" id="tou">
+    <p class="huiying" aria-hidden="true">书读到慢处，才听得见</p>
+    <div class="hang">
+      <i class="dot" aria-hidden="true"></i>
+      <h1>书房</h1>
+      <span class="sub">读本书</span>
+      <span class="state" id="shu-shu"></span>
+    </div>
+    <p class="lead">读过、觉得值得的书，配一段我的话。</p>
+  </section>
+
+  <!-- 书架：一排书脊，当前这本转身亮出封面。书单从 assets/shufang.json 来 -->
+  <section class="tai jian" id="tai" aria-label="书房" aria-busy="true">
+    <nav class="lei" id="lei" aria-label="按类找书"><i class="zhi" id="zhi"></i></nav>
+    <div class="jx" id="jx"><div class="stage" id="stage" aria-hidden="true"></div></div>
+    <div class="ying-hang" id="ying" aria-hidden="true"></div>
+    <div class="ban" aria-hidden="true"></div>
+    <button class="ya zuo" id="zuo" type="button" aria-label="上一本"><svg viewBox="0 0 18 10" aria-hidden="true"><path d="M5 1 L1 5 L5 9 M1 5 H17"/></svg></button>
+    <button class="ya you" id="you" type="button" aria-label="下一本"><svg viewBox="0 0 18 10" aria-hidden="true"><path d="M13 1 L17 5 L13 9 M17 5 H1"/></svg></button>
+    <button class="kai-q" id="kai" type="button" aria-label="翻开这本书">翻开</button>
+    <div class="shuoming" id="shuoming" aria-live="polite">
+      <div class="mk cm-ti" id="cm-ti"></div>
+      <div class="mk cm-zhe" id="cm-zhe"></div>
+      <div class="mk cm-lei" id="cm-lei"></div>
+    </div>
+    <div class="zt" id="zt" aria-live="polite"></div>
+    <i class="probe" id="probe" aria-hidden="true"></i>
+  </section>
+
+  <section class="wrap liuyan">
+    <p class="jian">有想推荐给我的书，也可以告诉我</p>
+    <a class="btn jian" href="https://t.me/LinTingMoon_bot" data-lz="zhi">给我留言</a>
+  </section>
+</main>
+
+<div class="cur" id="cur" aria-hidden="true"><i class="q"></i><i class="d"></i><b>翻开</b></div>
+
+<dialog class="xiang" id="xiang" aria-labelledby="xz-ming">
+  <button class="he" type="button" id="he">合上书 <i aria-hidden="true">×</i></button>
+  <div class="xz-mark" aria-hidden="true"><span class="seal">听</span><b>临听月</b></div>
+  <div class="xz-zuo" id="xz-zuo">
+    <div class="m"><p class="mi xz-lbl" id="xz-lbl"></p></div>
+    <div class="m"><h2 class="mi xz-ming" id="xz-ming"></h2></div>
+    <div class="m"><p class="mi xz-zhe" id="xz-zhe"></p></div>
+    <div class="m"><p class="mi xz-jie" id="xz-jie"></p></div>
+    <div class="m" id="xz-zhai-m"><div class="mi xz-zhai" id="xz-zhai"></div></div>
+    <div class="m"><div class="mi hua" id="xz-hua"></div></div>
+    <div class="m"><div class="mi xz-fan"><button type="button" id="shang">← 上一本</button><button type="button" id="xia">下一本 →</button></div></div>
+  </div>
+  <div class="xz-you">
+    <svg id="xz-svg" viewBox="0 0 474 740" aria-hidden="true">
+      <defs>
+        <filter id="ink-f" filterUnits="userSpaceOnUse" x="-80" y="-80" width="634" height="900">
+          <feTurbulence type="fractalNoise" baseFrequency=".011" numOctaves="3" seed="7" result="n"/>
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="120" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+        <mask id="ink-m" maskUnits="userSpaceOnUse" x="-80" y="-80" width="634" height="900">
+          <g filter="url(#ink-f)" fill="#fff" id="ink-g">
+            <circle cx="150" cy="271" r="0"/><circle cx="340" cy="493" r="0"/><circle cx="250" cy="99" r="0"/><circle cx="90" cy="625" r="0"/>
+            <circle cx="400" cy="206" r="0"/><circle cx="260" cy="707" r="0"/><circle cx="230" cy="386" r="0"/>
+          </g>
+        </mask>
+      </defs>
+      <g mask="url(#ink-m)"><foreignObject id="xz-fo" x="0" y="0" width="474" height="740"></foreignObject></g>
+    </svg>
+  </div>
+</dialog>
+
+<footer>
+  <div class="wrap">
+    <span>临听月 · tingmoon.com</span>
+    <span class="luokuan"><span>慢慢听，不着急</span><span class="zhuyin" aria-label="临听月">临<br>听<br>月</span></span>
+  </div>
+</footer>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="mohen" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/>
+  </filter>
+</svg>
+
+<script src="assets/liuzhuan.js" defer></script>
+<script src="assets/moyi.js" defer></script>
+<script src="assets/vendor/motion.js" defer></script>
+<script src="assets/xian.js" defer></script>
+<script src="assets/dong.js" defer></script>
+<script>
+(() => {
+  const jing = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const $ = id => document.getElementById(id);
+  const tai = $("tai"), jx = $("jx"), stage = $("stage"), zt = $("zt"), ying = $("ying"), probe = $("probe");
+  const lei = $("lei"), zhi = $("zhi"), kai = $("kai"), cur = $("cur"), xiang = $("xiang");
+  const capTi = $("cm-ti"), capZhe = $("cm-zhe"), capLei = $("cm-lei");
+  const deng = ms => new Promise(r => setTimeout(r, ms));
+  const yi = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const se = (v, mo) => /^#[0-9a-f]{3,8}$/i.test(v || "") ? v : mo;
+  const shu = (v, xia, shang, mo) => Number.isFinite(+v) ? Math.min(shang, Math.max(xia, +v)) : mo;
+  const mod = (a, n) => ((a % n) + n) % n;
+  const EASE = "cubic-bezier(.2, .8, .2, 1)", SHEET = "cubic-bezier(.76, 0, .18, 1)";
+  // 本机看各种状态：?man=1 网很慢，?shi=1 搬不来，?kong=1 书架空着
+  const q = new URLSearchParams(location.search);
+
+  /* —— 书架的状态 —— */
+  // 书影：书还没搬来时，架上一排淡淡的书脊轮廓（宽 = 厚度）
+  const YING = [[40, 199], [36, 197], [22, 188], [20, 187], [18, 186], [32, 193], [26, 192], [24, 190], [19, 187], [18, 185], [16, 184], [27, 191], [24, 190]];
+  const zhuangTai = (lx, biaoti = "", wen = "", anniu) => {
+    tai.dataset.zt = lx; tai.setAttribute("aria-busy", lx === "zhong");
+    zt.replaceChildren();
+    if (biaoti) zt.append(Object.assign(document.createElement("h2"), { textContent: biaoti }));
+    if (wen) zt.append(Object.assign(document.createElement("p"), { textContent: wen }));
+    if (anniu) {
+      const b = Object.assign(document.createElement("button"), { className: "btn", type: "button", textContent: anniu[0] });
+      b.addEventListener("click", anniu[1]); zt.append(b);
+    }
+  };
+  const fangYing = () => {
+    ying.innerHTML = YING.map(([w, h], i) => `<span class="shu-ying" style="--w:${w};--h:${h};--i:${i}"></span>`).join("");
+  };
+
+  /* —— 数据与摆法 —— */
+  let shuDan = [], N = 0, COP = 3, V = 0;
+  let G = { H: 380, D: 243, k: 1.9, ws: [], gap: [], Pc: [], L: 1, gapAvg: 0, avgW: 60 };
+  let xinShu = new Set();
+  const gao = b => Math.round(184 + (shu(b.h, 140, 280, 200) - 182) * .3);
+  const sui = (id, k) => { let h = k * 97; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h % 1000) / 1000; };
+  const zhuang = b => ["xian", "jing", "ping"].includes(b.zhuang) ? b.zhuang : "ping";
+  const d0Of = b => Math.max(18, shu(b.d, 6, 44, 18));
+  const fengMian = b => b.zhuang === "xian" ? `<span class="tiqian">${yi(b.ming)}</span>`
+    : b.zhuang === "jing" ? `<span class="kuang"></span><span class="bt">${yi(b.ming)}</span><span class="zz">${yi(b.zuozhe)}</span>`
+    : `<span class="bt">${yi(b.ming)}</span><span class="kuai ${b.xing === "hu" ? "hu" : "yuan"}"></span><span class="zz">${yi(b.zuozhe)}</span>`;
+  const jiMian = b => `<span class="jm"><b>${yi(b.ming)}</b>${b.zhuang !== "xian" && d0Of(b) >= 22 && (b.ming + b.zuozhe).length <= 9 ? `<small>${yi(b.zuozhe)}</small>` : ""}</span>`;
+  const seVars = b => `--se:${se(b.se, "#8A8170")};--zi:${se(b.zi, "#2C2A27")};--dian:${se(b.dian, "#A8453A")}`;
+
+  // 量一量：书高从样式里读（用一个看不见的小块量出来），厚度、间隙都跟着它走
+  const geo = () => {
+    const H = probe.offsetHeight || G.H;
+    G.H = H; G.D = H * .64; G.k = H / 196;
+    tai.style.setProperty("--k", G.k.toFixed(3));
+    if (!N) return;
+    G.ws = shuDan.map(b => d0Of(b) * H / 165);
+    G.gap = shuDan.map(b => H * (.006 + sui(b.id, 9) * .018));
+    let x = 0;
+    G.Pc = G.ws.map((w, i) => { const c = x + w / 2; x += w + G.gap[i]; return c; });
+    G.L = x; G.gapAvg = x / N - G.ws.reduce((a, b) => a + b, 0) / N; G.avgW = x / N;
+    tapes.forEach((t, v) => t.style.setProperty("--ws", G.ws[v % N].toFixed(2) + "px"));
+  };
+
+  const tapes = [], lifts = [], visb = [], rs = [], lastTf = [], lastZ = [], lastO = [];
+  const buildTapes = () => {
+    stage.innerHTML = Array.from({ length: V }, (_, v) => {
+      const i = v % N, b = shuDan[i];
+      return `<div class="tape shu zh-${zhuang(b)}" data-v="${v}" style="${seVars(b)};--d0:${d0Of(b)};--qian:${(.985 + sui(b.id, 2) * .02).toFixed(3)};--an:${(sui(b.id, 3) * .06).toFixed(3)}">
+        <div class="sp">${jiMian(b)}${xinShu.has(b.id) ? '<i class="xd"></i>' : ""}</div>
+        <div class="cv"><div class="fm">${fengMian(b)}</div></div>
+      </div>`;
+    }).join("");
+    tapes.length = 0; tapes.push(...stage.children);
+    lifts.length = visb.length = rs.length = lastTf.length = lastZ.length = lastO.length = 0;
+    tapes.forEach((t, v) => { lifts.push(0); visb.push(true); rs.push(99);
+    });
+  };
+
+  /* —— 运动引擎 —— */
+  let s = 0, T = 0, active = -1, hov = -1, mx = -1e4, my = -1e4, cx = -1e4, cy = -1e4, tiltX = 0, tiltY = 0;
+  let onCover = false, isOpen = false, busy = false, inView = true, last = 0;
+  let drag = null, dragged = false, wheelT = 0;
+  const SM = x => x * x * (3 - 2 * x);
+  const Bf = r => Math.abs(r) < 1 ? (r + Math.sin(Math.PI * r) / Math.PI) / 2 : Math.sign(r) * .5;
+  const Pext = vi => { const qn = Math.floor(vi / N); return qn * G.L + G.Pc[vi - qn * N]; };
+
+  let jxR = null;
+  const jxRect = () => jxR || (jxR = jx.getBoundingClientRect());
+  addEventListener("scroll", () => { jxR = taiR = null; }, { passive: true }); addEventListener("resize", () => { jxR = taiR = null; });
+  let taiR = null;
+  const render = () => {
+    if (!N) return;
+    const a = Math.floor(s), f = s - a;
+    const C = Pext(a) * (1 - f) + Pext(a + 1) * f;
+    const wA = G.ws[mod(a, N)] * (1 - f) + G.ws[mod(a + 1, N)] * f;
+    const extra = G.D - wA + 1.6 * G.gapAvg;
+    const half = jx.clientWidth / 2 + 1.5 * G.D, H = G.H;
+    for (let v = 0; v < V; v++) {
+      const vi = v + V * Math.round((s - v) / V), r = vi - s;
+      rs[v] = r;
+      const x = Pext(vi) - C + extra * Bf(r);
+      const show = Math.abs(x) < half;
+      if (show !== visb[v]) { visb[v] = show; tapes[v].style.visibility = show ? "visible" : "hidden"; }
+      if (!show) continue;
+      const o = SM(Math.max(0, 1 - Math.abs(r)));
+      const y = -o * .025 * H - lifts[v] * .045 * H;
+      const t = tapes[v];
+      const tf = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,${(o * .2 * H).toFixed(2)}px) rotateZ(${(-4.5 * o).toFixed(3)}deg) rotateX(${(tiltX * o).toFixed(3)}deg) rotateY(${(-90 * o + tiltY * o).toFixed(3)}deg)`;
+      if (tf === lastTf[v]) continue;           // 没动的书不碰，省得浏览器白白重算
+      lastTf[v] = tf; t.style.transform = tf;
+      const z = Math.max(1, Math.round(100 - Math.abs(r) * 4));
+      if (z !== lastZ[v]) { lastZ[v] = z; t.style.zIndex = z; }
+      const os = o.toFixed(2);
+      if (os !== lastO[v]) { lastO[v] = os; t.style.setProperty("--o", os); }
+    }
+  };
+
+  const frame = now => {
+    requestAnimationFrame(frame);
+    const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
+    if (!N) { moveCur(dt); return; }
+    // 弹簧：一步约 0.9 秒到位，多步会从中间每一本滑过去；拖的时候更跟手
+    const kk = jing ? 1 : 1 - Math.exp(-(drag?.on ? 18 : 5.2) * dt);
+    if (Math.abs(T - s) < 1e-4) s = T; else s += (T - s) * kk;
+    if (Math.abs(s) > 8 * V) { const sh = V * Math.trunc(s / V); s -= sh; T -= sh; }
+    const ai = mod(Math.round(s), N);
+    if (ai !== active) setActive(ai, Math.sign(T - s) || 1);
+    if (!inView && !isOpen) { moveCur(dt); return; }
+
+    const R = jxRect(), W = R.width, ccx = R.left + W / 2, ccy = R.top + R.height / 2;
+    onCover = fine && !isOpen && Math.abs(mx - ccx) < .55 * G.D && Math.abs(my - ccy) < .55 * G.H && Math.abs(T - s) < .3;
+    // 封面像拿在手里的卡片，轻轻朝鼠标那边倾
+    let tY = 0, tX = 0;
+    if (fine && !isOpen && mx > -1e3) {
+      if (onCover) { tY = (mx - ccx) / (.55 * G.D) * 9; tX = -(my - ccy) / (G.H / 2) * 6; }
+      else tY = (mx - ccx) / W * 5;
+    }
+    const kt = jing ? 1 : 1 - Math.exp(-7 * dt);
+    tiltY += (tY - tiltY) * kt; tiltX += (tX - tiltX) * kt;
+    // 鼠标放在书脊上：那本往上抽出一截（每帧按鼠标现在的位置查，书在鼠标下滑过去也不会错）
+    if (fine && mx > -1e3 && !isOpen && !(drag?.on)) { const e = document.elementFromPoint(mx, my)?.closest?.(".tape"); hov = e ? +e.dataset.v : -1; } else hov = -1;
+    const kl = jing ? 1 : 1 - Math.exp(-12 * dt);
+    for (let v = 0; v < V; v++) {
+      const tg = hov === v && Math.abs(rs[v]) > .5 && !(drag?.on) && !isOpen ? 1 : 0;
+      lifts[v] += (tg - lifts[v]) * kl;
+    }
+    render();
+    // 翻开的圆环：书停稳了才冒出来
+    const pk = isOpen || (fine && document.activeElement !== kai) ? 0 : SM(Math.max(0, 1 - Math.abs(T - s) * 3));
+    kai.style.transform = `translate(-50%, -50%) scale(${pk.toFixed(3)})`;
+    kai.style.pointerEvents = pk > .6 ? "auto" : "none";
+    moveCur(dt);
+  };
+  requestAnimationFrame(frame);
+
+  // 光标：只在书架这一块出现
+  const curD = cur.querySelector(".d"); let px = 0, py = 0;
+  const moveCur = dt => {
+    if (!fine) return;
+    const k = 1;
+    if (cx < -1e3) { cx = mx; cy = my; } else { cx += (mx - cx) * k; cy += (my - cy) * k; }
+    cur.style.transform = `translate3d(${cx.toFixed(1)}px,${cy.toFixed(1)}px,0)`;
+    // 墨点被拉长：跟着移动的方向，越快越长
+    const vx = mx - px, vy = my - py, sp = Math.min(1, Math.hypot(mx - px, my - py) / 40); px = mx; py = my;
+    if (sp > .02) curD.style.setProperty("--rot", Math.atan2(vy, vx).toFixed(3) + "rad");
+    curD.style.setProperty("--sx", (1 + sp * .9).toFixed(3)); curD.style.setProperty("--sy", (1 - sp * .3).toFixed(3));
+    const R = taiR || (taiR = tai.getBoundingClientRect());
+    const inTai = !isOpen && mx >= R.left && mx <= R.right && my >= R.top && my <= R.bottom;
+    cur.classList.toggle("on", inTai);
+    cur.classList.toggle("open", inTai && onCover);
+    cur.classList.toggle("spine", inTai && !onCover && hov >= 0 && Math.abs(rs[hov]) > .5);
+    cur.classList.toggle("anniu", inTai && !onCover && overBtn);
+  };
+  let overBtn = false;
+  if (fine) {
+    document.documentElement.classList.add("guang");
+    addEventListener("pointermove", ev => { mx = ev.clientX; my = ev.clientY; jxR = taiR = null; overBtn = !!ev.target.closest?.("button, a"); }, { passive: true });
+    document.documentElement.addEventListener("pointerleave", () => { mx = my = -1e4; });
+  }
+  if ("IntersectionObserver" in window) new IntersectionObserver(es => { inView = es[0].isIntersecting; }, { rootMargin: "80px" }).observe(tai);
+
+  /* —— 书名：每次换书，三行各自从遮罩里滑上来 —— */
+  const swap = (m, text, dir, now) => {
+    if (now || jing) { m.replaceChildren(Object.assign(document.createElement("span"), { textContent: text })); return; }
+    const olds = [...m.children].filter(o => !o.dataset.zou);
+    const n = Object.assign(document.createElement("span"), { textContent: text });
+    m.append(n);
+    n.animate([{ transform: `translateY(${dir * 105}%)` }, { transform: "none" }], { duration: 650, easing: EASE, fill: "both" });
+    olds.forEach(o => {
+      o.dataset.zou = "1";
+      const from = getComputedStyle(o).transform;
+      o.animate([{ transform: from }, { transform: `translateY(${-dir * 105}%)` }], { duration: 650, easing: EASE, fill: "both" }).finished.then(() => o.remove(), () => {});
+    });
+  };
+  const setActive = (i, dir = 1, now) => {
+    active = i;
+    const b = shuDan[i];
+    swap(capTi, b.ming, dir, now);
+    swap(capZhe, `${b.zuozhe} · ${b.shidai}`, dir, now);
+    swap(capLei, `${b.lei || "其他"} · 第 ${i + 1} 本`, dir, now);
+    kai.setAttribute("aria-label", `翻开《${b.ming}》`);
+    if (tabLock && Math.abs(T - s) > .6) return;   // 点了标签正在赶路：色块先停在目标上，不跟着路过的书乱跳
+    tabLock = ""; posInd(b.lei || "其他", now);
+  };
+
+  /* —— 分类标签：当前这本在哪一类，淡赭色的块就滑到哪一类 —— */
+  const posInd = (lx, now) => {
+    const btn = [...lei.querySelectorAll("button")].find(x => x.dataset.lei === lx);
+    lei.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === btn));
+    if (!btn) return;
+    if (now) zhi.style.transition = "none";
+    zhi.style.width = btn.offsetWidth + "px"; zhi.style.transform = `translateX(${btn.offsetLeft}px)`;
+    if (now) { void zhi.offsetWidth; zhi.style.transition = ""; }
+  };
+  // 往目标那本走最近的一条路
+  let tabLock = "";
+  const goTo = idx => { const cur0 = mod(Math.round(T), N); let d = mod(idx - cur0, N); if (d > N / 2) d -= N; T = Math.round(T) + d; };
+
+  /* —— 取书单、摆上去 —— */
+  let banZhe = false;
+  const banShu = async () => {
+    if (banZhe) return;
+    banZhe = true;
+    if (!ying.firstChild) fangYing();
+    zhuangTai("zhong");
+    const t1 = setTimeout(() => zhuangTai("zhong", "", "正在把书搬上书架"), 600);
+    const t2 = setTimeout(() => zhuangTai("zhong", "", "网有点慢，书还在路上"), 4000);
+    const ctl = new AbortController(), t3 = setTimeout(() => ctl.abort(), 15000);
+    try {
+      if (!navigator.onLine) throw new Error("duanwang");
+      if (q.get("man") === "1") await deng(6500);
+      if (q.get("shi") === "1") { await deng(900); throw new Error("ceshi"); }
+      const r = await fetch("assets/shufang.json", { signal: ctl.signal });
+      if (!r.ok) throw new Error("http " + r.status);
+      const data = await r.json();
+      shuDan = (q.get("kong") === "1" ? [] : data.shu || []).filter(b => b && b.id && b.ming);
+      clearTimeout(t1); clearTimeout(t2);
+      if (!shuDan.length) { fangYing(); zhuangTai("kong", "书架还空着", "读完值得的书，会放到这里"); return; }
+      // 一类一格（按第一次出现的顺序），格里从高到矮
+      const leiXu = [...new Set(shuDan.map(b => b.lei || "其他"))];
+      shuDan.sort((x, y) => leiXu.indexOf(x.lei || "其他") - leiXu.indexOf(y.lei || "其他") || gao(y) - gao(x));
+      N = shuDan.length; COP = Math.max(3, 2 * Math.ceil(12 / N) + 1); V = COP * N;
+      kanXin();
+      document.getElementById("shu-shu").textContent = `${N} 本书 · ${leiXu.length} 格` + (xinShu.size ? ` · 新上架 ${xinShu.size} 本` : "");
+      lei.insertAdjacentHTML("beforeend", `<button type="button" data-lei="" data-i="0">全部</button>` + leiXu.map(l => `<button type="button" data-lei="${yi(l)}" data-i="${shuDan.findIndex(b => (b.lei || "其他") === l)}">${yi(l)}</button>`).join(""));
+      buildTapes();
+      geo();
+      const id = decodeURIComponent(location.hash.slice(1)), hi = shuDan.findIndex(b => b.id === id);
+      s = T = N * (COP >> 1) + Math.max(0, hi);
+      setActive(mod(Math.round(s), N), 1, true);
+      ying.replaceChildren();
+      zhuangTai("hao");
+      render();
+      if (hi >= 0) openDetail(shuDan[hi], { push: false, anim: false });
+    } catch (e) {
+      clearTimeout(t1); clearTimeout(t2);
+      const chongShi = ["再试一次", banShu];
+      // 不是从网址打开的（双击文件、编辑器里的文件预览），浏览器不让读书单——这不是网的问题，说清楚
+      if (!/^https?:$/.test(location.protocol)) zhuangTai("shi", "这里读不到书单", "这是直接打开的文件，用本机预览地址打开就能看到书");
+      else if (!navigator.onLine) zhuangTai("shi", "现在没有网", "网回来后，书会自己搬上来", chongShi);
+      else if (e.name === "AbortError") zhuangTai("shi", "等了太久，书还没搬来", "网可能太慢了，过一会儿再试一次", chongShi);
+      else zhuangTai("shi", "书没搬来", "网络可能不稳，过一会儿再试一次", chongShi);
+    } finally {
+      clearTimeout(t3); banZhe = false;
+    }
+  };
+  // 断网时没搬来的，网一回来就自己再搬一次
+  addEventListener("online", () => { if (tai.dataset.zt === "shi") banShu(); });
+  // 上次来书房之后新上架的书（只记在访客自己的浏览器里；第一次来不标）
+  const kanXin = () => {
+    const d = new Date(), jinRi = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    let shang = null;
+    try { shang = localStorage.getItem("tingmoon:shufang"); localStorage.setItem("tingmoon:shufang", jinRi); } catch (e) { return; }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(shang || "")) xinShu = new Set(shuDan.filter(b => typeof b.ri === "string" && b.ri > shang).map(b => b.id));
+  };
+
+  /* —— 操作：点、拖、滚、按键 —— */
+  lei.addEventListener("click", ev => {
+    const b = ev.target.closest("button");
+    if (!b || !N) return;
+    let i = +b.dataset.i;
+    // 已经在这一类的第一本上再点一下：往下翻一本，别没反应
+    if (mod(Math.round(T), N) === i && Math.abs(T - s) < .2) {
+      const lx = b.dataset.lei, nx = mod(i + 1, N);
+      i = !lx || (shuDan[nx].lei || "其他") === lx ? nx : i;
+    }
+    if (b.dataset.lei) tabLock = b.dataset.lei;
+    posInd(b.dataset.lei || shuDan[i].lei || "其他");   // 色块先滑过去，不等书架
+    goTo(i);
+  });
+  $("zuo").addEventListener("click", () => { if (N) T = Math.round(T) - 1; });
+  $("you").addEventListener("click", () => { if (N) T = Math.round(T) + 1; });
+  kai.addEventListener("click", () => N && openDetail(shuDan[active]));
+  jx.addEventListener("click", ev => {
+    if (dragged) { dragged = false; return; }
+    const t = ev.target.closest(".tape");
+    if (!t || !N) return;
+    const v = +t.dataset.v, r = rs[v];
+    if (Math.abs(r) < .5) openDetail(shuDan[v % N]); else T = Math.round(T + r);
+  });
+  jx.addEventListener("pointerdown", ev => {
+    if (ev.button !== 0 || !N) return;
+    dragged = false; drag = { x: ev.clientX, T0: T, on: false };
+  });
+  addEventListener("pointermove", ev => {
+    if (!drag) return;
+    const dx = ev.clientX - drag.x;
+    if (!drag.on && Math.abs(dx) > 5) { drag.on = true; dragged = true; }
+    if (drag.on) T = drag.T0 - dx / (G.avgW);
+  }, { passive: true });
+  const dragEnd = () => { if (drag?.on) T = Math.round(T); drag = null; };
+  addEventListener("pointerup", dragEnd); addEventListener("pointercancel", dragEnd);
+  // 滚轮：只接管横着滚（触控板、Shift+滚轮）；竖着滚还是翻页面。停下 0.16 秒就吸附到最近的一本
+  jx.addEventListener("wheel", ev => {
+    if (isOpen || !N || Math.abs(ev.deltaX) <= Math.abs(ev.deltaY)) return;
+    ev.preventDefault();
+    T += ev.deltaX / G.avgW * .5;
+    clearTimeout(wheelT); wheelT = setTimeout(() => { T = Math.round(T); }, 160);
+  }, { passive: false });
+  addEventListener("keydown", ev => {
+    if (ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.altKey || !N) return;
+    if (isOpen) { if (ev.key === "ArrowLeft") huan(-1); if (ev.key === "ArrowRight") huan(1); return; }
+    if (/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName) || !inView) return;
+    if (ev.key === "ArrowLeft") T = Math.round(T) - 1;
+    else if (ev.key === "ArrowRight") T = Math.round(T) + 1;
+    else if (ev.key === "Enter" && ev.target === document.body) openDetail(shuDan[active]);
+  });
+  let rsz;
+  addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => { geo(); if (N) { posInd(shuDan[active].lei || "其他", true); render(); } }, 60); });
+  geo();
+
+  /* —— 详情：一张纸从封面里长出来 —— */
+  const lines = () => [...xiang.querySelectorAll(".m:not([hidden]) > .mi")];
+  const circles = [...xiang.querySelectorAll("#ink-g circle")];
+  const BLOB = [0, 120, 220, 300, 360, 420, 180];
+  let inkRaf = 0, textAnims = [], dangQian = null, woHe = false;
+  const fillDetail = b => {
+    const i = shuDan.indexOf(b);
+    $("xz-lbl").textContent = `${b.lei || "其他"} · 第 ${i + 1} 本`;
+    $("xz-ming").textContent = b.ming;
+    $("xz-zhe").textContent = `${b.zuozhe} · ${b.shidai}`;
+    $("xz-jie").textContent = b.jieshao || "";
+    $("xz-zhai-m").hidden = !b.zhai;
+    $("xz-zhai").innerHTML = b.zhai ? `<p class="yao">摘一句</p><blockquote>${yi(b.zhai)}</blockquote>${b.chu ? `<p class="chu">—— ${yi(b.chu)}</p>` : ""}` : "";
+    $("xz-hua").innerHTML = `<p class="yao">我的话</p>${b.hua ? `<p>${yi(b.hua)}</p>` : `<p class="dai">还没写，读完再来补上</p>`}`;
+    $("shang").hidden = i <= 0; $("xia").hidden = i >= N - 1;
+    $("xz-fo").innerHTML = `<div class="fm zh-${zhuang(b)}" style="${seVars(b)};--D:474px;position:relative;width:474px;height:740px">${fengMian(b)}</div>`;
+  };
+  const riQi = (delay0 = 620) => {
+    textAnims.forEach(a => a.cancel()); textAnims = [];
+    lines().forEach((el, i) => textAnims.push(el.animate([{ transform: "translateY(110%)" }, { transform: "none" }],
+      { duration: jing ? 1 : 900, delay: jing ? 0 : delay0 + i * 75, easing: EASE, fill: "both" })));
+  };
+  const svg = $("xz-svg");
+  const inkStart = (delay) => {
+    cancelAnimationFrame(inkRaf); svg.classList.remove("ying");
+    const t0 = performance.now() + (jing ? -5000 : delay);
+    const step = now => {
+      const el = now - t0;
+      circles.forEach((c, i) => { const p = Math.min(1, Math.max(0, (el - BLOB[i]) / 1250)); c.setAttribute("r", (720 * (1 - Math.pow(1 - p, 3))).toFixed(1)); });
+      if (el < 2400) inkRaf = requestAnimationFrame(step); else svg.classList.add("ying");
+    };
+    inkRaf = requestAnimationFrame(step);
+  };
+  const coverRect = () => { render(); return tapes[mod(Math.round(s), V)].querySelector(".cv").getBoundingClientRect(); };
+  const sheetFrom = r => ({ clipPath: `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round 3px)`, transform: "rotate(-4.5deg)" });
+  const sheetFull = { clipPath: "inset(0px 0px 0px 0px round 0px)", transform: "rotate(0deg)" };
+
+  const openDetail = async (b, { push = true, anim = !jing } = {}) => {
+    if (busy || isOpen || !b) return;
+    busy = true; isOpen = true; dangQian = b;
+    const i = shuDan.indexOf(b);
+    if (mod(Math.round(s), N) !== i) { s = T = N * (COP >> 1) + i; } else s = T = Math.round(T);
+    const id = encodeURIComponent(b.id);
+    if (push) history.pushState({ shu: b.id, tui: 1 }, "", "#" + id);
+    else history.replaceState({ shu: b.id, tui: history.state?.tui }, "", "#" + id);
+    fillDetail(b);
+    const r = coverRect();
+    xiang.style.transformOrigin = `${r.left + r.width / 2}px ${r.top + r.height / 2}px`;
+    xiang.showModal(); xiang.scrollTop = 0;
+    riQi(anim ? 620 : 0); inkStart(anim ? 520 : 0);
+    const a = xiang.animate([sheetFrom(r), sheetFull], { duration: anim ? 1050 : 1, easing: SHEET, fill: "both" });
+    await a.finished.catch(() => {});
+    a.cancel(); busy = false;
+  };
+  const closeDetail = async ({ anim = !jing } = {}) => {
+    if (!isOpen || busy) return;
+    busy = true;
+    cancelAnimationFrame(inkRaf);
+    const r = coverRect();
+    xiang.style.transformOrigin = `${r.left + r.width / 2}px ${r.top + r.height / 2}px`;
+    const a = xiang.animate([sheetFull, sheetFrom(r)], { duration: anim ? 850 : 1, easing: SHEET, fill: "both" });
+    await a.finished.catch(() => {});
+    woHe = true; xiang.close(); a.cancel();
+    textAnims.forEach(x => x.cancel()); textAnims = [];
+    circles.forEach(c => c.setAttribute("r", "0"));
+    isOpen = false; busy = false; dangQian = null;
+    kai.focus({ preventScroll: true });
+  };
+  // 不是我们合的（比如连按两次 Esc，浏览器直接关掉了）：把状态收拾干净
+  xiang.addEventListener("close", () => {
+    if (woHe) { woHe = false; return; }
+    cancelAnimationFrame(inkRaf);
+    textAnims.forEach(x => x.cancel()); textAnims = [];
+    isOpen = false; busy = false; dangQian = null;
+    if (history.state?.shu || location.hash) history.replaceState(null, "", location.pathname + location.search);
+  });
+  // 合上：如果是点开时记进了“后退”，就借后退来合，手机上按返回键也能合上
+  const yaoHe = () => { if (history.state?.tui) history.back(); else { closeDetail(); history.replaceState(null, "", location.pathname + location.search); } };
+  function duiQi() {
+    if (busy) { setTimeout(duiQi, 200); return; }
+    const id = history.state?.shu || decodeURIComponent(location.hash.slice(1));
+    const you = shuDan.some(b => b.id === id);
+    if (!you && isOpen) closeDetail();
+    else if (you && !isOpen) openDetail(shuDan.find(b => b.id === id), { push: false });
+  }
+  addEventListener("popstate", duiQi);
+  $("he").addEventListener("click", yaoHe);
+  xiang.addEventListener("cancel", ev => { ev.preventDefault(); yaoHe(); });
+  // 上一本、下一本：书架悄悄跟过去，纸不动，字和封面重新升起来
+  const huan = bu => {
+    if (!isOpen || busy) return;
+    const i = shuDan.indexOf(dangQian) + bu, b = shuDan[i];
+    if (!b) return;
+    dangQian = b; s = T = N * (COP >> 1) + i;
+    history.replaceState({ shu: b.id, tui: history.state?.tui }, "", "#" + encodeURIComponent(b.id));
+    fillDetail(b); riQi(80); inkStart(0);
+    xiang.querySelector(".xz-zuo").scrollTop = 0;
+    const mu = $(bu < 0 ? "shang" : "xia"), ling = $(bu < 0 ? "xia" : "shang");
+    if (mu.hidden) ling.focus();
+  };
+  $("shang").addEventListener("click", () => huan(-1));
+  $("xia").addEventListener("click", () => huan(1));
+
+  /* 移步换景：滑到哪里，哪里才浮出来 */
+  document.documentElement.classList.add("lz-ok");
+  const kanDao = [...document.querySelectorAll(".jian")];
+  if ("IntersectionObserver" in window && !jing) {
+    const kan = new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add("dao"); kan.unobserve(e.target); }
+    }), { rootMargin: "0px 0px -8% 0px" });
+    kanDao.forEach(el => kan.observe(el));
+  } else kanDao.forEach(el => el.classList.add("dao"));
+
+  /* 静静待一会儿：停在门头二十秒不动，浮出一句话。只出现一次 */
+  const tou = document.getElementById("tou");
+  let dengDai;
+  const chongLai = () => {
+    clearTimeout(dengDai);
+    dengDai = setTimeout(() => {
+      if (scrollY < tou.offsetHeight && document.visibilityState === "visible" && !xiang.open) {
+        tou.classList.add("jing");
+        ["pointermove", "scroll", "keydown", "touchstart"].forEach(t => removeEventListener(t, chongLai));
+      } else chongLai();
+    }, 20000);
+  };
+  ["pointermove", "scroll", "keydown", "touchstart"].forEach(t => addEventListener(t, chongLai, { passive: true }));
+  chongLai();
+
+  banShu();
+})();
+</script>
+</body>
+</html>

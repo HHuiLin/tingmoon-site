@@ -1,0 +1,95 @@
+/* 流转：点了链接以后怎么走、网慢了怎么说、断网了怎么办。首页、书房、404 共用。
+   别的脚本也能借它说一句话：window.liuzhuan.shuo("……", [["按钮字", 点了做什么]]) */
+(() => {
+  const html = document.documentElement;
+  const jing = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const vt = html.classList.contains("lz-vt");
+
+  const tiao = document.createElement("div"); tiao.className = "lz-tiao"; tiao.setAttribute("aria-hidden", "true");
+  const ti = document.createElement("div"); ti.className = "lz-ti"; ti.setAttribute("role", "status"); ti.setAttribute("aria-live", "polite");
+  document.body.append(tiao, ti);
+
+  let shouJi;
+  const shuo = (wen, anniu = [], ting = 0) => {
+    clearTimeout(shouJi);
+    ti.replaceChildren(Object.assign(document.createElement("span"), { textContent: wen }));
+    for (const [zi, zuo] of anniu) {
+      const b = Object.assign(document.createElement("button"), { type: "button", textContent: zi });
+      b.addEventListener("click", zuo); ti.append(b);
+    }
+    ti.classList.add("xian");
+    if (ting) shouJi = setTimeout(shou, ting);
+  };
+  const shou = () => ti.classList.remove("xian");
+
+  /* 走：点了链接。快的话什么提示都不出；3 秒还没开说一声网慢；12 秒还没开给两条路 */
+  let ji = [];
+  const huiLai = () => {
+    ji.forEach(clearTimeout); ji = [];
+    html.classList.remove("lz-zou", "lz-likai"); shou();
+  };
+  const zou = (url, danChu) => {
+    if (!navigator.onLine) {
+      shuo("现在没有网，打不开新的一页", [["再试一次", () => zou(url, danChu)]]);
+      return;
+    }
+    huiLai();
+    html.classList.add("lz-zou");
+    ji.push(setTimeout(() => shuo("网有点慢，正在打开"), 3000));
+    ji.push(setTimeout(() => shuo("还没打开，网可能不太好", [
+      // 先看有没有网，没网就别再走一遍（zou 自己会说“现在没有网”）
+      ["再试一次", () => { if (!navigator.onLine) return zou(url, danChu); zou(url, false); location.href = url; }],
+      ["留在这里", () => { window.stop(); huiLai(); }],
+    ]), 12000));
+    if (danChu && !jing) {
+      html.classList.add("lz-likai");
+      ji.push(setTimeout(() => { location.href = url; }, 300));
+    } else if (danChu) location.href = url;
+  };
+
+  document.addEventListener("click", ev => {
+    if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    const a = ev.target.closest("a[href]");
+    if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download") || a.dataset.lz === "zhi") return;
+    const url = new URL(a.href, location.href);
+    if (!/^https?:$/.test(url.protocol)) return;
+    if (url.origin === location.origin && url.pathname === location.pathname && url.search === location.search) return; // 本页里跳
+    const waibu = url.origin !== location.origin;
+    // 站内又支持换页动画：让浏览器自己换，这里只管提示；其余情况先淡出再走
+    const ziJi = !waibu && vt && !jing;
+    if (!ziJi || !navigator.onLine) ev.preventDefault();
+    // 首页“书房”“颐养”的名字跟着飞到那一页的大标题上
+    if (ziJi && a.dataset.ming) {
+      const m = document.querySelector(a.dataset.ming), r = m && m.getBoundingClientRect();
+      if (r && r.bottom > 0 && r.top < innerHeight) m.style.viewTransitionName = a.dataset.mingZi || "shufang-ming";
+    }
+    zou(url.href, !ziJi);
+  });
+
+  // 按“后退”回到这页时（浏览器直接拿出了刚才的页面），把淡掉的样子恢复
+  addEventListener("pageshow", ev => {
+    if (ev.persisted) { huiLai(); document.querySelectorAll("[style*='view-transition-name']").forEach(el => { el.style.viewTransitionName = ""; }); }
+  });
+
+  /* 提前备好：鼠标停在站内链接上（或手指按下）时，悄悄先把下一页取回来，点下去就快 */
+  const bei = new Set();
+  const yuQu = ev => {
+    const a = ev.target.closest && ev.target.closest("a[href]");
+    if (!a) return;
+    const url = new URL(a.href, location.href);
+    if (url.origin !== location.origin || url.pathname === location.pathname || bei.has(url.pathname)) return;
+    bei.add(url.pathname);
+    document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href: url.pathname }));
+    (a.dataset.bei || "").split(" ").filter(Boolean).forEach(href =>
+      document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href })));
+  };
+  document.addEventListener("pointerover", yuQu, { passive: true });
+  document.addEventListener("touchstart", yuQu, { passive: true });
+  document.addEventListener("focusin", yuQu);
+
+  /* 断网、来网 */
+  addEventListener("offline", () => shuo("现在没有网。这一页还能看，新的一页要等网回来"));
+  addEventListener("online", () => shuo("网回来了", [], 2400));
+
+  window.liuzhuan = { shuo, shou };
+})();
