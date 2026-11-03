@@ -203,13 +203,27 @@
   .shiling i { transition: width .45s var(--e-chu), opacity .3s; }
   /* 能点的小巧思：句末三个小墨点，就是这个节气的“三候”。这几天是哪一候，哪个点是朱色并轻轻呼吸；
      鼠标放上去，朱线拉长、三点散开，像在说“后面还有” */
-  .sandian { display: inline-flex; align-items: center; gap: 5px; margin-left: 2px; transition: gap .35s var(--e-chu); }
+  .sandian { display: inline-flex; align-items: center; gap: 5px; transition: gap .35s var(--e-chu); }
+  /* 看一眼就知道能点：句末收成一枚小药丸“●●● 三候 ⌄”，细线圈、淡底，鼠标放上去底色加深、箭头往下点一下，点开后箭头翻上去；
+     手感照 BoardUI 的 Button（按下缩到 .98，按下 .15 秒、松开 .42 秒回弹），颜色仍是本页的墨和朱 */
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px; margin-left: 6px; padding: 3px 10px 3px 11px; border-radius: 999px; font-style: normal;
+    border: 1px solid rgba(63, 59, 54, .26); background: rgba(251, 248, 241, .55);
+    transition: background .2s, border-color .2s, transform .42s cubic-bezier(.4, 0, .2, 1);
+  }
+  .chip small { font: 400 12px/1.6 var(--serif); letter-spacing: .24em; text-indent: .24em; color: var(--ink-soft); }
+  .chip svg { width: 9px; height: 6px; fill: none; stroke: var(--ink-soft); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .45s var(--e-chu); }
+  .shiling:hover .chip { background: rgba(59, 58, 62, .07); border-color: rgba(63, 59, 54, .5); }
+  .shiling:hover .chip svg { transform: translateY(1.5px); }
+  .shiling[aria-expanded="true"] .chip { background: rgba(59, 58, 62, .07); border-color: rgba(63, 59, 54, .5); }
+  .shiling[aria-expanded="true"] .chip svg { transform: rotate(180deg); }
+  .shiling:active .chip { transform: scale(.98); transition-duration: .2s, .2s, .15s; }
   .sandian u { width: 3.5px; height: 3.5px; border-radius: 50%; background: var(--ink-mute); opacity: .45; text-decoration: none; }
   .sandian u.xian { background: var(--zhaojian); opacity: .9; animation: huxi 3.2s ease-in-out infinite; }
   @keyframes huxi { 0%, 100% { transform: scale(1); opacity: .9; } 50% { transform: scale(1.6); opacity: .55; } }
   .shiling:hover span, .shiling[aria-expanded="true"] span { color: var(--ink-soft); }
   .shiling:hover i, .shiling[aria-expanded="true"] i { width: 30px; opacity: 1; }
-  .shiling:hover .sandian, .shiling[aria-expanded="true"] .sandian { gap: 8px; }
+  .shiling:hover .sandian, .shiling[aria-expanded="true"] .sandian { gap: 6px; }
   .shiling:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 6px; }
   /* 展开：不要框，像书页边的批注小字，在这行下面慢慢舒展开；收起时整块折回去 */
   .jieqi-ka {
@@ -738,7 +752,7 @@
   const ganzhi = GAN[gzI % 10] + ZHI[gzI % 12];
   const shiling = document.getElementById("shiling"), ka = document.getElementById("jieqi-ka");
   const sanDian = [0, 1, 2].map(k => `<u${k === hou ? ' class="xian"' : ""}></u>`).join("");
-  shiling.innerHTML = `<b>${JIEQI[ji][0]}</b><i></i><span>${JIEQI[ji][2]}</span><em class="sandian">${sanDian}</em>`;
+  shiling.innerHTML = `<b>${JIEQI[ji][0]}</b><i></i><span>${JIEQI[ji][2]}</span><em class="chip"><em class="sandian">${sanDian}</em><small>三候</small><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></em>`;
   shiling.setAttribute("aria-label", `${JIEQI[ji][0]}，${JIEQI[ji][2]}。展开看三候`);
   shiling.title = "这个节气的三候";
   /* 节气日历：苹果手机、电脑上用“订阅”（以后自动更新）；安卓手机大多订阅不了，改成下载文件导入；本机预览没有 https，也用下载 */
