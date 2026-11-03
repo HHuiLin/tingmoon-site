@@ -279,9 +279,14 @@
     transition: background .2s, border-color .2s;
   }
   .btn:hover { background: rgba(59, 58, 62, .05); border-color: var(--ink-soft); }
+  /* 按钮的手感照 BoardUI 的 Button：按下缩到 .98（按下 .15 秒、松开 .42 秒回弹），键盘聚焦有一圈细线；
+     次按钮（ghost）没有边线，只在鼠标放上去时浮出一层淡底和细线，和主按钮同高同宽的内边距，两个并排不抢戏 */
+  .btn { transition: background .2s, border-color .2s, transform .42s cubic-bezier(.4, 0, .2, 1); -webkit-tap-highlight-color: transparent; }
+  .btn:active { transform: scale(.98); transition-duration: .2s, .2s, .15s; }
+  .btn:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
+  .btn.ghost { border-color: transparent; color: var(--ink-mute); padding-inline: 20px; }
+  .btn.ghost:hover { color: var(--ink); background: rgba(59, 58, 62, .05); border-color: rgba(63, 59, 54, .2); }
   .link { font-size: 15px; color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
-  .link i { display: inline-block; font-style: normal; margin-left: 4px; transition: transform .5s var(--e-chu); }
-  .link:hover i { transform: translateY(3px); }
   #zhaojian { scroll-margin-top: 40px; }
   .link:hover { border-color: var(--ink-soft); }
 
@@ -564,7 +569,7 @@
     <p class="lead">先安静下来，再听一听：<br>听自己，听书里的人，听一点道理。</p>
     <div class="acts">
       <a class="btn" href="https://bazi.tingmoon.com">测一测八字</a>
-      <a class="link" href="#zhaojian">往下逛逛 <i aria-hidden="true">↓</i></a>
+      <a class="btn ghost" href="#zhaojian">往下逛逛</a>
     </div>
     <p class="huilai" id="huilai" hidden></p>
     <button class="yusheng" type="button">
