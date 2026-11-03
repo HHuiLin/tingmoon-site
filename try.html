@@ -1708,7 +1708,6 @@ function BirthForm({ onResult }) {
   };
   // 打开页面：排过自己的命盘就直接显示自己的（要等账号状态读出来，免得先闪一下示例）；从没排过才排一个示例，让人知道会得到什么
   const acct = useContext(AcctCtx);
-  const [hasMine, setHasMine] = useState(() => !!mineLoad());
   const started = useRef(null);
   useEffect(() => {
     if (!acct.ready || started.current === "mine") return;
@@ -1719,7 +1718,7 @@ function BirthForm({ onResult }) {
     started.current = want;
     if (can) { form.setFieldsValue(mine); run(mine); } else run(INITIAL, true);
   }, [acct.ready, acct.open, acct.preview, !!acct.user]);
-  const forget = () => { mineClear(); setHasMine(false); location.reload(); };
+
 
   const req = (msg) => [{ required: true, message: msg }];
   return html`
@@ -1778,7 +1777,7 @@ function BirthForm({ onResult }) {
 
       <div className="submit-row">
         <${Button} color="primary" variant="filled" htmlType="submit" size="large">排出我的命盘<//>
-        <span className="cap">排盘只在你的浏览器里计算，不上传你的出生信息。排过的命盘存在这台设备上，下次打开直接显示。${hasMine && html`<${Button} type="link" size="small" style=${{ padding: 0 }} onClick=${forget}>清除这台设备上的命盘<//>`}</span>
+        <span className="cap">排盘只在你的浏览器里计算，不上传你的出生信息。排过的命盘存在这台设备上，下次打开直接显示。</span>
       </div>
       ${error && html`<${Alert} type="error" message=${error} showIcon style=${{ marginTop: 16 }} />`}
     <//>
