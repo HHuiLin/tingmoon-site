@@ -280,6 +280,9 @@
   }
   .btn:hover { background: rgba(59, 58, 62, .05); border-color: var(--ink-soft); }
   .link { font-size: 15px; color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+  .link i { display: inline-block; font-style: normal; margin-left: 4px; transition: transform .5s var(--e-chu); }
+  .link:hover i { transform: translateY(3px); }
+  #zhaojian { scroll-margin-top: 40px; }
   .link:hover { border-color: var(--ink-soft); }
 
   /* 屋 */
@@ -561,7 +564,7 @@
     <p class="lead">先安静下来，再听一听：<br>听自己，听书里的人，听一点道理。</p>
     <div class="acts">
       <a class="btn" href="https://bazi.tingmoon.com">测一测八字</a>
-      <a class="link" href="#zhaojian">先逛逛</a>
+      <a class="link" href="#zhaojian">往下逛逛 <i aria-hidden="true">↓</i></a>
     </div>
     <p class="huilai" id="huilai" hidden></p>
     <button class="yusheng" type="button">

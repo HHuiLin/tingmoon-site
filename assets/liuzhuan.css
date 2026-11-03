@@ -11,23 +11,15 @@
    - 老浏览器：先把旧页淡掉再走，新页进来时自己浮现
    - 往外走（去八字页）：旧页淡成一张空纸再走，回来时恢复原样 */
 
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-}
-header { view-transition-name: menpai; }
-::view-transition-old(root) { animation: lz-qu .3s var(--e-jin) both; }
-::view-transition-new(root) { animation: lz-lai .6s var(--e-chu) .06s both; }
-::view-transition-group(shufang-ming), ::view-transition-group(yiyang-ming) { animation-duration: .65s; animation-timing-function: var(--e-chu); }
-/* 书房里翻开一本书：书从书架上飞到眼前 */
-::view-transition-group(kaishu) { animation-duration: .42s; animation-timing-function: var(--e-chu); }
-::view-transition-old(kaishu), ::view-transition-new(kaishu) { height: 100%; }
-@keyframes lz-qu { to { opacity: 0; filter: blur(3px); } }
-@keyframes lz-lai { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } }
+/* 换页：不再用浏览器的整页换页动画（它要把整页拍成两张图再叠着模糊，页面一重就卡，还会让异步出来的书、月亮晚到）。
+   现在只做两件轻的事：离开时旧页淡一下，来了新页从下面浮上来一点；都只动透明度和位置，不加模糊 */
+@keyframes lz-qu { to { opacity: 0; } }
+@keyframes lz-lai { from { opacity: 0; transform: translateY(8px); } }
 
 /* 老浏览器进门：内容自己浮现（新浏览器交给上面的换页动画，不重复） */
-.js:not(.lz-vt) .lz-ru { animation: lz-lai .6s var(--e-chu) both; }
+.js .lz-ru { animation: lz-lai .45s var(--e-chu) both; }
 /* 离开：旧页淡下去 */
-.lz-likai body > :not(.lz-tiao):not(.lz-ti) { opacity: 0; filter: blur(3px); transition: opacity .28s ease, filter .28s ease; }
+.lz-likai body > :not(.lz-tiao):not(.lz-ti) { opacity: 0; transition: opacity .16s ease; }
 
 /* 一笔墨线进度：点了链接以后在页顶慢慢写过去，快的话根本来不及出现 */
 .lz-tiao {

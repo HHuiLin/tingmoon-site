@@ -3,7 +3,7 @@
 (() => {
   const html = document.documentElement;
   const jing = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const vt = html.classList.contains("lz-vt");
+  const vt = false; // 不再借浏览器的整页换页动画（卡），统一走“旧页淡出、新页浮上来”
 
   const tiao = document.createElement("div"); tiao.className = "lz-tiao"; tiao.setAttribute("aria-hidden", "true");
   const ti = document.createElement("div"); ti.className = "lz-ti"; ti.setAttribute("role", "status"); ti.setAttribute("aria-live", "polite");
@@ -43,7 +43,7 @@
     ]), 12000));
     if (danChu && !jing) {
       html.classList.add("lz-likai");
-      ji.push(setTimeout(() => { location.href = url; }, 300));
+      ji.push(setTimeout(() => { location.href = url; }, 160));
     } else if (danChu) location.href = url;
   };
 
