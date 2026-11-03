@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { Miniflare } from "miniflare";
 import { onRequestPost } from "../functions/api/feedback.js";
 import { onRequestPost as contentPost } from "../functions/api/content/[module].js";
+import { onRequest as accountRequest } from "../functions/api/account/[action].js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const PORT = Number(process.env.PORT || 8792);
@@ -25,17 +26,26 @@ for (const stmt of readdirSync(join(root, "migrations")).filter((f) => f.endsWit
   await DB.prepare(stmt).run();
 }
 
+// 默认和以前一样：不要登录，完整版可以直接预览。ACCOUNT=1 时走真实的登录和额度流程：验证码打印在这个窗口里，页面上有“模拟付款”
+const ACCOUNT = process.env.ACCOUNT === "1";
+const ENV = ACCOUNT
+  ? { DB, ACCOUNT_OPEN: "1", MAIL_DEV: "1", PAY_DEV: "1", ADMIN_TOKEN: process.env.ADMIN_TOKEN || "" }
+  : { DB, PAID_PREVIEW: "1" };
+
 createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   // 付费内容 /api/content/<模块>：本机预览放行（PAID_PREVIEW=1），线上要过 paid/entitlement.js 的权限检查
   const content = url.pathname.match(/^\/api\/content\/([\w-]+)$/);
-  if (url.pathname === "/api/feedback" || content) {
-    if (req.method !== "POST") { res.writeHead(405).end(); return; }
+  const account = url.pathname.match(/^\/api\/account\/([\w-]+)$/);
+  if (url.pathname === "/api/feedback" || content || account) {
+    if (req.method !== "POST" && !account) { res.writeHead(405).end(); return; }
     const chunks = [];
     for await (const c of req) chunks.push(c);
-    const request = new Request(url, { method: "POST", headers: req.headers, body: Buffer.concat(chunks) });
-    const r = content
-      ? await contentPost({ request, env: { PAID_PREVIEW: "1" }, params: { module: content[1] } })
+    const request = new Request(url, { method: req.method, headers: req.headers, ...(req.method === "POST" ? { body: Buffer.concat(chunks) } : {}) });
+    const r = account
+      ? await accountRequest({ request, env: ENV, params: { action: account[1] } })
+      : content
+      ? await contentPost({ request, env: ENV, params: { module: content[1] } })
       : await onRequestPost({ request, env: { DB } });
     res.writeHead(r.status, Object.fromEntries(r.headers)).end(Buffer.from(await r.arrayBuffer()));
     return;

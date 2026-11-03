@@ -1,9 +1,9 @@
 // POST /api/content/<模块名>：所有付费内容的统一入口（模块登记在 paid/registry.js）。
 // 浏览器发来排好的命盘（四柱、性别、大运），这里检查权限、生成内容。不存命盘，也不存 IP。
-// 权限只在 paid/entitlement.js 里判断：现在线上一律返回 402“还没开放”，本机预览放行。
+// 权限只在 paid/entitlement.js 里判断：没开放、没登录、没解锁都返回 402，need 字段说明差哪一步；本机预览放行。
 
 import { MODULES } from "../../../paid/registry.js";
-import { entitled, chartKeyOf } from "../../../paid/entitlement.js";
+import { entitled, loggedIn, chartKeyOf } from "../../../paid/entitlement.js";
 import { buildReport } from "../../../engine/report.js";
 import { GAN, ZHI, shishenOf } from "../../../engine/bazi-core.js";
 import { originOk } from "../../../server/origin.js";
@@ -51,9 +51,9 @@ export async function onRequestPost({ request, env, params }) {
   if (bad) return reply(400, { error: bad });
 
   const chartKey = await chartKeyOf(c);
-  // 免费模块（registry 里 free: true）不查权限
-  const ok = mod.free ? { ok: true } : await entitled({ env, module: params.module, chartKey, request });
-  if (!ok.ok) return reply(402, { error: ok.reason, module: params.module, title: mod.title, price: mod.price });
+  // 免费模块（registry 里 free: true）不扣额度，只看有没有登录
+  const ok = mod.free ? await loggedIn({ env, request }) : await entitled({ env, module: params.module, chartKey, request, cost: mod.cost, spend: c.spend === true });
+  if (!ok.ok) return reply(402, { error: ok.reason, need: ok.need, module: params.module, title: mod.title, cost: mod.cost });
 
   const rep = buildReport(toResult(c), c.birthYear, c.currentYear);
   const content = mod.build(rep, c.sex, c);

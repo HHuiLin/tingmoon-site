@@ -437,6 +437,69 @@ h3 { font-size: 1.1rem; }
 .lock { margin-top: 16px; padding: 18px; border-radius: 10px; border: 1px dashed var(--line); border: 1px dashed color-mix(in srgb, var(--copper) 45%, var(--line)); background: color-mix(in srgb, var(--copper-soft) 45%, var(--surface)); }
 .lock h3 { font-size: 1.05rem; margin-bottom: 8px; }
 .lock ul { margin: 0 0 12px; padding-left: 1.2em; color: var(--ink-2); line-height: 1.9; }
+/* 山水：图只当遮罩，墨色用现有的中墨，底色就是页面自己的；不接鼠标 */
+.shanshui { width: 100%; background: var(--ink-2); pointer-events: none;
+  -webkit-mask: url("share/shanshui.webp") center bottom / cover no-repeat; mask: url("share/shanshui.webp") center bottom / cover no-repeat; }
+.lock { position: relative; overflow: hidden; padding-bottom: 148px; }
+.lock-ss { position: absolute; left: 0; right: 0; bottom: 0; height: 140px; opacity: .75; }
+.ss-foot { padding-top: 40px; }
+.ss-foot .shanshui { aspect-ratio: 15 / 4; }
+/* 账号和额度 */
+.acct-chip { position: relative; margin-left: auto; }
+.acct-chip b { font-weight: 700; color: var(--copper); }
+/* 登录好了这类提示：贴在账号按钮下面，不从屏幕顶上冒出来 */
+.acct-note { position: absolute; right: 0; top: calc(100% + 8px); white-space: nowrap; padding: 4px 10px; font-size: .82rem; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 18px rgba(20, 24, 22, .14); animation: acct-note-in .22s cubic-bezier(.2, .8, .2, 1); }
+@keyframes acct-note-in { from { opacity: 0; transform: translateY(-4px); } }
+/* 弹窗跟着操作走：电脑上在屏幕正中，从点的那个位置展开，由模糊变清晰，关闭时反着来（做法参考 BoardUI 的 Modal）；
+   手机上和日期选择面板一样从底部升起，手指够得着。内容比屏幕高时只在弹窗里滚 */
+.acct-modal .ant-modal-content { padding-top: 0; overflow-x: hidden; overflow-y: auto; max-height: calc(100dvh - 48px); }
+.acct-dlg-enter, .acct-dlg-appear { opacity: 0; filter: blur(8px); transform: scale(.95); }
+.acct-dlg-enter-active, .acct-dlg-appear-active { opacity: 1; filter: blur(0); transform: none; transition: opacity .2s ease-out, filter .26s ease-out, transform .26s cubic-bezier(.2, .8, .2, 1); }
+.acct-dlg-leave { opacity: 1; }
+.acct-dlg-leave-active { opacity: 0; filter: blur(6px); transform: scale(.97); transition: opacity .16s ease-in, filter .16s ease-in, transform .16s ease-in; }
+@media (max-width: 767px) {
+  .acct-wrap { display: flex; align-items: flex-end; justify-content: center; }
+  .acct-wrap::before { display: none !important; }
+  .acct-wrap .ant-modal { top: 0; width: 100% !important; max-width: 520px; margin: 0 !important; padding-bottom: 0; }
+  .acct-modal .ant-modal-content { max-height: 88dvh; border-radius: 14px 14px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+  .acct-dlg-enter, .acct-dlg-appear { filter: none; transform: translateY(40px); }
+  .acct-dlg-leave-active { filter: none; transform: translateY(40px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .acct-dlg-enter, .acct-dlg-appear, .acct-dlg-leave-active { filter: none; transform: none; }
+  .acct-dlg-enter-active, .acct-dlg-appear-active, .acct-dlg-leave-active { transition: opacity .01s; }
+  .acct-note { animation: none; }
+}
+.acct-ss { height: 120px; margin: 0 -24px 6px; width: calc(100% + 48px); }
+.acct-title { font-size: 1.35rem; }
+.acct-reason { margin-top: 4px; }
+.acct-code { display: grid; gap: 8px; justify-items: start; }
+.acct-code .ant-otp { width: 100%; }
+.acct-code .ant-otp-input { flex: 1; min-width: 0; font-size: 1.05rem; }
+.acct-row { display: flex; justify-content: space-between; align-items: center; margin: -8px 0 16px; }
+.acct-bal { display: grid; gap: 4px; margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.acct-num { font-family: var(--serif); font-size: 1rem; }
+.acct-num b { font-size: 1.9rem; color: var(--copper); margin-right: 2px; font-variant-numeric: tabular-nums; }
+.acct-step { margin-top: 18px; }
+.acct-packs { display: grid; gap: 8px; margin-bottom: 14px; }
+.acct-pack { display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 10px; width: 100%; padding: 11px 14px; text-align: left; cursor: pointer;
+  font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; transition: border-color .16s, background-color .16s, transform .12s; }
+.acct-pack:hover { border-color: var(--copper); }
+.acct-pack:active { transform: scale(.99); }
+.acct-pack:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+.acct-pack[aria-checked="true"] { border-color: var(--copper); background: var(--copper-soft); }
+.acct-pack i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; background: var(--surface); }
+.acct-pack i::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--copper) 62%, var(--surface)), var(--copper)); transform: scale(0); transition: transform .18s cubic-bezier(0.2, 0, 0, 1); }
+.acct-pack[aria-checked="true"] i { border-color: var(--copper); }
+.acct-pack[aria-checked="true"] i::after { transform: scale(1); }
+.acct-pack span { display: grid; }
+.acct-pack b { font-weight: 600; }
+.acct-pack em { font-family: var(--serif); font-style: normal; font-size: 1.15rem; font-weight: 700; color: var(--copper); }
+.acct-order code { font-size: .9rem; color: var(--copper); user-select: all; }
+.acct-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.acct-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
+.acct-foot .cap { overflow-wrap: anywhere; }
 .full-theme { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
 .full-theme h3 { font-size: 1.2rem; color: var(--copper); letter-spacing: .12em; margin-bottom: 6px; }
 .full-theme h4 { font-size: .86rem; font-weight: 600; color: var(--ink-3); letter-spacing: .1em; margin: 14px 0 4px; }
@@ -634,10 +697,11 @@ const {
   pairMatch, PAIR_RELATIONS,
 } = await loadEngine();
 
-const { useState, useEffect, useLayoutEffect, useMemo, useRef } = React;
+const { useState, useEffect, useLayoutEffect, useMemo, useRef, useContext } = React;
 const {
   ConfigProvider, theme, Form, Segmented, InputNumber, Checkbox, Select, Input,
   Button, Card, Tag, Alert, Collapse, Popover, Timeline, Table, Space, Tabs, Skeleton,
+  Modal,
 } = antd;
 const html = htm.bind(React.createElement);
 
@@ -678,8 +742,224 @@ function themeFor(dark) {
       // 标签下的横线和选择器滑块同一个节奏：0.2 秒，一点就走
       Tabs: { motionDurationSlow: "0.2s", motionEaseInOut: "cubic-bezier(0.2, 0, 0, 1)", inkBarColor: c.copper, itemColor: c.ink3, itemHoverColor: c.copper, itemSelectedColor: c.ink, itemActiveColor: c.copper, titleFontSize: 15 },
       Timeline: { dotBg: "transparent", tailColor: c.line },
+      Modal: { contentBg: c.surface, headerBg: c.surface },
     },
   };
+}
+
+// ---------------------------------------------------------------------------
+// 山水：share/shanshui.webp 是 LingDong- 的 {Shan, Shui}*（github.com/LingDong-/shan-shui-inf，MIT，Copyright (c) 2018 Lingdong Huang）
+// 画出来的，tools/make-shanshui.py 去掉了纸色。它只当遮罩用，墨色走 CSS 变量，所以融得进白天和夜间的底色
+// ---------------------------------------------------------------------------
+const ShanShui = ({ className = "" }) => html`<div className=${"shanshui " + className} aria-hidden="true"></div>`;
+
+// ---------------------------------------------------------------------------
+// 账号和额度。账号状态从 /api/account/me 来；接口没开（线上没设 ACCOUNT_OPEN）或读不到时 open 是 false，
+// 这时页面和以前一样：不用登录，完整版显示“即将开放”。开了以后所有功能都要先登录。
+// 这是页面上的门：排盘和双人匹配在浏览器里计算，懂技术的人绕得过去；付费内容和选难事的文字在服务器上，绕不过去。
+// ---------------------------------------------------------------------------
+const AcctCtx = React.createContext(null);
+const accountApi = async (action, body) => {
+  const res = await fetch("/api/account/" + action, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body || {}) });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error || "网络不太好，过一会儿再试");
+  return j;
+};
+function useAccountState() {
+  const [st, setSt] = useState({ ready: false, open: false, preview: false, payDev: false, user: null, packs: null, support: null });
+  const [modal, setModal] = useState(null); // { kind: "auth", reason } 或 { kind: "credits" }
+  const refresh = async () => {
+    try {
+      const res = await fetch("/api/account/me");
+      const j = res.ok ? await res.json() : {};
+      setSt({ ready: true, open: !!j.open, preview: !!j.preview, payDev: !!j.payDev, user: j.user || null, packs: j.packs || null, support: j.support || null });
+    } catch { setSt((s) => ({ ...s, ready: true })); }
+  };
+  useEffect(() => { refresh(); }, []);
+  const [note, setNote] = useState(null); // 账号按钮下面那句提示，过一会儿自己消失
+  useEffect(() => {
+    if (!note) return;
+    const t = setTimeout(() => setNote(null), 2600);
+    return () => clearTimeout(t);
+  }, [note]);
+  return { ...st, refresh, modal, setModal, note, setNote, askLogin: (reason) => setModal({ kind: "auth", reason }), openCredits: () => setModal({ kind: "credits" }) };
+}
+const yuan = (fen) => "¥" + (fen / 100).toFixed(fen % 100 ? (fen % 10 ? 2 : 1) : 0);
+// 和服务器 paid/entitlement.js 的 chartKeyOf 算法一样：只用来判断这张命盘解锁过没有
+async function chartKeyInBrowser(chart) {
+  const text = [chart.sex, ...["year", "month", "day", "hour"].map((k) => (chart.pillars[k] ? chart.pillars[k].gan + chart.pillars[k].zhi : "--"))].join("|");
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// 顶部栏右边：没登录是“登录”，登录后是剩余额度，点开看额度和退出
+function AccountChip() {
+  const acct = useContext(AcctCtx);
+  if (!acct.open) return null;
+  return html`<div className="acct-chip">
+    ${acct.user
+      ? html`<${Button} size="small" onClick=${acct.openCredits} aria-label=${`我的账号，剩余额度 ${acct.user.credits} 次`}>额度 <b>${acct.user.credits}</b> 次<//>`
+      : html`<${Button} size="small" onClick=${() => acct.askLogin()}>登录<//>`}
+    ${acct.note && html`<span className="acct-note" role="status">${acct.note}</span>`}
+  </div>`;
+}
+
+// 两个弹窗共用的外壳：一直挂着、只切换 open，关闭时才播得了反向动画；关掉后里面的内容销毁，下次打开是干净的
+function AcctDialog({ open, width, onClose, children }) {
+  // 打开后光标直接进第一个输入框，能接着打字（手机上不抢焦点，免得键盘一下弹起来挡住面板）
+  const focusFirst = (shown) => { if (shown && matchMedia("(hover: hover)").matches) document.querySelector(".acct-modal [data-first]")?.focus(); };
+  return html`<${Modal} open=${open} centered width=${width} footer=${null} title=${null} onCancel=${onClose} destroyOnClose=${true} afterOpenChange=${focusFirst}
+    className="acct-modal" wrapClassName="acct-wrap" transitionName="acct-dlg" maskTransitionName="ant-fade">${children}<//>`;
+}
+
+// 登录、注册、忘记密码：同一个弹层。验证码 60 秒内不能重发
+const AUTH_TITLE = { login: "欢迎回来", register: "注册账号", reset: "重设密码" };
+function AuthBody({ reason, onDone }) {
+  const [mode, setMode] = useState("login");
+  const [form] = Form.useForm();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(null);
+  const [wait, setWait] = useState(0);
+  const [sent, setSent] = useState(false);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
+  const change = (m) => { setMode(m); setErr(null); setSent(false); setWait(0); };
+  const send = async () => {
+    setErr(null);
+    try { await form.validateFields(["email"]); } catch { return; }
+    try {
+      await accountApi("send-code", { email: form.getFieldValue("email"), purpose: mode === "reset" ? "reset" : "register" });
+      setSent(true); setWait(60);
+    } catch (e) { setErr(e.message); }
+  };
+  const submit = async (v) => {
+    setBusy(true); setErr(null);
+    try { await accountApi(mode, v); await onDone(mode); }
+    catch (e) { setErr(e.message); setBusy(false); }
+  };
+  const needCode = mode !== "login";
+  return html`<${React.Fragment}>
+    <${ShanShui} className="acct-ss" />
+    <h2 className="acct-title">${AUTH_TITLE[mode]}</h2>
+    ${reason && mode === "login" && html`<p className="cap acct-reason">${reason}</p>`}
+    ${mode !== "reset"
+      ? html`<${Segmented} block value=${mode} onChange=${change} style=${{ margin: "12px 0 16px" }} options=${[{ label: "登录", value: "login" }, { label: "注册", value: "register" }]} />`
+      : html`<p className="cap" style=${{ margin: "8px 0 16px" }}>往邮箱发一个验证码，再设一个新密码。</p>`}
+    <${Form} key=${mode} form=${form} layout="vertical" onFinish=${submit} requiredMark=${false} initialValues=${{ email: form.getFieldValue("email"), remember: true, agree: false }}>
+      <${Form.Item} name="email" label="邮箱" rules=${[{ required: true, message: "填一下邮箱" }, { type: "email", message: "邮箱格式不对" }]}>
+        <${Input} autoComplete="username" inputMode="email" placeholder="you@example.com" data-first="" />
+      <//>
+      ${needCode && html`<${Form.Item} label="邮箱验证码" required=${false} extra=${sent ? "已发送。没收到的话，看看垃圾邮件。" : null}>
+        <div className="acct-code">
+          <${Form.Item} name="code" noStyle rules=${[{ required: true, len: 6, message: "验证码是 6 位数字" }]}>
+            <${Input.OTP} length=${6} formatter=${(s) => s.replace(/\D/g, "")} autoComplete="one-time-code" />
+          <//>
+          <${Button} onClick=${send} disabled=${wait > 0}>${wait > 0 ? `${wait} 秒后重发` : sent ? "重新发送" : "发送验证码"}<//>
+        </div>
+      <//>`}
+      <${Form.Item} name="password" label=${mode === "reset" ? "新密码" : "密码"} extra=${needCode ? "至少 8 位" : null}
+        rules=${[{ required: true, message: "填一下密码" }, ...(needCode ? [{ min: 8, max: 72, message: "密码要 8 到 72 位" }] : [])]}>
+        <${Input.Password} autoComplete=${needCode ? "new-password" : "current-password"} />
+      <//>
+      ${mode === "login" && html`<div className="acct-row">
+        <${Form.Item} name="remember" valuePropName="checked" noStyle><${Checkbox}>记住我<//><//>
+        <${Button} type="link" size="small" style=${{ padding: 0 }} onClick=${() => change("reset")}>忘记密码？<//>
+      </div>`}
+      ${mode === "register" && html`<${Form.Item} name="agree" valuePropName="checked" rules=${[{ validator: (_, v) => (v ? Promise.resolve() : Promise.reject(new Error("先勾选同意，才能注册"))) }]}>
+        <${Checkbox}><span className="cap">我知道服务器会保存我的邮箱、额度、解锁记录和由四柱算出的摘要，不保存生日和出生地；内容是了解自己的一个角度，不是保证。</span><//>
+      <//>`}
+      ${err && html`<${Alert} type="error" message=${err} showIcon style=${{ marginBottom: 14 }} />`}
+      <${Button} block color="primary" variant="filled" htmlType="submit" size="large" loading=${busy}>${mode === "login" ? "登录" : mode === "register" ? "注册并登录" : "重设并登录"}<//>
+      ${mode === "reset" && html`<${Button} block type="link" style=${{ marginTop: 6 }} onClick=${() => change("login")}>返回登录<//>`}
+    <//>
+  <//>`;
+}
+
+// 我的额度：看余额 → 选额度 → 下单 → 把订单号发给我付款，确认后我开通（人工开通，以后接上收款只换这一步）
+function CreditsBody({ onLogout }) {
+  const acct = useContext(AcctCtx);
+  const [pack, setPack] = useState("one");
+  const [order, setOrder] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(null);
+  const [tip, setTip] = useState(null);
+  const [repick, setRepick] = useState(false); // 下了单又想换一个额度
+  const shown = repick ? null : order || acct.user?.pending;
+  const buy = async () => {
+    setBusy(true); setErr(null);
+    try { const j = await accountApi("order", { pack }); setOrder(j.order); setRepick(false); await acct.refresh(); }
+    catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(shown.id); setTip("已复制订单号"); }
+    catch { setTip("没复制成功，手动选中订单号吧"); }
+  };
+  const check = async () => {
+    await acct.refresh();
+    setTip("已刷新。到账后额度会变多；还没变的话，等我确认一下。");
+  };
+  const devPay = async () => {
+    try { await accountApi("dev-pay", { orderId: shown.id }); setOrder(null); setTip(null); await acct.refresh(); }
+    catch (e) { setErr(e.message); }
+  };
+  if (!acct.user) return null;
+  return html`<${React.Fragment}>
+    <${ShanShui} className="acct-ss" />
+    <h2 className="acct-title">我的额度</h2>
+    <div className="acct-bal">
+      <div><span className="cap">剩余</span><p className="acct-num"><b>${acct.user.credits}</b> 次</p></div>
+      <p className="cap">解锁一张命盘的完整版扣 1 次，解锁后这张命盘一直能看。</p>
+    </div>
+    ${shown
+      ? html`<div className="acct-step">
+          <p className="eyebrow">贰 · 付款开通</p>
+          <p>${shown.title}，<b>${yuan(shown.fen)}</b></p>
+          <p className="acct-order">订单号 <code>${shown.id}</code> <${Button} size="small" type="link" onClick=${copy}>复制<//></p>
+          <p className="cap">把订单号发给我，我告诉你怎么付款，确认收到后手动开通。</p>
+          <div className="acct-actions">
+            <${Button} color="primary" variant="filled" href=${acct.support} target="_blank" rel="noopener">联系我付款<//>
+            <${Button} onClick=${check}>刷新额度<//>
+            <${Button} type="link" onClick=${() => { setRepick(true); setTip(null); }}>换一个额度<//>
+            ${acct.payDev && html`<${Button} type="dashed" onClick=${devPay}>模拟付款（只在本机）<//>`}
+          </div>
+          ${tip && html`<p className="cap" role="status" style=${{ marginTop: 8 }}>${tip}</p>`}
+        </div>`
+      : html`<div className="acct-step">
+          <p className="eyebrow">壹 · 选额度</p>
+          <div className="acct-packs" role="radiogroup" aria-label="选额度">
+            ${Object.entries(acct.packs || {}).map(([k, p]) => html`<button type="button" key=${k} role="radio" aria-checked=${pack === k} className="acct-pack" onClick=${() => setPack(k)}>
+              <i aria-hidden="true"></i>
+              <span><b>${p.title}</b>${p.note && html`<small className="cap">${p.note}</small>`}</span>
+              <em>${yuan(p.fen)}</em>
+            </button>`)}
+          </div>
+          <${Button} block color="primary" variant="filled" size="large" loading=${busy} onClick=${buy}>下单<//>
+        </div>`}
+    ${err && html`<${Alert} type="error" message=${err} showIcon style=${{ marginTop: 14 }} />`}
+    <div className="acct-foot"><span className="cap">${acct.user.email}</span><${Button} type="link" size="small" style=${{ padding: 0 }} onClick=${onLogout}>退出登录<//></div>
+  <//>`;
+}
+
+function AccountLayer() {
+  const acct = useContext(AcctCtx);
+  const close = () => acct.setModal(null);
+  const logout = async () => {
+    try { await accountApi("logout"); } catch {}
+    location.reload(); // 退出后把这台设备上刚排的命盘也清掉
+  };
+  const signedIn = async (mode) => {
+    await acct.refresh();
+    close();
+    acct.setNote(mode === "register" ? "注册好了" : mode === "reset" ? "密码改好了" : "登录好了");
+  };
+  return html`<${React.Fragment}>
+    <${AcctDialog} open=${acct.modal?.kind === "auth"} width=${420} onClose=${close}><${AuthBody} reason=${acct.modal?.reason} onDone=${signedIn} /><//>
+    <${AcctDialog} open=${acct.modal?.kind === "credits"} width=${460} onClose=${close}><${CreditsBody} onLogout=${logout} /><//>
+  <//>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -1727,10 +2007,9 @@ function ThisYear({ data, rep }) {
 // ---------------------------------------------------------------------------
 // 四个生活主题：免费版每个主题一句倾向 + 命盘依据（engine/themes.js）；
 // 完整版是付费内容，只在服务器上生成（POST /api/content/themes，见 paid/），页面里没有这些文字。
-// 付费还没开放：线上显示“即将开放”；本机打开（localhost）有预览按钮，方便检查完整版内容。
+// 线上没开登录时显示“即将开放”；本机默认有预览按钮，方便检查完整版内容（ACCOUNT=1 启动时走真实流程）。
 // ---------------------------------------------------------------------------
-const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
-const FULL_INCLUDES = ["每天一句：今天适合把力气花在哪，买了以后放在页面最上面",
+const FULL_INCLUDES = ["每天一句：今天适合把力气花在哪，解锁后放在页面最上面",
   "不顺的时候，每一种难事都能选来看",
   "事业、财运、感情、人际：你的优势、要留意的地方、具体怎么做",
   "每一块不顺的时候怎么办",
@@ -1789,20 +2068,42 @@ async function fetchContent(module, body, what) {
   const res = await fetch("/api/content/" + module, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   // 只放静态文件的服务器（比如 python -m http.server）没有这个接口，会回 404 / 501
   if ([404, 405, 501].includes(res.status)) throw new Error(`这个本机预览生成不了${what}。换成带付费预览的本机服务器再打开`);
-  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `${what}没有加载出来。刷新页面再试一次`);
+  if (!res.ok) {
+    const j = await res.json().catch(() => ({}));
+    throw Object.assign(new Error(j.error || `${what}没有加载出来。刷新页面再试一次`), { need: j.need });
+  }
   return (await res.json()).content;
 }
 
 // 完整版的内容放在 Report 里：页面最上面的“今天”、不顺的时候的选难事、完整版本身三处共用
 function usePaid(data, rep) {
+  const acct = useContext(AcctCtx);
   const [full, setFull] = useState(null);
   const [state, setState] = useState("idle"); // idle / loading / 出错时的提示文字
   useEffect(() => { setFull(null); setState("idle"); }, [rep]);
-  const load = async () => {
+  // spend：客户点了“解锁”才是 true，服务器这时才扣额度；打开页面自动读已解锁的那张不扣
+  const load = async (spend = false) => {
     setState("loading");
-    try { setFull(await fetchContent("themes", chartOf(data, rep), "完整版")); setState("idle"); }
-    catch (e) { setState(e.message || "完整版没有加载出来。刷新页面再试一次"); }
+    try {
+      setFull(await fetchContent("themes", { ...chartOf(data, rep), spend }, "完整版"));
+      setState("idle");
+      if (spend) acct.refresh();
+    } catch (e) {
+      if (e.need === "login") { setState("idle"); acct.askLogin(e.message); return; }
+      if (e.need === "credits") { setState("idle"); acct.refresh(); acct.openCredits(); return; }
+      setState(e.message || "完整版没有加载出来。刷新页面再试一次");
+    }
   };
+  // 这张命盘解锁过：打开就显示，换设备登录也一样。解锁时已经告诉过客户会把命盘发到服务器
+  const unlocks = acct.user?.unlocks;
+  useEffect(() => {
+    if (!unlocks?.length || data.sample || !crypto.subtle) return;
+    let stale = false;
+    chartKeyInBrowser(chartOf(data, rep)).then((key) => {
+      if (!stale && unlocks.some((u) => u.chartKey === key && u.module === "themes")) load();
+    });
+    return () => { stale = true; };
+  }, [rep, unlocks?.length]);
   return { full, state, load };
 }
 
@@ -1817,8 +2118,28 @@ function Today({ paid }) {
   </section>`;
 }
 
+// 完整版还没解锁时，这块按账号状态说下一步该做什么
+function UnlockAction({ data, paid }) {
+  const acct = useContext(AcctCtx);
+  if (acct.preview) return html`<${React.Fragment}>
+    <${Button} color="primary" variant="filled" onClick=${() => paid.load()}>预览完整版<//>
+    <p className="cap" style=${{ marginTop: 8 }}>这个按钮只在本机出现，用来检查内容。</p>
+  <//>`;
+  if (!acct.open) return html`<p className="cap">即将开放</p>`;
+  if (!acct.user) return html`<${Button} color="primary" variant="filled" onClick=${() => acct.askLogin("登录后，才能解锁完整版")}>登录后解锁<//>`;
+  if (data.sample) return html`<p className="cap">这是示例命盘。排出你自己的命盘后，就能解锁。</p>`;
+  if (acct.user.credits < 1) return html`<${React.Fragment}>
+    <${Button} color="primary" variant="filled" onClick=${acct.openCredits}>买额度<//>
+    <p className="cap" style=${{ marginTop: 8 }}>解锁一张命盘扣 1 次，解锁后一直能看。</p>
+  <//>`;
+  return html`<${React.Fragment}>
+    <${Button} color="primary" variant="filled" onClick=${() => paid.load(true)}>用 1 次额度解锁这张命盘<//>
+    <p className="cap" style=${{ marginTop: 8 }}>还剩 ${acct.user.credits} 次。解锁和查看时，会把四柱、性别和大运发到服务器生成文字，不保存这些内容，只记下由它们算出的摘要，用来认出这张命盘。</p>
+  <//>`;
+}
+
 function FullVersion({ data, rep, paid }) {
-  const { full, state, load } = paid;
+  const { full, state } = paid;
   return html`
   <section id="full">
     <p className="eyebrow">完整版</p>
@@ -1880,13 +2201,9 @@ function FullVersion({ data, rep, paid }) {
       : html`<div className="lock">
           <h3>完整版会细讲</h3>
           <ul>${FULL_INCLUDES.map((x) => html`<li key=${x}>${x}</li>`)}</ul>
-          ${LOCAL
-            ? html`<${React.Fragment}>
-                <${Button} color="primary" variant="filled" onClick=${load}>预览完整版<//>
-                <p className="cap" style=${{ marginTop: 8 }}>这个按钮只在本机出现，用来检查内容。线上还没开放付费。</p>
-              <//>`
-            : html`<p className="cap">即将开放</p>`}
+          <${UnlockAction} data=${data} paid=${paid} />
           ${state !== "idle" && state !== "loading" && html`<p className="cap" style=${{ marginTop: 8 }}>${state}。</p>`}
+          <${ShanShui} className="lock-ss" />
         </div>`}
   </section>`;
 }
@@ -1898,6 +2215,7 @@ const SCENE_KEY = "bazi-scene";
 const sceneLoad = (id) => { try { return JSON.parse(sessionStorage.getItem(SCENE_KEY) || "{}")[id] || null; } catch { return null; } };
 const sceneSave = (id, key) => { try { const all = JSON.parse(sessionStorage.getItem(SCENE_KEY) || "{}"); all[id] = key; sessionStorage.setItem(SCENE_KEY, JSON.stringify(all)); } catch {} };
 function ScenePicker({ data, rep, paid }) {
+  const acct = useContext(AcctCtx);
   const band = ageBand(data.result.solarDate.year, data.result.currentYear);
   const keys = SCENE_KEYS[band];
   const id = JSON.stringify(data.input);
@@ -1914,6 +2232,7 @@ function ScenePicker({ data, rep, paid }) {
   };
   useEffect(() => { const k = sceneLoad(id); setPicked(k); setFree(null); setErr(null); if (k && !full) get(k); }, [id]);
   const choose = (key) => {
+    if (acct.open && !acct.user) { acct.askLogin("登录后，才能选一种难事来看"); return; }
     if (busy || (!full && picked && picked !== key)) return;
     setPicked(key); sceneSave(id, key);
     if (!full) get(key);
@@ -2479,6 +2798,7 @@ function Report({ data, page, go }) {
       <${Comfort} data=${data} rep=${rep} paid=${paid} />
       <${FullVersion} data=${data} rep=${rep} paid=${paid} />
       <${ToMore} go=${go} />
+      <section className="ss-foot"><${ShanShui} /></section>
     </div>
     <div className="page" hidden=${page !== "pair"}><${PairPage} data=${data} rep=${rep} go=${go} /></div>
     ${chartBuilt && html`<div className="page" hidden=${page !== "chart"}><${ChartPage} data=${data} rep=${rep} /></div>`}
@@ -2534,18 +2854,29 @@ function App() {
     setPage(p);
   };
   useLayoutEffect(() => { scrollTo({ top: scrollOf.current[page] || 0 }); }, [page]);
-  const onResult = (d) => {
+  const acct = useAccountState();
+  const show = (d) => {
     const first = !data;
     setData(d);
     scrollOf.current = {};
     if (!first) requestAnimationFrame(() => document.querySelector("main .page:not([hidden]) section")?.scrollIntoView({ behavior: "smooth" }));
   };
+  // 示例命盘谁都能看；排自己的命盘要先登录。填好的信息先留在这里，登录完接着显示，不用再填一遍
+  const [waiting, setWaiting] = useState(null);
+  const onResult = (d) => { if (d.sample) show(d); else setWaiting(d); };
+  useEffect(() => {
+    if (!waiting || !acct.ready) return;
+    if (acct.open && !acct.user) { acct.askLogin("登录后，才能排出你的命盘"); return; }
+    show(waiting); setWaiting(null);
+  }, [waiting, acct.ready, acct.open, !!acct.user]);
   // 手机上：第一页还是示例时，示例总结在表单前面；完整命盘页、双人匹配页，内容在表单前面
   const order = page !== "main" ? " chart-first" : data?.sample ? " sample-first" : "";
   return html`
   <${ConfigProvider} theme=${themeFor(dark)}>
+  <${AcctCtx.Provider} value=${acct}>
+    <${AccountLayer} />
     <header className="bar">
-      <div className="bar-in"><span className="brand">白话命书</span><${Tag} color="gold" bordered=${false}>试算<//></div>
+      <div className="bar-in"><span className="brand">白话命书</span><${Tag} color="gold" bordered=${false}>试算<//><${AccountChip} /></div>
       <${PageTabs} page=${page} go=${go} />
     </header>
     <div className="wrap"><div className=${"layout" + order}>
@@ -2562,6 +2893,7 @@ function App() {
         <p>命理只能陪你想一想，代替不了身边的人。心里难受、一个人扛不住时，找信任的人说说，或拨打心理援助热线 <a href="tel:12356">12356</a>。</p>
       </div>
     </main></div></div>
+  <//>
   <//>`;
 }
 

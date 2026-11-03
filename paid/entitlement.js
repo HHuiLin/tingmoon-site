@@ -1,16 +1,26 @@
 // 付费权限检查：所有付费模块都只走这一个口子。
-// 现在还没接收款和登录，线上一律返回“没开放”；本机测试（dev-server 设了 PAID_PREVIEW=1）可以直接看。
-//
-// 以后接上收款时，只改这里：
-// 1. 单次购买：客户为“这张命盘 + 这个模块”付一次钱，D1 里记一条订单（chartKey、module、订单号、时间）。
-//    浏览器带订单凭证来，查到订单且 chartKey、module 都对得上才放行。按命盘绑定，避免买一次给所有朋友看。
-// 2. 会员：客户登录后有一个会员到期时间，没过期就放行所有 member: true 的模块，不限命盘。
-// 两种都不存生日原文，只存 chartKey（四柱和性别算出来的摘要）。
-// 但四柱本身能大致对应到出生的那两个小时，摘要也能被挨个试出来，所以订单表要当敏感数据保管、不对外。
+// 额度按“一张命盘 + 一个模块”扣一次，解锁以后这张命盘一直能看（换设备登录也行），避免买一次给所有朋友看。
+// 只有页面明确说要解锁（spend: true，也就是客户点了按钮）才扣，单纯打开页面不会扣。
+// 不存生日原文，只存 chartKey（四柱和性别算出来的摘要）。
+// 但四柱本身能大致对应到出生的那两个小时，摘要也能被挨个试出来，所以 unlocks 表要当敏感数据保管、不对外。
 
-export async function entitled({ env, module, chartKey, request }) {
+import { currentUser, hasUnlock, spendCredit } from "./account.js";
+
+export async function entitled({ env, module, chartKey, request, cost = 1, spend = false }) {
   if (env.PAID_PREVIEW === "1") return { ok: true, via: "preview" };
-  return { ok: false, reason: "付费查看还没开放" };
+  if (env.ACCOUNT_OPEN !== "1" || !env.DB) return { ok: false, need: "closed", reason: "付费查看还没开放" };
+  const user = await currentUser(env, request);
+  if (!user) return { ok: false, need: "login", reason: "先登录，才能看完整版" };
+  if (await hasUnlock(env, user.id, chartKey, module)) return { ok: true, via: "unlock" };
+  if (!spend) return { ok: false, need: "spend", reason: "这张命盘还没解锁" };
+  if (await spendCredit(env, user.id, chartKey, module, cost)) return { ok: true, via: "spend" };
+  return { ok: false, need: "credits", reason: "额度不够了，买一点再解锁" };
+}
+
+// 免费模块（比如选一种难事）：不扣额度，但开放登录后也要先登录
+export async function loggedIn({ env, request }) {
+  if (env.PAID_PREVIEW === "1" || env.ACCOUNT_OPEN !== "1" || !env.DB) return { ok: true };
+  return (await currentUser(env, request)) ? { ok: true } : { ok: false, need: "login", reason: "先登录，才能看这一段" };
 }
 
 // 一张命盘的摘要：同一张命盘永远得到同一串字符，用来把订单绑到命盘上
