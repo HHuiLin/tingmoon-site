@@ -12,16 +12,27 @@
   const M = window.Motion;
   const CHU = [.16, 1, .3, 1]; // 和 --e-chu 同一条缓动
 
-  /* —— 云：看得见才播；省流量模式和减少动画就停在第一帧 —— */
+  /* —— 云：看得见才播；省流量模式和减少动画就停在第一帧 ——
+     页面全部加载完才开始取视频，不跟字体、图片抢网。从别的页“后退”回来时浏览器会把视频停住且不再自己播，
+     所以回来时、第一次碰屏幕时、被系统停住时，都再催它播一次（省电模式下手机会拒绝自动播放） */
   const yun = document.querySelector(".yun-tai video");
   if (yun) {
     const sheng = navigator.connection && navigator.connection.saveData;
     if (!jing && !sheng) {
-      let kan = true;
-      const bo = () => { if (kan && !document.hidden) yun.play().catch(() => {}); else yun.pause(); };
+      let kan = true, qi = false;
+      const bo = () => {
+        if (!qi) return;
+        if (kan && !document.hidden) { if (yun.paused) yun.play().catch(() => {}); } else yun.pause();
+      };
       if ("IntersectionObserver" in window) new IntersectionObserver(([e]) => { kan = e.isIntersecting; bo(); }).observe(gate);
       document.addEventListener("visibilitychange", bo);
-      yun.preload = "auto"; bo();
+      addEventListener("pageshow", bo);
+      document.addEventListener("lz-huilai", bo);
+      yun.addEventListener("pause", () => { if (kan && !document.hidden) setTimeout(bo, 400); }); // 被系统停住了
+      yun.addEventListener("canplay", bo);
+      ["pointerdown", "touchstart", "keydown", "scroll"].forEach(t => addEventListener(t, bo, { passive: true }));
+      const kaiShi = () => { qi = true; yun.preload = "auto"; bo(); };
+      if (document.readyState === "complete") kaiShi(); else addEventListener("load", kaiShi, { once: true });
     }
   }
 
@@ -161,16 +172,24 @@ void main(){
   gl_FragColor = vec4(col * a, a);
 }`;
   const bian = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
-  const vs = bian(gl.VERTEX_SHADER, VS), fs = bian(gl.FRAGMENT_SHADER, FS);
-  if (!vs || !fs) return tui();
-  const pg = gl.createProgram(); gl.attachShader(pg, vs); gl.attachShader(pg, fs); gl.linkProgram(pg);
-  if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) return tui();
-  gl.useProgram(pg);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(pg, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const uM = gl.getUniformLocation(pg, "M"), uRi = gl.getUniformLocation(pg, "ri");
-  gl.clearColor(0, 0, 0, 0);
+  /* 备好画月亮要用的一切。显卡被系统收回（切走很久、省电、显卡重启、从别的页退回）时画布会变空，
+     回来后要重做一遍，所以单独放在一个函数里 */
+  let uM, uRi;
+  const chuShi = () => {
+    const vs = bian(gl.VERTEX_SHADER, VS), fs = bian(gl.FRAGMENT_SHADER, FS);
+    if (!vs || !fs) return false;
+    const pg = gl.createProgram(); gl.attachShader(pg, vs); gl.attachShader(pg, fs); gl.linkProgram(pg);
+    if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) return false;
+    gl.useProgram(pg);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pg, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    uM = gl.getUniformLocation(pg, "M"); uRi = gl.getUniformLocation(pg, "ri");
+    gl.clearColor(0, 0, 0, 0);
+    gl.viewport(0, 0, hua.width, hua.height);
+    return true;
+  };
+  if (!chuShi()) return tui();
 
   const jian = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   const dian = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -195,7 +214,7 @@ void main(){
 
   let qiao = false, tuOk = false, heng = 0, shu = 0, cha2 = 0, dang = suan(new Date());
   const hua1 = () => {
-    if (!tuOk) return;
+    if (!tuOk || gl.isContextLost()) return;
     // 转动只改“看到月面的哪一块”，太阳还在原来的方向，圆缺不变
     const c = Math.cos(heng), s = Math.sin(heng), cp = Math.cos(shu), sp = Math.sin(shu);
     const R = [[c, s * sp, -s * cp], [0, cp, sp], [s, -c * sp, c * cp]];
@@ -215,7 +234,7 @@ void main(){
   if ("ResizeObserver" in window) new ResizeObserver(chiCun).observe(an);
 
   const tp = new Image();
-  tp.onload = () => {
+  const shangTu = () => {
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tp);
@@ -223,8 +242,31 @@ void main(){
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     tuOk = true; hua1(); tai.classList.add("yue-dao");
   };
+  tp.onload = shangTu;
   tp.onerror = tui;
   tp.src = "assets/yue/yue-mo.jpg";
+
+  /* 显卡把画布收回去了：先告诉浏览器“等能用了请还给我”，还回来就重新备好、重画一遍；
+     等了好一阵还没还，就退回一个纸白的圆，月亮不能凭空没了 */
+  let diu = 0;
+  hua.addEventListener("webglcontextlost", ev => {
+    ev.preventDefault(); tuOk = false;
+    clearTimeout(diu); diu = setTimeout(() => { if (gl.isContextLost()) tui(); }, 6000);
+  });
+  hua.addEventListener("webglcontextrestored", () => {
+    clearTimeout(diu);
+    if (!chuShi()) return tui();
+    if (tp.complete && tp.naturalWidth) shangTu();
+  });
+  // 切回来、或从别的页退回来时，看一眼月亮还在不在；不在就催一下
+  const kanYue = () => {
+    if (document.hidden) return;
+    if (gl.isContextLost()) { const e = gl.getExtension("WEBGL_lose_context"); if (e) e.restoreContext(); }
+    else if (tuOk) deng();
+  };
+  document.addEventListener("visibilitychange", kanYue);
+  addEventListener("pageshow", kanYue);
+  document.addEventListener("lz-huilai", kanYue);
 
   /* —— 农历几、什么月 —— */
   const SHU = "一二三四五六七八九十";

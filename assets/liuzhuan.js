@@ -7,7 +7,12 @@
 
   const tiao = document.createElement("div"); tiao.className = "lz-tiao"; tiao.setAttribute("aria-hidden", "true");
   const ti = document.createElement("div"); ti.className = "lz-ti"; ti.setAttribute("role", "status"); ti.setAttribute("aria-live", "polite");
-  document.body.append(tiao, ti);
+  /* 等的时候不让人面对一张空白：一张和纸同色的“翻页”底，里面是几条会轻轻呼吸的骨架线，写着要去哪 */
+  const kong = document.createElement("div"); kong.className = "lz-kong"; kong.setAttribute("aria-hidden", "true");
+  kong.innerHTML = '<div class="lz-kong-nei"><p class="lz-ming"></p><div class="lz-gu"><b></b><b></b><b></b></div></div>';
+  const mingEl = kong.querySelector(".lz-ming");
+  document.body.append(kong, tiao, ti);
+  const quMing = u => u.origin !== location.origin ? "八字" : /shufang/.test(u.pathname) ? "书房" : /yiyang/.test(u.pathname) ? "颐养" : /^\/(index\.html)?$/.test(u.pathname) ? "首页" : "";
 
   let shouJi;
   const shuo = (wen, anniu = [], ting = 0) => {
@@ -26,7 +31,7 @@
   let ji = [];
   const huiLai = () => {
     ji.forEach(clearTimeout); ji = [];
-    html.classList.remove("lz-zou", "lz-likai"); shou();
+    html.classList.remove("lz-zou"); shou();
   };
   const zou = (url, danChu) => {
     if (!navigator.onLine) {
@@ -34,6 +39,8 @@
       return;
     }
     huiLai();
+    const ming = quMing(new URL(url, location.href));
+    mingEl.textContent = ming ? "正在打开" + ming : "正在打开";
     html.classList.add("lz-zou");
     ji.push(setTimeout(() => shuo("网有点慢，正在打开"), 3000));
     ji.push(setTimeout(() => shuo("还没打开，网可能不太好", [
@@ -41,10 +48,8 @@
       ["再试一次", () => { if (!navigator.onLine) return zou(url, danChu); zou(url, false); location.href = url; }],
       ["留在这里", () => { window.stop(); huiLai(); }],
     ]), 12000));
-    if (danChu && !jing) {
-      html.classList.add("lz-likai");
-      ji.push(setTimeout(() => { location.href = url; }, 160));
-    } else if (danChu) location.href = url;
+    // 马上出发，不再先等旧页淡完：旧页留在原处，骨架盖在上面，等新页一到就换
+    if (danChu) location.href = url;
   };
 
   document.addEventListener("click", ev => {
@@ -68,7 +73,7 @@
 
   // 按“后退”回到这页时（浏览器直接拿出了刚才的页面），把淡掉的样子恢复
   addEventListener("pageshow", ev => {
-    if (ev.persisted) { huiLai(); document.querySelectorAll("[style*='view-transition-name']").forEach(el => { el.style.viewTransitionName = ""; }); }
+    if (ev.persisted) { huiLai(); document.dispatchEvent(new Event("lz-huilai")); document.querySelectorAll("[style*='view-transition-name']").forEach(el => { el.style.viewTransitionName = ""; }); }
   });
 
   /* 提前备好：鼠标停在站内链接上（或手指按下）时，悄悄先把下一页取回来，点下去就快 */
@@ -77,7 +82,12 @@
     const a = ev.target.closest && ev.target.closest("a[href]");
     if (!a) return;
     const url = new URL(a.href, location.href);
-    if (url.origin !== location.origin || url.pathname === location.pathname || bei.has(url.pathname)) return;
+    // 去别的网站（八字站）：先把网络连上，点下去就少等一轮握手
+    if (/^https?:$/.test(url.protocol) && url.origin !== location.origin) {
+      if (!bei.has(url.origin)) { bei.add(url.origin); document.head.append(Object.assign(document.createElement("link"), { rel: "preconnect", href: url.origin })); }
+      return;
+    }
+    if (url.pathname === location.pathname || bei.has(url.pathname)) return;
     bei.add(url.pathname);
     document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href: url.pathname }));
     (a.dataset.bei || "").split(" ").filter(Boolean).forEach(href =>

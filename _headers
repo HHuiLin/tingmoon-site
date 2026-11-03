@@ -2,3 +2,9 @@
 /jieqi.ics
   Content-Type: text/calendar; charset=utf-8
   Cache-Control: public, max-age=3600
+
+# 静态资源让浏览器先用旧的、后台再换新的：回访和换页不用每个文件都重新问一遍服务器（慢网下最明显）
+/assets/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate

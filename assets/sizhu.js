@@ -74,9 +74,14 @@
     got = true;
     if (valid(ev.data.mark)) render(ev.data.mark, true); else if (!shown) render(null, false);
   });
-  const f = document.createElement("iframe");
-  f.src = src; f.title = ""; f.hidden = true; f.setAttribute("aria-hidden", "true"); f.tabIndex = -1; f.referrerPolicy = "no-referrer";
-  document.body.append(f);
-  // 八字站没回应（断网、被拦）就先用示例，不让这块空着
-  setTimeout(() => { if (!shown) render(null, false); }, 1400);
+  // 等首页自己的东西都到齐、浏览器空下来再去要：这个小框架其实是整张八字页，抢在前面会拖慢首屏（也拖住“加载完成”）
+  const qu = () => {
+    const f = document.createElement("iframe");
+    f.src = src; f.title = ""; f.hidden = true; f.setAttribute("aria-hidden", "true"); f.tabIndex = -1; f.referrerPolicy = "no-referrer";
+    document.body.append(f);
+    // 八字站没回应（断网、被拦）就先用示例，不让这块空着
+    setTimeout(() => { if (!shown) render(null, false); }, 1400);
+  };
+  const kong = () => (window.requestIdleCallback ? requestIdleCallback(qu, { timeout: 3000 }) : setTimeout(qu, 800));
+  if (document.readyState === "complete") kong(); else addEventListener("load", kong, { once: true });
 })();
