@@ -68,12 +68,16 @@
   .wen { position: relative; }
   .hao { margin: 0 0 18px; font: 400 13px/1 var(--serif); letter-spacing: .5em; color: var(--ink-mute); }
   h1 { margin: 0 0 18px; font: 500 clamp(30px, 5vw, 44px)/1.4 var(--serif); letter-spacing: .14em; }
-  p { margin: 0 0 44px; color: var(--ink-soft); }
+  p { margin: 0 0 44px; color: var(--ink-soft); text-wrap: balance; }
   .btn { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink-soft);
     border: 1px solid rgba(63, 59, 54, .42); padding: 12px 26px; border-radius: 2px; font-size: 15px; letter-spacing: .08em;
     transition: background .2s, border-color .2s; }
   .btn:hover { background: rgba(63, 59, 54, .05); border-color: var(--ink-soft); }
   .btn:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
+  p.qu { margin: 26px 0 0; font-size: 14px; letter-spacing: .06em; }
+  p.qu a { color: var(--ink); text-decoration: none; padding: 10px 2px; border-bottom: 1px solid rgba(168, 69, 58, .5); }
+  p.qu a:hover { border-bottom-color: var(--zhu); }
+  p.qu a:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
 
   footer { padding: 0 24px 32px; display: flex; justify-content: flex-end; align-items: center; gap: 14px; font-size: 13px; color: var(--ink-mute); }
   .zhuyin { display: inline-flex; flex-direction: column; align-items: center; padding: 6px 5px; border: 1.4px solid rgba(168, 69, 58, .9);
@@ -99,6 +103,7 @@
     <h1>这里什么也没听见</h1>
     <p>这个网址可能写错了，也可能那间屋还没开门。</p>
     <a class="btn" href="/">回到首页</a>
+    <p class="qu">也可以去 <a href="/shufang.html">书房</a>、<a href="/yiyang.html">颐养</a> 看看</p>
   </div>
 </main>
 

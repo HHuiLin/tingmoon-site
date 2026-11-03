@@ -30,6 +30,16 @@ header nav a:not(.off)::after {
 }
 header nav a:not(.off):hover::after, header nav a:not(.off):focus-visible::after { transform: scaleX(1); }
 
+/* 手指点得到：外观不变，只把能点的范围向外撑到约 44px 高（手指比鼠标粗，原来只有二十几像素容易点歪） */
+@media (pointer: coarse) {
+  .mark, .shiling, .ka-qu, .du, .rili, .jq-xia button, .lei button { position: relative; }
+  .mark::before, .shiling::before, .ka-qu::before, .du::before, .rili::before, .jq-xia button::before, .lei button::before, .yusheng::before {
+    content: ""; position: absolute; inset: -9px -4px;
+  }
+  header nav a::before { content: ""; position: absolute; inset: -12px -7px; }
+  .lei button::before { inset: -9px 0; }
+}
+
 /* 长按鼠标拖卡片时，浏览器会把链接拖起来，在指针旁边显示一行网址和字：不让链接、图片被拖，卡片上的字也不会被拖选成一片蓝 */
 a, img { -webkit-user-drag: none; }
 

@@ -48,9 +48,9 @@
     ticks.forEach((t, k) => { const s = el("span", "sz-t" + (k === now ? " now" : ""), String(t)); s.style.setProperty("--i", k); dy.append(s); });
     const cap = el("p", "sz-cap", own ? `你的命盘 · 日主${m.day}${WX[m.day] || ""}` : "示例命盘");
     host.append(cols, dy, cap);
-    // 卡片底下“去测一测”：自己排过了，就改成“看我的命盘”
+    // 卡片底下“测我的八字”：自己排过了，就改成“看我的命盘”
     const go = ka.querySelector(".go");
-    if (go && go.firstChild && go.firstChild.nodeType === 3) go.firstChild.nodeValue = own ? "看我的命盘 " : "去测一测 ";
+    if (go && go.firstChild && go.firstChild.nodeType === 3) go.firstChild.nodeValue = own ? "看我的命盘 " : "测我的八字 ";
     host.classList.toggle("is-in", jing || visible);
     shown = true;
   };

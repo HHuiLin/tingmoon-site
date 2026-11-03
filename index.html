@@ -582,7 +582,7 @@
     <h1 aria-label="临听月"><span class="dim">临</span><span class="ting">听</span><span class="dim">月</span></h1>
     <p class="lead">先安静下来，再听一听：<br>听自己，听书里的人，听一点道理。</p>
     <div class="acts">
-      <a class="btn" href="https://bazi.tingmoon.com">测一测八字</a>
+      <a class="btn" href="https://bazi.tingmoon.com">测八字</a>
       <a class="btn ghost" href="#zhaojian">往下逛逛</a>
     </div>
     <p class="huilai" id="huilai" hidden></p>
@@ -607,7 +607,7 @@
             <h3>用大白话，讲你的八字</h3>
             <p>填上生日，读一读自己的性格和今天。<br>准不准，你说了算。</p>
           </div>
-          <span class="go">去测一测 <i>→</i></span>
+          <span class="go">测我的八字 <i>→</i></span>
         </a>
         <div class="card dashed">
           <div>
@@ -763,7 +763,7 @@
     <ol class="ka-hou" title="一个节气十五天左右，古人再分成三候，每候五天，各记一种天地间的变化">${JIEQI[ji][3].split("|").map((h, k) =>
       `<li${k === hou ? ' class="xian" aria-current="true"' : ""}><em>${["初候", "二候", "三候"][k]}</em>${h}</li>`).join("")}</ol>
     <p class="ka-xia">第 ${di} 天 · 今天是${ganzhi}日 · 离<b>${JIEQI[xiaJi][0]}</b>还有 ${shengYu} 天<span class="bu">（${xiaRi.getMonth() + 1} 月 ${xiaRi.getDate()} 日）</span></p>
-    <a class="ka-qu" href="https://bazi.tingmoon.com">${ganzhi}日对你是什么样的一天？去八字页看看 <i>→</i></a>
+    <a class="ka-qu" href="https://bazi.tingmoon.com">${ganzhi}日对你是什么样的一天？去测八字看看 <i>→</i></a>
     <a class="ka-qu ka-rili" href="${riLi.href}"${riLi.xia ? " download" : ""} data-lz="zhi" title="每个节气当天早上 8 点，日历提醒一次">把节气加进日历 <i>→</i></a>
   </div>`;
   let zhanKai = false;
