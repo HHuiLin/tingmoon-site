@@ -24,7 +24,7 @@
   background: var(--paper, #EFEAE0); opacity: 0; visibility: hidden;
   transition: opacity .22s ease, visibility 0s .22s;
 }
-.lz-zou .lz-kong { opacity: 1; visibility: visible; transition-delay: .12s, 0s; }
+.lz-zou:not(.lz-man) .lz-kong { opacity: 1; visibility: visible; transition-delay: .12s, 0s; }
 .lz-kong-nei { width: min(320px, calc(100vw - 64px)); }
 .lz-ming { margin: 0 0 22px; font: 400 14px/1.7 "临听月宋", "Noto Serif SC", "Songti SC", serif; letter-spacing: .3em; color: #6B655C; }
 .lz-gu { display: grid; gap: 12px; }

@@ -31,7 +31,7 @@
   let ji = [];
   const huiLai = () => {
     ji.forEach(clearTimeout); ji = [];
-    html.classList.remove("lz-zou"); shou();
+    html.classList.remove("lz-zou", "lz-man"); shou();
   };
   const zou = (url, danChu) => {
     if (!navigator.onLine) {
@@ -43,11 +43,11 @@
     mingEl.textContent = ming ? "正在打开" + ming : "正在打开";
     html.classList.add("lz-zou");
     ji.push(setTimeout(() => shuo("网有点慢，正在打开"), 3000));
-    ji.push(setTimeout(() => shuo("还没打开，网可能不太好", [
+    ji.push(setTimeout(() => { html.classList.add("lz-man"); shuo("还没打开，网可能不太好", [
       // 先看有没有网，没网就别再走一遍（zou 自己会说“现在没有网”）
       ["再试一次", () => { if (!navigator.onLine) return zou(url, danChu); zou(url, false); location.href = url; }],
       ["留在这里", () => { window.stop(); huiLai(); }],
-    ]), 12000));
+    ]); }, 12000));
     // 马上出发，不再先等旧页淡完：旧页留在原处，骨架盖在上面，等新页一到就换
     if (danChu) location.href = url;
   };

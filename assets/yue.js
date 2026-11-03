@@ -249,10 +249,12 @@ void main(){
   /* 显卡把画布收回去了：先告诉浏览器“等能用了请还给我”，还回来就重新备好、重画一遍；
      等了好一阵还没还，就退回一个纸白的圆，月亮不能凭空没了 */
   let diu = 0;
-  hua.addEventListener("webglcontextlost", ev => {
-    ev.preventDefault(); tuOk = false;
-    clearTimeout(diu); diu = setTimeout(() => { if (gl.isContextLost()) tui(); }, 6000);
-  });
+  // 只在页面看得见时计时：标签页在后台时浏览器本来就不还，回来才还，不能因为等久了就放弃
+  const dengHuan = () => {
+    clearTimeout(diu);
+    if (!document.hidden) diu = setTimeout(() => { if (gl.isContextLost()) tui(); }, 6000);
+  };
+  hua.addEventListener("webglcontextlost", ev => { ev.preventDefault(); tuOk = false; dengHuan(); });
   hua.addEventListener("webglcontextrestored", () => {
     clearTimeout(diu);
     if (!chuShi()) return tui();
@@ -261,7 +263,7 @@ void main(){
   // 切回来、或从别的页退回来时，看一眼月亮还在不在；不在就催一下
   const kanYue = () => {
     if (document.hidden) return;
-    if (gl.isContextLost()) { const e = gl.getExtension("WEBGL_lose_context"); if (e) e.restoreContext(); }
+    if (gl.isContextLost()) { dengHuan(); const e = gl.getExtension("WEBGL_lose_context"); if (e) e.restoreContext(); }
     else if (tuOk) deng();
   };
   document.addEventListener("visibilitychange", kanYue);
