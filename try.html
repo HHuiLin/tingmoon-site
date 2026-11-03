@@ -38,6 +38,18 @@ p { margin: 0; }
   background: var(--paper); background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(8px); }
 .bar-in { max-width: var(--page); margin: 0 auto; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
   display: flex; align-items: center; gap: 12px; }
+/* 回主站、进站、离站：节奏和主站一致（出场缓动 .16,1,.3,1；进来 .6s 从下面浮上来带 3px 模糊；离开 .28s 淡成一张纸） */
+.bar-back { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 10px 0 6px; margin-left: -6px; border-radius: 8px; color: var(--copper); text-decoration: none; font-size: .9rem; font-weight: 600; white-space: nowrap;
+  transition: background-color .15s ease, transform .42s cubic-bezier(.4, 0, .2, 1); }
+.bar-back svg { transition: transform .3s cubic-bezier(.16, 1, .3, 1); }
+.bar-back:hover { background: var(--copper-soft); }
+.bar-back:hover svg { transform: translateX(-3px); }
+.bar-back:active { transform: scale(.98); transition-duration: .15s, .22s; }
+.bar-back:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+@keyframes lz-lai { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } }
+@media (prefers-reduced-motion: no-preference) { #root { animation: lz-lai .6s cubic-bezier(.16, 1, .3, 1) both; } }
+.lz-likai #root { opacity: 0; filter: blur(3px); transition: opacity .28s ease, filter .28s ease; }
+@media (max-width: 420px) { .bar-back span { display: none; } .bar-back { padding: 0 6px; } }
 .brand { font-family: var(--serif); font-weight: 700; font-size: 1.05rem; letter-spacing: .08em; }
 /* 标题栏下面一排标签页切换两页：手机上两个各占半屏，电脑上和右边报告对齐。
    顶部栏（两行）的高度记在 --bar-h，吸顶的侧栏和滚动定位都按它算 */
@@ -785,7 +797,7 @@ const {
   paiPan, CITIES, REGIONS, GAN, ZHI, lunarToSolar, removeChinaDst,
   buildReport, ganEl, zhiEl, ELEMENTS, SHENG, KE, SHENG_PICTURE, KE_PICTURE,
   themesFree, THEMES, gzGods, chongWith, comfortFree, godVoices, SCENE_ASK, SCENE_KEYS, ageBand,
-  pairMatch, PAIR_RELATIONS,
+  pairMatch, PAIR_RELATIONS, shishenOf, CANGGAN,
 } = await loadEngine();
 
 const { useState, useEffect, useLayoutEffect, useMemo, useRef, useContext } = React;
@@ -850,6 +862,28 @@ const ShanShui = ({ className = "" }) => html`<div className=${"shanshui " + cla
 // 这是页面上的门：排盘和双人匹配在浏览器里计算，懂技术的人绕得过去；付费内容和选难事的文字在服务器上，绕不过去。
 // ---------------------------------------------------------------------------
 const AcctCtx = React.createContext(null);
+// 我的命盘：排过自己的命盘就记在这台设备上（只在浏览器里，不上传），下次打开直接显示，不再显示示例。
+// raw 是填的出生信息（农历、时辰、出生地都在），mark 是主站首页那张卡片的四柱记号要用的几个字：四柱、十神、起运岁数
+const MINE_KEY = "bazi-mine-v1";
+const mineLoad = () => {
+  try {
+    const j = JSON.parse(localStorage.getItem(MINE_KEY));
+    if (!j || j.v !== 1 || !j.raw) return null;
+    const r = j.raw;
+    return { ...r, clock: r.clock ? dayjs(`${r.clock.h}:${r.clock.m}`, "H:m") : undefined };
+  } catch { return null; }
+};
+const mineSave = (d) => {
+  try {
+    const v = d.raw, p = d.result.pillars, day = p.day.gan;
+    const col = (l, q) => (q ? { l, g: q.gan, z: q.zhi, gs: q.shishen === "—" ? "日主" : q.shishen, zs: shishenOf(GAN.indexOf(day), GAN.indexOf(CANGGAN[q.zhi][0])) } : { l, g: null });
+    const dayun = d.result.dayun.filter((x) => !x.xiaoyun);
+    const raw = { ...v, clock: v.clock ? { h: v.clock.hour(), m: v.clock.minute() } : undefined };
+    localStorage.setItem(MINE_KEY, JSON.stringify({ v: 1, raw, ts: Date.now(),
+      mark: { sex: d.input.sex, cols: [col("年", p.year), col("月", p.month), col("日", p.day), col("时", p.hour)], day, start: dayun[0]?.startAge ?? 0, birthYear: d.result.solarDate.year } }));
+  } catch {}
+};
+const mineClear = () => { try { localStorage.removeItem(MINE_KEY); } catch {} };
 // 邀请：别人点开带 ?yq=邀请码 的链接，先记在这台设备上，注册时一起发给服务器。记完把它从地址栏去掉，免得对方再转发时算错人。
 // 分享出去的话里不提奖励，只说内容本身：微信不让诱导分享
 const YQ_KEY = "bazi-invite";
@@ -899,6 +933,25 @@ async function chartKeyInBrowser(chart) {
 }
 
 // 顶部栏右边：没登录是“登录”，登录后是剩余额度，点开看额度和退出
+// 回主站：主站（tingmoon.com）和本站不同源，浏览器的换页动画用不了，所以和主站“往外走”的做法一样：先把这页淡成一张纸，再走
+const HOME = "https://tingmoon.com/";
+// 按浏览器“后退”回到这页时，把淡掉的样子恢复
+addEventListener("pageshow", (ev) => { if (ev.persisted) document.documentElement.classList.remove("lz-likai"); });
+function BackHome() {
+  const leave = (e) => {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // 新标签页打开等，照常
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    e.preventDefault();
+    const href = e.currentTarget.href;
+    document.documentElement.classList.add("lz-likai");
+    setTimeout(() => { location.href = href; }, 280);
+  };
+  return html`<a className="bar-back" href=${HOME} onClick=${leave} aria-label="返回临听月主页">
+    <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4l-6 6 6 6" /></svg>
+    <span>临听月</span>
+  </a>`;
+}
+
 function AccountChip() {
   const acct = useContext(AcctCtx);
   if (!acct.open) return null;
@@ -1221,6 +1274,7 @@ function AccountLayer() {
   const close = () => acct.setModal(null);
   const logout = async () => {
     try { await accountApi("logout"); } catch {}
+    mineClear();
     location.reload(); // 退出后把这台设备上刚排的命盘也清掉
   };
   const signedIn = async (mode, res) => {
@@ -1652,8 +1706,20 @@ function BirthForm({ onResult }) {
       setError(e.message);
     }
   };
-  // 打开页面先排一个示例盘，让人知道会得到什么；报告里标明是示例
-  useEffect(() => { run(INITIAL, true); }, []);
+  // 打开页面：排过自己的命盘就直接显示自己的（要等账号状态读出来，免得先闪一下示例）；从没排过才排一个示例，让人知道会得到什么
+  const acct = useContext(AcctCtx);
+  const [hasMine, setHasMine] = useState(() => !!mineLoad());
+  const started = useRef(null);
+  useEffect(() => {
+    if (!acct.ready || started.current === "mine") return;
+    const mine = mineLoad();
+    const can = mine && (!acct.open || acct.preview || acct.user); // 开了登录，没登录时先不显示自己的
+    const want = can ? "mine" : "sample";
+    if (started.current === want) return;
+    started.current = want;
+    if (can) { form.setFieldsValue(mine); run(mine); } else run(INITIAL, true);
+  }, [acct.ready, acct.open, acct.preview, !!acct.user]);
+  const forget = () => { mineClear(); setHasMine(false); location.reload(); };
 
   const req = (msg) => [{ required: true, message: msg }];
   return html`
@@ -1712,7 +1778,7 @@ function BirthForm({ onResult }) {
 
       <div className="submit-row">
         <${Button} color="primary" variant="filled" htmlType="submit" size="large">排出我的命盘<//>
-        <span className="cap">排盘只在你的浏览器里计算，不上传你的出生信息</span>
+        <span className="cap">排盘只在你的浏览器里计算，不上传你的出生信息。排过的命盘存在这台设备上，下次打开直接显示。${hasMine && html`<${Button} type="link" size="small" style=${{ padding: 0 }} onClick=${forget}>清除这台设备上的命盘<//>`}</span>
       </div>
       ${error && html`<${Alert} type="error" message=${error} showIcon style=${{ marginTop: 16 }} />`}
     <//>
@@ -3130,6 +3196,7 @@ function App() {
   const acct = useAccountState();
   const show = (d) => {
     const first = !data;
+    if (!d.sample) mineSave(d);
     setData(d);
     scrollOf.current = {};
     if (!first) requestAnimationFrame(() => document.querySelector("main .page:not([hidden]) section")?.scrollIntoView({ behavior: "smooth" }));
@@ -3149,7 +3216,7 @@ function App() {
   <${AcctCtx.Provider} value=${acct}>
     <${AccountLayer} />
     <header className="bar">
-      <div className="bar-in"><span className="brand">白话命书</span><${Tag} color="gold" bordered=${false}>试算<//><${AccountChip} /></div>
+      <div className="bar-in"><${BackHome} /><span className="brand">白话命书</span><${Tag} color="gold" bordered=${false}>试算<//><${AccountChip} /></div>
       <${PageTabs} page=${page} go=${go} />
     </header>
     <div className="wrap"><div className=${"layout" + order}>

@@ -16,6 +16,7 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist);
 copyFileSync(join(root, "try.html"), join(dist, "index.html"));
 copyFileSync(join(root, "legal.html"), join(dist, "legal.html"));
+copyFileSync(join(root, "mark.html"), join(dist, "mark.html"));
 // admin.html 不再发布：开通改在 Telegram 机器人里点按钮，网上不留任何开通入口
 // 试算页先读 ./engine/*.js，读不到才用页面里打包的那份
 mkdirSync(join(dist, "engine"));
@@ -47,11 +48,17 @@ const csp = [
   "form-action 'self'",
 ].join("; ");
 
+// 主站首页的卡片要把 /mark.html 嵌进去（只用来递一小份四柱记号），所以这一页允许 tingmoon.com 嵌入，其他页仍然谁都不许嵌
+const markCsp = csp.replace("frame-ancestors 'none'", "frame-ancestors https://tingmoon.com https://www.tingmoon.com");
 writeFileSync(join(dist, "_headers"), `/*
   Content-Security-Policy: ${csp}
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+/mark.html
+  ! Content-Security-Policy
+  Content-Security-Policy: ${markCsp}
+  Cache-Control: no-store
 /vendor/*
   Cache-Control: public, max-age=31536000, immutable
 /legal.html
