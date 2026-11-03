@@ -6,6 +6,11 @@
   const NENG = "a, button, input, textarea, select, label, summary, [role=button], [tabindex], dialog, .jieqi-ka, .shu, .men, .feature";
   const kaiZhe = () => !!document.querySelector("dialog[open]");
 
+  /* 字不让选、不让复制和剪切（填写的框除外）。样式里已经禁了选取，这里再挡住“全选”、键盘选取和复制 */
+  const shuRu = n => { const e = n && (n.nodeType === 1 ? n : n.parentElement); return !!(e && e.closest && e.closest("input, textarea, [contenteditable]")); };
+  document.addEventListener("selectstart", ev => { if (!shuRu(ev.target)) ev.preventDefault(); });
+  for (const t of ["copy", "cut"]) document.addEventListener(t, ev => { if (!shuRu(document.activeElement)) ev.preventDefault(); });
+
   /* 不让链接、图片被拖起来（拖的时候指针旁边会冒出一行网址） */
   document.addEventListener("dragstart", ev => {
     if (ev.target.closest && ev.target.closest("a, img, .men, .feature, .card, .shu")) ev.preventDefault();

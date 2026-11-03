@@ -43,9 +43,9 @@ header nav a:not(.off):hover::after, header nav a:not(.off):focus-visible::after
 /* 长按鼠标拖卡片时，浏览器会把链接拖起来，在指针旁边显示一行网址和字：不让链接、图片被拖，卡片上的字也不会被拖选成一片蓝 */
 a, img { -webkit-user-drag: none; }
 
-/* 字不当输入框：指针一律是箭头（链接、按钮各有自己的手型），字也拖不蓝。只有文章和“我的话”这种值得摘抄的长文能选；填写的框照常 */
+/* 字不能选、不能复制：全站的字都选不中（阿霖 2026-11-04 要求，连长文和“我的话”也一样）。只有填写的框照常能选能贴。
+   这只能拦住普通访客：截图、查看网页源码、关掉样式这些办法拦不住 */
 html { cursor: default; }
-body { -webkit-user-select: none; user-select: none; }
-.ce-ye, .hua { -webkit-user-select: text; user-select: text; }
-input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 input[type="text"], input[type="search"], input[type="email"], textarea, [contenteditable] { cursor: text; }
