@@ -1085,7 +1085,7 @@ const mineSave = (d) => {
       mark: { sex: d.input.sex, cols: [col("年", p.year), col("月", p.month), col("日", p.day), col("时", p.hour)], day, start: dayun[0]?.startAge ?? 0, birthYear: d.result.solarDate.year } }));
   } catch {}
 };
-const mineClear = () => { try { localStorage.removeItem(MINE_KEY); } catch {} };
+const mineClear = () => { try { localStorage.removeItem(MINE_KEY); localStorage.removeItem("bazi-pair-ta-v1"); } catch {} };
 // 邀请：别人点开带 ?yq=邀请码 的链接，先记在这台设备上，注册时一起发给服务器。记完把它从地址栏去掉，免得对方再转发时算错人。
 // 分享出去的话里不提奖励，只说内容本身：微信不让诱导分享
 const YQ_KEY = "bazi-invite";
@@ -2049,7 +2049,7 @@ function BirthForm({ onResult, ta = false, onCancel }) {
       <div className="submit-row">
         <${Button} color="primary" variant="filled" htmlType="submit" size="large" block=${!ta}>${ta ? "看我们的合盘" : "排出我的命盘"}<//>
         ${ta && onCancel && html`<${Button} size="large" onClick=${onCancel}>取消<//>`}
-        <span className="cap">${ta ? "TA 的出生信息只在你的浏览器里计算，不上传、不保存。" : "排盘只在你的浏览器里计算，不上传你的出生信息。排过的命盘存在这台设备上，下次打开直接显示。"}</span>
+        <span className="cap">${ta ? "TA 的出生信息只在你的浏览器里计算，不上传；会记在这台设备上，下次打开还在。" : "排盘只在你的浏览器里计算，不上传你的出生信息。排过的命盘存在这台设备上，下次打开直接显示。"}</span>
       </div>
       ${error && html`<${Alert} type="error" message=${error} showIcon style=${{ marginTop: 16 }} />`}
     <//>
@@ -2921,7 +2921,7 @@ function Comfort({ data, rep, paid }) {
 // ---------------------------------------------------------------------------
 // 合盘（#pair）：两个人的四柱放在一起，一项一项对比，并说清楚谁是谁、谁照顾谁。内容和算法在 engine/pair.js。
 // 两种来源：
-//   1. TA 在身边：在这台手机上把 TA 的出生信息填全（日期、时分秒、性别、出生地），马上看。TA 的信息只在浏览器里算，不上传、不保存。
+//   1. TA 在身边：在这台手机上把 TA 的出生信息填全（日期、时分秒、性别、出生地），马上看。TA 的信息只在浏览器里算，不上传；记在这台设备上，下次打开还在。
 //   2. TA 不在身边：发一个链接给 TA。链接里只有一个随机编号；TA 打开后登录、填好自己的出生信息，点“加入”，两个人就都能看合盘，
 //      不用再填对方的信息。服务器只存四柱、性别、大运，不存生日和出生地，30 天后删除（functions/api/pair/[[path]].js）。
 //   加入以后，两个人能看到对方的四柱和合盘结果，看不到生日、出生地：加入前页面上写明了。
@@ -2930,7 +2930,17 @@ function Comfort({ data, rep, paid }) {
 const PAIR_STORE = "bazi-pair-v1";
 const pairLoad = () => { try { const j = JSON.parse(localStorage.getItem(PAIR_STORE)); return Array.isArray(j) ? j : []; } catch { return []; } };
 const pairSave = (list) => { try { localStorage.setItem(PAIR_STORE, JSON.stringify(list.slice(0, 20))); } catch {} };
-const pairRemember = (rec) => pairSave([rec, ...pairLoad().filter((x) => x.id !== rec.id)]);
+// “TA 在身边”填的那个人：也记在这台设备上（只在浏览器里，不上传），下次打开直接显示；点“再看一个人”才清掉
+const TA_KEY = "bazi-pair-ta-v1";
+const taLoad = () => {
+  try {
+    const j = JSON.parse(localStorage.getItem(TA_KEY));
+    if (!j || j.v !== 1 || !j.input) return null;
+    return { input: j.input, result: paiPan(j.input), name: j.name, relation: j.relation };
+  } catch { return null; }
+};
+const taSave = (ta, relation) => { try { if (ta) localStorage.setItem(TA_KEY, JSON.stringify({ v: 1, input: ta.input, name: ta.name, relation })); else localStorage.removeItem(TA_KEY); } catch {} };
+const pairRemember =(rec) => pairSave([rec, ...pairLoad().filter((x) => x.id !== rec.id)]);
 const pairForget = (id) => pairSave(pairLoad().filter((x) => x.id !== id));
 const pairApi = async (path, body) => {
   // 断网时 fetch 抛出的是英文的 “Failed to fetch”，换成一句人话
@@ -3284,7 +3294,7 @@ function InviteCreate({ data, rep, relation, open }) {
 function PairInvite({ id, data, rep, open }) {
   const acct = useContext(AcctCtx);
   const [st, setSt] = useState({ phase: "loading" });
-  const [name, setName] = useState("");
+  const [name, setName] = useState(() => { try { return localStorage.getItem("bazi-pair-name") || ""; } catch { return ""; } });
   const [busy, setBusy] = useState(false), [err, setErr] = useState(null), [again, setAgain] = useState(false), [sheet, setSheet] = useState(false);
   const load = async () => {
     const rec = pairLoad().find((x) => x.id === id);
@@ -3308,6 +3318,7 @@ function PairInvite({ id, data, rep, open }) {
     if (acct.open && !acct.user) { setAgain(true); return acct.askLogin("登录后，才能加入合盘"); }
     setBusy(true);
     try {
+      try { localStorage.setItem("bazi-pair-name", name.trim()); } catch {}
       const j = await pairApi(`/${id}/join`, { chart: chartOf(data, rep), name: name.trim() });
       pairRemember({ id, token: j.token, role: "b", name: st.j.name, relation: st.j.relation, at: Date.now() });
       await load();
@@ -3381,9 +3392,11 @@ function PairInvite({ id, data, rep, open }) {
 
 // 没有邀请编号时的合盘首页：选关系，选“TA 在身边”还是“TA 不在身边”
 function PairHere({ data, rep, open }) {
-  const [relation, setRelation] = useState("lover");
+  const [saved] = useState(taLoad);
+  const [relation, setRelation] = useState(saved?.relation || "lover");
   const [mode, setMode] = useState(null); // here：TA 在身边，直接填；link：发链接
-  const [ta, setTa] = useState(null); // { input, result, name }
+  const [ta, setTa] = useState(saved); // { input, result, name }
+  useEffect(() => { taSave(ta, relation); }, [ta, relation]);
   const mine = pairLoad();
   const toSide = () => document.querySelector(".side")?.scrollIntoView({ behavior: "smooth" });
   if (data.sample) return html`<div className="sample-note" style=${{ marginTop: 16 }}>

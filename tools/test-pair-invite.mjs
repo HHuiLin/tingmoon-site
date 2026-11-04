@@ -85,6 +85,11 @@ ok("没填称呼用默认", (await hit([(await hit([], { relation: "friend", cha
   ok("开放登录后，没登录看不了详细合盘（邀请）", (await full([m.json.id, "full"], { token: m.json.token }, open)).status === 402);
   const okFull = await full([m.json.id, "full"], { token: m.json.token }, preview);
   ok("本机预览能看，并带近期三周和神煞这一节", okFull.status === 200 && okFull.json.detail.weeks.length === 3 && okFull.json.detail.sections.some((x) => x.key === "sha"));
+  // 详细合盘里“你”是看的人：加入的人（B）看到的，要和“B 当你、A 当 TA”的结果一样，不能反
+  const byB = await full([m.json.id, "full"], { token: j.json.token }, preview);
+  const asA = await full(["full"], { relation: "lover", a: A, b: B }, preview), asB = await full(["full"], { relation: "lover", a: B, b: A }, preview);
+  ok("发起的人看详细合盘：你是 A", JSON.stringify(okFull.json.detail) === JSON.stringify(asA.json.detail));
+  ok("加入的人看详细合盘：你是 B，不会反过来", JSON.stringify(byB.json.detail) === JSON.stringify(asB.json.detail) && JSON.stringify(asA.json.detail) !== JSON.stringify(asB.json.detail));
   ok("凭证不对，详细合盘 404", (await full([m.json.id, "full"], { token: "x".repeat(32) }, preview)).status === 404);
   ok("开放登录后，没登录看不了详细合盘（本机填的两个人）", (await full(["full"], { relation: "friend", a: A, b: B }, open)).status === 402);
   ok("本机填的两个人，本机预览能看", (await full(["full"], { relation: "friend", a: A, b: B }, preview)).json.detail.overview.length === 6);

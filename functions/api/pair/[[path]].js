@@ -78,7 +78,9 @@ const ACTIONS = {
     if (await overLimit(env, "pair-full", clientIp(request), 120)) return reply(429, { error: SLOW });
     const row = await find(env, id), h = await sha256(body.token);
     if (!row || !row.b_chart || (row.a_hash !== h && row.b_hash !== h)) return reply(404, { error: "这个邀请不存在，或已经过期" });
-    const a = JSON.parse(row.a_chart), b = JSON.parse(row.b_chart);
+    // 详细合盘里“你”永远是 a、“TA”永远是 b：加入的人（b）来看，要把两张盘对调，不然“你”和“朋友”会反
+    let a = JSON.parse(row.a_chart), b = JSON.parse(row.b_chart);
+    if (row.b_hash === h) [a, b] = [b, a];
     const keys = [await chartKeyOf(a), await chartKeyOf(b)].sort();
     return full({ env, request, a, b, relation: body.relation || row.relation, key: await sha256("pair|" + keys.join("|")), oldKey: await sha256("pair|invite|" + id), spend: body.spend });
   },

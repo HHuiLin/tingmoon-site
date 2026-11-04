@@ -491,7 +491,7 @@ function BirthForm({ onResult, ta = false, onCancel }) {
       <div className="submit-row">
         <${Button} color="primary" variant="filled" htmlType="submit" size="large" block=${!ta}>${ta ? "看我们的合盘" : "排出我的命盘"}<//>
         ${ta && onCancel && html`<${Button} size="large" onClick=${onCancel}>取消<//>`}
-        <span className="cap">${ta ? "TA 的出生信息只在你的浏览器里计算，不上传、不保存。" : "排盘只在你的浏览器里计算，不上传你的出生信息。排过的命盘存在这台设备上，下次打开直接显示。"}</span>
+        <span className="cap">${ta ? "TA 的出生信息只在你的浏览器里计算，不上传；会记在这台设备上，下次打开还在。" : "排盘只在你的浏览器里计算，不上传你的出生信息。排过的命盘存在这台设备上，下次打开直接显示。"}</span>
       </div>
       ${error && html`<${Alert} type="error" message=${error} showIcon style=${{ marginTop: 16 }} />`}
     <//>
