@@ -171,7 +171,9 @@
         form.append(field("邮箱", email));
         if (mode !== "login") {
           const send = codeButton(() => email.value.trim(), err, (e) => call("send-code", { email: e, purpose: mode === "reset" ? "reset" : "register" }), () => { sent = true; hint.hidden = false; });
-          const hint = el("span", { class: "zh-ok", hidden: !sent }, "已发送。没收到的话，看看垃圾邮件。");
+          const hint = el("span", { class: "zh-ok", hidden: !sent }, mode === "reset"
+            ? "已发送。没收到的话：先看垃圾邮件；这个邮箱如果没注册过，是不会发验证码的。"
+            : "已发送。没收到的话：先看垃圾邮件；这个邮箱如果已经注册过，是不会发验证码的，请直接登录，或点“忘记密码”。");
           form.append(field("邮箱验证码", el("span", { class: "zh-code" }, code, send), hint));
         }
         form.append(field(mode === "reset" ? "新密码" : "密码", pass, mode !== "login" ? el("span", { class: "zh-ok" }, "至少 8 位") : null));
@@ -288,7 +290,7 @@
       const mailForm = () => {
         const f = el("form", { class: "zh-f", novalidate: true }), err = errBox();
         const e = inp("email", "email", { ac: "email", mode: "email", ph: "新邮箱" }), p = inp("password", "password", { ac: "current-password", max: 72 }), c = inp("text", "code", { ac: "one-time-code", mode: "numeric", max: 6, ph: "6 位数字" });
-        const hint = el("span", { class: "zh-ok", hidden: true }, "已发到新邮箱。没收到的话，看看垃圾邮件。");
+        const hint = el("span", { class: "zh-ok", hidden: true }, "已发到新邮箱。没收到的话：先看垃圾邮件；这个邮箱如果已被注册，是不会发验证码的。");
         const send = codeButton(() => e.value.trim(), err, async (em) => { if (!p.value) throw new Error("先填一下现在的密码"); await call("change-email-code", { email: em, password: p.value }); }, () => { hint.hidden = false; });
         const go = el("button", { class: "zh-b main", type: "submit" }, "保存新邮箱");
         f.append(field("新邮箱", e), field("现在的密码", p), field("新邮箱收到的验证码", el("span", { class: "zh-code" }, c, send), hint), err, go);

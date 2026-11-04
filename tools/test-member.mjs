@@ -137,5 +137,57 @@ ok("另一个人照送", (await regRaw("gift.two@example.test")).json.gift === t
 ok("每天最多送 3 个，超了注册照常但不送", (await regRaw("gift.three@example.test")).json.gift === true && (await regRaw("gift.four@example.test")).json.gift === false);
 env.WELCOME_GIFT = "";
 
+// ---- 撤回开通：开错了、退款了，扣回额度 ----
+{
+  const revoke = (orderId, headers = admin) => hit("revoke", { orderId }, null, headers);
+  const cr = await signup("revoke1@example.test");
+  const before = await me(cr);
+  // 八字次数：买 5 次、开通、撤回
+  const o5 = await buy(cr, "five");
+  ok("开通后到账 5 次", (await me(cr)).credits === before.credits + 5);
+  ok("撤回要口令", (await revoke(o5.id, {})).status === 403 && (await revoke(o5.id, { authorization: "Bearer wrong" })).status === 403);
+  const r1 = await revoke(o5.id);
+  ok("撤回成功：扣回 5 次、没有短缺", r1.status === 200 && r1.json.revoked === true && r1.json.deducted === 5 && r1.json.shortfall === 0 && r1.json.email === "revoke1@example.test");
+  ok("余额回到开通前", (await me(cr)).credits === before.credits);
+  ok("同一张订单不能撤回两次、也不会再扣", (await revoke(o5.id)).json.already === true && (await me(cr)).credits === before.credits);
+  const lg = await DB.prepare("SELECT delta, reason FROM credit_log WHERE ref = ? AND reason = 'revoke'").bind(o5.id).all();
+  ok("留下一条撤回流水", lg.results.length === 1 && lg.results[0].delta === -5);
+  ok("没开通过的订单、乱写的订单号撤回不了", (await revoke("TMNOTEXIST1234")).status === 404 && (await revoke("abc")).status === 404
+    && (await revoke((await hit("order", { pack: "one" }, cr)).json.order.id)).status === 404);
+  ok("撤回后查单能看到撤回记录", (await hit("admin-order", { orderId: o5.id }, null, admin)).json.order.revokedAt != null);
+
+  // 额度已经被用掉一部分：只扣剩下的，不扣成负数，如实报告短缺
+  const cs = await signup("revoke2@example.test");
+  const base2 = (await me(cs)).credits;
+  const o1 = await buy(cs, "five");
+  await DB.prepare("UPDATE users SET credits = credits - 3 WHERE id = (SELECT id FROM users WHERE email = ?)").bind("revoke2@example.test").run(); // 用掉 3 次
+  const r2 = await revoke(o1.id);
+  ok("已用掉 3 次：只扣回剩下的，余额 0，如实报告短缺", r2.json.deducted === base2 + 2 && r2.json.shortfall === 5 - (base2 + 2) && (await me(cs)).credits === 0);
+
+  // 合盘次数
+  const cp = await signup("revoke3@example.test");
+  const op = await buy(cp, "pair5");
+  ok("合盘次数到账", (await me(cp)).pairCredits === 5);
+  const r3 = await revoke(op.id);
+  ok("撤回合盘：扣回 5 段", r3.json.kind === "pair" && r3.json.deducted === 5 && (await me(cp)).pairCredits === 0);
+
+  // 会员：撤回后恢复首充资格，积分作废
+  const cm = await signup("revoke4@example.test");
+  ok("先有首充资格", (await me(cm)).member.firstCharge === true);
+  const om = await buy(cm, "m1");
+  const um = await me(cm);
+  ok("开通会员：450 积分、已用掉首充资格", um.member.active?.pointsLeft === 450 && um.member.firstCharge === false);
+  const r4 = await revoke(om.id);
+  const um2 = await me(cm);
+  ok("撤回会员：周期删除、积分作废、短缺 0", r4.json.kind === "member" && r4.json.deducted === 450 && r4.json.shortfall === 0 && um2.member.active === null);
+  ok("撤回会员后恢复首充资格", um2.member.firstCharge === true);
+  ok("重新下会员单是首充价", (await hit("order", { pack: "m1" }, cm)).json.order.fen === 9900);
+  // 并发撤回只扣一次
+  const cc = await signup("revoke5@example.test");
+  const oc = await buy(cc, "five"); const bc = (await me(cc)).credits;
+  const both = await Promise.all([revoke(oc.id), revoke(oc.id), revoke(oc.id)]);
+  ok("同时点三次撤回，只成功一次、只扣一次", both.filter((x) => x.json.revoked).length === 1 && (await me(cc)).credits === bc - 5);
+}
+
 log(failed ? `\n${failed} 项失败` : "\n全部通过");
 process.exit(failed ? 1 : 0);

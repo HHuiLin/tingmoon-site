@@ -3,7 +3,7 @@
 
 import {
   PACKS, COSTS, SUPPORT_URL, giftOn, giveWelcome, accountOpen, normEmail, passBad, newPass, passOk, loginLocked, noteLogin, loginBlocked, noteLoginFail, clearLoginFails, sendNotice, endOtherSessions, startSession, endSession, currentUser,
-  sendCode, useCode, createOrder, grantOrder, claimOrder, pendingOrders, findOrder, clientIp, overLimit, accountView, sameSecret, recordInvite, redeemInvite,
+  sendCode, useCode, createOrder, grantOrder, revokeOrder, claimOrder, pendingOrders, findOrder, clientIp, overLimit, accountView, sameSecret, recordInvite, redeemInvite,
 } from "../../../paid/account.js";
 import { originOkFor, corsHeaders } from "../../../server/origin.js";
 
@@ -189,7 +189,7 @@ async function handle({ request, env, params }) {
   if (!body || typeof body !== "object") return reply(400, { error: "格式不对" });
 
   // 人工开通（admin.html 或命令行）：凭口令，所以不看来源
-  if (action === "grant" || action === "admin-orders" || action === "admin-order") {
+  if (action === "grant" || action === "revoke" || action === "admin-orders" || action === "admin-order") {
     const token = (request.headers.get("authorization") || "").replace(/^Bearer /, "");
     if (!env.DB) return reply(403, { error: "口令不对" });
     if (await overLimit(env, "admin", clientIp(request), 120)) return reply(429, { error: SLOW });
@@ -197,6 +197,10 @@ async function handle({ request, env, params }) {
     if (action === "admin-orders") return reply(200, { orders: await pendingOrders(env) });
     if (action === "admin-order") return reply(200, { order: await findOrder(env, body.orderId) });
     if (typeof body.orderId !== "string") return reply(400, { error: "缺订单号" });
+    if (action === "revoke") {
+      const r = await revokeOrder(env, body.orderId, body.note);
+      return r ? reply(200, r) : reply(404, { error: "没有这张已开通的订单" });
+    }
     return reply(200, { granted: await grantOrder(env, body.orderId) });
   }
   if (!originOkFor(request, env)) return reply(403, { error: "来源不对" });

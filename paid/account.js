@@ -152,11 +152,23 @@ async function sendMail(env, email, code, purpose) {
   const what = purpose === "register" ? "注册白话命书" : "重设白话命书的密码";
   if (env.MAIL_DEV === "1") { console.log(`[本机验证码] ${email} ${what}：${code}`); return true; }
   if (!env.RESEND_API_KEY || !env.MAIL_FROM) return false;
+  // 主题带上网站名、正文说清是谁发的：光是“验证码 123456”容易被 QQ、163 当成垃圾邮件
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST", headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-    body: JSON.stringify({ from: env.MAIL_FROM, to: email, subject: `验证码 ${code}`, text: `你正在${what}，验证码是 ${code}，10 分钟内有效。\n不是你本人操作的话，不用理会这封邮件。` }),
-  });
-  return res.ok;
+    body: JSON.stringify({ from: env.MAIL_FROM, to: email, subject: `白话命书验证码：${code}`,
+      text: `你好，
+
+你正在${what}（bazi.tingmoon.com），验证码是：${code}
+10 分钟内有效，只能用一次。
+
+不是你本人操作的话，不用理会这封邮件，你的账号不会有任何变化。
+
+白话命书 · 临听月` }),
+    signal: AbortSignal.timeout(8000),
+  }).catch((e) => { console.error("验证码邮件没发出去：连不上发信服务", String(e).slice(0, 120)); return null; });
+  // 发信失败时记下原因（Resend 的出错说明里没有验证码），方便在 Cloudflare 日志里查
+  if (res && !res.ok) console.error("验证码邮件被发信服务拒绝", res.status, (await res.text().catch(() => "")).slice(0, 200));
+  return !!res && res.ok;
 }
 // 账号有重要变动时给邮箱发一封提醒（改密码、改邮箱、重设密码）。发不出去不影响操作；不写验证码、不放链接
 export async function sendNotice(env, to, what, when = new Date()) {
@@ -237,7 +249,8 @@ const inList = (keys) => keys.map(() => "?").join(", ");
 // 会员首充优惠：这个账号还没成功付过会员的钱，也没有“说付好了、等着开通”的会员单
 export async function firstCharge(env, userId) {
   const row = await env.DB.prepare(`SELECT 1 FROM orders o WHERE o.user_id = ? AND o.pack IN (${inList(MEMBER_KEYS)})
-    AND (o.status = 'paid' OR EXISTS (SELECT 1 FROM order_claims c WHERE c.order_id = o.id)) LIMIT 1`).bind(userId, ...MEMBER_KEYS).first();
+    AND (o.status = 'paid' OR EXISTS (SELECT 1 FROM order_claims c WHERE c.order_id = o.id))
+    AND NOT EXISTS (SELECT 1 FROM order_revokes r WHERE r.order_id = o.id) LIMIT 1`).bind(userId, ...MEMBER_KEYS).first();
   return !row;
 }
 export async function createOrder(env, userId, packKey) {
@@ -293,8 +306,8 @@ export async function pendingOrders(env) {
 export async function findOrder(env, orderId) {
   const id = typeof orderId === "string" ? orderId.trim().toUpperCase() : "";
   if (!/^TM[0-9A-Z]{6,30}$/.test(id)) return null;
-  return env.DB.prepare(`SELECT o.id, o.pack, o.status, o.credits, o.amount_fen AS fen, o.created_at AS createdAt, o.paid_at AS paidAt, u.email, c.claimed_at AS claimedAt
-    FROM orders o JOIN users u ON u.id = o.user_id LEFT JOIN order_claims c ON c.order_id = o.id WHERE o.id = ?`).bind(id).first().then((r) => r && withTitle(r));
+  return env.DB.prepare(`SELECT o.id, o.pack, o.status, o.credits, o.amount_fen AS fen, o.created_at AS createdAt, o.paid_at AS paidAt, u.email, c.claimed_at AS claimedAt, v.revoked_at AS revokedAt, v.deducted AS revokedDeducted, v.shortfall AS revokedShortfall
+    FROM orders o JOIN users u ON u.id = o.user_id LEFT JOIN order_claims c ON c.order_id = o.id LEFT JOIN order_revokes v ON v.order_id = o.id WHERE o.id = ?`).bind(id).first().then((r) => r && withTitle(r));
 }
 // 确认收到钱以后开通：人工开通、以后的收款回调都走这里。同一张订单只会加一次
 export async function grantOrder(env, orderId) {
@@ -318,6 +331,39 @@ export async function grantOrder(env, orderId) {
       .bind(randomHex(12), kind === "member" ? "member" : kind === "pair" ? "order-pair" : "order", now, orderId),
   ]);
   return res[0].meta.changes === 1;
+}
+
+// 撤回开通：开错了、退款了，把这张订单加的额度扣回去。返回 null＝没有这张“已开通”的订单；{ already: true }＝之前已经撤回过；
+// 否则 { revoked: true, kind, credits, deducted, shortfall, email }。额度已被用掉一部分时只扣剩下的（不会扣成负数），shortfall 是没法扣回的数量；
+// 已经用额度解锁的命盘不撤销。会员单直接删掉那个周期（剩下的积分作废）。同一张订单只能撤回一次，放在一个事务里，连点也只扣一次
+export async function revokeOrder(env, orderId, note = "") {
+  const id = typeof orderId === "string" ? orderId.trim().toUpperCase() : "";
+  if (!/^TM[0-9A-Z]{6,30}$/.test(id)) return null;
+  const order = await env.DB.prepare("SELECT o.id, o.user_id AS userId, o.pack, o.credits, u.email FROM orders o JOIN users u ON u.id = o.user_id WHERE o.id = ? AND o.status = 'paid'").bind(id).first();
+  if (!order) return null;
+  if (await env.DB.prepare("SELECT 1 FROM order_revokes WHERE order_id = ?").bind(id).first()) return { already: true };
+  const kind = PACKS[order.pack]?.kind || "bazi";
+  const have = kind === "member"
+    ? (await env.DB.prepare("SELECT points_left AS n FROM member_periods WHERE order_id = ?").bind(id).first())?.n ?? 0
+    : kind === "pair"
+      ? (await env.DB.prepare("SELECT credits AS n FROM extra_credits WHERE user_id = ? AND kind = 'pair'").bind(order.userId).first())?.n ?? 0
+      : (await env.DB.prepare("SELECT credits AS n FROM users WHERE id = ?").bind(order.userId).first())?.n ?? 0;
+  const deducted = Math.min(order.credits, have), shortfall = order.credits - deducted;
+  const rid = randomHex(12), now = iso();
+  const mine = "EXISTS (SELECT 1 FROM order_revokes WHERE order_id = ?1 AND rid = ?2)";
+  const take = kind === "member"
+    ? env.DB.prepare(`DELETE FROM member_periods WHERE order_id = ?1 AND ${mine}`).bind(id, rid)
+    : kind === "pair"
+      ? env.DB.prepare(`UPDATE extra_credits SET credits = MAX(0, credits - ?3) WHERE user_id = ?4 AND kind = 'pair' AND ${mine}`).bind(id, rid, order.credits, order.userId)
+      : env.DB.prepare(`UPDATE users SET credits = MAX(0, credits - ?3) WHERE id = ?4 AND ${mine}`).bind(id, rid, order.credits, order.userId);
+  const res = await env.DB.batch([
+    env.DB.prepare("INSERT OR IGNORE INTO order_revokes (order_id, rid, user_id, kind, credits, deducted, shortfall, note, revoked_at) SELECT ?1, ?2, user_id, ?3, credits, ?4, ?5, ?6, ?7 FROM orders WHERE id = ?1 AND status = 'paid'")
+      .bind(id, rid, kind, deducted, shortfall, String(note || "").slice(0, 80), now),
+    take,
+    env.DB.prepare(`INSERT INTO credit_log (id, user_id, delta, reason, ref, created_at) SELECT ?3, ?4, ?5, ?6, ?1, ?7 WHERE ${mine}`)
+      .bind(id, rid, randomHex(12), order.userId, -deducted, kind === "member" ? "revoke-member" : kind === "pair" ? "revoke-pair" : "revoke", now),
+  ]);
+  return res[0].meta.changes === 1 ? { revoked: true, kind, credits: order.credits, deducted, shortfall, email: order.email } : { already: true };
 }
 
 // ---- 邀请 ----
