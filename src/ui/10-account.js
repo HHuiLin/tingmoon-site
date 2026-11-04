@@ -118,6 +118,11 @@ function BackHome() {
 
 function AccountChip() {
   const acct = useContext(AcctCtx);
+  // 账号状态还没读回来：按上次记下的登录状态先占着位置（共用组件 vendor/zhanghao.js 记的），读回来再换成真的，免得顶部一片空
+  if (!acct.ready) {
+    let h = null; try { h = localStorage.getItem("tm-id-hint"); } catch {}
+    return html`<div className="acct-chip"><${Button} size="small">${h === "1" ? "我的" : "登录"}<//></div>`;
+  }
   if (!acct.open) return null;
   return html`<div className="acct-chip">
     ${acct.user

@@ -57,12 +57,18 @@
     return j;
   };
 
+  // 上次读到的登录状态记在这台设备上（"1" 登录了、"0" 没登录），下次打开先按它显示按钮，不等服务器；读回来后再校正。
+  // 这只是显示用的提示，真正的登录凭证是 HttpOnly cookie，由服务器判断
+  const HINT = "tm-id-hint";
+  const hintGet = () => { try { return localStorage.getItem(HINT); } catch { return null; } };
+  const hintSet = (v) => { try { localStorage.setItem(HINT, v); } catch {} };
   let btn = null;
   const paintBtn = () => {
     if (!btn) return;
-    btn.hidden = !state.ready || !state.open;
-    btn.replaceChildren(state.user ? "我的" : "登录");
-    btn.setAttribute("aria-label", state.user ? "我的账号" : "登录");
+    const user = state.ready && !state.stale ? !!state.user : hintGet() === "1";
+    btn.hidden = state.ready && !state.open;
+    btn.replaceChildren(user ? "我的" : "登录");
+    btn.setAttribute("aria-label", user ? "我的账号" : "登录");
   };
 
   const YQ = "bazi-invite";
@@ -72,8 +78,9 @@
   async function refresh(type = "update") {
     try {
       const j = await call("me");
-      Object.assign(state, { ready: true, open: !!j.open, user: j.user || null, welcomeGift: !!j.welcomeGift, packs: j.packs || null, costs: j.costs || null, support: j.support || null });
-    } catch { state.ready = true; }
+      Object.assign(state, { ready: true, stale: false, open: !!j.open, user: j.user || null, welcomeGift: !!j.welcomeGift, packs: j.packs || null, costs: j.costs || null, support: j.support || null });
+      hintSet(j.user ? "1" : "0");
+    } catch { state.ready = true; state.stale = true; state.open = hintGet() !== null; } // 读不到时，按上次的样子留着按钮
     paintBtn();
     emit(type);
     return state;
@@ -344,7 +351,7 @@
     if (manual || btn) return;
     const nav = document.querySelector("header nav");
     if (!nav) return;
-    btn = el("button", { class: "zh-btn", type: "button", hidden: true, onclick: () => (state.user ? panel() : login()) }, "登录");
+    btn = el("button", { class: "zh-btn", type: "button", hidden: true, onclick: async () => { if (!state.ready) await refresh("ready"); state.user ? panel() : login(); } }, "登录");
     const qie = nav.querySelector(".tm-qie");
     qie ? nav.insertBefore(btn, qie) : nav.append(btn);
     paintBtn();
