@@ -375,14 +375,22 @@ function checkBirth(v, ta) {
 function useShowMine(form, ta, run) {
   const acct = useContext(AcctCtx);
   const started = useRef(null);
+  // 本机记着命盘就马上显示（退出登录时会清掉它），不等账号状态读回来；读回来后发现登录已失效，再收回
   useEffect(() => {
-    if (ta || !acct.ready || started.current === "mine") return;
+    if (ta || started.current) return;
     const mine = mineLoad();
-    const can = mine && (!acct.open || acct.preview || acct.user); // 开了登录，没登录时先不显示自己的
-    const want = can ? "mine" : "sample";
-    if (started.current === want) return;
-    started.current = want;
-    if (can) { form.setFieldsValue(mine); run(mine); }
+    if (!mine) return;
+    started.current = "mine";
+    form.setFieldsValue(mine); run(mine, false, true);
+  }, []);
+  useEffect(() => {
+    if (ta || !acct.ready) return;
+    if (started.current === "mine") {
+      if (acct.open && !acct.preview && !acct.user) { mineClear(); location.reload(); }
+      return;
+    }
+    if (started.current) return;
+    started.current = "sample";
   }, [acct.ready, acct.open, acct.preview, !!acct.user]);
 }
 
@@ -452,12 +460,12 @@ function BirthForm({ onResult, ta = false, onCancel }) {
   const watched = useBirthWatch(form);
   const dst = useDstHint(watched);
 
-  const run = (v, sample = false) => {
+  const run = (v, sample = false, restored = false) => {
     setError(null);
     try {
       checkBirth(v, ta);
       const input = toInput({ ...v, dst: v.dst === undefined ? null : v.dst });
-      onResult({ input, raw: v, result: paiPan(input), sample, name: v.name });
+      onResult({ input, raw: v, result: paiPan(input), sample, restored, name: v.name });
     } catch (e) {
       setError(e.message);
     }

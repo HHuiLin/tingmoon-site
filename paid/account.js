@@ -247,11 +247,11 @@ export const hasUnlock = async (env, userId, chartKey, module) =>
 const MEMBER_KEYS = Object.keys(PACKS).filter((k) => PACKS[k].kind === "member");
 const inList = (keys) => keys.map(() => "?").join(", ");
 // 会员首充优惠：这个账号还没成功付过会员的钱，也没有“说付好了、等着开通”的会员单
-export async function firstCharge(env, userId) {
-  const row = await env.DB.prepare(`SELECT 1 FROM orders o WHERE o.user_id = ? AND o.pack IN (${inList(MEMBER_KEYS)})
+const firstChargeStmt = (env, userId) => env.DB.prepare(`SELECT 1 FROM orders o WHERE o.user_id = ? AND o.pack IN (${inList(MEMBER_KEYS)})
     AND (o.status = 'paid' OR EXISTS (SELECT 1 FROM order_claims c WHERE c.order_id = o.id))
-    AND NOT EXISTS (SELECT 1 FROM order_revokes r WHERE r.order_id = o.id) LIMIT 1`).bind(userId, ...MEMBER_KEYS).first();
-  return !row;
+    AND NOT EXISTS (SELECT 1 FROM order_revokes r WHERE r.order_id = o.id) LIMIT 1`).bind(userId, ...MEMBER_KEYS);
+export async function firstCharge(env, userId) {
+  return !(await firstChargeStmt(env, userId).first());
 }
 export async function createOrder(env, userId, packKey) {
   const pack = PACKS[packKey];
@@ -374,7 +374,9 @@ export function inviteKey(email) {
   const base = local.split("+")[0];
   return `${domain === "gmail.com" || domain === "googlemail.com" ? base.replace(/\./g, "") : base}@${domain === "googlemail.com" ? "gmail.com" : domain}`;
 }
-async function inviteCode(env, userId) {
+// 先读；没有才写。大多数时候只读，打开页面就不会去写库
+async function inviteCode(env, userId, known) {
+  if (known) return known;
   await env.DB.prepare("INSERT OR IGNORE INTO invite_codes (user_id, code, created_at) VALUES (?, ?, ?)").bind(userId, randomHex(5), iso()).run();
   return (await env.DB.prepare("SELECT code FROM invite_codes WHERE user_id = ?").bind(userId).first()).code;
 }
@@ -387,15 +389,14 @@ export async function recordInvite(env, inviteeId, email, code) {
     .bind(inviteeId, owner.user_id, inviteKey(email), iso()).run();
   return r.meta.changes === 1;
 }
-async function inviteView(env, userId) {
-  const month = monthCN();
-  const row = await env.DB.prepare(`SELECT
+const inviteStmt = (env, userId) => env.DB.prepare(`SELECT
     (SELECT COUNT(*) FROM invites WHERE inviter_id = ?1) AS total,
     (SELECT COUNT(*) FROM invite_redeems WHERE user_id = ?1) AS used,
-    (SELECT COUNT(*) FROM invite_redeems WHERE user_id = ?1 AND month = ?2) AS monthUsed`).bind(userId, month).first();
+    (SELECT COUNT(*) FROM invite_redeems WHERE user_id = ?1 AND month = ?2) AS monthUsed`).bind(userId, monthCN());
+async function inviteView(env, userId, row, knownCode) {
   const left = row.total - row.used * INVITE_NEED;
   return {
-    code: await inviteCode(env, userId), total: row.total, left, need: INVITE_NEED,
+    code: await inviteCode(env, userId, knownCode), total: row.total, left, need: INVITE_NEED,
     monthUsed: row.monthUsed, monthMax: INVITE_MONTH_MAX,
     canRedeem: left >= INVITE_NEED && row.monthUsed < INVITE_MONTH_MAX,
   };
@@ -415,14 +416,14 @@ export async function redeemInvite(env, userId) {
 }
 
 // 会员：现在有效的那个周期，以及排在后面的周期
-async function memberView(env, userId) {
+const memberStmt = (env, userId) => env.DB.prepare("SELECT plan, points_total, points_left, starts_at, ends_at FROM member_periods WHERE user_id = ? AND ends_at > ? ORDER BY starts_at").bind(userId, iso());
+function memberView(results, firstCharge) {
   const now = iso();
-  const { results } = await env.DB.prepare("SELECT plan, points_total, points_left, starts_at, ends_at FROM member_periods WHERE user_id = ? AND ends_at > ? ORDER BY starts_at").bind(userId, now).all();
   const cur = results.find((r) => r.starts_at <= now);
   return {
     active: cur ? { plan: cur.plan, title: PACKS[cur.plan]?.title, pointsLeft: cur.points_left, pointsTotal: cur.points_total, endsAt: cur.ends_at } : null,
     queued: results.filter((r) => r.starts_at > now).map((r) => ({ plan: r.plan, title: PACKS[r.plan]?.title, startsAt: r.starts_at })),
-    firstCharge: await firstCharge(env, userId),
+    firstCharge,
   };
 }
 
@@ -442,18 +443,26 @@ export async function giveWelcome(env, userId, email) {
 }
 
 // 页面要显示的账号信息
+// 账号状态每次打开页面都要读：七条查询合成一次批量请求（一趟往返），不要一条一条排队
 export async function accountView(env, user) {
   if (!user) return null;
-  const { results: unlocks } = await env.DB.prepare("SELECT chart_key, module FROM unlocks WHERE user_id = ? ORDER BY created_at DESC LIMIT 200").bind(user.id).all();
-  const pending = await env.DB.prepare(`SELECT o.id, o.pack, o.credits, o.amount_fen AS fen, c.claimed_at AS claimedAt FROM orders o LEFT JOIN order_claims c ON c.order_id = o.id
-    WHERE o.user_id = ? AND o.status = 'pending' ORDER BY o.created_at DESC LIMIT 1`).bind(user.id).first();
-  const pair = await env.DB.prepare("SELECT credits FROM extra_credits WHERE user_id = ? AND kind = 'pair'").bind(user.id).first();
+  const [unlocks, pending, pair, periods, charged, inv, code] = await env.DB.batch([
+    env.DB.prepare("SELECT chart_key, module FROM unlocks WHERE user_id = ? ORDER BY created_at DESC LIMIT 200").bind(user.id),
+    env.DB.prepare(`SELECT o.id, o.pack, o.credits, o.amount_fen AS fen, c.claimed_at AS claimedAt FROM orders o LEFT JOIN order_claims c ON c.order_id = o.id
+      WHERE o.user_id = ? AND o.status = 'pending' ORDER BY o.created_at DESC LIMIT 1`).bind(user.id),
+    env.DB.prepare("SELECT credits FROM extra_credits WHERE user_id = ? AND kind = 'pair'").bind(user.id),
+    memberStmt(env, user.id),
+    firstChargeStmt(env, user.id),
+    inviteStmt(env, user.id),
+    env.DB.prepare("SELECT code FROM invite_codes WHERE user_id = ?").bind(user.id),
+  ]);
+  const pend = pending.results[0];
   return {
-    email: user.email, credits: user.credits, pairCredits: pair?.credits ?? 0,
-    member: await memberView(env, user.id),
-    unlocks: unlocks.map((u) => ({ chartKey: u.chart_key, module: u.module })),
-    pending: pending ? { ...pending, title: PACKS[pending.pack]?.title } : null,
-    invite: await inviteView(env, user.id),
+    email: user.email, credits: user.credits, pairCredits: pair.results[0]?.credits ?? 0,
+    member: memberView(periods.results, charged.results.length === 0),
+    unlocks: unlocks.results.map((u) => ({ chartKey: u.chart_key, module: u.module })),
+    pending: pend ? { ...pend, title: PACKS[pend.pack]?.title } : null,
+    invite: await inviteView(env, user.id, inv.results[0], code.results[0]?.code),
   };
 }
 export const sameSecret = async (a, b) => !!a && !!b && (await sha256(a)) === (await sha256(b));

@@ -104,7 +104,7 @@ function App() {
     const first = !data;
     if (!d.sample) mineSave(d);
     scrollOf.current = {};
-    if (first && !d.sample) {
+    if (first && !d.sample && !d.restored) {
       setBusy(true);
       scrollTo({ top: 0 });
       setTimeout(() => { setData(d); setBusy(false); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1100);
@@ -115,7 +115,7 @@ function App() {
   };
   // 示例命盘谁都能看；排自己的命盘要先登录。填好的信息先留在这里，登录完接着显示，不用再填一遍
   const [waiting, setWaiting] = useState(null);
-  const onResult = (d) => { if (d.sample) show(d); else setWaiting(d); };
+  const onResult = (d) => { if (d.sample || d.restored) show(d); else setWaiting(d); };
   useEffect(() => {
     if (!waiting || !acct.ready) return;
     if (acct.open && !acct.user) { acct.askLogin("登录后，才能排出你的命盘"); return; }
