@@ -24,7 +24,7 @@
     : /^(localhost|127\.0\.0\.1)$/.test(host) ? (location.port === LOCAL_PORT ? "" : `http://${host}:${LOCAL_PORT}`)
     : "https://id.tingmoon.com";
   const BAZI = /^(localhost|127\.0\.0\.1)$/.test(host) ? `http://${host}:${LOCAL_PORT}` : "https://bazi.tingmoon.com";
-  const LEGAL = BAZI + "/legal.html";
+  const LEGAL = BAZI + "/legal"; // 不带 .html：Pages 会把 .html 跳转到干净网址，直接用干净的少一次跳转
 
   const el = (tag, attrs, ...kids) => {
     const n = document.createElement(tag);

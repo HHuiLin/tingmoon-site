@@ -50,7 +50,10 @@ createServer(async (req, res) => {
     res.writeHead(r.status, Object.fromEntries(r.headers)).end(Buffer.from(await r.arrayBuffer()));
     return;
   }
-  const file = normalize(join(root, decodeURIComponent(url.pathname === "/" ? "/try.html" : url.pathname)));
+  // 和线上一样，不带 .html 的地址（/legal）也能打开
+  let rel = decodeURIComponent(url.pathname === "/" ? "/try.html" : url.pathname);
+  if (!extname(rel) && existsSync(join(root, rel + ".html"))) rel += ".html";
+  const file = normalize(join(root, rel));
   if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404).end("没有这个文件"); return; }
   res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream" }).end(readFileSync(file));
 }).listen(PORT, "127.0.0.1", () => console.log(`本地测试地址：http://localhost:${PORT}/try.html`));

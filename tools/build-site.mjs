@@ -67,6 +67,13 @@ writeFileSync(join(dist, "_headers"), `/*
   Cache-Control: no-store
 /vendor/*
   Cache-Control: public, max-age=31536000, immutable
+# 登录组件是我们自己的代码、文件名不带版本号，不能长缓存（新页面配旧脚本会出事）：去掉上一条的长缓存，每次都问一下有没有更新
+/vendor/zhanghao.js
+  ! Cache-Control
+  Cache-Control: no-cache
+/vendor/zhanghao.css
+  ! Cache-Control
+  Cache-Control: no-cache
 /legal.html
   X-Robots-Tag: noindex
 `);
