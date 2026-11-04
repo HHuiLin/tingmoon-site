@@ -2,6 +2,10 @@
    - 涟漪：在空白处点一下，泛起一圈圈淡淡的涟漪
    - 一笔：页面左边一条极细的墨线，往下滑就跟着写下去，滑到底落一个墨点 */
 
+/* 手机点按：关掉浏览器自带的高亮（安卓是一大块蓝、iPhone 是一大块灰），换成站里自己的轻反馈：链接按下去淡一点 */
+* { -webkit-tap-highlight-color: transparent; }
+@media (hover: none) { a:active { opacity: .6; transition: opacity .12s; } }
+
 .lz-yi { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 6; pointer-events: none; }
 
 .yibi {

@@ -129,6 +129,10 @@
     .shui i:nth-child(3) { transform: scale(.65); } .shui i:nth-child(4) { transform: scale(.95); opacity: .5; }
   }
   @media (max-width: 600px) { header { padding: 16px; } .shui i { width: 360px; height: 360px; margin: -180px 0 0 -180px; } }
+
+/* 手机点按：关掉浏览器自带的高亮（安卓是一大块蓝、iPhone 是一大块灰），换成站里自己的轻反馈：链接按下去淡一点 */
+* { -webkit-tap-highlight-color: transparent; }
+@media (hover: none) { a:active { opacity: .6; transition: opacity .12s; } }
 </style>
 </head>
 <body>
