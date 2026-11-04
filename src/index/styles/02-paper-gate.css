@@ -1,0 +1,92 @@
+  /* 很淡的纸纹 */
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .5;
+    background-image:
+      radial-gradient(rgba(var(--tex-rgb), .035) 1px, transparent 1px),
+      radial-gradient(rgba(var(--tex-rgb), .025) 1px, transparent 1px);
+    background-size: 3px 3px, 7px 7px;
+    background-position: 0 0, 1px 2px;
+  }
+  a { color: inherit; }
+  .wrap { position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  /* 门牌 */
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(var(--paper-rgb), .82);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(var(--ink-rgb), .1);
+  }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .mark { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .mark b { font: 500 18px/1 var(--serif); letter-spacing: .2em; }
+  .seal {
+    display: inline-grid; place-items: center; width: 22px; height: 22px;
+    border: 1.5px solid var(--zhaojian); border-radius: 3px; transform: rotate(-3deg);
+    color: var(--zhaojian); font: 400 14px/1 "临听月楷", var(--serif);
+  }
+  /* 导航退到背景里：小字、淡色、字距开 */
+  nav { display: flex; align-items: center; gap: 36px; font-size: 12.5px; letter-spacing: .18em; }
+  nav a { text-decoration: none; color: var(--ink-soft); opacity: .86; transition: opacity .2s; }
+  nav a:hover { opacity: 1; }
+  nav .off { color: var(--ink-mute); opacity: .5; cursor: default; }
+
+  /* 第一屏 · 门 */
+  .gate { min-height: calc(100vh - 60px); display: grid; align-content: center; padding-top: 80px; padding-bottom: 100px; position: relative; }
+  /* 烘云托月（assets/yue.js）：云是白底的视频，和纸色相乘，白天、灯下都接得上；月亮和水纹现场画。
+     第一屏不能自成一层，否则云只能和自己相乘，透不出下面的纸 */
+  .gate { z-index: auto; }
+  .yun-tai, .yue-wei, .shui {
+    position: absolute; top: 0; bottom: 0; left: calc((100% - 100vw) / 2); width: 100vw; pointer-events: none;
+  }
+  .yun-tai { z-index: -2; overflow: hidden; container-type: size; mix-blend-mode: multiply; }
+  .shui { z-index: -1; height: 100%; display: block; }
+  .yue-wei { z-index: 1; container-type: size; --mx: .7; --my: .34; }
+  .yun-tai { --mx: .7; --my: .34; }
+  /* 画面是 16:9，月亮在画面的 (70%, 34%)。把这一点摆到第一屏的 --mx、--my 上，不管怎么裁，云和月都对得上 */
+  .yue-wu {
+    --kuan: max(100cqw, calc(100cqh * 16 / 9));
+    position: absolute; width: var(--kuan); aspect-ratio: 16 / 9;
+    left: calc(100cqw * var(--mx) - var(--kuan) * .7);
+    top: calc(100cqh * var(--my) - var(--kuan) * 9 / 16 * .34);
+  }
+  .yun-tai video { display: block; width: 100%; height: 100%; }
+  /* 月亮：可以拖、可以点。半径占画面高度的 11.8% */
+  .yue {
+    position: absolute; left: 70%; top: 34%; width: 13.675%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none;
+    transform: translate(-50%, -50%); pointer-events: auto; cursor: grab; touch-action: pan-y; -webkit-tap-highlight-color: transparent;
+    opacity: 0; transition: opacity 2.2s ease .4s;
+  }
+  .yue-dao .yue, .yue.tui { opacity: 1; }
+  .yue.na { cursor: grabbing; }
+  .yue canvas { display: block; width: 100%; height: 100%; }
+  .yue.tui { background: #F5F1E8; cursor: default; }
+  .yue:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 6px; }
+  /* 提示：鼠标放上去才浮出来，在月亮下方，不碰左边的按钮 */
+  .yue-ti {
+    position: absolute; left: 70%; top: calc(34% + var(--kuan) * .0768 + 12px); transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+    font: 400 12px/1.6 var(--sans); letter-spacing: .14em; color: var(--ink-soft); opacity: 0; transition: opacity .6s ease;
+  }
+  .yue:hover ~ .yue-ti, .yue:focus-visible ~ .yue-ti { opacity: .85; }
+  .yue[aria-expanded="true"] ~ .yue-ti { opacity: 0; }
+  /* 调月相的小面板：贴着月亮下方，没有框，只有一层很薄的纸色 */
+  .yue-ban {
+    position: absolute; left: 70%; top: calc(34% + var(--kuan) * .0768 + 14px); width: 276px; margin-left: -138px; padding: 10px 14px 12px;
+    pointer-events: auto; border-radius: 2px; background: rgba(var(--paper-rgb), .78);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); text-align: center; font-family: var(--serif); color: var(--ink-soft);
+  }
+  .yue-ban[hidden] { display: none; }
+  .yue-ban output { display: block; font-size: 14px; line-height: 1.7; letter-spacing: .12em; color: var(--ink); }
+  .yue-ban input {
+    display: block; width: 100%; height: 22px; margin: 6px 0 0; padding: 0; background: none; cursor: pointer; -webkit-appearance: none; appearance: none;
+  }
+  .yue-ban input::-webkit-slider-runnable-track { height: 1px; background: linear-gradient(90deg, transparent, rgba(var(--ink-rgb), .55) 12%, rgba(var(--ink-rgb), .55) 88%, transparent); }
+  .yue-ban input::-moz-range-track { height: 1px; background: rgba(var(--ink-rgb), .45); }
+  .yue-ban input::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; margin-top: -5px; border-radius: 50%; background: var(--zhaojian); }
+  .yue-ban input::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 50%; background: var(--zhaojian); }
+  .yue-ban input:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 2px; }
+  .yue-ji { display: flex; justify-content: space-between; align-items: baseline; font: 400 12px/1.6 var(--sans); letter-spacing: .08em; color: var(--ink-mute); }
+  .yue-hui { padding: 0 0 1px; border: 0; border-bottom: 1px solid rgba(168, 69, 58, .5); background: none; cursor: pointer; font: inherit; color: var(--ink-soft); letter-spacing: .1em; }
+  .yue-hui[hidden] { visibility: hidden; display: inline; }
+  .yue-hui:hover { color: var(--ink); border-color: var(--zhaojian); }
+  .yue-hui:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 3px; }

@@ -44,20 +44,12 @@ window.YIYANG = {
       xiaoshi: "今晚比平时早半小时上床。关灯前别看手机，听一会儿窗外的声音。",
     },
   },
-  // 节气日期：寿星公式（和首页同一个算法），常数从立春开始
-  CHANG: [3.87, 18.73, 5.63, 20.646, 4.81, 20.1, 5.52, 21.04, 5.678, 21.37, 7.108, 22.83, 7.5, 23.13, 7.646, 23.042, 8.318, 23.438, 7.438, 22.36, 7.18, 21.94, 5.4055, 20.12],
 };
 /* 今天在哪个节气（从立春数起的序号）；以及颐养“当令”该放哪一篇：这个节气写了就放它，没写就往前找最近写好的一篇 */
 window.YIYANG.dang = (jin = new Date()) => {
   const Y = window.YIYANG, d = new Date(jin); d.setHours(0, 0, 0, 0);
-  // 第 i 个（从立春数）在公历的日期；小寒、大寒在 1 月，算到下一个公历年里
-  const ri = (nian, i) => {
-    const k = (i + 2) % 24, n = i >= 22 ? nian + 1 : nian, y = n % 100;
-    return new Date(n, Math.floor(k / 2), Math.floor(y * 0.2422 + Y.CHANG[i]) - Math.floor((k < 4 ? y - 1 : y) / 4));
-  };
-  // 从去年立春往后找，最后一个不晚于今天的就是现在
-  let xian = 0;
-  for (const nian of [d.getFullYear() - 1, d.getFullYear()]) for (let i = 0; i < 24; i++) if (ri(nian, i) <= d) xian = i;
+  // 现在在哪个节气：从全站共用的节气数据里取（assets/jieqi.js）。它从小寒数起，颐养从立春数起，换算一下
+  const xian = (window.Jieqi.dang(d)[0] + 22) % 24;
   let pian = xian;
   for (let k = 0; k < 24 && !Y.WEN[Y.JQ[pian][0]]; k++) pian = (pian + 23) % 24;
   return { xian, pian: Y.WEN[Y.JQ[pian][0]] ? pian : -1 };

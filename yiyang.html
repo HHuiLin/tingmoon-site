@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="assets/moyi.css">
 <link rel="stylesheet" href="assets/zhanghao.css">
 <style>
+/* 样式打包：开始（由 tools/build-ui.mjs 生成，不要手改；样式在 src/yiyang/styles/ 里改） */
   @font-face {
     font-family: "临听月楷"; font-display: swap;
     src: url("assets/mashanzheng-sub.woff2") format("woff2");
@@ -423,6 +424,7 @@
     .mark b { font-size: 15px; letter-spacing: .06em; }
     .seal { width: 20px; height: 20px; font-size: 12.5px; }
   }
+/* 样式打包：结束 */
 </style>
 </head>
 <body>
@@ -599,6 +601,8 @@
   </filter>
 </svg>
 
+<script src="assets/jieqi-data.js"></script>
+<script src="assets/jieqi.js"></script>
 <script src="assets/yiyang-data.js"></script>
 <script src="assets/mingan.js" defer></script>
 <script src="assets/liuzhuan.js" defer></script>
@@ -607,7 +611,9 @@
 <script src="assets/vendor/motion.js" defer></script>
 <script src="assets/xian.js" defer></script>
 <script src="assets/dong.js" defer></script>
+<script src="assets/yibu.js"></script>
 <script>
+// 脚本打包：开始（由 tools/build-ui.mjs 生成，不要手改；脚本在 src/yiyang/ui/ 里改）
 (() => {
   const Y = window.YIYANG, { JQ, CENG, WEN } = Y;
   const jing = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -872,16 +878,10 @@
     }
   }
 
-  /* 移步换景 */
-  document.documentElement.classList.add("lz-ok");
-  const jians = document.querySelectorAll(".jian");
-  if ("IntersectionObserver" in window && !jing) {
-    const kan = new IntersectionObserver(es => es.forEach(e => {
-      if (e.isIntersecting) { e.target.classList.add("dao"); kan.unobserve(e.target); }
-    }), { rootMargin: "0px 0px -8% 0px" });
-    jians.forEach(x => kan.observe(x));
-  } else jians.forEach(x => x.classList.add("dao"));
+  /* 移步换景（assets/yibu.js） */
+  window.tmYiBu("0px 0px -8% 0px");
 })();
+// 脚本打包：结束
 </script>
 </body>
 </html>

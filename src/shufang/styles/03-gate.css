@@ -1,0 +1,28 @@
+  /* 门头：和首页“屋”的写法一样——墨点、屋名、一句短的“来做什么”，右边一行小字是现状；
+     下面一句引言（首页首屏的写法），再一行怎么用。右边垂着一排竹帘（见 assets/xian.js） */
+  .tou { position: relative; padding-top: 60px; }
+  .tou .hang { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  .tou .state { margin-left: auto; font-size: 13px; letter-spacing: .1em; color: var(--ink-mute); }
+  .tou .lead { margin: 16px 0 0; max-width: 26em; font: 400 clamp(16px, 1.8vw, 18px)/1.9 var(--serif); color: var(--ink-soft); }
+  /* 竹帘（assets/xian.js）：门头右边垂下一排细线，风过时轻轻摆 */
+  /* 静静待一会儿（首页的手法）：停在门头二十秒不动，右边浮出一句竖排的话，只出现一次 */
+  .huiying {
+    position: absolute; right: 30px; top: 150px; margin: 0; writing-mode: vertical-rl; pointer-events: none;
+    font: 400 13px/1.9 var(--serif); letter-spacing: .32em; color: var(--ink-mute);
+    opacity: 0; transform: translateY(-8px); transition: opacity 3s ease, transform 3s ease;
+  }
+  .tou.jing .huiying { opacity: .85; transform: none; }
+  /* 推门 · 序破急（首页的入场节奏）：屋名慢慢起，引言渐快，提示最后； */
+  @keyframes fuxian { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .tou .hang { animation: fuxian 1.6s var(--e-chu) .1s both; }
+  .tou .lead { animation: fuxian 1s var(--e-chu) .7s both; }
+  /* 移步换景：滑到哪里，哪里才浮出来 */
+  .js .jian { opacity: 0; transform: translateY(14px); transition: opacity 1.1s ease, transform 1.1s var(--e-chu); }
+  .js .jian.dao { opacity: 1; transform: none; }
+  /* 收尾：和首页一样，最后留一句话和一个留言的门 */
+  .liuyan { text-align: center; padding: 72px 24px 120px; }
+  .liuyan p { margin: 0 0 30px; color: var(--ink-mute); text-wrap: balance; }
+  .tou .dot { width: 13px; height: 13px; align-self: center; background: var(--shufang);
+    -webkit-mask: url("assets/ink-dot.svg") center / contain no-repeat; mask: url("assets/ink-dot.svg") center / contain no-repeat; }
+  .tou h1 { margin: 0; font: 500 38px/1.2 var(--serif); letter-spacing: .2em; view-transition-name: shufang-ming; }
+

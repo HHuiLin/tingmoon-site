@@ -1,0 +1,40 @@
+  /* 手机：书矮一点；手指左右拖就是翻书架；详情改成一列，封面在上、字在下，整页上下滑 */
+  @media (max-width: 767px) {
+    :root { --H: min(60vw, 40svh); }
+    .wrap { padding: 0 16px; }
+    nav { gap: 16px; font-size: 13px; }
+    nav .off { display: none; }
+    .tou { padding-top: 56px; }
+    .tou .state { margin-left: 0; width: 100%; }
+    .huiying { display: none; }
+    .liuyan { padding: 56px 16px 84px; }
+    .tou h1 { font-size: 32px; }
+    .lei button { padding: 0 9px 0 calc(9px - .2em); font-size: 12px; }
+    .ya.zuo { left: 6px; } .ya.you { right: 6px; }
+    .cm-ti { font-size: 24px; }
+    .ban { top: calc(96px + var(--H) - 3px); }
+    dialog.xiang[open] { display: flex; flex-direction: column; gap: 24px; padding: 84px 22px 40px; overflow-y: auto; }
+    .xiang .he { top: 20px; left: 16px; }
+    .xz-mark { height: 64px; }
+    .xz-you { order: -1; flex: none; height: 46svh; }
+    .xz-you svg { height: 100%; }
+    .xz-zuo { max-width: none; max-height: none; overflow: visible; }
+    .xz-ming { font-size: 42px; }
+    .xz-jie { font-size: 16px; }
+  }
+
+  /* 页头一行放不下就先收间距，绝不折行：折成两行，文字就和右边的明暗按钮对不齐（小屏手机、调大了字号的手机会遇到） */
+  .mark { flex: none; white-space: nowrap; }
+  nav { flex: none; white-space: nowrap; }
+  nav a { white-space: nowrap; }
+  @media (max-width: 400px) {
+    nav { gap: 11px; letter-spacing: .1em; }
+    .mark { gap: 8px; }
+    .mark b { font-size: 16px; letter-spacing: .12em; }
+  }
+  @media (max-width: 340px) {
+    nav { gap: 7px; font-size: 12px; letter-spacing: .06em; }
+    nav .tm-qie { margin-left: -4px; }
+    .mark b { font-size: 15px; letter-spacing: .06em; }
+    .seal { width: 20px; height: 20px; font-size: 12.5px; }
+  }

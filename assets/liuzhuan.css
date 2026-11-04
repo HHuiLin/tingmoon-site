@@ -57,6 +57,23 @@
   transition: opacity .35s ease, transform .45s var(--e-chu), visibility 0s .45s;
 }
 .lz-ti.xian { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
+/* 断网 / 来网的提醒小图：细线信号弧，断网时一格格闪灭、斜线划过，来网时一格格亮起 */
+.lz-tuwai { display: inline-flex; flex: none; margin-right: -6px; }
+.lz-tu { width: 22px; height: 22px; fill: none; stroke: #3F3B36; stroke-width: 1.5; stroke-linecap: round; overflow: visible; }
+.lz-tu .d { fill: #3F3B36; stroke: none; transform-origin: 12px 19px; }
+.lz-tu .xie { stroke: #A8453A; stroke-dasharray: 22; stroke-dashoffset: 22; animation: lz-hua .5s var(--e-chu) .25s forwards; }
+.lz-duan.xian { animation: lz-yao .5s ease .05s; }
+.lz-duan .h { animation: lz-shan 2.2s ease-in-out infinite; }
+.lz-duan .h2 { animation-delay: .2s; } .lz-duan .h3 { animation-delay: .4s; }
+.lz-duan .d { fill: #A8453A; animation: lz-xi 2.2s ease-in-out infinite; }
+.lz-lai .h { opacity: 0; animation: lz-liang .5s ease forwards; }
+.lz-lai .h2 { animation-delay: .15s; } .lz-lai .h3 { animation-delay: .3s; }
+.lz-lai .d { animation: lz-xi .6s var(--e-chu); }
+@keyframes lz-hua { to { stroke-dashoffset: 0; } }
+@keyframes lz-shan { 0%, 100% { opacity: .95; } 50% { opacity: .22; } }
+@keyframes lz-xi { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.5); } }
+@keyframes lz-liang { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@keyframes lz-yao { 0%, 100% { margin-left: 0; } 25% { margin-left: -5px; } 55% { margin-left: 4px; } 80% { margin-left: -2px; } }
 .lz-ti button {
   padding: 0 0 1px; border: 0; border-bottom: 1px solid rgba(168, 69, 58, .5); background: none; cursor: pointer;
   font: inherit; color: #24221F; letter-spacing: .08em;
@@ -70,4 +87,8 @@
   .lz-gu b { animation: none; }
   .lz-zou .lz-tiao { animation: none; transform: scaleX(.6); }
   .lz-ti { transition: opacity .2s, visibility 0s .2s; transform: translate(-50%, 0); }
+  .lz-duan.xian { animation: none; }
+  .lz-duan .h, .lz-duan .d { animation-duration: 4.4s; }
+  .lz-tu .xie { animation: none; stroke-dashoffset: 0; }
+  .lz-lai .h { animation-duration: .01s; }
 }

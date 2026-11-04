@@ -1,0 +1,92 @@
+  /* 马善政楷书（开源 OFL）：只截了“慢听临月”四个字，2.5KB，用在竖排和朱印落款 */
+  @font-face {
+    font-family: "临听月楷"; font-display: swap;
+    src: url("assets/mashanzheng-sub.woff2") format("woff2");
+    unicode-range: U+4E34, U+542C, U+6162, U+6708;
+  }
+  /* 宋体：本机有思源宋体就直接用，没有再下载只含本页用字的小字体（tools/make-fonts.py 生成） */
+  @font-face {
+    font-family: "临听月宋"; font-weight: 400; font-display: swap;
+    src: local("Noto Serif SC"), local("Source Han Serif SC"), local("Noto Serif CJK SC"), url("assets/song-400.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "临听月宋"; font-weight: 500 600; font-display: swap;
+    src: local("Noto Serif SC Medium"), local("Source Han Serif SC Medium"), local("Noto Serif CJK SC Medium"), url("assets/song-500.woff2") format("woff2");
+  }
+  /* 临听月自己的一套：纸、墨、三种淡彩。墨色偏暖，彩都压低饱和 */
+  :root {
+    --paper: #EFEAE0;      /* 生宣 */
+    --paper-rgb: 239, 234, 224;
+    --card: #FBF8F1;
+    --ink: #24221F;        /* 浓墨 */
+    --ink-soft: #3F3B36;   /* 中墨 */
+    --ink-mute: #6B655C;   /* 淡墨：小字也要看得清，对比度 4.8 */
+    --line: #C9C2B6;       /* 宿墨灰 */
+    --line-soft: rgba(var(--ink-rgb), .12);
+    --zhaojian: #A8453A;   /* 朱 · 照见 */
+    --shufang: #A88B5C;    /* 赭 · 书房 */
+    --yiyang: #4A6272;     /* 黛 · 颐养 */
+    --serif: "临听月宋", "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", serif;
+    --sans: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  }
+
+  /* 明暗：默认跟随手机/电脑；右上角的按钮可以手动定成浅色或深色（assets/mingan.js 把选择记在 data-theme 上）。
+     深色：纸换成暖黑，墨换成暖白，朱和黛提亮一档，仍然克制 */
+  :root { --ink-rgb: 63, 59, 54; --card-rgb: 251, 248, 241; --tex-rgb: 92, 55, 25; }
+  :root[data-theme="light"] { color-scheme: light; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]), :root:not([data-theme]).dengxia {
+      color-scheme: dark;
+      --paper: #14120F; --paper-rgb: 20, 18, 15; --card: #1C1915; --card-rgb: 28, 25, 21;
+      --ink: #ECE5D6; --ink-soft: #D3CBBB; --ink-mute: #9D9586; --line: #3B362E;
+      --ink-rgb: 211, 203, 187; --tex-rgb: 255, 235, 200;
+      --zhaojian: #D4766A; --zhu: #D4766A; --shufang: #C4AA7A; --yiyang: #8CA9BB;
+      --tian: #8CA9BB; --xin: #9AA897; --shen: #C4AA7A;
+    }
+    :root:not([data-theme]).dengxia body::after { display: none; }
+    :root:not([data-theme]) body::before { opacity: .35; }
+    :root:not([data-theme]) .yue.tui { background: #2A2620; }
+    /* 云是白底视频，亮色下和纸相乘；暗色下反相后用“滤色”叠上去，白底变黑、云变成淡淡的光 */
+    :root:not([data-theme]) .yun-tai { mix-blend-mode: screen; }
+    :root:not([data-theme]) .yun-tai video { filter: invert(1) brightness(.55); }
+  }
+  @media all {
+    :root[data-theme="dark"], :root[data-theme="dark"].dengxia {
+      color-scheme: dark;
+      --paper: #14120F; --paper-rgb: 20, 18, 15; --card: #1C1915; --card-rgb: 28, 25, 21;
+      --ink: #ECE5D6; --ink-soft: #D3CBBB; --ink-mute: #9D9586; --line: #3B362E;
+      --ink-rgb: 211, 203, 187; --tex-rgb: 255, 235, 200;
+      --zhaojian: #D4766A; --zhu: #D4766A; --shufang: #C4AA7A; --yiyang: #8CA9BB;
+      --tian: #8CA9BB; --xin: #9AA897; --shen: #C4AA7A;
+    }
+    :root[data-theme="dark"].dengxia body::after { display: none; }
+    :root[data-theme="dark"] body::before { opacity: .35; }
+    :root[data-theme="dark"] .yue.tui { background: #2A2620; }
+    /* 云是白底视频，亮色下和纸相乘；暗色下反相后用“滤色”叠上去，白底变黑、云变成淡淡的光 */
+    :root[data-theme="dark"] .yun-tai { mix-blend-mode: screen; }
+    :root[data-theme="dark"] .yun-tai video { filter: invert(1) brightness(.55); }
+  }
+  /* 明暗按钮：尺寸圆角照 BoardUI 的 Button（h32 r8），按下缩到 .98（按下 .15 秒、松开 .42 秒回弹），颜色仍是本页的墨 */
+  .tm-qie { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; margin: 0; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--ink-soft); cursor: pointer; opacity: .86; -webkit-tap-highlight-color: transparent; transition: background .2s, border-color .2s, opacity .2s, transform .42s cubic-bezier(.4, 0, .2, 1); }
+  .tm-qie:hover { opacity: 1; background: rgba(var(--ink-rgb), .05); border-color: rgba(var(--ink-rgb), .2); }
+  .tm-qie:active { transform: scale(.98); transition-duration: .2s, .2s, .2s, .15s; }
+  .tm-qie:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 3px; }
+  .tm-qie svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+  header > .tm-qie { margin-left: auto; margin-right: 16px; }
+  nav .tm-qie { margin-left: -8px; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; overflow-x: clip; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.8 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+    /* 中文排版细节（赫蹏 / Han.css 的讲究）：行首标点挤压、中西文之间自动留空、按词断行、句末标点可以悬挂 */
+    text-spacing-trim: trim-start;
+    text-autospace: normal;
+    word-break: auto-phrase;
+    line-break: strict;
+    hanging-punctuation: allow-end;
+  }

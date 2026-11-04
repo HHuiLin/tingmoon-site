@@ -15,13 +15,21 @@
   const quMing = u => u.origin !== location.origin ? "八字" : /shufang/.test(u.pathname) ? "书房" : /yiyang/.test(u.pathname) ? "颐养" : /^\/(index\.html)?$/.test(u.pathname) ? "首页" : "";
 
   let shouJi;
-  const shuo = (wen, anniu = [], ting = 0) => {
+  /* 提醒小图：断网 = 信号弧一格格闪灭、斜线划过；来网 = 信号弧一格格亮起 */
+  const TU = {
+    duan: '<svg class="lz-tu" viewBox="0 0 24 24" aria-hidden="true"><path class="h h3" d="M3.5 9.2a12.5 12.5 0 0 1 17 0"/><path class="h h2" d="M6.5 12.6a8.2 8.2 0 0 1 11 0"/><path class="h h1" d="M9.4 15.8a4 4 0 0 1 5.2 0"/><circle class="d" cx="12" cy="19" r="1.3"/><path class="xie" d="M4.5 4.5l15 15"/></svg>',
+    lai: '<svg class="lz-tu" viewBox="0 0 24 24" aria-hidden="true"><path class="h h3" d="M3.5 9.2a12.5 12.5 0 0 1 17 0"/><path class="h h2" d="M6.5 12.6a8.2 8.2 0 0 1 11 0"/><path class="h h1" d="M9.4 15.8a4 4 0 0 1 5.2 0"/><circle class="d" cx="12" cy="19" r="1.3"/></svg>',
+  };
+  const shuo = (wen, anniu = [], ting = 0, tu = "") => {
     clearTimeout(shouJi);
+    ti.className = "lz-ti" + (tu ? " lz-" + tu : "");
     ti.replaceChildren(Object.assign(document.createElement("span"), { textContent: wen }));
+    if (TU[tu]) { const w = document.createElement("i"); w.className = "lz-tuwai"; w.innerHTML = TU[tu]; ti.prepend(w); }
     for (const [zi, zuo] of anniu) {
       const b = Object.assign(document.createElement("button"), { type: "button", textContent: zi });
       b.addEventListener("click", zuo); ti.append(b);
     }
+    void ti.offsetWidth; // 让图每次出现都从头动一遍
     ti.classList.add("xian");
     if (ting) shouJi = setTimeout(shou, ting);
   };
@@ -35,7 +43,7 @@
   };
   const zou = (url, danChu) => {
     if (!navigator.onLine) {
-      shuo("现在没有网，打不开新的一页", [["再试一次", () => zou(url, danChu)]]);
+      shuo("现在没有网，打不开新的一页", [["再试一次", () => zou(url, danChu)]], 0, "duan");
       return;
     }
     huiLai();
@@ -98,8 +106,8 @@
   document.addEventListener("focusin", yuQu);
 
   /* 断网、来网 */
-  addEventListener("offline", () => shuo("现在没有网。这一页还能看，新的一页要等网回来"));
-  addEventListener("online", () => shuo("网回来了", [], 2400));
+  addEventListener("offline", () => shuo("现在没有网。这一页还能看，新的一页要等网回来", [], 0, "duan"));
+  addEventListener("online", () => shuo("网回来了", [], 2400, "lai"));
 
   window.liuzhuan = { shuo, shou };
 })();

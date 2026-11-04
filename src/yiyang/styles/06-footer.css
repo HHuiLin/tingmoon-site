@@ -1,0 +1,55 @@
+  /* 三本书 */
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 13px 14px; border-bottom: 1px solid var(--line-soft); text-align: left; vertical-align: top; }
+  th { font: 400 12px/1.4 var(--sans); letter-spacing: .2em; color: var(--ink-mute); }
+  td:first-child { font-family: var(--serif); font-weight: 500; white-space: nowrap; }
+  .fenqi-tou { margin: 34px 0 0; font: 400 11.5px/1 var(--sans); letter-spacing: .3em; color: var(--ink-mute); }
+  .fenqi { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; font: 400 14.5px/1.9 var(--serif); color: var(--ink-soft); }
+  .fenqi b { font-weight: 500; color: var(--ink); }
+
+  /* 收尾：一句提醒，留言的门 */
+  .liuyan { text-align: center; padding: 104px 24px 112px; }
+  .liuyan .tixing { margin: 0 0 36px; font: 400 13px/2 var(--serif); letter-spacing: .14em; color: var(--ink-mute); }
+  .liuyan p { margin: 0 0 30px; color: var(--ink-mute); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px; text-decoration: none; cursor: pointer;
+    background: transparent; color: var(--ink-soft); border: 1px solid rgba(var(--ink-rgb), .42);
+    padding: 11px 24px; border-radius: 2px; font: 400 15px/1.4 var(--sans); letter-spacing: .08em;
+    transition: background .2s, border-color .2s;
+  }
+  .btn:hover { background: rgba(var(--ink-rgb), .05); border-color: var(--ink-soft); }
+  .btn:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
+
+  footer { border-top: 1px solid rgba(var(--ink-rgb), .1); padding: 28px 0 40px; font-size: 13px; color: var(--ink-mute); position: relative; z-index: 1; }
+  footer .wrap { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  footer .luokuan { display: flex; align-items: center; gap: 16px; }
+  .zhuyin {
+    display: inline-flex; flex-direction: column; align-items: center; padding: 6px 5px;
+    border: 1.4px solid rgba(168, 69, 58, .9); border-radius: 2px; transform: rotate(-2deg);
+    font: 400 15px/1.12 "临听月楷", var(--serif); color: rgba(168, 69, 58, .92); filter: url(#mohen);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .hang, .zhen blockquote, .zhen .shuo, .ce-ye.huan { animation: none; }
+    .js .jian { opacity: 1; transform: none; transition: none; }
+    .juan.zhan .juan-zhi, .juan.zhan::before, .juan.zhan::after, .juan.zhan .zhou.zuo { transition: none; }
+  }
+  @media (max-width: 860px) {
+    .sanzi { grid-template-columns: 1fr; }
+    .zi-ge { min-height: 0; padding: 28px 8px 52px; border-left: 0; border-top: 1px solid rgba(var(--ink-rgb), .12); }
+    .zi-ge:first-child { border-top: 0; }
+    .zi { font-size: 118px; }
+    .jq-ka, .rili-hang, .rili-bi { margin-left: 0; max-width: none; text-align: left; }
+  }
+  @media (max-width: 720px) {
+    /* 手机上竖排太难读：册页改横排，界行改成横线 */
+    .ce-ye { padding: 16px; }
+    .ce-kuang { direction: ltr; padding: 6px 18px; }
+    .ce-nei { writing-mode: horizontal-tb; height: auto; line-height: 2.2;
+      background: repeating-linear-gradient(to bottom, transparent 0 calc(2.2em - 1px), rgba(168, 69, 58, .2) calc(2.2em - 1px) 2.2em); }
+    .ce-nei .ti, .ce-nei .ju { line-height: 2.2; }
+    .ce-kou { inline-size: auto; block-size: auto; padding: 4px 0; margin: 6px 0; border: 0; border-top: 1px solid rgba(36, 34, 31, .5); border-bottom: 1px solid rgba(36, 34, 31, .5); }
+    .ce-kou i { transform: rotate(90deg); } .ce-kou i:last-child { transform: rotate(-90deg); }
+    .ce-yin { left: auto; right: 24px; bottom: 24px; }
+  }

@@ -1,0 +1,81 @@
+  /* —— 一年二十四篇 · 手卷：从右往左展开；左右滑、滚轮、拖纸面都能展开，左轴垂下的丝绳也能拉 —— */
+  .juan { --p: 0; --kai: 0px; position: relative; display: flex; align-items: stretch; height: 300px; margin-bottom: 92px; }
+  .juan-zhi {
+    flex: 1; min-width: 0; direction: rtl; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; cursor: grab;
+    background: #F6F1E7; padding: 11px 0;
+  }
+  /* 绫边：上下两道云纹素绫（Figma AI 素材，assets/juan/ling.jpg），压一道细线；跟着纸一起展开 */
+  .juan::before, .juan::after {
+    content: ""; position: absolute; left: 0; right: 0; height: 11px; z-index: 1; pointer-events: none;
+    background: url("assets/juan/ling.jpg") left center / 240px auto repeat-x;
+  }
+  .juan::before { top: 0; box-shadow: inset 0 -1px 0 rgba(var(--ink-rgb), .2); }
+  .juan::after { bottom: 0; box-shadow: inset 0 1px 0 rgba(var(--ink-rgb), .2); }
+  .juan-zhi::-webkit-scrollbar { display: none; }
+  .juan-zhi:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
+  .juan.la .juan-zhi, .juan-zhi.tuo { cursor: grabbing; }
+  .juan-nei { display: flex; height: 100%; width: max-content; }
+  .ji { position: relative; display: flex; padding: 0 18px; }
+  .ji::before { content: ""; position: absolute; inset: 14px 0; z-index: 0; pointer-events: none;
+    background: linear-gradient(180deg, transparent, var(--se) 28%, var(--se) 72%, transparent); opacity: .45; }
+  .ji + .ji { border-right: 1px dashed rgba(var(--ink-rgb), .12); }
+  .ji-ming { position: relative; z-index: 1; align-self: flex-start; margin: 22px 10px 0 4px; writing-mode: vertical-rl;
+    font: 400 32px/1 var(--kai); color: var(--ink-soft); opacity: .7; }
+  .jq {
+    position: relative; z-index: 1; width: 52px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0;
+    padding: 0 0 22px; border: 0; background: none; cursor: pointer; font: inherit; color: var(--ink-soft);
+  }
+  .jq i { width: 1px; height: 46px; margin-bottom: 12px; background: rgba(var(--ink-rgb), .32); transition: height .3s; }
+  .jq.xie i { width: 5px; height: 5px; border-radius: 50%; margin-bottom: 16px; background: var(--c, var(--ink-soft)); }
+  .jq span { writing-mode: vertical-rl; font: 400 14px/1 var(--serif); letter-spacing: .3em; transition: color .2s; }
+  .jq:hover span, .jq.xuan span { color: var(--ink); }
+  .jq:hover i { height: 58px; }
+  .jq.xuan span { text-decoration: underline; text-decoration-color: rgba(168, 69, 58, .5); text-underline-offset: 6px; }
+  .jq:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: -4px; }
+  .jq.jin span { color: var(--zhaojian); }
+  .jq-yin { position: absolute; bottom: 132px; left: 50%; width: 30px; height: 30px; margin-left: -15px; display: grid; place-items: center;
+    border: 1.5px solid rgba(168, 69, 58, .85); color: rgba(168, 69, 58, .92); font: 400 17px/1 var(--kai); transform: rotate(-4deg); filter: url(#mohen); }
+  /* 卷轴：水墨笔意——淡赭墨干笔擦出木纹，上下轴头一层淡罩染（Figma AI 素材，assets/juan/zhou-mo.png）。
+     上下各伸出纸面一截；越往后读，左边没展开的那卷越细，右边读过卷起来的越粗 */
+  .zhou { position: relative; z-index: 2; flex: none; margin: -22px 0;
+    background: url("assets/juan/zhou-mo.png") center / 100% 100% no-repeat; }
+  .zhou.zuo { width: calc(15px + 11px * (1 - var(--p))); transform: translateX(var(--kai)); }
+  .zhou.you { width: calc(15px + 11px * var(--p)); }
+  /* 丝绳和玉别子：挂在左边卷轴下面；按住往左拉，卷子就往左展开 */
+  .sheng { position: absolute; top: calc(100% - 26px); left: 50%; width: 132px; height: 129px; cursor: grab; touch-action: none;
+    transform-origin: 0 0; }
+  /* 丝绳是一笔靛灰墨线，绳头一枚透明淡彩的青白玉别子（Figma AI 素材，assets/juan/sheng-mo.png） */
+  .sheng img { display: block; width: 100%; height: 100%; transform-origin: 0 0; pointer-events: none; user-select: none; }
+  .sheng:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
+  .juan.la .sheng { cursor: grabbing; }
+  .sheng-ti { position: absolute; top: calc(100% + 72px); left: calc(50% + 150px); white-space: nowrap; font-size: 12px; letter-spacing: .2em; color: var(--ink-mute);
+    transition: opacity .6s; }
+  .juan.dongguo .sheng-ti { opacity: 0; }
+  /* 还没滑到时卷着：纸收在右边，左轴停在右轴旁边；滑到了就展开 */
+  .js .juan:not(.zhan) .juan-zhi, .js .juan:not(.zhan)::before, .js .juan:not(.zhan)::after { clip-path: inset(0 0 0 100%); }
+  .juan.zhan .juan-zhi, .juan.zhan::before, .juan.zhan::after { clip-path: inset(0 0 0 0); transition: clip-path 1.6s var(--e-man); }
+  .juan.zhan .zhou.zuo { transition: transform 1.6s var(--e-man), width .3s; }
+
+  /* 选中的那个节气：卷子下面一张小笺 */
+  .jq-ka { max-width: 560px; margin-left: auto; padding: 22px 26px; border: 1px solid var(--line-soft); border-radius: 4px; background: rgba(var(--card-rgb), .55); }
+  .jq-ka .ming { margin: 0; font: 500 22px/1.3 var(--serif); letter-spacing: .2em; }
+  .jq-ka .ming small { margin-left: 12px; font: 400 13px var(--sans); letter-spacing: .2em; color: var(--c); }
+  .jq-ka .ju { margin: 12px 0 8px; font: 400 16px/1.9 var(--serif); color: var(--ink); }
+  .jq-ka .ju cite { display: block; font: normal 400 12px/1.6 var(--serif); letter-spacing: .08em; color: var(--ink-mute); }
+  .jq-ka .ti { margin: 0; font-size: 13.5px; color: var(--ink-mute); }
+  .du, .rili {
+    display: inline-flex; align-items: center; gap: 8px; padding: 0 0 2px; border: 0; background: none; cursor: pointer; text-decoration: none;
+    font: 400 14px/1.8 var(--sans); letter-spacing: .1em; color: var(--ink-soft); border-bottom: 1px solid var(--line);
+  }
+  .du { margin-top: 12px; border-bottom-color: rgba(168, 69, 58, .5); }
+  .du i, .rili i { font-style: normal; transition: transform .2s; }
+  .du:hover, .rili:hover { color: var(--ink); border-bottom-color: var(--ink-soft); }
+  .du:hover i, .rili:hover i { transform: translateX(3px); }
+  .du:focus-visible, .rili:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
+  .rili-hang { max-width: 560px; margin: 16px 0 0 auto; font-size: 13px; color: var(--ink-mute); text-align: right; }
+  .rili-hang .rili { margin-right: 12px; }
+  .rili-bi { max-width: 560px; margin: 10px 0 0 auto; font-size: 13px; line-height: 1.8; color: var(--ink-soft); text-align: right; }
+  .rili-bi[hidden] { display: none; }
+  .rili-bi a, .rili-bi button { display: inline; margin: 0 0 0 14px; padding: 0 0 1px; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: var(--ink); cursor: pointer; text-decoration: none; }
+  .rili-bi a:hover, .rili-bi button:hover { border-bottom-color: var(--ink-soft); }
+

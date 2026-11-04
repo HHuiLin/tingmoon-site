@@ -1,0 +1,142 @@
+  /* 屋 */
+  /* 屋与屋之间：一笔干笔代替直线 */
+  /* 天头地脚：上留白比下留白大，像线装书的版面；侘寂：三道分隔线各画各的，不重复 */
+  section.room { padding: 136px 0 112px; background: url("assets/brush.svg") center top / calc(160px * var(--bi, 1)) 14px no-repeat; }
+  main > section.room:nth-of-type(2) { background-image: url("assets/brush2.svg"); background-size: calc(176px * var(--bi, 1)) 15px; }
+  main > section.room:nth-of-type(3) { background-image: url("assets/brush3.svg"); background-size: calc(140px * var(--bi, 1)) 13px; background-position: calc(50% + 14px) top; }
+  /* 疏可走马，密不透风：首屏极疏，屋里的标题和内容挨得紧一点 */
+  .room-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
+  .room-head h2 { margin: 0; font: 500 30px/1.2 var(--serif); letter-spacing: .2em; }
+  .room-head .dot {
+    width: 13px; height: 13px; align-self: center;
+    -webkit-mask: url("assets/ink-dot.svg") center / contain no-repeat;
+    mask: url("assets/ink-dot.svg") center / contain no-repeat;
+  }
+  .room-head .state { margin-left: auto; font-size: 13px; color: var(--ink-mute); letter-spacing: .1em; }
+
+  .grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; }
+
+  /* 当前主推：浅色卡，靠留白、细线和右下的卦爻区分 */
+  .feature {
+    position: relative; overflow: hidden; color: var(--ink); text-decoration: none;
+    background: var(--paper); border: 1px solid rgba(var(--ink-rgb), .14); border-radius: 4px;
+    padding: 40px 40px 36px; min-height: 340px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  /* 四柱记号（assets/sizhu.js）：年月日时四柱，日主朱框；底下一条大运刻度。靠右下，不碰左边的字。
+     排过自己的命盘显示自己的，没排过显示示例。--u 是整体缩放，窄屏收小 */
+  .feature .yao { --u: .8; position: absolute; z-index: 0; right: 36px; bottom: 30px; width: calc(232px * var(--u)); pointer-events: none; }
+  .sz-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(6px * var(--u)); }
+  .sz-col { display: grid; justify-items: center; padding: calc(8px * var(--u)) 0 calc(7px * var(--u)); border: 1px solid rgba(var(--ink-rgb), .24); border-radius: 3px; line-height: 1.35;
+    opacity: 0; transform: translateY(8px); filter: blur(3px);
+    transition: opacity .6s var(--e-chu), transform .6s var(--e-chu), filter .6s var(--e-chu), border-color .6s var(--e-chu);
+    transition-delay: calc(var(--i) * 90ms); }
+  .sz-col.me { border-color: rgba(var(--ink-rgb), .24); }
+  .sz.is-in .sz-col { opacity: 1; transform: none; filter: none; }
+  .sz.is-in .sz-col.me { border-color: var(--zhaojian); transition-delay: 520ms; } /* 日主最后圈上朱框 */
+  .sz-l, .sz-s { font: normal max(10px, calc(11px * var(--u)))/1.5 var(--sans); color: var(--ink-mute); letter-spacing: .04em; }
+  .sz-col.me .sz-l, .sz-col.me .sz-s:first-of-type { color: var(--zhaojian); }
+  .sz-g, .sz-z { font: 500 calc(30px * var(--u))/1.3 var(--serif); color: var(--ink-soft); }
+  .sz-col.me .sz-g { color: var(--zhaojian); }
+  .sz-z { width: 70%; margin-top: calc(4px * var(--u)); padding-top: calc(4px * var(--u)); border-top: 1px solid rgba(var(--ink-rgb), .16); text-align: center; }
+  /* 五行上色：和八字站命盘同一套色（木青绿、火红、土棕、金黄铜、水蓝）；日主那一柱的字也按五行，只有框和小标签是朱色 */
+  .sz { --wx-wood: #567652; --wx-fire: #AE4E39; --wx-earth: #6F5A44; --wx-metal: #8A6600; --wx-water: #33577A; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme]) .sz { --wx-wood: #8DB087; --wx-fire: #E2826B; --wx-earth: #B39880; --wx-metal: #E2B84C; --wx-water: #81A8CB; } }
+  :root[data-theme="dark"] .sz { --wx-wood: #8DB087; --wx-fire: #E2826B; --wx-earth: #B39880; --wx-metal: #E2B84C; --wx-water: #81A8CB; }
+  .sz .e-木 { color: var(--wx-wood); } .sz .e-火 { color: var(--wx-fire); } .sz .e-土 { color: var(--wx-earth); } .sz .e-金 { color: var(--wx-metal); } .sz .e-水 { color: var(--wx-water); }
+  .sz-col.me .sz-g.e-木 { color: var(--wx-wood); } .sz-col.me .sz-g.e-火 { color: var(--wx-fire); } .sz-col.me .sz-g.e-土 { color: var(--wx-earth); } .sz-col.me .sz-g.e-金 { color: var(--wx-metal); } .sz-col.me .sz-g.e-水 { color: var(--wx-water); }
+  .sz-col.wu .sz-g, .sz-col.wu .sz-z { color: var(--ink-mute); opacity: .5; }
+  .sz-dy { position: relative; display: flex; justify-content: space-between; margin: calc(16px * var(--u)) calc(4px * var(--u)) 0; padding-top: calc(8px * var(--u)); }
+  .sz-dy::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(var(--ink-rgb), .3); transform: scaleX(0); transform-origin: left; transition: transform .9s var(--e-chu) .5s; }
+  .sz.is-in .sz-dy::before { transform: scaleX(1); }
+  .sz-t { position: relative; font: normal max(10px, calc(11px * var(--u)))/1.4 var(--sans); color: var(--ink-mute); opacity: 0; transition: opacity .5s ease; transition-delay: calc(.7s + var(--i) * 80ms); }
+  .sz-t::before { content: ""; position: absolute; left: 50%; top: calc(-8px * var(--u)); height: calc(5px * var(--u)); width: 1px; background: rgba(var(--ink-rgb), .45); }
+  .sz-t.now { color: var(--zhaojian); font-weight: 600; }
+  .sz-t.now::before { background: var(--zhaojian); width: 1.5px; top: calc(-9px * var(--u)); height: calc(7px * var(--u)); }
+  .sz.is-in .sz-t { opacity: 1; }
+  .sz-cap { margin: calc(10px * var(--u)) 0 0; font-size: max(10px, calc(11px * var(--u))); line-height: 1.5; color: var(--ink-mute); letter-spacing: .06em; opacity: 0; transition: opacity .6s ease 1.1s; }
+  .sz.is-in .sz-cap { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .sz-col, .sz-t, .sz-cap, .sz-dy::before { transition: none; } }
+  .feature::after {
+    content: ""; position: absolute; left: 40px; top: 0; width: 36px; height: 2px; background: var(--zhaojian);
+  }
+  .feature:hover { border-color: var(--line); box-shadow: 0 12px 36px -24px rgba(var(--ink-rgb), .35); }
+  .feature > * { position: relative; z-index: 1; }
+  .feature .tag { font-size: 13px; letter-spacing: .2em; color: var(--zhaojian); }
+  .feature h3 { margin: 14px 0 12px; font: 500 34px/1.3 var(--serif); letter-spacing: .12em; }
+  .feature p { margin: 0; max-width: 22em; color: var(--ink-soft); }
+  .feature .go {
+    margin-top: 36px; align-self: flex-start; display: inline-flex; align-items: center; gap: 10px;
+    font-size: 15px; letter-spacing: .08em; color: var(--ink-soft);
+    border-bottom: 1px solid var(--zhaojian); padding-bottom: 3px;
+  }
+  .feature .go i { font-style: normal; transition: transform .2s; }
+  .feature:hover .go i { transform: translateX(4px); }
+
+  .card {
+    background: rgba(var(--card-rgb), .55); border: 1px solid var(--line-soft); border-radius: 4px;
+    padding: 32px; display: flex; flex-direction: column; justify-content: space-between; min-height: 200px;
+  }
+  .card h3 { margin: 0 0 10px; font: 500 21px/1.4 var(--serif); letter-spacing: .08em; }
+  .card p { margin: 0; color: var(--ink-mute); font-size: 15px; text-wrap: pretty; }
+  .card .soon { margin-top: 24px; font-size: 13px; color: var(--ink-mute); letter-spacing: .15em; }
+  .card.dashed { background: transparent; border-style: dashed; border-color: var(--line); }
+  /* 开了门的屋：和照见的八字卡是一家——浅纸、细线框、顶上一道色、底下一行“去”；
+     但每张的记号各不相同：八字是卦爻，书房是一小排书脊，颐养是一段节气圈。颜色也各用自己屋的色 */
+  .men {
+    --c: var(--ink-soft);
+    position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
+    min-height: 300px; padding: 34px 34px 30px; text-decoration: none; color: var(--ink);
+    background: var(--paper); border: 1px solid rgba(var(--ink-rgb), .14); border-radius: 4px;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .men::after { content: ""; position: absolute; left: 34px; top: 0; width: 30px; height: 2px; background: var(--c); }
+  .men:hover { border-color: var(--line); box-shadow: 0 12px 36px -24px rgba(var(--ink-rgb), .35); }
+  .men:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
+  .men > div:not(.men-ji), .men .go { position: relative; z-index: 1; }
+  .men .tag { font-size: 13px; letter-spacing: .2em; color: var(--c); }
+  .men h3 { margin: 12px 0 10px; font: 500 24px/1.4 var(--serif); letter-spacing: .1em; max-width: 11em; }
+  .men p { margin: 0; max-width: 16em; font-size: 15px; color: var(--ink-soft); text-wrap: pretty; }
+  .men p cite { display: block; margin-top: 4px; font: normal 400 12.5px/1.6 var(--serif); letter-spacing: .08em; color: var(--ink-mute); }
+  .men .go {
+    margin-top: 28px; align-self: flex-start; display: inline-flex; align-items: center; gap: 10px;
+    font-size: 14.5px; letter-spacing: .08em; color: var(--ink-soft); border-bottom: 1px solid var(--c); padding-bottom: 3px;
+  }
+  .men .go i { font-style: normal; transition: transform .2s; }
+  .men:hover .go i { transform: translateX(4px); }
+  /* 书房的记号：右下角一小排书脊立在一条细线上；鼠标放上去，其中一本往上抽出一截 */
+  .men-shu { --c: var(--shufang); }
+  .men-ji { position: absolute; right: 30px; bottom: 34px; display: flex; align-items: flex-end; gap: 2px; padding-bottom: 1px;
+    border-bottom: 1px solid rgba(var(--ink-rgb), .28); pointer-events: none; }
+  .men-ji i { width: var(--w); height: var(--h); background: var(--s); border-radius: 1px 1px 0 0;
+    box-shadow: inset 1px 0 0 rgba(255, 255, 255, .18), inset -1px 0 0 rgba(0, 0, 0, .14);
+    transition: transform .4s var(--e-chu); }
+  .men-shu:hover .men-ji i:nth-child(6), .men-shu:focus-visible .men-ji i:nth-child(6) { transform: translateY(-12px); }
+  /* 颐养的记号：右上角露出一段二十四节气圈，朱点是现在，轻轻呼吸；鼠标放上去，圈转过一个节气 */
+  .men-yang { --c: var(--yiyang); }
+  .men-lun { position: absolute; right: -70px; top: -70px; width: 240px; height: 240px; pointer-events: none;
+    transition: transform .9s var(--e-chu); }
+  .men-yang:hover .men-lun, .men-yang:focus-visible .men-lun { transform: rotate(15deg); }
+  .men-lun .hx { animation: huxi 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
+  .rooms-later { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .later { padding: 0; }
+  .later .room-head { margin-bottom: 20px; }
+  /* 两间屋并排时卡片一样高 */
+  .later { display: flex; flex-direction: column; }
+  .later > .men { flex: 1; }
+
+  /* 关于 */
+  .about { display: grid; grid-template-columns: 220px 1fr; gap: 40px; }
+  .about p { margin: 0 0 14px; font: 400 18px/2 var(--serif); color: var(--ink-soft); max-width: 30em; text-wrap: pretty; }
+
+  /* 留言 */
+  .note { text-align: center; padding: 132px 0 148px; }
+  .note h2 { margin: 0 0 14px; font: 500 30px/1.3 var(--serif); letter-spacing: .2em; }
+  .note p { margin: 0 0 36px; color: var(--ink-mute); text-wrap: balance; }
+
+  footer { border-top: 1px solid rgba(var(--ink-rgb), .1); padding: 28px 0 40px; font-size: 13px; color: var(--ink-mute); position: relative; z-index: 1; }
+  footer .wrap { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  footer .nasa { font-size: 11.5px; letter-spacing: .02em; opacity: .8; }
+  footer .luokuan { display: flex; align-items: center; gap: 16px; }

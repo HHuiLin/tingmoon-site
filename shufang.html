@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="assets/moyi.css">
 <link rel="stylesheet" href="assets/zhanghao.css">
 <style>
+/* 样式打包：开始（由 tools/build-ui.mjs 生成，不要手改；样式在 src/shufang/styles/ 里改） */
   @font-face {
     font-family: "临听月楷"; font-display: swap;
     src: url("assets/mashanzheng-sub.woff2") format("woff2");
@@ -380,6 +381,8 @@
   .zt p { margin: 0; font: 400 14px/1.9 var(--serif); letter-spacing: .1em; color: var(--ink-mute); }
   .zt > * { animation: lz-lai .5s var(--e-chu) both; }
   .zt .btn { margin-top: 22px; }
+  .zt .lz-tuwai { display: flex; justify-content: center; margin: 0 0 14px; }
+  .zt .lz-tu { width: 30px; height: 30px; }
   .btn {
     display: inline-flex; align-items: center; gap: 10px; text-decoration: none; cursor: pointer;
     background: transparent; color: var(--ink-soft); border: 1px solid rgba(var(--ink-rgb), .42);
@@ -484,6 +487,7 @@
     .mark b { font-size: 15px; letter-spacing: .06em; }
     .seal { width: 20px; height: 20px; font-size: 12.5px; }
   }
+/* 样式打包：结束 */
 </style>
 </head>
 <body>
@@ -590,7 +594,9 @@
 <script src="assets/vendor/motion.js" defer></script>
 <script src="assets/xian.js" defer></script>
 <script src="assets/dong.js" defer></script>
+<script src="assets/yibu.js"></script>
 <script>
+// 脚本打包：开始（由 tools/build-ui.mjs 生成，不要手改；脚本在 src/shufang/ui/ 里改）
 (() => {
   const jing = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -613,6 +619,8 @@
   const zhuangTai = (lx, biaoti = "", wen = "", anniu) => {
     tai.dataset.zt = lx; tai.setAttribute("aria-busy", lx === "zhong");
     zt.replaceChildren();
+    // 断网时，标题上面多一个会动的信号小图（样式在 liuzhuan.css 里，和页底的断网提醒同一套）
+    if (lx === "shi" && !navigator.onLine) zt.insertAdjacentHTML("beforeend", `<i class="lz-tuwai lz-duan"><svg class="lz-tu" viewBox="0 0 24 24" aria-hidden="true"><path class="h h3" d="M3.5 9.2a12.5 12.5 0 0 1 17 0"/><path class="h h2" d="M6.5 12.6a8.2 8.2 0 0 1 11 0"/><path class="h h1" d="M9.4 15.8a4 4 0 0 1 5.2 0"/><circle class="d" cx="12" cy="19" r="1.3"/><path class="xie" d="M4.5 4.5l15 15"/></svg></i>`);
     if (biaoti) zt.append(Object.assign(document.createElement("h2"), { textContent: biaoti }));
     if (wen) zt.append(Object.assign(document.createElement("p"), { textContent: wen }));
     if (anniu) {
@@ -1023,15 +1031,8 @@
   $("shang").addEventListener("click", () => huan(-1));
   $("xia").addEventListener("click", () => huan(1));
 
-  /* 移步换景：滑到哪里，哪里才浮出来 */
-  document.documentElement.classList.add("lz-ok");
-  const kanDao = [...document.querySelectorAll(".jian")];
-  if ("IntersectionObserver" in window && !jing) {
-    const kan = new IntersectionObserver(es => es.forEach(e => {
-      if (e.isIntersecting) { e.target.classList.add("dao"); kan.unobserve(e.target); }
-    }), { rootMargin: "0px 0px -8% 0px" });
-    kanDao.forEach(el => kan.observe(el));
-  } else kanDao.forEach(el => el.classList.add("dao"));
+  /* 移步换景：滑到哪里，哪里才浮出来（assets/yibu.js） */
+  window.tmYiBu("0px 0px -8% 0px");
 
   /* 静静待一会儿：停在门头二十秒不动，浮出一句话。只出现一次 */
   const tou = document.getElementById("tou");
@@ -1050,6 +1051,7 @@
 
   banShu();
 })();
+// 脚本打包：结束
 </script>
 </body>
 </html>

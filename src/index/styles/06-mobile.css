@@ -1,0 +1,57 @@
+  /* 手机 */
+  @media (max-width: 760px) {
+    .wrap { padding: 0 16px; }
+    nav { gap: 16px; font-size: 13px; }
+    nav .off { display: none; }
+    .gate { min-height: auto; padding-top: 72px; padding-bottom: 80px; }
+    /* 手机上字占满宽度：月亮挪到按钮右下方，云只留在月亮周围，不压字 */
+    .yun-tai, .yue-wei { --mx: .8; --my: .76; }
+    /* 月亮的大小、离第一屏底边的距离都固定，不按百分比：“三候”展开、第一屏变高时，月亮和云不跟着变大，也不会盖到“往下逛逛” */
+    .yue-wu { --kuan: 814px; top: calc(100cqh - 88px - var(--kuan) * 9 / 16 * .34); }
+    .yun-tai video {
+      -webkit-mask-image: radial-gradient(ellipse 28% 33% at 70% 34%, #000 40%, transparent 100%);
+      mask-image: radial-gradient(ellipse 28% 33% at 70% 34%, #000 40%, transparent 100%);
+    }
+    .yue-ban { width: 244px; margin-left: -190px; }
+    .yue-ti { transform: translateX(-78%); }
+    /* 面板展开时把下面的屋名往下让，不压字 */
+    .gate { transition: margin-bottom .6s var(--e-chu); }
+    .gate:has(.yue[aria-expanded="true"]) { margin-bottom: 108px; }
+    .vert { display: none; }
+    section.room { padding: 76px 0 60px; }
+    .yusheng { left: 16px; bottom: 24px; }
+    .shiling { letter-spacing: .2em; }
+    .shiling-wei { margin-bottom: 22px; }
+    .huiying { display: none; }
+    .grid, .rooms-later, .about { grid-template-columns: 1fr; }
+    .men { padding: 28px 24px 26px; min-height: 280px; }
+    .men::after { left: 24px; }
+    .men h3 { font-size: 22px; }
+    .men-lun { right: -116px; top: -116px; } /* 窄屏卡片窄，圈再往角里收，朱点别压到字 */
+    .men p { max-width: 14em; }
+    .about { gap: 12px; }
+    .feature { padding: 30px 24px 28px; min-height: 300px; }
+    .feature h3 { font-size: 28px; }
+    /* 窄屏卡片窄、字在上面：记号不再叠在右下，改成排在文字和“去测一测”之间，靠右 */
+    .feature .yao { --u: .9; position: relative; right: auto; bottom: auto; order: 1; align-self: flex-end; margin: 22px 0 0; width: min(100%, 250px); }
+    .feature .go { order: 2; }
+    .card { padding: 24px; min-height: 0; }
+    .room-head .state { margin-left: 0; width: 100%; }
+    .note { padding: 80px 0 90px; }
+  }
+
+  /* 页头一行放不下就先收间距，绝不折行：折成两行，文字就和右边的明暗按钮对不齐（小屏手机、调大了字号的手机会遇到） */
+  .mark { flex: none; white-space: nowrap; }
+  nav { flex: none; white-space: nowrap; }
+  nav a { white-space: nowrap; }
+  @media (max-width: 400px) {
+    nav { gap: 11px; letter-spacing: .1em; }
+    .mark { gap: 8px; }
+    .mark b { font-size: 16px; letter-spacing: .12em; }
+  }
+  @media (max-width: 340px) {
+    nav { gap: 7px; font-size: 12px; letter-spacing: .06em; }
+    nav .tm-qie { margin-left: -4px; }
+    .mark b { font-size: 15px; letter-spacing: .06em; }
+    .seal { width: 20px; height: 20px; font-size: 12.5px; }
+  }

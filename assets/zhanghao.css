@@ -63,7 +63,23 @@
 }
 .zh-b:hover:not(:disabled) { background: rgba(127, 120, 105, .14); }
 .zh-b:active:not(:disabled) { transform: scale(.985); transition-duration: .15s; }
+/* 断网时的提示：前面一个信号小图，弧一格格闪灭、斜线划过、小点呼吸 */
+.zh-err.zh-duan { display: flex; align-items: center; gap: 10px; }
+.zh-tu { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; overflow: visible; }
+.zh-tu .d { fill: currentColor; stroke: none; transform-origin: 12px 19px; animation: zh-xi 2.2s ease-in-out infinite; }
+.zh-tu .h { animation: zh-shan 2.2s ease-in-out infinite; }
+.zh-tu .h2 { animation-delay: .2s; } .zh-tu .h3 { animation-delay: .4s; }
+.zh-tu .xie { stroke-dasharray: 22; stroke-dashoffset: 22; animation: zh-hua .5s ease .2s forwards; }
+@keyframes zh-hua { to { stroke-dashoffset: 0; } }
+@keyframes zh-shan { 0%, 100% { opacity: .95; } 50% { opacity: .22; } }
+@keyframes zh-xi { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.5); } }
+@media (prefers-reduced-motion: reduce) { .zh-tu .h, .zh-tu .d { animation-duration: 4.4s; } .zh-tu .xie { animation: none; stroke-dashoffset: 0; } }
 .zh-b:disabled { opacity: .5; cursor: default; }
+/* 请求进行中：按钮里转一圈（弧在前、淡轨在后，颜色跟字走） */
+.zh-b.zh-busy { position: relative; opacity: .85; }
+.zh-b.zh-busy::before { content: ""; display: inline-block; width: 13px; height: 13px; margin: -2px 8px -2px 0; vertical-align: middle; box-sizing: border-box; border-radius: 50%; border: 1.5px solid currentColor; border-color: currentColor transparent transparent currentColor; opacity: .9; animation: zh-spin .8s linear infinite; }
+@keyframes zh-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .zh-b.zh-busy::before { animation-duration: 2.4s; } }
 .zh-b.main { width: 100%; padding: 10px 16px; border-color: var(--zh-accent, var(--zhu, #A8453A)); color: var(--zh-accent, var(--zhu, #A8453A)); }
 .zh-b.soft { border-color: var(--zh-line, var(--line, #C9C2B6)); color: var(--zh-mute, var(--ink-mute, #6B655C)); padding: 6px 12px; font-size: 13px; }
 .zh-lk { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; cursor: pointer; text-decoration: none; }
