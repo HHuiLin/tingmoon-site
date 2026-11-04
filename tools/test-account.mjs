@@ -225,6 +225,35 @@ ok("每次兑换都有流水", logs === 5);
   void b;
 }
 
+// ---- 登录失败按邮箱计数：注册过没有都一样，探测不出来；通知邮件；退出其他设备 ----
+{
+  await DB.prepare("DELETE FROM email_codes").run(); codes = [];
+  const notices = []; const old = console.log;
+  console.log = (...a) => { const t = String(a[0]); const m = t.match(/本机验证码.*?(\d{6})$/); if (m) codes.push(m[1]); else if (t.startsWith("[本机通知]")) notices.push(t); else old(...a); };
+  const reg = "enum1@example.test", ghost = "ghost1@example.test", pw = "enum-pass-1234";
+  await hit("send-code", { email: reg, purpose: "register" });
+  const c1 = (await hit("register", { email: reg, code: codes.pop(), password: pw, agree: true })).cookie;
+  const seq = async (em) => { const r = []; for (let i = 0; i < 7; i++) r.push((await hit("login", { email: em, password: "wrong-pass-" + i })).status); return r.join(","); };
+  const a = await seq(reg), b = await seq(ghost);
+  ok("注册过和没注册过的邮箱，连错 7 次的表现完全一样（探测不出来）", a === b && a === "401,401,401,401,401,429,429");
+  ok("被试太多次时，即使密码对也先不让登录", (await hit("login", { email: reg, password: pw })).status === 429);
+  await hit("send-code", { email: reg, purpose: "reset" });
+  ok("重设密码后解除，立刻能登录", (await hit("reset", { email: reg, code: codes.pop(), password: pw + "x" })).status === 200 && (await hit("login", { email: reg, password: pw + "x" })).status === 200);
+  ok("重设密码给邮箱发了提醒", notices.some((n) => n.includes(reg) && n.includes("重设了密码")));
+  const d1 = (await hit("login", { email: reg, password: pw + "x" })).cookie, d2 = (await hit("login", { email: reg, password: pw + "x" })).cookie;
+  ok("没登录不能退出其他设备", (await hit("logout-others", {})).status === 401);
+  const lo = await hit("logout-others", {}, d1);
+  ok("退出其他设备：踢掉别的，留下当前", lo.status === 200 && lo.json.count >= 1 && (await hit("me", undefined, d1)).json.user !== null && (await hit("me", undefined, d2)).json.user === null);
+  const cp = await hit("change-password", { old: pw + "x", password: pw + "y" }, d1);
+  ok("改密码给邮箱发了提醒", cp.status === 200 && notices.some((n) => n.includes("修改了密码")));
+  await hit("send-code", { email: "enum1new@example.test", purpose: "register" }).catch(() => {});
+  await hit("change-email-code", { email: "enum1new@example.test", password: pw + "y" }, cp.cookie);
+  await hit("change-email", { email: "enum1new@example.test", code: codes.pop(), password: pw + "y" }, cp.cookie);
+  ok("改邮箱给旧邮箱发了提醒，且新邮箱只露一部分", notices.some((n) => n.startsWith(`[本机通知] ${reg}`) && n.includes("en***@example.test")) && !notices.some((n) => n.includes("enum1new@")));
+  void c1;
+  console.log = old;
+}
+
 await mf.dispose();
 log(failed ? `\n有 ${failed} 项失败` : "\n全部通过");
 process.exit(failed ? 1 : 0);

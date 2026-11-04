@@ -78,6 +78,19 @@ export async function freeScenePick(env, userId, chartKey, scene) {
   const now = await env.DB.prepare("SELECT scene FROM scene_picks WHERE user_id = ? AND chart_key = ?").bind(userId, chartKey).first();
   return now.scene === scene ? null : { status: 402, need: "spend", error: "免费版每张命盘只能选一种，解锁后能看全部" };
 }
+// 登录失败按邮箱计数（只存摘要）：不管这个邮箱注册没注册过，表现完全一样，所以没法靠“被锁了”来探测谁注册过。
+// 连错 LOCK_FAILS 次，LOCK_TIME 内不再验密码（也就不再做耗时的加密运算）。重设密码成功后清零
+const failKey = async (env, email) => sha256(`${env.ADMIN_TOKEN || ""}|login-fail|${email}`);
+export async function loginBlocked(env, email) {
+  const row = await env.DB.prepare("SELECT n FROM rate_limits WHERE key = ? AND expires_at > ?").bind(await failKey(env, email), iso()).first();
+  return !!row && row.n >= LOCK_FAILS;
+}
+export async function noteLoginFail(env, email) {
+  // 第一次错误起算 15 分钟窗口；窗口内累加，过期后重新开始
+  await env.DB.prepare("INSERT INTO rate_limits (key, n, expires_at) VALUES (?1, 1, ?2) ON CONFLICT (key) DO UPDATE SET n = CASE WHEN expires_at > ?3 THEN n + 1 ELSE 1 END, expires_at = CASE WHEN expires_at > ?3 THEN expires_at ELSE ?2 END")
+    .bind(await failKey(env, email), iso(Date.now() + LOCK_TIME), iso()).run();
+}
+export const clearLoginFails = async (env, email) => { await env.DB.prepare("DELETE FROM rate_limits WHERE key = ?").bind(await failKey(env, email)).run(); };
 export const passBad = (p) => (typeof p !== "string" || p.length < 8 || p.length > 72 ? "密码要 8 到 72 位" : null);
 
 async function passHash(password, salt, iters) {
@@ -119,6 +132,13 @@ export async function endSession(env, request) {
   if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(token)).run();
   return `${COOKIE}=; Path=/${cookieDomain(env)}; HttpOnly; SameSite=Lax${secure(request)}; Max-Age=0`;
 }
+// 退出其他设备：只留当前这一个
+export async function endOtherSessions(env, request, userId) {
+  const token = cookieOf(request);
+  if (!token) return 0;
+  const r = await env.DB.prepare("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?").bind(userId, await sha256(token)).run();
+  return r.meta.changes;
+}
 export async function currentUser(env, request) {
   const token = cookieOf(request);
   if (!token || !env.DB) return null;
@@ -137,6 +157,22 @@ async function sendMail(env, email, code, purpose) {
     body: JSON.stringify({ from: env.MAIL_FROM, to: email, subject: `验证码 ${code}`, text: `你正在${what}，验证码是 ${code}，10 分钟内有效。\n不是你本人操作的话，不用理会这封邮件。` }),
   });
   return res.ok;
+}
+// 账号有重要变动时给邮箱发一封提醒（改密码、改邮箱、重设密码）。发不出去不影响操作；不写验证码、不放链接
+export async function sendNotice(env, to, what, when = new Date()) {
+  const t = new Date(when.getTime() + 8 * 3600000).toISOString().replace("T", " ").slice(0, 16);
+  const text = `你的白话命书账号刚刚${what}（北京时间 ${t}）。
+如果是你本人操作的，不用理会这封邮件。
+如果不是你，请马上用“忘记密码”重设密码，并联系我们。`;
+  try {
+    if (env.MAIL_DEV === "1") { console.log(`[本机通知] ${to}：${what}`); return true; }
+    if (!env.RESEND_API_KEY || !env.MAIL_FROM) return false;
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST", headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+      body: JSON.stringify({ from: env.MAIL_FROM, to, subject: `账号提醒：${what}`, text }), signal: AbortSignal.timeout(8000),
+    });
+    return res.ok;
+  } catch { return false; }
 }
 // 返回出错提示，没问题返回 null。邮箱状态不对（注册时已存在、重设时不存在）时不发信，但回复一样，免得被拿来试谁注册过
 export async function sendCode(env, email, purpose) {

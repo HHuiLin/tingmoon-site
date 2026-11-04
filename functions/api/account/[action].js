@@ -2,7 +2,7 @@
 // 除了 me 和 grant，都要开放后才能用（paid/account.js 的 accountOpen）；没开时 me 只回 open: false，页面和现在一样。
 
 import {
-  PACKS, COSTS, SUPPORT_URL, giftOn, giveWelcome, accountOpen, normEmail, passBad, newPass, passOk, loginLocked, noteLogin, startSession, endSession, currentUser,
+  PACKS, COSTS, SUPPORT_URL, giftOn, giveWelcome, accountOpen, normEmail, passBad, newPass, passOk, loginLocked, noteLogin, loginBlocked, noteLoginFail, clearLoginFails, sendNotice, endOtherSessions, startSession, endSession, currentUser,
   sendCode, useCode, createOrder, grantOrder, claimOrder, pendingOrders, findOrder, clientIp, overLimit, accountView, sameSecret, recordInvite, redeemInvite,
 } from "../../../paid/account.js";
 import { originOkFor, corsHeaders } from "../../../server/origin.js";
@@ -13,7 +13,7 @@ const reply = (status, body, cookie) => new Response(JSON.stringify(body), {
 });
 const isCode = (s) => typeof s === "string" && /^\d{6}$/.test(s);
 // 同一个来源每小时最多试几次：挡住脚本刷验证码、猜密码、批量注册
-const LIMITS = { "send-code": 5, register: 10, login: 20, reset: 10, order: 20, "order-paid": 20, "invite-redeem": 20, logout: 60, "dev-pay": 60, "change-password": 10, "change-email-code": 5, "change-email": 10 };
+const LIMITS = { "send-code": 5, register: 10, login: 20, reset: 10, order: 20, "order-paid": 20, "invite-redeem": 20, logout: 60, "dev-pay": 60, "change-password": 10, "change-email-code": 5, "change-email": 10, "logout-others": 20 };
 const SLOW = "操作太频繁，过一会儿再试";
 
 async function me({ env, request }) {
@@ -55,11 +55,11 @@ const ACTIONS = {
   async login({ env, request, body }) {
     const email = normEmail(body.email);
     if (!email || typeof body.password !== "string") return reply(400, { error: "邮箱或密码不对" });
+    // 先看这个邮箱是不是被试太多次：注册过没有都一样处理，所以探测不出谁注册过
+    if (await loginBlocked(env, email)) return reply(429, { error: "试错太多次了，15 分钟后再试，或者重设密码" });
     const user = await env.DB.prepare("SELECT * FROM users WHERE email = ?").bind(email).first();
-    if (loginLocked(user)) return reply(429, { error: "试错太多次了，15 分钟后再试，或者重设密码" });
     const ok = await passOk(user, body.password.slice(0, 72));
-    await noteLogin(env, user, ok);
-    if (!ok) return reply(401, { error: "邮箱或密码不对" });
+    if (!ok) { await noteLoginFail(env, email); return reply(401, { error: "邮箱或密码不对" }); }
     return reply(200, { ok: true }, await startSession(env, request, user.id, body.remember === true));
   },
   async reset({ env, request, body }) {
@@ -77,6 +77,8 @@ const ACTIONS = {
       env.DB.prepare("UPDATE users SET pass_hash = ?, pass_salt = ?, pass_iters = ?, fails = 0, locked_until = NULL WHERE id = ?").bind(p.pass_hash, p.pass_salt, p.pass_iters, user.id),
       env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id),
     ]);
+    await clearLoginFails(env, email);
+    await sendNotice(env, email, "重设了密码");
     return reply(200, { ok: true }, await startSession(env, request, user.id, true));
   },
   async logout({ env, request }) {
@@ -98,6 +100,7 @@ const ACTIONS = {
       env.DB.prepare("UPDATE users SET pass_hash = ?, pass_salt = ?, pass_iters = ? WHERE id = ?").bind(p.pass_hash, p.pass_salt, p.pass_iters, user.id),
       env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id),
     ]);
+    await sendNotice(env, user.email, "修改了密码");
     return reply(200, { ok: true }, await startSession(env, request, user.id, true));
   },
   // 验证码发到“新邮箱”。新邮箱已被注册时不发信、回复一样（和注册验证码同一套规则）
@@ -128,7 +131,13 @@ const ACTIONS = {
     if (!(await useCode(env, email, "register", body.code))) return reply(400, { error: "验证码不对或已过期，重新发一个试试" });
     try { await env.DB.prepare("UPDATE users SET email = ? WHERE id = ?").bind(email, user.id).run(); }
     catch { return reply(409, { error: "这个邮箱已经被注册过了" }); }
+    await sendNotice(env, user.email, `把登录邮箱改成了 ${email.replace(/^(.{2}).*(@.*)$/, "$1***$2")}`);
     return reply(200, { ok: true, email });
+  },
+  async "logout-others"({ env, request }) {
+    const user = await currentUser(env, request);
+    if (!user) return reply(401, { error: "先登录" });
+    return reply(200, { ok: true, count: await endOtherSessions(env, request, user.id) });
   },
   async order({ env, request, body }) {
     const user = await currentUser(env, request);

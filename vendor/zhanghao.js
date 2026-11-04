@@ -300,7 +300,14 @@
         });
         return f;
       };
-      const settings = sec("账号设置", el("div", { class: "zh-set" }, item("修改密码", "", pwForm()), item("修改邮箱", u.email, mailForm())));
+      const othersForm = () => {
+        const box = el("div", { class: "zh-f" }), err = errBox();
+        const go = el("button", { class: "zh-b main", type: "button" }, "退出其他设备");
+        go.addEventListener("click", () => guard(go, err, async () => { const r = await call("logout-others", {}); ctx.close(); toast(r.count ? `已退出其他 ${r.count} 台设备` : "没有其他设备在登录"); }));
+        box.append(el("p", { class: "zh-ok", style: "margin:0" }, "只保留当前这台设备的登录。别人拿着你的账号、或者你在别处忘了退出时用。"), err, go);
+        return box;
+      };
+      const settings = sec("账号设置", el("div", { class: "zh-set" }, item("修改密码", "", pwForm()), item("修改邮箱", u.email, mailForm()), item("退出其他设备", "", othersForm())));
 
       const legal = sec("条款与隐私", el("div", { class: "zh-links" },
         el("a", { href: LEGAL, target: "_blank", rel: "noopener" }, "服务条款"),
