@@ -4,8 +4,6 @@
 // 图上不放生日、出生地、完整八字，也不放“不顺的时候”的内容。
 // 微信里的网页调不起系统分享，也不能下载文件，只能长按图片保存；其他手机浏览器能直接“发给朋友”。另有“复制链接”，带一句话
 // ---------------------------------------------------------------------------
-const IN_WECHAT = /MicroMessenger/i.test(navigator.userAgent);
-
 // 每张图的内容。图是发给别人看的：不写“我的日主是……”这种自我介绍，开头就是一句被说中的话，结尾问对方“你是哪一种”
 // 竖排标题按意思断开，一列最多 7 个字；没登记的按逗号断，再不行从中间断
 const VERT_BREAK = {
@@ -175,7 +173,6 @@ const ShareMark = ({ onClick, label = "发给朋友" }) => html`<button type="bu
 // 合盘邀请只发链接，不做分享图：结果适合两个人自己看。点“复制邀请”弹出这个弹层，先看到要发的话，再一键复制。
 // 手机浏览器里复制完直接跳微信（系统会先问“要打开微信吗”），到了微信粘贴就行；本来就在微信里、或者在电脑上，只复制。
 // 链接里只有一个随机编号，不带任何人的生日
-const IS_PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 function InviteSheet({ text, url, onClose }) {
   const [note, setNote] = useState(null);
   const jump = IS_PHONE && !IN_WECHAT;

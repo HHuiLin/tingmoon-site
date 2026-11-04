@@ -27,6 +27,9 @@ const {
   Modal,
 } = antd;
 const html = htm.bind(React.createElement);
+// 在哪儿打开的：微信里的网页调不起系统分享；手机浏览器里能直接跳微信（分享邀请、联系微信都用）
+const IN_WECHAT = /MicroMessenger/i.test(navigator.userAgent);
+const IS_PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 // ---------------------------------------------------------------------------
 // 主题：墨色字、纸色底、铜色只点重点；按钮用浅底铜字，不用大块深色

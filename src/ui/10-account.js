@@ -212,7 +212,15 @@ function useCheckout(acct) {
     catch { setTip(fail); }
   };
   const copy = () => copyText(shown.id, "已复制订单号", "没复制成功，手动选中订单号吧");
-  const copyWechat = () => copyText(acct.supportWechat, "已复制微信号，加我时把订单号发过来", "没复制成功，手动记一下微信号吧");
+  // 微信号不直接显示：点一下复制；手机浏览器里复制完直接打开微信（系统会先问“要打开微信吗”），本来就在微信里、或在电脑上，只复制
+  const copyWechat = async () => {
+    try { await navigator.clipboard.writeText(acct.supportWechat); }
+    catch { return setTip(`没复制成功，请手动记下微信号 ${acct.supportWechat}`); }
+    if (IN_WECHAT) return setTip("已复制微信号，到“添加朋友”里搜索。加我时把订单号发过来");
+    if (!IS_PHONE) return setTip("已复制微信号，打开微信搜索添加。加我时把订单号发过来");
+    setTip("已复制微信号，正在打开微信。到“添加朋友”里粘贴搜索，加我时把订单号发过来");
+    location.href = "weixin://";
+  };
   const check = async () => {
     setBusy(true);
     await acct.refresh();
@@ -264,12 +272,12 @@ function PayStep({ acct, c }) {
         <//>`
       : html`<${React.Fragment}>
           <p className="acct-order">订单号 <code>${shown.id}</code> <${Bu} variant="ghost" size="xs" onClick=${c.copy}>复制<//></p>
-          <p className="cap">${acct.supportWechat ? html`加微信 <code>${acct.supportWechat}</code>，把订单号发给我。` : "把订单号发给我。"}我告诉你怎么付款，确认收到后手动开通。</p>
+          <p className="cap">${acct.supportWechat ? "点下面的“联系微信”，把订单号发给我。" : "把订单号发给我。"}我告诉你怎么付款，确认收到后手动开通。</p>
         <//>`}
     ${claimed && html`<p className="bu-done" role="status"><${Ico} d=${ICON.check} /> 已通知我，核对后给你开通。</p>`}
     ${tip && html`<p className="cap" role="status">${tip}</p>`}
     <p className="cap acct-contact">等太久或付款遇到问题，把订单号发给我：
-      ${acct.supportWechat && html`<span>微信 <code>${acct.supportWechat}</code></span>`}
+      ${acct.supportWechat && html`<${Bu} variant="ghost" size="xs" onClick=${c.copyWechat}>联系微信<//>`}
       ${acct.support && html`<a href=${acct.support} target="_blank" rel="noopener">Telegram</a>`}
       ${acct.supportEmail && html`<a href=${"mailto:" + acct.supportEmail}>${acct.supportEmail}</a>`}
     </p>
@@ -283,7 +291,7 @@ function PayStep({ acct, c }) {
           ? html`<${Bu} variant="primary" icon="check" disabled=${true}>已通知<//>`
           : html`<${Bu} variant="primary" loading=${busy} onClick=${c.paid}>我已付款<//>`)
         : (acct.supportWechat
-          ? html`<${Bu} variant="primary" onClick=${c.copyWechat}>复制微信号<//>`
+          ? html`<${Bu} variant="primary" onClick=${c.copyWechat}>联系微信<//>`
           : html`<${Bu} variant="primary" onClick=${() => window.open(acct.support, "_blank", "noopener")}>联系我付款<//>`)}
     </div>
     ${acct.payDev && html`<${Bu} variant="ghost" size="xs" onClick=${c.devPay}>模拟付款（只在本机）<//>`}
