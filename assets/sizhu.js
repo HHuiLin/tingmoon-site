@@ -64,7 +64,7 @@
 
   // 去八字站要自己的四柱记号。本机看（localhost）就连本机的八字站
   const local = ["localhost", "127.0.0.1"].includes(location.hostname);
-  const src = local ? "http://localhost:8794/mark.html" : "https://bazi.tingmoon.com/mark";
+  const src = local ? "http://localhost:8794/mark" : "https://bazi.tingmoon.com/mark";
   const origin = new URL(src).origin;
   const valid = (m) => m && Array.isArray(m.cols) && m.cols.length === 4 && typeof m.day === "string" && Number.isFinite(m.start) && Number.isFinite(m.birthYear)
     && m.cols.every((c) => c && typeof c.l === "string" && (c.g === null || (typeof c.g === "string" && typeof c.z === "string" && typeof c.gs === "string" && typeof c.zs === "string")));

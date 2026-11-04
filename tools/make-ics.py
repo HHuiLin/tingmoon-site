@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 NIAN = range(2026, 2032)
-DIZHI = "https://tingmoon.com/yiyang.html"
+DIZHI = "https://tingmoon.com/yiyang"
 
 # 名字、寿星公式常数、这几天听什么（和首页 index.html 里的 JIEQI 一致）、颐养那一层·抽屉、颐养题目
 JIEQI = [

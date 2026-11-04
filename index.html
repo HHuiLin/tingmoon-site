@@ -44,6 +44,7 @@
 </script>
 <link rel="stylesheet" href="assets/liuzhuan.css">
 <link rel="stylesheet" href="assets/moyi.css">
+<link rel="stylesheet" href="assets/zhanghao.css">
 <style>
   /* 马善政楷书（开源 OFL）：只截了“慢听临月”四个字，2.5KB，用在竖排和朱印落款 */
   @font-face {
@@ -372,7 +373,6 @@
     -webkit-mask: url("assets/ink-dot.svg") center / contain no-repeat;
     mask: url("assets/ink-dot.svg") center / contain no-repeat;
   }
-  .room-head span.sub { color: var(--ink-mute); font-size: 15px; }
   .room-head .state { margin-left: auto; font-size: 13px; color: var(--ink-mute); letter-spacing: .1em; }
 
   .grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; }
@@ -622,8 +622,8 @@
     <a class="mark" href="#top"><span class="seal">听</span><b>临听月</b></a>
     <nav>
       <a href="#zhaojian">照见</a>
-      <a href="shufang.html" data-ming="#shufang h2" data-bei="assets/shufang.json">书房</a>
-      <a href="yiyang.html" data-ming="#yiyang h2" data-ming-zi="yiyang-ming">颐养</a>
+      <a href="/shufang" data-ming="#shufang h2" data-bei="assets/shufang.json">书房</a>
+      <a href="/yiyang" data-ming="#yiyang h2" data-ming-zi="yiyang-ming">颐养</a>
       <a href="#about">关于</a>
       <button class="tm-qie" type="button" aria-label="明暗"></button>
     </nav>
@@ -671,7 +671,6 @@
       <div class="room-head jian">
         <i class="dot" style="background:var(--zhaojian)"></i>
         <h2>照见</h2>
-        <span class="sub">测一测自己</span>
       </div>
       <div class="grid jian ci">
         <a class="feature" href="https://bazi.tingmoon.com">
@@ -700,9 +699,8 @@
         <div class="room-head">
           <i class="dot" style="background:var(--shufang)"></i>
           <h2>书房</h2>
-          <span class="sub">读本书</span>
         </div>
-        <a class="men men-shu" href="shufang.html" data-ming="#shufang h2" data-bei="assets/shufang.json">
+        <a class="men men-shu" href="/shufang" data-ming="#shufang h2" data-bei="assets/shufang.json">
           <div>
             <div class="tag">书单与读书笔记</div>
             <h3>读过、觉得值得的书</h3>
@@ -716,9 +714,8 @@
         <div class="room-head">
           <i class="dot" style="background:var(--yiyang)"></i>
           <h2 title="出自《周易·颐卦》">颐养</h2>
-          <span class="sub">古人怎么养生</span>
         </div>
-        <a class="men men-yang" href="yiyang.html" data-ming="#yiyang h2" data-ming-zi="yiyang-ming" id="men-yang">
+        <a class="men men-yang" href="/yiyang" data-ming="#yiyang h2" data-ming-zi="yiyang-ming" id="men-yang">
           <svg class="men-lun" id="men-lun" viewBox="-120 -120 240 240" aria-hidden="true"></svg>
           <div>
             <div class="tag" id="my-tag">当令 · 霜降</div>
@@ -772,6 +769,7 @@
 <script src="assets/mingan.js" defer></script>
 <script src="assets/liuzhuan.js" defer></script>
 <script src="assets/moyi.js" defer></script>
+<script src="assets/zhanghao.js" defer></script>
 <script src="assets/vendor/motion.js" defer></script>
 <script src="assets/xian.js" defer></script>
 <script src="assets/sizhu.js" defer></script>

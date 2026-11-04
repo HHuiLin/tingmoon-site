@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>书房 · 临听月</title>
 <meta name="description" content="读过、觉得值得的书，配一段我的话。">
-<link rel="canonical" href="https://tingmoon.com/shufang.html">
+<link rel="canonical" href="https://tingmoon.com/shufang">
 <meta name="theme-color" content="#EFEAE0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14120F" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
@@ -27,6 +27,7 @@
 </script>
 <link rel="stylesheet" href="assets/liuzhuan.css">
 <link rel="stylesheet" href="assets/moyi.css">
+<link rel="stylesheet" href="assets/zhanghao.css">
 <style>
   @font-face {
     font-family: "临听月楷"; font-display: swap;
@@ -158,7 +159,6 @@
   .tou .dot { width: 13px; height: 13px; align-self: center; background: var(--shufang);
     -webkit-mask: url("assets/ink-dot.svg") center / contain no-repeat; mask: url("assets/ink-dot.svg") center / contain no-repeat; }
   .tou h1 { margin: 0; font: 500 38px/1.2 var(--serif); letter-spacing: .2em; view-transition-name: shufang-ming; }
-  .tou .sub { color: var(--ink-mute); font-size: 15px; }
 
   /* ——— 书架：一排书脊站在一道很淡的托面上，当前这本抽出来、转身亮出封面 ———
      所有位置都从书的高度 --H 算，所以任何屏幕上构图一样。舞台里的位置（自上而下）：
@@ -493,8 +493,8 @@
     <a class="mark" href="./"><span class="seal">听</span><b>临听月</b></a>
     <nav>
       <a href="./#zhaojian">照见</a>
-      <a href="shufang.html" aria-current="page">书房</a>
-      <a href="yiyang.html">颐养</a>
+      <a href="/shufang" aria-current="page">书房</a>
+      <a href="/yiyang">颐养</a>
       <a href="./#about">关于</a>
       <button class="tm-qie" type="button" aria-label="明暗"></button>
     </nav>
@@ -507,7 +507,6 @@
     <div class="hang">
       <i class="dot" aria-hidden="true"></i>
       <h1>书房</h1>
-      <span class="sub">读本书</span>
       <span class="state" id="shu-shu"></span>
     </div>
     <p class="lead">读过、觉得值得的书，配一段我的话。</p>
@@ -587,6 +586,7 @@
 <script src="assets/mingan.js" defer></script>
 <script src="assets/liuzhuan.js" defer></script>
 <script src="assets/moyi.js" defer></script>
+<script src="assets/zhanghao.js" defer></script>
 <script src="assets/vendor/motion.js" defer></script>
 <script src="assets/xian.js" defer></script>
 <script src="assets/dong.js" defer></script>
