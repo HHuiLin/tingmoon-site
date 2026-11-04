@@ -7,7 +7,7 @@
 
 import { checkChart } from "../content/[module].js";
 import { loggedIn, entitled, chartKeyOf } from "../../../paid/entitlement.js";
-import { clientIp, overLimit, COSTS } from "../../../paid/account.js";
+import { clientIp, overLimit, COSTS, currentUser, hasUnlock } from "../../../paid/account.js";
 import { pairDetail } from "../../../paid/pair-full.js";
 import { repOfChart } from "../../../engine/pair.js";
 import { originOk } from "../../../server/origin.js";
@@ -46,7 +46,12 @@ async function find(env, id) {
 
 const metaOf = (c) => ({ sex: c.sex, birthYear: c.birthYear });
 // 检查权限，通过了就生成详细解读。key 是“这一对”的摘要，解锁绑在它上面
-async function full({ env, request, a, b, relation, key, spend }) {
+async function full({ env, request, a, b, relation, key, oldKey, spend }) {
+  // 旧版邀请的解锁绑在“邀请编号”上；现在统一绑在“这一对的命盘”上，旧的解锁照样认
+  if (oldKey) {
+    const user = await currentUser(env, request);
+    if (user && (await hasUnlock(env, user.id, oldKey, "pair"))) return reply(200, { detail: pairDetail(repOfChart(a), repOfChart(b), relation, { a: metaOf(a), b: metaOf(b) }) });
+  }
   const ok = await entitled({ env, module: "pair", chartKey: key, request, cost: COSTS.pair.credits, points: COSTS.pair.points, kind: COSTS.pair.kind, spend: spend === true });
   if (!ok.ok) return reply(402, { error: ok.reason, need: ok.need, cost: COSTS.pair.credits, points: COSTS.pair.points });
   return reply(200, { detail: pairDetail(repOfChart(a), repOfChart(b), relation, { a: metaOf(a), b: metaOf(b) }) });
@@ -73,7 +78,9 @@ const ACTIONS = {
     if (await overLimit(env, "pair-full", clientIp(request), 120)) return reply(429, { error: SLOW });
     const row = await find(env, id), h = await sha256(body.token);
     if (!row || !row.b_chart || (row.a_hash !== h && row.b_hash !== h)) return reply(404, { error: "这个邀请不存在，或已经过期" });
-    return full({ env, request, a: JSON.parse(row.a_chart), b: JSON.parse(row.b_chart), relation: body.relation || row.relation, key: await sha256("pair|invite|" + id), spend: body.spend });
+    const a = JSON.parse(row.a_chart), b = JSON.parse(row.b_chart);
+    const keys = [await chartKeyOf(a), await chartKeyOf(b)].sort();
+    return full({ env, request, a, b, relation: body.relation || row.relation, key: await sha256("pair|" + keys.join("|")), oldKey: await sha256("pair|invite|" + id), spend: body.spend });
   },
 
   // A 创建邀请

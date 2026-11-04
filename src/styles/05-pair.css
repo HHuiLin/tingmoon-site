@@ -41,10 +41,10 @@
 .pm-charts { display: grid; gap: 12px; }
 .pm-chart { padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
 .pm-chart-h { font-family: var(--serif); font-weight: 700; margin-bottom: 4px; }
-.pm-ct { display: grid; grid-template-columns: 3.6rem repeat(4, 1fr); text-align: center; align-items: center; font-size: .9rem; }
-.pm-ct > span { padding: 4px 0; border-top: 1px solid var(--line); }
+.pm-ct { display: grid; grid-template-columns: 3.6rem repeat(4, 1fr); text-align: center; align-items: stretch; font-size: .9rem; }
+.pm-ct > span { padding: 4px 0; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
 .pm-ct > .pm-ch { border-top: 0; font-size: .8rem; color: var(--ink-3); }
-.pm-ct > .pm-k, .pm-tr > .pm-k { text-align: left; font-size: .82rem; color: var(--ink-3); }
+.pm-ct > .pm-k, .pm-tr > .pm-k { text-align: left; justify-content: flex-start;font-size: .82rem; color: var(--ink-3); }
 .pm-gz { font-family: var(--serif); font-size: 1.15rem; font-weight: 700; }
 /* 综合对比、四柱对比：一行一项，左你、中间关系、右 TA */
 .pm-table { border-top: 1px solid var(--line); margin-top: 8px; }

@@ -21,6 +21,8 @@ const pairApi = async (path, body) => {
   return j;
 };
 const sha256Hex = async (text) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+// 这一对的摘要：和服务器一样，两张命盘各算一串、排序后拼起来。本机填的和邀请里的同一对人，摘要一样，解锁一次两边都认
+const pairKey = async (a, b) => sha256Hex("pair|" + [await chartKeyInBrowser(a), await chartKeyInBrowser(b)].sort().join("|"));
 const PAIR_REL_LABEL = Object.fromEntries(PAIR_RELATIONS.map((r) => [r.value, r.label]));
 const personOfData = (data, rep, name) => ({ name, rep, sex: data.input.sex, birthYear: data.result.solarDate.year });
 const personOfChart = (chart, name) => ({ name, rep: repOfChart(chart), sex: chart.sex, birthYear: chart.birthYear });
@@ -98,7 +100,7 @@ function usePairFull({ req, keyOf, relation, reset }) {
     if (d) { load(false, relation); return; }
     if (acct.preview || !unlocks?.length || !crypto.subtle) return;
     let stale = false;
-    keyOf().then((key) => { if (!stale && unlocks.some((u) => u.chartKey === key && u.module === "pair")) load(false, relation); });
+    keyOf().then((keys) => { if (!stale && unlocks.some((u) => [].concat(keys).includes(u.chartKey) && u.module === "pair")) load(false, relation); });
     return () => { stale = true; };
   }, [reset, relation, unlocks?.length]);
   return { d, state, load };
@@ -290,7 +292,7 @@ function PairFull({ me, ta, d, tn, nm }) {
   <//>`;
 }
 
-function PairResult({ me, ta, relation, onRelation, feedbackInput, req, keyOf, children }) {
+function PairResult({ me, ta, relation, onRelation, feedbackInput, req, keyOf, top, children }) {
   // 这一对是谁：用四柱拼成的字符串认，邀请页每次渲染都会新建 me、ta 对象，不能直接拿它们当“变了没有”的依据
   const sig = [me, ta].map((x) => x.rep.table.map((t) => (t.unknown ? "-" : t.gan + t.zhi)).join("")).join("|");
   const base = useMemo(() => pairMatch(me.rep, ta.rep, relation), [sig, relation]);
@@ -298,6 +300,7 @@ function PairResult({ me, ta, relation, onRelation, feedbackInput, req, keyOf, c
   const tn = ta.name || "TA";
   const nm = pairNamer(tn);
   return html`<div className="pm-result">
+    ${top}
     <div className="pm-head">
       <p className="cap">你和${tn}是</p>
       <p className="pm-name">${base.name}</p>
@@ -438,10 +441,15 @@ function PairInvite({ id, data, rep, open }) {
 
   // result
   const j = st.j, mineSide = j.who === "a" ? j.a : j.b, other = j.who === "a" ? j.b : j.a;
-  return html`<${PairResult} me=${personOfChart(mineSide.chart, "你")} ta=${personOfChart(other.chart, other.name)} relation=${j.relation}
+  // 对方没填称呼时，服务器给的是“你的朋友”“对方”这类默认的；这里允许自己起一个，只存在这台设备上，下次进来还在
+  const alias = st.rec.alias || "";
+  const saveAlias = (v) => { const rec = { ...st.rec, alias: v.trim().slice(0, 10) }; pairRemember(rec); setSt({ ...st, rec }); };
+  return html`<${PairResult} me=${personOfChart(mineSide.chart, "你")} ta=${personOfChart(other.chart, alias || other.name)} relation=${j.relation}
       req=${(spend, rel) => pairApi(`/${id}/full`, { token: st.rec.token, relation: rel, spend })}
-      keyOf=${() => sha256Hex("pair|invite|" + id)}
-      feedbackInput=${{ invite: id, who: j.who }}>
+      keyOf=${async () => [await pairKey(mineSide.chart, other.chart), await sha256Hex("pair|invite|" + id)]}
+      top=${html`<${React.Fragment}>    <label className="pm-label" style=${{ margin: "0 0 14px" }}>给 TA 起个称呼（只存在这台设备上）
+      <${Input} maxLength=${10} placeholder=${other.name} defaultValue=${alias} onBlur=${(e) => e.target.value.trim() !== alias && saveAlias(e.target.value)} onPressEnter=${(e) => e.target.blur()} />
+    </label><//>`} feedbackInput=${{ invite: id, who: j.who }}>
     <p className="cap" style=${{ marginTop: 14 }}>这份合盘保存到 ${j.expiresAt.slice(0, 10)}，在这台设备上随时能打开。两个人看到的是同一份。</p>
     <div className="pm-actions">
       <${Button} onClick=${() => open(null)}>再看一个人<//>
@@ -466,14 +474,16 @@ function PairHere({ data, rep, open }) {
   if (ta) {
     const taRep = buildReport(ta.result, ta.result.solarDate.year, ta.result.currentYear);
     const chartA = chartOf(data, rep), chartB = chartOf(ta, taRep);
-    return html`<${PairResult} me=${personOfData(data, rep, "你")} ta=${personOfData(ta, taRep, ta.name?.trim() || "TA")} relation=${relation} onRelation=${setRelation}
+    return html`<${React.Fragment}><a className="back-link" href="#pair" onClick=${(e) => { e.preventDefault(); setTa(null); scrollTo({ top: 0 }); }}>‹ 返回合盘首页</a>
+      <${PairResult} me=${personOfData(data, rep, "你")} ta=${personOfData(ta, taRep, ta.name?.trim() || "TA")} relation=${relation} onRelation=${setRelation}
         req=${(spend, rel) => pairApi("/full", { relation: rel, a: chartA, b: chartB, spend })}
-        keyOf=${async () => { const ks = [await chartKeyInBrowser(chartA), await chartKeyInBrowser(chartB)].sort(); return sha256Hex("pair|" + ks.join("|")); }}
+        keyOf=${() => pairKey(chartA, chartB)}
         feedbackInput=${{ me: data.input, ta: ta.input, relation }}>
       <div className="pm-actions">
         <${Button} onClick=${() => { setTa(null); scrollTo({ top: 0, behavior: "smooth" }); }}>再看一个人<//>
         <${Button} onClick=${() => { setTa(null); setMode("link"); scrollTo({ top: 0, behavior: "smooth" }); }}>改用链接发给对方<//>
       </div>
+      <//>
     <//>`;
   }
   const card = (key, title, sub) => html`<button type="button" className="pm-mode" aria-pressed=${mode === key} onClick=${() => setMode(mode === key ? null : key)}>
@@ -496,7 +506,7 @@ function PairList({ list, open }) {
   return html`<div className="pm-list">
     <h3>我的合盘</h3>
     ${list.map((x) => html`<button type="button" key=${x.id} className="pm-li" onClick=${() => open(x.id)}>
-      <span>${x.role === "a" ? "我发出的邀请" : "我加入的"} · ${x.name} · ${PAIR_REL_LABEL[x.relation] || ""}</span><span className="chev" aria-hidden="true">›</span>
+      <span>${x.role === "a" ? "我发出的邀请" : "我加入的"} · ${x.alias || x.name} · ${PAIR_REL_LABEL[x.relation] || ""}</span><span className="chev" aria-hidden="true">›</span>
     </button>`)}
   </div>`;
 }
@@ -513,6 +523,7 @@ function PairPage({ data, rep, go }) {
   return html`<section id="pair">
     <p className="eyebrow">合盘</p>
     <h2>你和 TA 的合盘</h2>
+    ${id && html`<a className="back-link" href="#pair" onClick=${(e) => { e.preventDefault(); open(null); }}>‹ 返回合盘首页</a>`}
     ${id ? html`<${PairInvite} key=${id} id=${id} data=${data} rep=${rep} open=${open} />` : html`<${PairHere} data=${data} rep=${rep} open=${open} />`}
   </section>`;
 }

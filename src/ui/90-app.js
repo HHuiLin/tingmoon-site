@@ -105,6 +105,8 @@ function App() {
     if (!d.sample) mineSave(d);
     scrollOf.current = {};
     if (first && !d.sample && !d.restored) {
+      // 网址停在“合盘首页”“完整命盘”这些页上时，第一次排完盘还是先看自己的八字；只有点邀请链接（#pair/编号）进来的，才直接进合盘
+      if (page !== "main" && !/^#pair\/[\w-]{16,40}$/.test(location.hash)) { history.replaceState(null, "", location.pathname + location.search); setPage("main"); }
       setBusy(true);
       scrollTo({ top: 0 });
       setTimeout(() => { setData(d); setBusy(false); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1100);
