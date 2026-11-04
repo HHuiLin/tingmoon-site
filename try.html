@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>白话命书 · 八字试算</title>
 <!-- 不用谷歌字体：国内连不上，会卡住整页显示。字体直接用系统自带的（见下面 --serif / --sans） -->
+<!-- 网站图标：和主站一样的朱文印“听” -->
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!-- 大脚本一进页面就开始下载（不用等解析到底部），Ant Design 最大、放最前 -->
+<link rel="preload" href="vendor/antd-slim-5.24.9.min.js" as="script">
+<link rel="preload" href="vendor/react-18.3.1.min.js" as="script">
+<link rel="preload" href="vendor/react-dom-18.3.1.min.js" as="script">
 <link rel="stylesheet" href="vendor/antd-5.24.9-reset.css">
 <link rel="stylesheet" href="vendor/zhanghao.css">
 <style>:root { --zh-bg: var(--surface); --zh-ink: var(--ink); --zh-mute: var(--ink-3); --zh-line: var(--line); --zh-accent: var(--copper); }</style>
@@ -772,14 +780,14 @@ setTimeout(function () {
 <!-- 组件库放在自己网站的 vendor/ 里，不从 jsdelivr 读：jsdelivr 在国内经常连不上，连不上整页就出不来。
      这些文件是 2026-10-28 从 jsdelivr 下载的原版，sha384 和原来页面里写的 integrity 逐个对过。
      换版本：新文件放进 vendor/（文件名带版本号），改这里的文件名；tools/build-site.mjs 会整个复制 vendor/，不用改 -->
-<script src="vendor/react-18.3.1.min.js"></script>
-<script src="vendor/react-dom-18.3.1.min.js"></script>
-<script src="vendor/dayjs-1.11.13.min.js"></script>
-<script src="vendor/antd-5.24.9.min.js"></script>
-<script src="vendor/htm-3.1.1.umd.js"></script>
-<script src="vendor/qrcode-generator-1.4.4.js"></script>
+<script defer src="vendor/react-18.3.1.min.js"></script>
+<script defer src="vendor/react-dom-18.3.1.min.js"></script>
+<script defer src="vendor/dayjs-1.11.13.min.js"></script>
+<script defer src="vendor/antd-slim-5.24.9.min.js"></script>
+<script defer src="vendor/htm-3.1.1.umd.js"></script>
+<script defer src="vendor/qrcode-generator-1.4.4.js"></script>
 
-<script src="vendor/zhanghao.js" data-mount="manual"></script>
+<script defer src="vendor/zhanghao.js" data-mount="manual"></script>
 <script type="module">
 // 排盘引擎：线上一律用页面底部打包好的那份（tools/inline-engine.mjs 生成），它和页面永远是同一版。
 // 不能读 engine/*.js：Cloudflare 让浏览器把这些文件缓存 4 小时，上线新版后，访问过的人会拿到“新页面 + 旧引擎”，

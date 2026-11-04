@@ -19,6 +19,7 @@ mkdirSync(dist);
 copyFileSync(join(root, "try.html"), join(dist, "index.html"));
 copyFileSync(join(root, "legal.html"), join(dist, "legal.html"));
 copyFileSync(join(root, "mark.html"), join(dist, "mark.html"));
+for (const f of ["favicon.svg", "favicon-32.png", "apple-touch-icon.png"]) copyFileSync(join(root, f), join(dist, f)); // 网站图标，和主站同一套
 // admin.html 不再发布：开通改在 Telegram 机器人里点按钮，网上不留任何开通入口
 // 试算页先读 ./engine/*.js，读不到才用页面里打包的那份
 mkdirSync(join(dist, "engine"));
@@ -32,7 +33,8 @@ for (const f of readdirSync(join(root, "share"))) {
 }
 // 组件库（React、Ant Design 等）也放自己网站上，国内访客只用连这一个网站
 mkdirSync(join(dist, "vendor"));
-for (const f of readdirSync(join(root, "vendor"))) {
+// antd-5.24.9.min.js 是整包原版（1.5MB），页面改用精简版 antd-slim（tools/slim/build.mjs 生成），整包不发布
+for (const f of readdirSync(join(root, "vendor")).filter((f) => f !== "antd-5.24.9.min.js")) {
   copyFileSync(join(root, "vendor", f), join(dist, "vendor", f));
 }
 
