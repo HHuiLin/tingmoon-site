@@ -6,6 +6,8 @@
 <title>白话命书 · 八字试算</title>
 <!-- 不用谷歌字体：国内连不上，会卡住整页显示。字体直接用系统自带的（见下面 --serif / --sans） -->
 <link rel="stylesheet" href="vendor/antd-5.24.9-reset.css">
+<link rel="stylesheet" href="vendor/zhanghao.css">
+<style>:root { --zh-bg: var(--surface); --zh-ink: var(--ink); --zh-mute: var(--ink-3); --zh-line: var(--line); --zh-accent: var(--copper); }</style>
 <style>
 /* 版式沿用《白话八字样张》：单栏阅读，首屏四柱当封面，往下由浅入深。组件用 Ant Design，颜色在 ConfigProvider 里统一换成墨色 + 铜色 */
 :root {
@@ -777,6 +779,7 @@ setTimeout(function () {
 <script src="vendor/htm-3.1.1.umd.js"></script>
 <script src="vendor/qrcode-generator-1.4.4.js"></script>
 
+<script src="vendor/zhanghao.js" data-mount="manual"></script>
 <script type="module">
 // 排盘引擎：线上一律用页面底部打包好的那份（tools/inline-engine.mjs 生成），它和页面永远是同一版。
 // 不能读 engine/*.js：Cloudflare 让浏览器把这些文件缓存 4 小时，上线新版后，访问过的人会拿到“新页面 + 旧引擎”，
@@ -894,8 +897,6 @@ const YQ_KEY = "bazi-invite";
   u.searchParams.delete("yq");
   history.replaceState(null, "", u.pathname + u.search + u.hash);
 })();
-const yqSaved = () => { try { return localStorage.getItem(YQ_KEY); } catch { return null; } };
-const yqClear = () => { try { localStorage.removeItem(YQ_KEY); } catch {} };
 let myYq = null; // 登录后自己的邀请码，所有发出去的链接都带上它
 const siteLink = (hash = "") => "https://bazi.tingmoon.com/" + (myYq ? `?yq=${myYq}` : "") + hash;
 const accountApi = async (action, body) => {
@@ -916,13 +917,32 @@ function useAccountState() {
     } catch { setSt((s) => ({ ...s, ready: true })); }
   };
   useEffect(() => { refresh(); }, []);
+  // 登录、注册、改密码、退出都在共用的账号组件（vendor/zhanghao.js）里做，这里只跟着它同步
   const [note, setNote] = useState(null); // 账号按钮下面那句提示，过一会儿自己消失
+  useEffect(() => {
+    const onId = (e) => {
+      const t = e.detail?.type;
+      if (t === "login" || t === "update") refresh();
+      if (t === "logout") { mineClear(); location.reload(); } // 退出后把这台设备上刚排的命盘也清掉
+    };
+    window.addEventListener("tm-id", onId);
+    TmId.onBuy = () => setModal({ kind: "credits" });
+    return () => { window.removeEventListener("tm-id", onId); TmId.onBuy = null; };
+  }, []);
+  // 从主站“买额度”跳过来（?mai=1）：登录了就直接打开买额度，没登录先登录
+  useEffect(() => {
+    if (!st.ready || !st.open) return;
+    const u = new URL(location.href);
+    if (u.searchParams.get("mai") !== "1") return;
+    u.searchParams.delete("mai"); history.replaceState(null, "", u.pathname + u.search + u.hash);
+    st.user ? setModal({ kind: "credits" }) : TmId.login("登录后，才能买额度");
+  }, [st.ready]);
   useEffect(() => {
     if (!note) return;
     const t = setTimeout(() => setNote(null), 2600);
     return () => clearTimeout(t);
   }, [note]);
-  return { ...st, refresh, modal, setModal, note, setNote, askLogin: (reason) => setModal({ kind: "auth", reason }), openCredits: () => setModal({ kind: "credits" }) };
+  return { ...st, refresh, modal, setModal, note, setNote, askLogin: (reason) => TmId.login(reason), openPanel: () => TmId.panel(), openCredits: () => setModal({ kind: "credits" }) };
 }
 const yuan = (fen) => "¥" + (fen / 100).toFixed(fen % 100 ? (fen % 10 ? 2 : 1) : 0);
 // 和服务器 paid/entitlement.js 的 chartKeyOf 算法一样：只用来判断这张命盘解锁过没有
@@ -957,7 +977,7 @@ function AccountChip() {
   if (!acct.open) return null;
   return html`<div className="acct-chip">
     ${acct.user
-      ? html`<${Button} size="small" className=${!acct.user.member?.active && acct.user.credits <= 0 ? "acct-low" : ""} onClick=${acct.openCredits} aria-label=${`我的账号，剩余额度 ${acct.user.credits} 次`}>${acct.user.member?.active ? html`积分 <b>${acct.user.member.active.pointsLeft}</b>` : acct.user.credits <= 0 ? html`额度用完了 · <b>去充值</b>` : html`额度 <b>${acct.user.credits}</b> 次`}<//>`
+      ? html`<${Button} size="small" className=${!acct.user.member?.active && acct.user.credits <= 0 ? "acct-low" : ""} onClick=${acct.openPanel} aria-label=${`我的账号，剩余额度 ${acct.user.credits} 次`}>${acct.user.member?.active ? html`积分 <b>${acct.user.member.active.pointsLeft}</b>` : acct.user.credits <= 0 ? html`额度用完了 · <b>去充值</b>` : html`额度 <b>${acct.user.credits}</b> 次`}<//>`
       : html`<${Button} size="small" onClick=${() => acct.askLogin()}>登录<//>`}
     ${acct.note && html`<span className="acct-note" role="status">${acct.note}</span>`}
   </div>`;
@@ -971,115 +991,7 @@ function AcctDialog({ open, width, onClose, children }) {
     className="acct-modal" wrapClassName="acct-wrap" transitionName="acct-dlg" maskTransitionName="ant-fade">${children}<//>`;
 }
 
-// 登录、注册、忘记密码：同一个弹层。验证码 60 秒内不能重发
-const AUTH_TITLE = { login: "欢迎回来", register: "注册账号", reset: "重设密码" };
-function AuthBody({ reason, onDone }) {
-  const acct = useContext(AcctCtx);
-  const [mode, setMode] = useState("login");
-  const [form] = Form.useForm();
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState(null);
-  const [wait, setWait] = useState(0);
-  const [sent, setSent] = useState(false);
-  useEffect(() => {
-    if (wait <= 0) return;
-    const t = setTimeout(() => setWait(wait - 1), 1000);
-    return () => clearTimeout(t);
-  }, [wait]);
-  const change = (m) => { setMode(m); setErr(null); setSent(false); setWait(0); };
-  const send = async () => {
-    setErr(null);
-    try { await form.validateFields(["email"]); } catch { return; }
-    try {
-      await accountApi("send-code", { email: form.getFieldValue("email"), purpose: mode === "reset" ? "reset" : "register" });
-      setSent(true); setWait(60);
-    } catch (e) { setErr(e.message); }
-  };
-  const submit = async (v) => {
-    setBusy(true); setErr(null);
-    try {
-      const res = await accountApi(mode, mode === "register" ? { ...v, invite: yqSaved() } : v);
-      if (mode === "register") yqClear();
-      await onDone(mode, res);
-    }
-    catch (e) { setErr(e.message); setBusy(false); }
-  };
-  const needCode = mode !== "login";
-  return html`<${React.Fragment}>
-    <${ShanShui} className="acct-ss" />
-    <h2 className="acct-title">${AUTH_TITLE[mode]}</h2>
-    ${reason && mode === "login" && html`<p className="cap acct-reason">${reason}</p>`}
-    ${mode === "register" && acct.welcomeGift && html`<p className="acct-gift">新账号送 1 次八字额度，注册后马上能用。</p>`}
-    ${mode !== "reset"
-      ? html`<${Segmented} block value=${mode} onChange=${change} style=${{ margin: "12px 0 16px" }} options=${[{ label: "登录", value: "login" }, { label: "注册", value: "register" }]} />`
-      : html`<p className="cap" style=${{ margin: "8px 0 16px" }}>往邮箱发一个验证码，再设一个新密码。</p>`}
-    <${Form} key=${mode} form=${form} layout="vertical" onFinish=${submit} requiredMark=${false} initialValues=${{ email: form.getFieldValue("email"), remember: true, agree: false }}>
-      <${Form.Item} name="email" label="邮箱" rules=${[{ required: true, message: "填一下邮箱" }, { type: "email", message: "邮箱格式不对" }]}>
-        <${Input} autoComplete="username" inputMode="email" placeholder="you@example.com" data-first="" />
-      <//>
-      ${needCode && html`<${Form.Item} label="邮箱验证码" required=${false} extra=${sent ? "已发送。没收到的话，看看垃圾邮件。" : null}>
-        <div className="acct-code">
-          <${Form.Item} name="code" noStyle rules=${[{ required: true, len: 6, message: "验证码是 6 位数字" }]}>
-            <${Input.OTP} length=${6} formatter=${(s) => s.replace(/\D/g, "")} autoComplete="one-time-code" />
-          <//>
-          <${Button} onClick=${send} disabled=${wait > 0}>${wait > 0 ? `${wait} 秒后重发` : sent ? "重新发送" : "发送验证码"}<//>
-        </div>
-      <//>`}
-      <${Form.Item} name="password" label=${mode === "reset" ? "新密码" : "密码"} extra=${needCode ? "至少 8 位" : null}
-        rules=${[{ required: true, message: "填一下密码" }, ...(needCode ? [{ min: 8, max: 72, message: "密码要 8 到 72 位" }] : [])]}>
-        <${Input.Password} autoComplete=${needCode ? "new-password" : "current-password"} />
-      <//>
-      ${mode === "login" && html`<div className="acct-row">
-        <${Form.Item} name="remember" valuePropName="checked" noStyle><${Checkbox}>记住我<//><//>
-        <${Button} type="link" size="small" style=${{ padding: 0 }} onClick=${() => change("reset")}>忘记密码？<//>
-      </div>`}
-      ${mode === "register" && html`<${Form.Item} name="agree" valuePropName="checked" rules=${[{ validator: (_, v) => (v ? Promise.resolve() : Promise.reject(new Error("先勾选同意，才能注册"))) }]}>
-        <${Checkbox}><span className="cap">我已阅读并同意<a href="legal.html" target="_blank" rel="noopener">服务条款和隐私说明</a>。内容是了解自己的一个角度，不是保证。</span><//>
-      <//>`}
-      ${err && html`<${Alert} type="error" message=${err} showIcon style=${{ marginBottom: 14 }} />`}
-      <${Button} block color="primary" variant="filled" htmlType="submit" size="large" loading=${busy}>${mode === "login" ? "登录" : mode === "register" ? "注册并登录" : "重设并登录"}<//>
-      ${mode === "reset" && html`<${Button} block type="link" style=${{ marginTop: 6 }} onClick=${() => change("login")}>返回登录<//>`}
-    <//>
-  <//>`;
-}
-
 // 我的额度：看余额 → 选额度 → 下单 → 把订单号发给我付款，确认后我开通（人工开通，以后接上收款只换这一步）
-// 邀请朋友：进度、专属链接、够了就换 1 次额度。发出去的话不提奖励
-function InviteBlock() {
-  const acct = useContext(AcctCtx);
-  const [tip, setTip] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const v = acct.user?.invite;
-  if (!v) return null;
-  const link = siteLink();
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(`我在看白话命书，用大白话讲八字，有点准。你也来看看：${link}`); setTip("已复制，发给朋友就行"); }
-    catch { setTip("没复制成功，手动选中上面的链接吧"); }
-  };
-  const redeem = async () => {
-    setBusy(true);
-    try { await accountApi("invite-redeem"); await acct.refresh(); setTip("换好了，额度加了 1 次"); }
-    catch (e) { setTip(e.message); }
-    setBusy(false);
-  };
-  const full = v.monthUsed >= v.monthMax;
-  const have = Math.min(v.left, v.need);
-  return html`<div className="acct-invite">
-    <p className="eyebrow">邀请朋友</p>
-    <div className="acct-progress" role="img" aria-label=${`已有 ${have} 位，满 ${v.need} 位可换 1 次`}>
-      ${Array.from({ length: v.need }, (_, i) => html`<i key=${i} className=${i < have ? "on" : ""}></i>`)}
-      <span>${v.canRedeem ? "可以换 1 次额度了" : full ? "本月换满了，下月继续" : `再邀请 ${v.need - have} 位，换 1 次额度`}</span>
-    </div>
-    <p className="acct-link"><code>${link}</code></p>
-    <div className="acct-actions">
-      ${v.canRedeem && html`<${Button} color="primary" variant="filled" loading=${busy} onClick=${redeem}>换 1 次额度<//>`}
-      <${Button} color=${v.canRedeem ? "default" : "primary"} variant=${v.canRedeem ? "outlined" : "filled"} onClick=${copy}>复制邀请<//>
-    </div>
-    ${tip && html`<p className="cap" role="status" style=${{ marginTop: 8 }}>${tip}</p>`}
-    <p className="cap" style=${{ marginTop: 8 }}>朋友用你的链接注册并验证邮箱才算，同一个邮箱只算一次。已邀请 ${v.total} 位，本月已换 ${v.monthUsed}/${v.monthMax} 次，没换完的人数留到下月。</p>
-  </div>`;
-}
-
 // 一个套餐：会员显示“xxx 积分/月”，首次开通时划掉原价、显示首充价
 function PackRow({ id, p, on, pick, first, perUse, single }) {
   const cut = first && p.firstFen;
@@ -1116,7 +1028,7 @@ function Steps({ step, canPay, go }) {
   </ol>`;
 }
 
-function CreditsBody({ onLogout }) {
+function CreditsBody() {
   const acct = useContext(AcctCtx);
   const [tab, setTab] = useState("member"); // member 月会员 / once 单次购买
   const [pack, setPack] = useState("m1");
@@ -1264,27 +1176,15 @@ function CreditsBody({ onLogout }) {
             </div>
           <//>`}
     </div>
-    <${InviteBlock} />
-    <div className="acct-foot"><span className="cap">${acct.user.email}</span><${Bu} variant="ghost" size="xs" onClick=${onLogout}>退出登录<//></div>
+    <div className="acct-foot"><span className="cap">${acct.user.email}</span><${Bu} variant="ghost" size="xs" onClick=${() => { acct.setModal(null); TmId.panel(); }}>我的账号<//></div>
   <//>`;
 }
 
 function AccountLayer() {
   const acct = useContext(AcctCtx);
   const close = () => acct.setModal(null);
-  const logout = async () => {
-    try { await accountApi("logout"); } catch {}
-    mineClear();
-    location.reload(); // 退出后把这台设备上刚排的命盘也清掉
-  };
-  const signedIn = async (mode, res) => {
-    await acct.refresh();
-    close();
-    acct.setNote(mode === "register" ? (res?.gift ? "注册好了，已送你 1 次八字额度" : "注册好了") : mode === "reset" ? "密码改好了" : "登录好了");
-  };
   return html`<${React.Fragment}>
-    <${AcctDialog} open=${acct.modal?.kind === "auth"} width=${420} onClose=${close}><${AuthBody} reason=${acct.modal?.reason} onDone=${signedIn} /><//>
-    <${AcctDialog} open=${acct.modal?.kind === "credits"} width=${460} onClose=${close}><${CreditsBody} onLogout=${logout} /><//>
+    <${AcctDialog} open=${acct.modal?.kind === "credits"} width=${460} onClose=${close}><${CreditsBody} /><//>
   <//>`;
 }
 

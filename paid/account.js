@@ -37,7 +37,8 @@ const CODE_TTL = 10 * 60000, CODE_GAP = 60000, CODE_TRIES = 5;
 const LOCK_FAILS = 5, LOCK_TIME = 15 * 60000;
 const PASS_ITERS = 100000; // Cloudflare Workers 的 PBKDF2 最多 10 万次
 const DAILY_MAIL_MAX = 100; // Resend 免费版每天 100 封
-const COOKIE = "bazi_session";
+// 全站账号：登录凭证叫 tm_session，环境变量 COOKIE_DOMAIN（线上是 .tingmoon.com）让主站、八字、书房、颐养都认同一个登录。本机不设就只认当前地址
+const COOKIE = "tm_session";
 
 const iso = (t = Date.now()) => new Date(t).toISOString();
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -104,18 +105,19 @@ export async function noteLogin(env, user, ok) {
 // ---- 登录状态：浏览器只拿随机令牌（HttpOnly，脚本读不到），库里只存它的摘要 ----
 const cookieOf = (request) => (request.headers.get("cookie") || "").split(/;\s*/).find((x) => x.startsWith(COOKIE + "="))?.slice(COOKIE.length + 1);
 const secure = (request) => (new URL(request.url).protocol === "https:" ? "; Secure" : "");
+const cookieDomain = (env) => (/^\.?[a-z0-9.-]+$/.test(env.COOKIE_DOMAIN || "") ? `; Domain=${env.COOKIE_DOMAIN}` : "");
 export async function startSession(env, request, userId, remember) {
   const token = randomHex(32), ttl = remember ? 30 * DAY : DAY;
   await env.DB.batch([
     env.DB.prepare("DELETE FROM sessions WHERE user_id = ? AND expires_at < ?").bind(userId, iso()),
     env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)").bind(await sha256(token), userId, iso(Date.now() + ttl)),
   ]);
-  return `${COOKIE}=${token}; Path=/api; HttpOnly; SameSite=Lax${secure(request)}${remember ? `; Max-Age=${ttl / 1000}` : ""}`;
+  return `${COOKIE}=${token}; Path=/${cookieDomain(env)}; HttpOnly; SameSite=Lax${secure(request)}${remember ? `; Max-Age=${ttl / 1000}` : ""}`;
 }
 export async function endSession(env, request) {
   const token = cookieOf(request);
   if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(token)).run();
-  return `${COOKIE}=; Path=/api; HttpOnly; SameSite=Lax${secure(request)}; Max-Age=0`;
+  return `${COOKIE}=; Path=/${cookieDomain(env)}; HttpOnly; SameSite=Lax${secure(request)}; Max-Age=0`;
 }
 export async function currentUser(env, request) {
   const token = cookieOf(request);

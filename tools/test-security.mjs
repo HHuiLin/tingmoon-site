@@ -166,7 +166,38 @@ ok("自己网站的页面正常", (await hit("order", { pack: "one" }, { cookie:
 ok("不是 JSON 的提交被拒（挡表单跨站）", (await send(onRequest, "/api/account/login", { action: "login" }, { type: "application/x-www-form-urlencoded", raw: "email=a" })).status === 415);
 ok("超长内容被拒", (await send(onRequest, "/api/account/login", { action: "login" }, { raw: JSON.stringify({ email: "a".repeat(5000) }) })).status === 413);
 ok("坏 JSON 不会崩", (await send(onRequest, "/api/account/login", { action: "login" }, { raw: "{bad" })).status === 400);
-ok("伪造的登录 cookie 无效", (await hit("me", undefined, { cookie: "bazi_session=" + "a".repeat(64) })).json.user === null);
+ok("伪造的登录 cookie 无效", (await hit("me", undefined, { cookie: "tm_session=" + "a".repeat(64) })).json.user === null);
+// ---- 全站统一登录：凭证全站通用、只放行 tingmoon.com 的跨站调用 ----
+{
+  const e2 = { ...env, COOKIE_DOMAIN: ".tingmoon.com" };
+  const em = `tong${Date.now()}@example.com`;
+  await send(onRequest, "/api/account/send-code", { action: "send-code" }, { body: { email: em, purpose: "register" }, ip: "9.9.9.1", e: e2 });
+  const row = await DB.prepare("SELECT 1 FROM email_codes WHERE email = ?").bind(em).first();
+  ok("全站凭证：发码有记录", !!row);
+  const rs = await send(onRequest, "/api/account/logout", { action: "logout" }, { body: {}, ip: "9.9.9.2", e: e2, origin: "https://tingmoon.com" });
+  const sc = rs.headers.get("set-cookie") || "";
+  ok("凭证叫 tm_session、Path=/、Domain=.tingmoon.com、HttpOnly、Secure、SameSite=Lax", /^tm_session=/.test(sc) && sc.includes("Path=/;") && sc.includes("Domain=.tingmoon.com") && sc.includes("HttpOnly") && sc.includes("Secure") && sc.includes("SameSite=Lax"));
+  ok("主站页面跨站调用：回 Allow-Origin 为它本身并允许带凭证", rs.headers.get("access-control-allow-origin") === "https://tingmoon.com" && rs.headers.get("access-control-allow-credentials") === "true" && /Origin/.test(rs.headers.get("vary") || ""));
+  const rb = await send(onRequest, "/api/account/me", { action: "me" }, { ip: "9.9.9.3", e: e2, origin: "https://bazi.tingmoon.com" });
+  ok("八字站页面也放行", rb.headers.get("access-control-allow-origin") === "https://bazi.tingmoon.com");
+  for (const bad of ["https://evil.example", "https://tingmoon.com.evil.example", "http://tingmoon.com", "https://eviltingmoon.com", "http://localhost:8793", "null"]) {
+    const rx = await send(onRequest, "/api/account/me", { action: "me" }, { ip: "9.9.9.4", e: e2, origin: bad });
+    ok(`别的来源不给跨站头：${bad}`, !rx.headers.get("access-control-allow-origin"));
+  }
+  const pre = await onRequest({ request: new Request(`${BASE}/api/account/login`, { method: "OPTIONS", headers: { origin: "https://tingmoon.com", "access-control-request-method": "POST" } }), env: e2, params: { action: "login" } });
+  ok("预检：tingmoon.com 通过", pre.status === 204 && pre.headers.get("access-control-allow-origin") === "https://tingmoon.com");
+  const pre2 = await onRequest({ request: new Request(`${BASE}/api/account/login`, { method: "OPTIONS", headers: { origin: "https://evil.example" } }), env: e2, params: { action: "login" } });
+  ok("预检：别的来源被拒", pre2.status === 403 && !pre2.headers.get("access-control-allow-origin"));
+  const loc = await send(onRequest, "/api/account/me", { action: "me" }, { ip: "9.9.9.5", e: { ...e2, MAIL_DEV: "1" }, origin: "http://localhost:8793" });
+  ok("本机测试模式才放行 localhost", loc.headers.get("access-control-allow-origin") === "http://localhost:8793");
+  const loc2 = await send(onRequest, "/api/account/me", { action: "me" }, { ip: "9.9.9.5", e: e2, origin: "http://localhost:8793" });
+  ok("线上模式不放行 localhost", !loc2.headers.get("access-control-allow-origin"));
+  const loc3 = await send(onRequest, "/api/account/send-code", { action: "send-code" }, { body: { email: em, purpose: "register" }, ip: "9.9.9.6", e: e2, origin: "http://localhost:8793" });
+  ok("线上模式下 localhost 页面发起的写操作被拒", loc3.status === 403);
+  const e3 = { ...env, COOKIE_DOMAIN: "evil.com; Path=/x" };
+  const r3 = await send(onRequest, "/api/account/logout", { action: "logout" }, { body: {}, ip: "9.9.9.7", e: e3 });
+  ok("COOKIE_DOMAIN 写得不规矩时不写进凭证", !(r3.headers.get("set-cookie") || "").includes("evil.com"));
+}
 ok("命盘格式不对被拒", (await read("themes", { pillars: { year: { gan: "<b>", zhi: "x" } } }, { cookie: back.cookie })).status === 400);
 const leak = JSON.stringify((await hit("me", undefined, { cookie: back.cookie })).json) + JSON.stringify((await hit("admin-order", { orderId: order.id }, { auth: env.ADMIN_TOKEN })).json);
 ok("接口回复里没有密码、盐、令牌", !/pass_hash|pass_salt|token_hash|test-admin-token|test-key/.test(leak));

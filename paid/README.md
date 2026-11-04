@@ -40,6 +40,26 @@
 - 本机默认：`PAID_PREVIEW=1`，不用登录，有"预览完整版"按钮。
 - 本机走真实流程：launch.json 的 `bazi-account`（环境变量 `ACCOUNT=1`，端口 8794）。验证码打印在服务器窗口里，有"模拟付款"。
 
+## 全站统一登录（2026-11-04）
+
+一个账号管临听月所有页面：主站、书房、颐养、八字。账号后台还是这套（`account.js` + `functions/api/account/[action].js`），变的是三件事：
+
+- **登录凭证全站通用**：cookie 改名 `tm_session`，`Path=/`，线上由环境变量 `COOKIE_DOMAIN=.tingmoon.com` 加上 `Domain`，所有子站都带着它。本机不设就只认当前地址。
+- **允许主站跨页面调用**：`server/origin.js` 的 `corsHeaders`，只对 `https://*.tingmoon.com` 回 `Allow-Origin` 并允许带凭证；本机测试模式（`MAIL_DEV=1`）才放行 localhost。账号接口会回应 OPTIONS 预检。
+- **登录界面只有一份**：源文件在主站 `tingmoon-site/assets/zhanghao.js` + `zhanghao.css`（原生写法，不依赖 React/antd）。主站三页各引用一行；八字站用 `node tools/sync-zhanghao.mjs` 同步到 `vendor/`（`build-site.mjs` 会自动先同步）。**改了组件，主站和八字站都要重新部署。**
+
+八字页（`try.html`）不再有自己的登录弹窗：`askLogin` 直接调 `TmId.login()`，顶栏账号按钮调 `TmId.panel()`，买额度弹窗留在八字里（面板里的“买额度”调 `TmId.onBuy`；主站上则跳 `bazi.tingmoon.com/?mai=1`）。
+
+“我的账号”面板（`TmId.panel()`）：额度、邀请朋友（进度、专属链接、换额度）、账号设置（改密码、改邮箱，都要再输现在的密码）、条款与隐私链接（指向 `legal.html` 的锚点 `#account` `#privacy` `#refund`）、退出登录。改密码会让其他设备退出；改邮箱的验证码发到新邮箱，复用注册验证码的规则（新邮箱已被注册时不发信、回复一样）。
+
+### 上线要多做的配置（顺序别反）
+
+1. **DNS**：Cloudflare 里给 `id` 加记录，指向和 `bazi` 一样的 EdgeOne 域名；EdgeOne 里加 `id.tingmoon.com` 站点，规则和 `bazi.tingmoon.com` 一样（回源 `bazi-cece.pages.dev`、写入 `X-Tm-Origin-Secret` 和 `X-Tm-Client-IP`，`/api/*` 不缓存）。
+2. **Cloudflare 的 `wrangler.jsonc`**：`vars` 里加 `"COOKIE_DOMAIN": ".tingmoon.com"`。
+3. 部署八字站（`bazi-cece`），EdgeOne 清缓存；再部署主站（`tingmoon-site`，`_headers` 的 `connect-src` 已加 `https://id.tingmoon.com`）。
+4. 实测：主站登录 → 去八字站不用再登；退出后两边都退出；手机上 Safari 也试一次（`SameSite=Lax` 在同一个 tingmoon.com 下的子站之间照常带）。
+5. 主站先部署、`id` 还没通时，登录按钮会连不上（按钮会隐藏，因为读不到账号状态），不会弄坏页面。
+
 ## 邀请换额度
 
 - 每个账号有一条专属链接 `https://bazi.tingmoon.com/?yq=邀请码`，分享卡的二维码和“邀请好友填写”也都带上它。

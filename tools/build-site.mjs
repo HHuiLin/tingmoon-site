@@ -11,6 +11,8 @@ const dist = join(root, "dist");
 
 // 线上只用试算页里打包的引擎（见 try.html 的 loadEngine），所以每次生成前先把 engine/ 重新打包进去，免得打包落后于引擎
 await import("./inline-engine.mjs");
+// 全站账号组件：以主站那份为准，同步一份到 vendor/ 再发布
+await import("./sync-zhanghao.mjs");
 
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist);

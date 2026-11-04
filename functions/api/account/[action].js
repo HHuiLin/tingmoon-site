@@ -5,7 +5,7 @@ import {
   PACKS, COSTS, SUPPORT_URL, giftOn, giveWelcome, accountOpen, normEmail, passBad, newPass, passOk, loginLocked, noteLogin, startSession, endSession, currentUser,
   sendCode, useCode, createOrder, grantOrder, claimOrder, pendingOrders, findOrder, clientIp, overLimit, accountView, sameSecret, recordInvite, redeemInvite,
 } from "../../../paid/account.js";
-import { originOk } from "../../../server/origin.js";
+import { originOkFor, corsHeaders } from "../../../server/origin.js";
 
 const MAX_BODY = 2048;
 const reply = (status, body, cookie) => new Response(JSON.stringify(body), {
@@ -13,7 +13,7 @@ const reply = (status, body, cookie) => new Response(JSON.stringify(body), {
 });
 const isCode = (s) => typeof s === "string" && /^\d{6}$/.test(s);
 // 同一个来源每小时最多试几次：挡住脚本刷验证码、猜密码、批量注册
-const LIMITS = { "send-code": 5, register: 10, login: 20, reset: 10, order: 20, "order-paid": 20, "invite-redeem": 20, logout: 60, "dev-pay": 60 };
+const LIMITS = { "send-code": 5, register: 10, login: 20, reset: 10, order: 20, "order-paid": 20, "invite-redeem": 20, logout: 60, "dev-pay": 60, "change-password": 10, "change-email-code": 5, "change-email": 10 };
 const SLOW = "操作太频繁，过一会儿再试";
 
 async function me({ env, request }) {
@@ -82,6 +82,54 @@ const ACTIONS = {
   async logout({ env, request }) {
     return reply(200, { ok: true }, await endSession(env, request));
   },
+  // ---- 账号设置（登录后）：改密码、改邮箱。都要再输一次现在的密码，免得别人拿着没退出的电脑改掉你的账号 ----
+  async "change-password"({ env, request, body }) {
+    const user = await currentUser(env, request);
+    if (!user) return reply(401, { error: "先登录" });
+    const bad = passBad(body.password);
+    if (bad) return reply(400, { error: bad });
+    if (loginLocked(user)) return reply(429, { error: "试错太多次了，15 分钟后再试" });
+    const ok = typeof body.old === "string" && (await passOk(user, body.old.slice(0, 72)));
+    await noteLogin(env, user, ok);
+    if (!ok) return reply(401, { error: "现在的密码不对" });
+    const p = await newPass(body.password);
+    // 改了密码，其他设备上的登录一起退出，当前设备换一个新的
+    await env.DB.batch([
+      env.DB.prepare("UPDATE users SET pass_hash = ?, pass_salt = ?, pass_iters = ? WHERE id = ?").bind(p.pass_hash, p.pass_salt, p.pass_iters, user.id),
+      env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id),
+    ]);
+    return reply(200, { ok: true }, await startSession(env, request, user.id, true));
+  },
+  // 验证码发到“新邮箱”。新邮箱已被注册时不发信、回复一样（和注册验证码同一套规则）
+  async "change-email-code"({ env, request, body }) {
+    const user = await currentUser(env, request);
+    if (!user) return reply(401, { error: "先登录" });
+    const email = normEmail(body.email);
+    if (!email) return reply(400, { error: "邮箱格式不对" });
+    if (email === user.email) return reply(400, { error: "这就是现在的邮箱" });
+    if (loginLocked(user)) return reply(429, { error: "试错太多次了，15 分钟后再试" });
+    const ok = typeof body.password === "string" && (await passOk(user, body.password.slice(0, 72)));
+    await noteLogin(env, user, ok);
+    if (!ok) return reply(401, { error: "密码不对" });
+    if (await overLimit(env, "mail-to", email, 5, 86400000)) return reply(429, { error: SLOW });
+    const bad = await sendCode(env, email, "register");
+    return bad ? reply(429, { error: bad }) : reply(200, { ok: true });
+  },
+  async "change-email"({ env, request, body }) {
+    const user = await currentUser(env, request);
+    if (!user) return reply(401, { error: "先登录" });
+    const email = normEmail(body.email);
+    if (!email) return reply(400, { error: "邮箱格式不对" });
+    if (!isCode(body.code)) return reply(400, { error: "验证码是 6 位数字" });
+    if (loginLocked(user)) return reply(429, { error: "试错太多次了，15 分钟后再试" });
+    const ok = typeof body.password === "string" && (await passOk(user, body.password.slice(0, 72)));
+    await noteLogin(env, user, ok);
+    if (!ok) return reply(401, { error: "密码不对" });
+    if (!(await useCode(env, email, "register", body.code))) return reply(400, { error: "验证码不对或已过期，重新发一个试试" });
+    try { await env.DB.prepare("UPDATE users SET email = ? WHERE id = ?").bind(email, user.id).run(); }
+    catch { return reply(409, { error: "这个邮箱已经被注册过了" }); }
+    return reply(200, { ok: true, email });
+  },
   async order({ env, request, body }) {
     const user = await currentUser(env, request);
     if (!user) return reply(401, { error: "先登录，才能买额度" });
@@ -110,7 +158,17 @@ const ACTIONS = {
   },
 };
 
-export async function onRequest({ request, env, params }) {
+// 所有回复都带上跨站头；主站页面（tingmoon.com）靠它调账号接口
+export async function onRequest(ctx) {
+  const { request, env } = ctx;
+  const cors = corsHeaders(request, env);
+  if (request.method === "OPTIONS") return new Response(null, { status: Object.keys(cors).length ? 204 : 403, headers: { "cache-control": "no-store", ...cors } });
+  const res = await handle(ctx);
+  for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
+  return res;
+}
+
+async function handle({ request, env, params }) {
   const action = params.action;
   if (request.method === "GET" && action === "me") return me({ env, request });
   if (request.method !== "POST") return reply(405, { error: "请求方式不对" });
@@ -132,7 +190,7 @@ export async function onRequest({ request, env, params }) {
     if (typeof body.orderId !== "string") return reply(400, { error: "缺订单号" });
     return reply(200, { granted: await grantOrder(env, body.orderId) });
   }
-  if (!originOk(request)) return reply(403, { error: "来源不对" });
+  if (!originOkFor(request, env)) return reply(403, { error: "来源不对" });
   if (!accountOpen(env)) return reply(403, { error: "登录还没开放" });
   const run = Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : null;
   if (!run) return reply(404, { error: "没有这项内容" });

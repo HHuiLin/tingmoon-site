@@ -56,7 +56,7 @@ ok("验证码错了不能注册", (await hit("register", { email, code: wrong, p
 ok("不同意不能注册", (await hit("register", { email, code: codes[0], password: pass })).status === 400);
 ok("密码太短不能注册", (await hit("register", { email, code: codes[0], password: "short", agree: true })).status === 400);
 const reg = await hit("register", { email, code: codes[0], password: pass, agree: true });
-ok("注册成功并登录", reg.status === 200 && reg.cookie.startsWith("bazi_session="));
+ok("注册成功并登录", reg.status === 200 && reg.cookie.startsWith("tm_session="));
 ok("验证码不能用第二次", (await hit("register", { email: email, code: codes[0], password: pass, agree: true })).status === 400);
 const c = reg.cookie;
 const me = await hit("me", undefined, c);
@@ -191,6 +191,39 @@ ok("每月最多换 5 次", capped.credits === 5 && capped.invite.monthUsed === 
 ok("超出的邀请留着下月换", capped.invite.total === 18 && capped.invite.left === 3);
 const { n: logs } = await DB.prepare("SELECT COUNT(*) AS n FROM credit_log WHERE reason = 'invite'").first();
 ok("每次兑换都有流水", logs === 5);
+
+// ---- 账号设置：改密码、改邮箱 ----
+{
+  await DB.prepare("DELETE FROM email_codes").run(); codes = [];
+  const e1 = "set1@example.test", e2 = "set2@example.test", p1 = "old-pass-1234", p2 = "new-pass-5678";
+  const mk = async (em) => {
+    await hit("send-code", { email: em, purpose: "register" });
+    const code = codes.pop();
+    return (await hit("register", { email: em, code, password: p1, agree: true })).cookie;
+  };
+  const a = await mk(e1), a2 = (await hit("login", { email: e1, password: p1 })).cookie, b = await mk("other@example.test");
+  ok("没登录不能改密码", (await hit("change-password", { old: p1, password: p2 })).status === 401);
+  ok("旧密码不对不能改", (await hit("change-password", { old: "wrong-pass-0000", password: p2 }, a)).status === 401);
+  ok("新密码太短不能改", (await hit("change-password", { old: p1, password: "short" }, a)).status === 400);
+  const cp = await hit("change-password", { old: p1, password: p2 }, a);
+  ok("改密码成功并换了新凭证", cp.status === 200 && cp.cookie.startsWith("tm_session=") && cp.cookie !== a);
+  ok("其他设备的登录失效", (await hit("me", undefined, a2)).json.user === null);
+  ok("新凭证有效", (await hit("me", undefined, cp.cookie)).json.user?.email === e1);
+  ok("旧密码不能再登录、新密码可以", (await hit("login", { email: e1, password: p1 })).status === 401 && (await hit("login", { email: e1, password: p2 })).status === 200);
+  const c1 = cp.cookie;
+  ok("没登录不能改邮箱", (await hit("change-email-code", { email: e2, password: p2 })).status === 401);
+  ok("改邮箱发码要密码", (await hit("change-email-code", { email: e2, password: "wrong-pass-0000" }, c1)).status === 401);
+  ok("改成现在的邮箱会被拒", (await hit("change-email-code", { email: e1, password: p2 }, c1)).status === 400);
+  codes = [];
+  ok("发码成功", (await hit("change-email-code", { email: e2, password: p2 }, c1)).status === 200 && codes.length === 1);
+  ok("验证码错了不能改", (await hit("change-email", { email: e2, code: codes[0] === "000000" ? "111111" : "000000", password: p2 }, c1)).status === 400);
+  ok("密码错了不能改", (await hit("change-email", { email: e2, code: codes[0], password: "wrong-pass-0000" }, c1)).status === 401);
+  const ce = await hit("change-email", { email: e2, code: codes[0], password: p2 }, c1);
+  ok("改邮箱成功", ce.status === 200 && (await hit("me", undefined, c1)).json.user.email === e2);
+  ok("用新邮箱能登录、旧邮箱不能", (await hit("login", { email: e2, password: p2 })).status === 200 && (await hit("login", { email: e1, password: p2 })).status === 401);
+  ok("改成别人已注册的邮箱：不发信，回复一样", (codes = [], await hit("change-email-code", { email: "other@example.test", password: p2 }, c1)).status === 200 && codes.length === 0);
+  void b;
+}
 
 await mf.dispose();
 log(failed ? `\n有 ${failed} 项失败` : "\n全部通过");
