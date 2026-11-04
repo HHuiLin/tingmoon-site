@@ -2,6 +2,12 @@
 .acct-chip { position: relative; margin-left: auto; }
 .acct-chip b { font-weight: 700; color: var(--copper); }
 .acct-chip .acct-low { border-color: var(--copper); }
+@media (max-width: 420px) { .acct-chip-n { display: none; } }
+/* 没付完的订单提示：放在选套餐页顶上 */
+.bu-pend { padding: 12px 14px; margin-bottom: 12px; border: 1px solid var(--copper); border-radius: 10px; background: var(--copper-soft); }
+.bu-pend p { margin: 0; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.bu-pend p.cap { display: block; margin-top: 4px; }
+.bu-pend-acts { display: flex; gap: 8px; margin-top: 10px; }
 /* 登录好了这类提示：贴在账号按钮下面，不从屏幕顶上冒出来 */
 .acct-note { position: absolute; right: 0; top: calc(100% + 8px); white-space: nowrap; padding: 4px 10px; font-size: .82rem; color: var(--ink);
   background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 18px rgba(20, 24, 22, .14); animation: acct-note-in .22s cubic-bezier(.2, .8, .2, 1); }

@@ -124,9 +124,12 @@ function AccountChip() {
     return html`<div className="acct-chip"><${Button} size="small">${h === "1" ? "我的" : "登录"}<//></div>`;
   }
   if (!acct.open) return null;
+  const u = acct.user;
+  const low = u && !u.member?.active && u.credits <= 0;
+  // 登录后统一叫“我的”（和主站一样），额度跟在后面；点开是账号面板（邮箱、额度、买额度、退出）
   return html`<div className="acct-chip">
-    ${acct.user
-      ? html`<${Button} size="small" className=${!acct.user.member?.active && acct.user.credits <= 0 ? "acct-low" : ""} onClick=${acct.openPanel} aria-label=${`我的账号，剩余额度 ${acct.user.credits} 次`}>${acct.user.member?.active ? html`积分 <b>${acct.user.member.active.pointsLeft}</b>` : acct.user.credits <= 0 ? html`额度用完了 · <b>去充值</b>` : html`额度 <b>${acct.user.credits}</b> 次`}<//>`
+    ${u
+      ? html`<${Button} size="small" className=${low ? "acct-low" : ""} onClick=${acct.openPanel} aria-label=${`我的账号 ${u.email}，${u.member?.active ? `会员积分 ${u.member.active.pointsLeft}` : `剩余额度 ${u.credits} 次`}`}>我的<span className="acct-chip-n"> · ${u.member?.active ? html`积分 <b>${u.member.active.pointsLeft}</b>` : low ? html`<b>去充值</b>` : html`额度 <b>${u.credits}</b> 次`}</span><//>`
       : html`<${Button} size="small" onClick=${() => acct.askLogin()}>登录<//>`}
     ${acct.note && html`<span className="acct-note" role="status">${acct.note}</span>`}
   </div>`;
@@ -185,7 +188,7 @@ function useCheckout(acct) {
   const [err, setErr] = useState(null);
   const [tip, setTip] = useState(null);
   const [paidId, setPaidId] = useState(null); // 这次点过“我已付款”的订单
-  const [repick, setRepick] = useState(false); // 在第 2 步点了“上一步”，回到选套餐
+  const [repick, setRepick] = useState(true); // 打开时总是先到“选套餐”；有没付完的订单，在那一页顶上提示，选“继续付款”才去第 2 步
   const [dir, setDir] = useState("fwd"); // 切换方向，决定内容从下面升起还是从上面落下
   const panel = useRef(null);
   const mounted = useRef(false);
@@ -204,6 +207,13 @@ function useCheckout(acct) {
     if (existing && existing.pack === pack) { go(2); return; } // 选的还是同一个套餐，直接回到那张单，不重复下单
     setBusy(true);
     try { const j = await accountApi("order", { pack }); setOrder(j.order); setDir("fwd"); setRepick(false); await acct.refresh(); }
+    catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+  // 取消没付的单。点过“我已付款”的单服务器不让取消
+  const cancel = async () => {
+    setBusy(true); setErr(null);
+    try { await accountApi("order-cancel", { orderId: existing.id }); setOrder(null); setPaidId(null); setTip(null); setDir("back"); setRepick(true); await acct.refresh(); }
     catch (e) { setErr(e.message); }
     setBusy(false);
   };
@@ -238,7 +248,7 @@ function useCheckout(acct) {
     setBusy(false);
   };
   const claimed = shown && (shown.claimedAt || (paidId === shown.id));
-  return { pack, setPack, err, setErr, tip, busy, dir, panel, existing, shown, step, claimed, go, buy, copy, copyWechat, check, devPay, paid };
+  return { pack, setPack, err, setErr, tip, busy, dir, panel, existing, shown, step, claimed, go, buy, cancel, copy, copyWechat, check, devPay, paid };
 }
 
 // 顶上的余额：会员积分、八字次数、合盘段数
@@ -294,6 +304,7 @@ function PayStep({ acct, c }) {
           ? html`<${Bu} variant="primary" onClick=${c.copyWechat}>联系微信<//>`
           : html`<${Bu} variant="primary" onClick=${() => window.open(acct.support, "_blank", "noopener")}>联系我付款<//>`)}
     </div>
+    ${!claimed && html`<p className="cap"><${Bu} variant="ghost" size="xs" loading=${busy} onClick=${c.cancel}>不要了，取消这张订单<//></p>`}
     ${acct.payDev && html`<${Bu} variant="ghost" size="xs" onClick=${c.devPay}>模拟付款（只在本机）<//>`}
   <//>`;
 }
@@ -332,14 +343,23 @@ function PickStep({ acct, mem, cost, tab, switchTab, c }) {
   const same = !!c.existing && c.existing.pack === c.pack;
   const pk = acct.packs?.[c.pack];
   const price = pk ? (pk.kind === "member" && mem.firstCharge ? pk.firstFen : pk.fen) : 0;
+  const ex = c.existing;
   return html`<${React.Fragment}>
+    ${ex && html`<div className="bu-pend" role="status">
+      <p><b>你有一张没付完的订单</b><span>${ex.title} · ${yuan(ex.fen)}</span></p>
+      <p className="cap">${ex.claimedAt || c.claimed ? "已通知我核对，到账后会给你开通。" : "付完了就点“继续付款”；不想要了可以取消这张单。"}</p>
+      <div className="bu-pend-acts">
+        <${Bu} variant="secondary" size="small" onClick=${() => c.go(2)}>${ex.claimedAt ? "查看订单" : "继续付款"}<//>
+        ${!ex.claimedAt && html`<${Bu} variant="ghost" size="small" loading=${c.busy} onClick=${c.cancel}>取消这单<//>`}
+      </div>
+    </div>`}
     <${Segmented} block value=${tab} onChange=${switchTab} options=${[{ label: "月会员", value: "member" }, { label: "单次购买", value: "once" }]} />
     <div className="bu-fade" key=${tab}>
       ${tab === "member" ? html`<${MemberPlans} acct=${acct} mem=${mem} cost=${cost} c=${c} />` : html`<${OncePlans} acct=${acct} c=${c} />`}
     </div>
     ${c.err && html`<${Alert} type="error" message=${c.err} showIcon />`}
     <div className="bu-bar">
-      ${c.existing && !same ? html`<${Bu} variant="ghost" icon="left" onClick=${() => c.go(2)}>回到付款<//>` : html`<span></span>`}
+      <span></span>
       <${Bu} variant="primary" after="right" loading=${c.busy} onClick=${c.buy}>${same ? "继续付款" : `下单 · ${yuan(price)}`}<//>
     </div>
   <//>`;

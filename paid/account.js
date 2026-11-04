@@ -294,6 +294,15 @@ export async function claimOrder(env, userId, orderId) {
   }
   return true;
 }
+// 用户自己取消没付的单：只能取消自己的、还没点“我已付款”的单（点过的已经通知人工核对了，不能悄悄删）
+export async function cancelOrder(env, userId, orderId) {
+  if (typeof orderId !== "string") return "none";
+  const order = await env.DB.prepare("SELECT id, EXISTS (SELECT 1 FROM order_claims c WHERE c.order_id = orders.id) AS claimed FROM orders WHERE id = ? AND user_id = ? AND status = 'pending'").bind(orderId, userId).first();
+  if (!order) return "none";
+  if (order.claimed) return "claimed";
+  const r = await env.DB.prepare("DELETE FROM orders WHERE id = ? AND user_id = ? AND status = 'pending' AND NOT EXISTS (SELECT 1 FROM order_claims c WHERE c.order_id = orders.id)").bind(orderId, userId).run();
+  return r.meta.changes ? "ok" : "claimed";
+}
 const withTitle = (o) => ({ ...o, title: PACKS[o.pack]?.title ?? `${o.credits}` });
 // 开通页要看的单：说付好了的排最前面
 export async function pendingOrders(env) {

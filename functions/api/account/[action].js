@@ -3,7 +3,7 @@
 
 import {
   PACKS, COSTS, SUPPORT_URL, giftOn, giveWelcome, accountOpen, normEmail, passBad, newPass, passOk, loginLocked, noteLogin, loginBlocked, noteLoginFail, clearLoginFails, sendNotice, endOtherSessions, startSession, endSession, currentUser,
-  sendCode, useCode, createOrder, grantOrder, revokeOrder, claimOrder, pendingOrders, findOrder, clientIp, overLimit, accountView, sameSecret, recordInvite, redeemInvite,
+  sendCode, useCode, createOrder, grantOrder, revokeOrder, claimOrder, cancelOrder, pendingOrders, findOrder, clientIp, overLimit, accountView, sameSecret, recordInvite, redeemInvite,
 } from "../../../paid/account.js";
 import { originOkFor, corsHeaders } from "../../../server/origin.js";
 
@@ -13,7 +13,7 @@ const reply = (status, body, cookie) => new Response(JSON.stringify(body), {
 });
 const isCode = (s) => typeof s === "string" && /^\d{6}$/.test(s);
 // 同一个来源每小时最多试几次：挡住脚本刷验证码、猜密码、批量注册
-const LIMITS = { "send-code": 5, register: 10, login: 20, reset: 10, order: 20, "order-paid": 20, "invite-redeem": 20, logout: 60, "dev-pay": 60, "change-password": 10, "change-email-code": 5, "change-email": 10, "logout-others": 20 };
+const LIMITS = { "send-code": 5, register: 10, login: 20, reset: 10, order: 20, "order-paid": 20, "order-cancel": 20, "invite-redeem": 20, logout: 60, "dev-pay": 60, "change-password": 10, "change-email-code": 5, "change-email": 10, "logout-others": 20 };
 const SLOW = "操作太频繁，过一会儿再试";
 
 async function me({ env, request }) {
@@ -150,6 +150,13 @@ const ACTIONS = {
     const user = await currentUser(env, request);
     if (!user) return reply(401, { error: "先登录" });
     return (await claimOrder(env, user.id, body.orderId)) ? reply(200, { ok: true }) : reply(404, { error: "没有这张待付款的订单" });
+  },
+  async "order-cancel"({ env, request, body }) {
+    const user = await currentUser(env, request);
+    if (!user) return reply(401, { error: "先登录" });
+    const r = await cancelOrder(env, user.id, body.orderId);
+    if (r === "ok") return reply(200, { ok: true });
+    return r === "claimed" ? reply(409, { error: "这张单已经通知我核对了，不能取消。有问题请联系我" }) : reply(404, { error: "没有这张待付款的订单" });
   },
   async "invite-redeem"({ env, request }) {
     const user = await currentUser(env, request);
