@@ -1,11 +1,11 @@
 // 双人匹配度（免费版）：两张命盘放在一起，看是哪种搭配、合得来在哪、容易卡在哪。
-// 这个文件会公开发到网站上（试算页直接读），所以只放免费内容；以后的细讲放 paid/。
+// 这个文件会公开发到网站上（试算页直接读），所以只放免费内容；合盘的详细解读（pairDetail）在 paid/pair-full.js，只在服务器上运行。
 // 只用日柱和五行比，不用时柱：很多人知道对方生日，但不知道几点出生。
 // 语气规矩同全站：不给分数、不说合不合适、不说好坏，只说两个人习惯上的差别和能做的一件事。
 
-import { GAN, shishenOf } from "./bazi-core.js";
-import { ganEl, SHENG, KE, showShishen } from "./report.js";
-import { godVoices, heWith, chongWith } from "./themes.js";
+import { GAN, ZHI, CANGGAN, shishenOf } from "./bazi-core.js";
+import { ganEl, zhiEl, SHENG, KE, showShishen, buildReport } from "./report.js";
+import { godVoices, heWith, chongWith, GOD_ORDER, VOICES } from "./themes.js";
 
 export const PAIR_RELATIONS = [
   { value: "lover", label: "伴侣" }, { value: "friend", label: "朋友" },
@@ -83,7 +83,7 @@ export const PAIR_TYPES = {
 };
 
 // 日主之间是哪种关系（从“你”这边看 TA）：same 同类、tCare TA 生你、iCare 你生 TA、tPush TA 管你、iPush 你管 TA
-function dayRelation(a, b) {
+export function dayRelation(a, b) {
   if (a === b) return "same";
   if (SHENG[b] === a) return "tCare";
   if (SHENG[a] === b) return "iCare";
@@ -153,3 +153,21 @@ export function pairMatch(me, ta, relation = "friend") {
     hourUnknown: me.xiyong.hourUnknown || ta.xiyong.hourUnknown,
   };
 }
+
+// ===========================================================================
+// 详细合盘：两个人四柱放在一起，一项一项对比，并说清楚“谁是谁、谁照顾谁”。
+// 结构：谁是谁 → 综合对比 → 四柱对比 → 五行对比 → 十神对比 → 相处解读 → 大运对照
+// 文字里的“你”是看这页的人，“TA ”是另一位（页面再把“TA ”换成对方的称呼）。语气规矩同上：不给分数、不说好坏。
+// ===========================================================================
+
+// 浏览器发给服务器、服务器再发给对方的命盘（只有四柱、性别、大运、年份），还原成报告用的数据
+export function repOfChart(c) {
+  const d = GAN.indexOf(c.pillars.day.gan);
+  const pillar = (q) => (q ? { gan: q.gan, zhi: q.zhi, shishen: shishenOf(d, GAN.indexOf(q.gan)) } : null);
+  return buildReport({
+    pillars: { year: pillar(c.pillars.year), month: pillar(c.pillars.month), day: pillar(c.pillars.day), hour: pillar(c.pillars.hour) },
+    dayun: c.dayun.map((x) => ({ gz: x.gz, startAge: x.startAge, xiaoyun: false })),
+    currentGz: c.currentGz, currentYear: c.currentYear, sex: c.sex,
+  }, c.birthYear, c.currentYear);
+}
+

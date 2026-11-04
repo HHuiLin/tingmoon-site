@@ -130,3 +130,106 @@ export function ganzhiRelations(pillars) {
   }
   return out;
 }
+
+// ---------------------------------------------------------------------------
+// 全部神煞（45 个）：只用来参与解读（性格、感情、合盘的判断），页面上不整份列出，
+// 页面上显示的仍是上面 SHENSHA_ORDER 里的 14 个常见的。
+// 流派很多，这里每个只取一种最通行的查法；元辰按“阳男阴女 / 阴男阳女”，需要性别，不传就跳过；
+// 勾绞各派对“前三位、后三位”的说法不一，这里取：阳男阴女勾在年支后三位、绞在前三位，阴男阳女反过来。
+// 没做：五行正印（查法各书不一）。
+// ---------------------------------------------------------------------------
+const zAt = (z, d) => ZHI[(ZHI.indexOf(z) + d + 120) % 12];
+const MAP_Z = (s) => Object.fromEntries(s.split(" ").map((x) => [x[0], x[1]]));
+const JINYU = MAP_Z("甲辰 乙巳 丙未 丁申 戊未 己申 庚戌 辛亥 壬丑 癸寅");
+const GUOYIN = MAP_Z("甲戌 乙亥 丙丑 丁寅 戊丑 己寅 庚辰 辛巳 壬未 癸申");
+const XUETANG = { 木: "亥", 火: "寅", 土: "申", 金: "巳", 水: "申" };
+const CIGUAN = { 甲: "庚寅", 乙: "辛卯", 丙: "乙巳", 丁: "戊午", 戊: "丁巳", 己: "庚午", 庚: "壬申", 辛: "癸酉", 壬: "癸亥", 癸: "壬戌" };
+const FUXING = { 甲: "寅子", 丙: "寅子", 乙: "卯丑", 癸: "卯丑", 戊: "申", 己: "未", 丁: "亥", 庚: "午", 辛: "巳", 壬: "辰" };
+const HONGYAN = MAP_Z("甲午 乙午 丙寅 丁未 戊辰 己辰 庚戌 辛酉 壬子 癸申");
+const LIUXIA = MAP_Z("甲酉 乙戌 丙未 丁申 戊巳 己午 庚辰 辛卯 壬亥 癸寅");
+const JIESHA = { 申子辰: "巳", 寅午戌: "亥", 巳酉丑: "寅", 亥卯未: "申" };
+const WANGSHEN = { 申子辰: "亥", 寅午戌: "巳", 巳酉丑: "申", 亥卯未: "寅" };
+const ZAISHA = { 申子辰: "午", 寅午戌: "子", 巳酉丑: "卯", 亥卯未: "酉" };
+const GUCHEN = { 亥: "寅", 子: "寅", 丑: "寅", 寅: "巳", 卯: "巳", 辰: "巳", 巳: "申", 午: "申", 未: "申", 申: "亥", 酉: "亥", 戌: "亥" };
+const GUASU = { 亥: "戌", 子: "戌", 丑: "戌", 寅: "丑", 卯: "丑", 辰: "丑", 巳: "辰", 午: "辰", 未: "辰", 申: "未", 酉: "未", 戌: "未" };
+const LIUE = { 子: "卯", 丑: "子", 寅: "酉", 卯: "午", 辰: "卯", 巳: "子", 午: "酉", 未: "午", 申: "卯", 酉: "子", 戌: "酉", 亥: "午" };
+const DAY_SETS = {
+  十灵日: ["甲辰", "乙亥", "丙辰", "丁酉", "戊午", "庚戌", "庚寅", "辛亥", "壬寅", "癸未"],
+  六秀日: ["丙午", "丁未", "戊子", "戊午", "己丑", "己未"],
+  阴差阳错: ["丙子", "丁丑", "戊寅", "辛卯", "壬辰", "癸巳", "丙午", "丁未", "戊申", "辛酉", "壬戌", "癸亥"],
+  十恶大败: ["甲辰", "乙巳", "壬申", "丙申", "丁亥", "庚辰", "戊戌", "癸亥", "辛巳", "己丑"],
+  孤鸾: ["乙巳", "丁巳", "辛亥", "戊申", "壬寅", "戊午", "壬子", "丙午"],
+};
+const TIANSHE = { 寅卯辰: "戊寅", 巳午未: "甲午", 申酉戌: "戊申", 亥子丑: "甲子" };
+const GONGLU = [["癸亥", "癸丑"], ["癸丑", "癸亥"], ["丁巳", "丁未"], ["己未", "己巳"], ["戊辰", "戊午"]];
+const DEXIU = { 寅午戌: ["丙丁", "戊癸"], 申子辰: ["壬癸戊己", "丙辛甲己"], 巳酉丑: ["庚辛", "乙庚"], 亥卯未: ["甲乙", "丁壬"] };
+const SANQI = ["甲戊庚", "乙丙丁", "壬癸辛"];
+
+export const SHENSHA_ALL = ["天乙贵人", "天德贵人", "文昌贵人", "月德贵人", "驿马", "将星", "金舆", "禄神", "词馆", "学堂", "国印", "太极贵人", "天德合", "月德合", "德秀贵人", "天医",
+  "红鸾", "天喜", "三奇贵人", "福星贵人", "十灵日", "天赦日", "拱禄", "六秀日", "桃花", "华盖", "劫煞", "亡神", "魁罡", "金神", "羊刃", "灾煞", "孤辰", "寡宿", "红艳", "流霞", "元辰", "六厄",
+  "空亡", "阴差阳错", "天罗地网", "勾绞", "十恶大败", "童子", "孤鸾"];
+
+/** 全部神煞，每一柱一组：{ year: [...], month: [...], day: [...], hour: [...] }。sex（男/女）只用于元辰、勾绞 */
+export function shenshaAll(pillars, sex) {
+  const p = pillars, ks = KEYS.filter((k) => p[k]);
+  const out = Object.fromEntries(KEYS.map((k) => [k, new Set()]));
+  const mark = (k, n) => out[k].add(n);
+  const zOn = (name, zs, fn = () => true) => ks.forEach((k) => { if (zs.includes(p[k].zhi) && fn(k)) mark(k, name); });
+  const base = shensha(p);
+  for (const k of ks) base[k].forEach((n) => mark(k, n));
+  const yG = p.year.gan, yZ = p.year.zhi, mZ = p.month.zhi, dG = p.day.gan, dZ = p.day.zhi, dGz = dG + dZ;
+  const gzOf = (k) => p[k].gan + p[k].zhi;
+
+  zOn("金舆", JINYU[dG]);
+  zOn("国印", (GUOYIN[dG] || "") + (GUOYIN[yG] || ""));
+  zOn("学堂", XUETANG[ganEl(dG)]);
+  ks.forEach((k) => { if (gzOf(k) === CIGUAN[dG]) mark(k, "词馆"); });
+  zOn("福星贵人", (FUXING[dG] || "") + (FUXING[yG] || ""));
+  zOn("红艳", HONGYAN[dG]);
+  zOn("流霞", LIUXIA[dG]);
+  for (const [name, table] of [["劫煞", JIESHA], ["亡神", WANGSHEN], ["灾煞", ZAISHA]]) zOn(name, table[groupOf(yZ)] + table[groupOf(dZ)]);
+  zOn("孤辰", GUCHEN[yZ]);
+  zOn("寡宿", GUASU[yZ]);
+  zOn("六厄", LIUE[yZ]);
+  zOn("天喜", zAt(HONGLUAN[yZ], 6));
+  zOn("天医", zAt(mZ, -1));
+  // 元辰、勾绞：看年干阴阳和性别
+  if (sex === "男" || sex === "女") {
+    const yang = GAN.indexOf(yG) % 2 === 0, same = (yang && sex === "男") || (!yang && sex === "女");
+    zOn("元辰", zAt(yZ, same ? 7 : 5));
+    zOn("勾绞", zAt(yZ, same ? 3 : -3) + zAt(yZ, same ? -3 : 3));
+  }
+  // 天德合、月德合：天德、月德的合伴
+  const td = TIANDE[mZ], yd = YUEDE[groupOf(mZ)];
+  const heG = (g) => Object.keys(GAN_HE).map((s) => (s[0] === g ? s[1] : s[1] === g ? s[0] : null)).find(Boolean);
+  const heZ = (z) => Object.keys(ZHI_HE).map((s) => (s[0] === z ? s[1] : s[1] === z ? s[0] : null)).find(Boolean);
+  ks.forEach((k) => {
+    const q = p[k];
+    if (GAN.includes(td) ? q.gan === heG(td) : q.zhi === heZ(td)) mark(k, "天德合");
+    if (q.gan === heG(yd)) mark(k, "月德合");
+  });
+  // 德秀：该月的“德”“秀”两组天干在四柱天干里都出现才算
+  const [de, xiu] = DEXIU[groupOf(mZ)], stems = ks.map((k) => p[k].gan);
+  if ([...de].some((g) => stems.includes(g)) && [...xiu].some((g) => stems.includes(g))) ks.forEach((k) => { if (de.includes(p[k].gan) || xiu.includes(p[k].gan)) mark(k, "德秀贵人"); });
+  // 三奇：年月日或月日时三个天干正好按顺序是一组
+  for (let i = 0; i + 2 < KEYS.length; i++) {
+    const t = KEYS.slice(i, i + 3);
+    if (t.every((k) => p[k]) && SANQI.includes(t.map((k) => p[k].gan).join(""))) t.forEach((k) => mark(k, "三奇贵人"));
+  }
+  // 日柱类
+  for (const [name, list] of Object.entries(DAY_SETS)) if (list.includes(dGz)) mark("day", name);
+  const season = Object.keys(TIANSHE).find((g) => g.includes(mZ));
+  if (season && TIANSHE[season] === dGz) mark("day", "天赦日");
+  if (p.hour && GONGLU.some(([d, h]) => d === dGz && h === gzOf("hour"))) { mark("day", "拱禄"); mark("hour", "拱禄"); }
+  ["day", "hour"].forEach((k) => { if (p[k] && JINSHEN_SET.includes(gzOf(k))) mark(k, "金神"); });
+  // 天罗（戌亥）、地网（辰巳）：四柱地支里两个字都有才算
+  const zs = ks.map((k) => p[k].zhi);
+  if (zs.includes("戌") && zs.includes("亥")) zOn("天罗地网", "戌亥");
+  if (zs.includes("辰") && zs.includes("巳")) zOn("天罗地网", "辰巳");
+  // 童子：春秋生人日支或时支见寅子，冬夏生人见卯未辰（只看季节，不看纳音）
+  const spring = "寅卯辰申酉戌".includes(mZ);
+  ["day", "hour"].forEach((k) => { if (p[k] && (spring ? "寅子" : "卯未辰").includes(p[k].zhi)) mark(k, "童子"); });
+
+  return Object.fromEntries(KEYS.map((k) => [k, p[k] ? SHENSHA_ALL.filter((n) => out[k].has(n)) : null]));
+}
+const JINSHEN_SET = ["乙丑", "己巳", "癸酉"];

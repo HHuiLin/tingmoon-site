@@ -55,3 +55,118 @@ test("不知道时辰也能比，并标出来", () => {
   const r = pairMatch(rep(1990, 5, 1, "午"), rep(1992, 8, 9));
   assert.equal(r.hourUnknown, true);
 });
+
+// ---------------------------------------------------------------------------
+// 详细合盘（pairDetail）
+// ---------------------------------------------------------------------------
+import { pairDetail, nayinOf, ganRel, zhiRel } from "../paid/pair-full.js";
+import { repOfChart } from "../engine/pair.js";
+
+test("纳音：和常见对照表一致", () => {
+  assert.equal(nayinOf("庚", "辰"), "白蜡金");
+  assert.equal(nayinOf("甲", "申"), "井泉水");
+  assert.equal(nayinOf("甲", "子"), "海中金");
+  assert.equal(nayinOf("癸", "亥"), "大海水");
+});
+
+test("干支关系：合、冲、生、管、同", () => {
+  assert.equal(ganRel("甲", "己").kind, "合");
+  assert.equal(ganRel("庚", "甲").kind, "冲");
+  assert.deepEqual([ganRel("庚", "癸").kind, ganRel("庚", "癸").dir], ["生", "ab"]);
+  assert.deepEqual([ganRel("癸", "庚").kind, ganRel("癸", "庚").dir], ["生", "ba"]);
+  assert.equal(ganRel("丙", "庚").kind, "管");
+  assert.equal(ganRel("甲", "乙").kind, "同");
+  assert.equal(zhiRel("辰", "酉").kind, "合");
+  assert.equal(zhiRel("辰", "申").kind, "半合");
+  assert.equal(zhiRel("子", "午").kind, "冲");
+  assert.equal(zhiRel("卯", "卯").kind, "同");
+  assert.equal(zhiRel("午", "申").kind, "管");
+  assert.equal(zhiRel("寅", "巳").kind, "刑");
+  assert.equal(zhiRel("子", "未").kind, "害");
+  assert.equal(zhiRel("午", "卯").kind, "破");
+});
+
+// 一张参考合盘（常见 App 截图里的那一对）：男 庚辰 庚辰 癸卯 戊午，女 甲申 癸酉 辛卯 丙申
+const chartOf = (sex, y, m, d, h) => ({
+  sex, pillars: { year: { gan: y[0], zhi: y[1] }, month: { gan: m[0], zhi: m[1] }, day: { gan: d[0], zhi: d[1] }, hour: h ? { gan: h[0], zhi: h[1] } : null },
+  dayun: [{ gz: "辛巳", startAge: 7 }, { gz: "壬午", startAge: 17 }, { gz: "癸未", startAge: 27 }], birthYear: 2000, currentYear: 2026, currentGz: "丙午",
+});
+test("参考合盘：四柱对比的结果和常见 App 一致", () => {
+  const a = repOfChart(chartOf("男", "庚辰", "庚辰", "癸卯", "戊午")), b = repOfChart(chartOf("女", "甲申", "癸酉", "辛卯", "丙申"));
+  const r = pairDetail(a, b, "lover", { a: { sex: "男", birthYear: 2000 }, b: { sex: "女", birthYear: 2004 }, now: { year: 2026, month: 11, day: 4 } });
+  const p = Object.fromEntries(r.pillars.map((x) => [x.key, x]));
+  assert.equal(p.year.ganRel.kind, "冲");   // 庚冲甲
+  assert.equal(p.year.zhiRel.kind, "半合"); // 辰申
+  assert.equal(p.month.ganRel.kind, "生");  // 庚生癸
+  assert.equal(p.month.zhiRel.kind, "合");  // 辰酉六合
+  assert.equal(p.day.zhiRel.kind, "同");    // 卯卯
+  assert.equal(p.hour.zhiRel.kind, "管");   // 午管申
+  const o = Object.fromEntries(r.overview.map((x) => [x.key, x]));
+  assert.equal(o["纳音"].a, "白蜡金"); assert.equal(o["纳音"].b, "井泉水");
+  assert.equal(o["生肖"].rel.kind, "半合");
+  assert.equal(o["日支"].rel.kind, "同");
+  assert.equal(r.wuxing.reduce((s, w) => s + w.a, 0), 100);
+  assert.equal(r.wuxing.reduce((s, w) => s + w.b, 0), 100);
+  assert.equal(r.gods.reduce((s, g) => s + g.a, 0), 100);
+});
+
+test("详细合盘：谁照顾谁、谁是谁都有答案，文字里没有分数和好坏", () => {
+  let n = 0;
+  for (let i = 0; i < people.length; i += 3) for (let j = 1; j < people.length; j += 5) {
+    for (const { value } of PAIR_RELATIONS) {
+      const r = pairDetail(people[i], people[j], value, { a: { sex: "男", birthYear: 1990 }, b: { sex: "女", birthYear: 1995 } });
+      assert.ok(["a", "a?", "b", "b?", "both"].includes(r.roles.care.who));
+      assert.ok(["a", "b", "both"].includes(r.roles.lead.who));
+      assert.ok(r.roles.care.text && r.roles.lead.text && r.roles.feel.length === 2 && r.roles.daily.length === 2);
+      assert.ok(r.overview.length === 6 && r.pillars.length === 4 && r.wuxing.length === 5 && r.gods.length === 10);
+      assert.ok(r.sections.length >= 5 && r.luck.now.length >= 3);
+      const all = [r.roles.care.text, r.roles.lead.text, ...r.roles.feel, ...r.roles.daily, ...r.sections.flatMap((s) => s.paras), ...r.luck.now];
+      for (const s of all) assert.doesNotMatch(s, /\d+\s*分|不合适|离婚|分手|克夫|克妻|相克|大凶|undefined|null|NaN/, s);
+      n++;
+    }
+  }
+  assert.ok(n > 100);
+});
+
+test("你和 TA 对调：照顾和拿主意的方向跟着对调", () => {
+  const flip = { a: "b", "a?": "b?", b: "a", "b?": "a?", both: "both" };
+  for (const a of people.slice(0, 30)) for (const b of people.slice(30, 60)) {
+    const x = pairDetail(a, b, "friend"), y = pairDetail(b, a, "friend");
+    assert.equal(flip[x.roles.care.who], y.roles.care.who);
+    assert.equal(flip[x.roles.lead.who] || x.roles.lead.who, y.roles.lead.who);
+  }
+});
+
+test("没填出生时间：时柱这一项跳过，并写明", () => {
+  const a = repOfChart(chartOf("男", "庚辰", "庚辰", "癸卯", null)), b = repOfChart(chartOf("女", "甲申", "癸酉", "辛卯", "丙申"));
+  const r = pairDetail(a, b, "friend");
+  assert.equal(r.hourOk, false);
+  assert.equal(r.pillars[3].skipped, true);
+  assert.ok(r.sections.some((s) => s.key === "hour" && /没填出生时间/.test(s.paras[0])));
+});
+
+test("秒：立春那一分钟里，秒能分清节前节后", async () => {
+  const { paiPan } = await import("../engine/bazi.js");
+  const { solarTermUs } = await import("../engine/bazi-core.js");
+  // 找一个立春落在某分钟中段（10–50 秒）的年份：同一分钟里，立春前 5 秒和后 5 秒的年柱要不一样
+  for (let year = 2010; year <= 2040; year++) {
+    const us = solarTermUs(year, 315), t = new Date(Math.floor((us + 8 * 3600e6) / 1000));
+    const sec = t.getUTCSeconds();
+    if (sec < 10 || sec > 50) continue;
+    const at = (second) => paiPan({ calendar: "solar", year: t.getUTCFullYear(), month: t.getUTCMonth() + 1, day: t.getUTCDate(), time: { hour: t.getUTCHours(), minute: t.getUTCMinutes(), second }, sex: "男", city: null, tz: 8 }).pillars.year;
+    const before = at(sec - 5), after = at(sec + 5);
+    assert.notEqual(before.gan + before.zhi, after.gan + after.zhi, `${year} 年立春前后 5 秒年柱应该不同`);
+    return;
+  }
+  assert.fail("没找到合适的年份");
+});
+
+test("近期三周、神煞缘分都有内容，今天在“本周”里", () => {
+  const a = repOfChart(chartOf("男", "庚辰", "庚辰", "癸卯", "戊午")), b = repOfChart(chartOf("女", "甲申", "癸酉", "辛卯", "丙申"));
+  const r = pairDetail(a, b, "lover", { a: { sex: "男", birthYear: 2000 }, b: { sex: "女", birthYear: 2004 }, now: { year: 2026, month: 11, day: 4 } });
+  assert.deepEqual(r.weeks.map((w) => w.label), ["上周", "本周", "下周"]);
+  assert.equal(r.weeks[1].range, "11 月 2 日 – 11 月 8 日"); // 2026-11-04 是周三，本周一是 11 月 2 日
+  assert.ok(r.weeks.every((w) => w.head && w.tip));
+  assert.ok(r.sections.some((s) => s.key === "sha" && s.paras.length >= 1));
+  for (const w of r.weeks) for (const s of [w.head, w.tip, ...w.notes]) assert.doesNotMatch(s, /相克|分手|离婚|凶/);
+});

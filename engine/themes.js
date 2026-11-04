@@ -56,7 +56,7 @@ export const spouseFamily = (sex) => (sex === "男" ? "财" : "官杀");
 export function signals(rep, sex) {
   const fam = familyStrength(rep);
   const day = rep.table.find((t) => t.key === "day");
-  const allSha = rep.table.flatMap((t) => t.shensha || []);
+  const allSha = rep.table.flatMap((t) => t.shenshaAll || t.shensha || []);
   return {
     fam,
     geju: rep.geju,

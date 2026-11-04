@@ -2,7 +2,7 @@
 // 只做能直接从命盘推出来的部分；性格、比喻这类白话解读不在这里。
 
 import { GAN, ZHI, GAN_WUXING, ZHI_WUXING, CANGGAN, shishenOf } from "./bazi-core.js";
-import { shensha, ganzhiRelations } from "./shensha.js";
+import { shensha, shenshaAll, ganzhiRelations } from "./shensha.js";
 
 export const ELEMENTS = ["木", "火", "土", "金", "水"];
 const SHENG = { 木: "火", 火: "土", 土: "金", 金: "水", 水: "木" };
@@ -206,12 +206,13 @@ export function buildReport(r, birthYear, nowYear) {
     .filter(([, q]) => q && isChong(q.zhi, ly[1]))
     .map(([k, q]) => ({ pos: POS[k], zhi: q.zhi }));
 
-  const sha = shensha(p);
+  const sha = shensha(p), shaAll = shenshaAll(p, r.sex);
   const table = ["year", "month", "day", "hour"].map((k) => {
     const q = p[k];
     if (!q) return { key: k, unknown: true };
     return {
       shensha: sha[k],
+      shenshaAll: shaAll[k],
       key: k,
       gan: q.gan, zhi: q.zhi,
       ganEl: ganEl(q.gan), zhiEl: zhiEl(q.zhi),

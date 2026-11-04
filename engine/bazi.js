@@ -95,6 +95,7 @@ export function paiPan(input) {
     date: { year: std.year, month: std.month, day: std.day },
     hour: std.hour,
     minute: std.minute,
+    second: time.second || 0,
     sex: input.sex,
     now,
     dayHourClock: input.city ? local : null,
