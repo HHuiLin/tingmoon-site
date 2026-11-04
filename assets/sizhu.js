@@ -13,6 +13,8 @@
   ka.prepend(host);
 
   const WX = { 甲: "木", 乙: "木", 丙: "火", 丁: "火", 戊: "土", 己: "土", 庚: "金", 辛: "金", 壬: "水", 癸: "水" };
+  // 地支的五行（本气）。字按五行上色，和八字站里的命盘一样
+  const ZX = { 子: "水", 丑: "土", 寅: "木", 卯: "木", 辰: "土", 巳: "火", 午: "火", 未: "土", 申: "金", 酉: "金", 戌: "土", 亥: "水" };
   const SAMPLE = {
     day: "戊", start: 5, birthYear: 1996,
     cols: [
@@ -34,7 +36,7 @@
       col.style.setProperty("--i", i);
       col.append(el("i", "sz-l", c.l));
       if (c.g) {
-        col.append(el("i", "sz-s", c.gs), el("b", "sz-g", c.g), el("b", "sz-z", c.z), el("i", "sz-s", c.zs));
+        col.append(el("i", "sz-s", c.gs), el("b", "sz-g e-" + (WX[c.g] || ""), c.g), el("b", "sz-z e-" + (ZX[c.z] || ""), c.z), el("i", "sz-s", c.zs));
       } else {
         col.append(el("i", "sz-s", "未填"), el("b", "sz-g", "—"), el("b", "sz-z", "—"), el("i", "sz-s", " "));
       }
