@@ -374,7 +374,7 @@ function InviteCreate({ data, rep, relation, open }) {
 function PairInvite({ id, data, rep, open }) {
   const acct = useContext(AcctCtx);
   const [st, setSt] = useState({ phase: "loading" });
-  const [name, setName] = useState(() => { try { return localStorage.getItem("bazi-pair-name") || ""; } catch { return ""; } });
+  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false), [err, setErr] = useState(null), [again, setAgain] = useState(false), [sheet, setSheet] = useState(false);
   const load = async () => {
     const rec = pairLoad().find((x) => x.id === id);
@@ -398,7 +398,6 @@ function PairInvite({ id, data, rep, open }) {
     if (acct.open && !acct.user) { setAgain(true); return acct.askLogin("登录后，才能加入合盘"); }
     setBusy(true);
     try {
-      try { localStorage.setItem("bazi-pair-name", name.trim()); } catch {}
       const j = await pairApi(`/${id}/join`, { chart: chartOf(data, rep), name: name.trim() });
       pairRemember({ id, token: j.token, role: "b", name: st.j.name, relation: st.j.relation, at: Date.now() });
       await load();
