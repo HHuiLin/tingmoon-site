@@ -249,17 +249,22 @@ h3 { font-size: 1.1rem; }
 .gzt { font-family: var(--serif); font-weight: 700; }
 
 /* 看依据：Collapse 去掉外框，只留一行铜色小字 */
-.basis.ant-collapse { margin-top: 6px; }
-.basis.ant-collapse > .ant-collapse-item > .ant-collapse-header { padding: 2px 0; color: var(--copper); font-size: .84rem; width: fit-content; align-items: center; gap: 7px; white-space: nowrap; }
-.basis.ant-collapse > .ant-collapse-item > .ant-collapse-header .ant-collapse-expand-icon { height: auto; padding: 0 !important; margin: 0 !important; order: 2; }
-.basis .ant-collapse-header-text { flex: none; border-bottom: 1px solid transparent; transition: border-color .2s; }
-.basis .ant-collapse-header:hover .ant-collapse-header-text { border-bottom-color: currentColor; }
+/* 手风琴：整行都能点；行底只有一小段细线，不拉满整行；展开时高度顺滑过渡（grid 行高 0fr → 1fr） */
+.acc { margin-top: 12px; }
+.acc-head { position: relative; width: 100%; min-height: 46px; padding: 0 2px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font: inherit; font-size: .95rem; color: var(--copper); background: none; border: 0; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
+.acc-head::after { content: ""; position: absolute; left: 2px; bottom: 0; width: 2.4rem; height: 1px; background: var(--copper); opacity: .45; transition: width .3s cubic-bezier(.2, 0, 0, 1), opacity .2s; }
+.acc-head:hover::after, .acc.on .acc-head::after { width: 3.6rem; opacity: .8; }
+.acc-head:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; border-radius: 4px; }
+.acc-panel { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .32s cubic-bezier(.2, 0, 0, 1), visibility 0s .32s; }
+.acc.on .acc-panel { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
+.acc-in { overflow: hidden; min-height: 0; }
+.acc-box { margin-top: 10px; padding: 10px 14px; font-size: .9rem; line-height: 1.8; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; opacity: 0; transform: translateY(-4px); transition: opacity .25s ease, transform .32s cubic-bezier(.2, 0, 0, 1); }
+.acc.on .acc-box { opacity: 1; transform: none; }
+.acc.on .basis-chev { transform: translateY(1px) rotate(225deg); }
+@media (prefers-reduced-motion: reduce) { .acc-panel, .acc-box, .acc-head::after, .basis-chev { transition: none; } }
 /* 箭头自己画：一道细折角，收起朝下、展开朝上。不用组件库的图标（微信里的老浏览器会把它撑得很大） */
 .basis-chev { display: block; width: 6px; height: 6px; border-right: 1.4px solid currentColor; border-bottom: 1.4px solid currentColor;
   transform: translateY(-2px) rotate(45deg); transition: transform .2s; opacity: .8; }
-.basis-chev.on { transform: translateY(1px) rotate(225deg); }
-.basis.ant-collapse .ant-collapse-content-box { padding: 10px 14px !important; font-size: .9rem; line-height: 1.8; color: var(--ink-2);
-  background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
 .steps { display: grid; gap: 2px; }
 .steps div { display: flex; justify-content: space-between; gap: 12px; }
 .steps b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
@@ -512,6 +517,32 @@ h3 { font-size: 1.1rem; }
 .pm-ls small { font-size: .68rem; color: var(--ink-3); }
 .pm-ls.now { border-color: var(--copper); background: var(--copper-soft); }
 .pm-basis { margin: 0; padding-left: 1.2em; }
+/* 填写信息的表单：标题和小开关同一行；没有命盘时整页只有这一块，居中 */
+.fl-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.fl { font-weight: 600; color: var(--ink); }
+.fl small { display: block; font-weight: 400; font-size: .78rem; color: var(--ink-3); line-height: 1.4; }
+.fl-row .cf-chips { flex: none; margin-top: 0; }
+.fl-row .cf-chip { min-width: 3.2rem; }
+.layout.intro { max-width: 28rem; margin: 0 auto; display: block; padding-top: 8px; animation: intro-in .5s cubic-bezier(.16, 1, .3, 1) both; }
+.layout.intro main { display: none; }
+/* 还没有命盘时，页面底部铺一幅山水（和命盘封面是同一幅画，只当遮罩，墨色跟着日夜变）；表单盖在它上面 */
+.intro-ss { position: fixed; left: 0; right: 0; bottom: -6vh; height: min(58vh, 520px); z-index: 0; opacity: .5; pointer-events: none; animation: intro-ss-in 1.2s ease .15s both; }
+.intro-ss .shanshui { height: 100%; }
+.wrap { position: relative; z-index: 1; }
+@keyframes intro-ss-in { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .intro-ss { animation: none; } }
+.layout.intro .side { position: static; max-height: none; overflow: visible; }
+.layout.intro h1 { font-size: 1.9rem; }
+@keyframes intro-in { from { opacity: 0; transform: translateY(8px); } }
+.skel { display: grid; gap: 14px; padding-top: 48px; animation: skel-in .3s ease both; }
+.skel-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.skel-b { border-radius: 8px; background: linear-gradient(100deg, var(--copper-soft) 30%, color-mix(in srgb, var(--copper) 16%, var(--copper-soft)) 50%, var(--copper-soft) 70%); background-size: 200% 100%; animation: skel-sh 1.3s linear infinite; }
+.skel-h { height: 14px; width: 5rem; } .skel-t { height: 26px; width: 55%; margin-top: 18px; } .skel-p { height: 14px; } .skel-p.short { width: 70%; }
+.skel-c { height: 96px; } .skel-big { height: 180px; }
+.skel-say { text-align: center; margin-top: 6px; }
+@keyframes skel-sh { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@keyframes skel-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .skel-b, .layout.intro, .skel { animation: none; } }
 /* 生辰解析卡片：圆里是这个位置的字（按五行上色），下面一块浅底写十神的意思，再是正文 */
 .pc-list { display: grid; gap: 12px; margin-top: 14px; }
 .pc { padding: 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
@@ -522,6 +553,7 @@ h3 { font-size: 1.1rem; }
 .pc-t i { font-style: normal; margin: 0 4px; color: var(--ink-3); }
 .pc-def { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--copper-soft); color: var(--ink-2); font-size: .88rem; line-height: 1.7; }
 .pc-body { margin-top: 10px; }
+.pc-tap { cursor: pointer; }
 .pc-more { font: inherit; background: none; border: 0; padding: 0 0 0 4px; color: var(--copper); cursor: pointer; }
 .pm-incl { margin: 0 0 14px; padding-left: 1.2em; color: var(--ink-2); }
 .pm-locked { padding: 18px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
@@ -892,6 +924,7 @@ setTimeout(function () {
 <script defer src="vendor/htm-3.1.1.umd.js"></script>
 <script defer src="vendor/qrcode-generator-1.4.4.js"></script>
 
+<script src="vendor/fangfuzhi.js"></script>
 <script defer src="vendor/zhanghao.js" data-mount="manual"></script>
 <script type="module">
 // 排盘引擎：线上一律用页面底部打包好的那份（tools/inline-engine.mjs 生成），它和页面永远是同一版。
@@ -1410,9 +1443,14 @@ function Rich({ s }) {
   return html`<${React.Fragment}>${String(s).split(TERM_RE).map((part, i) => (i % 2 && !seen.has(part) && seen.add(part) ? html`<${Term} key=${i} t=${part} />` : part))}<//>`;
 }
 
+// 手风琴：点整行展开 / 收起，高度顺滑地展开，箭头跟着转；展开后点里面的内容也会收起（里面的术语、链接、按钮照常点）
 function Basis({ children, label = "看依据" }) {
-  return html`<${Collapse} ghost className="basis" items=${[{ key: "b", label, children }]}
-    expandIcon=${({ isActive }) => html`<i className=${"basis-chev" + (isActive ? " on" : "")} aria-hidden="true" />`} />`;
+  const [open, setOpen] = useState(false);
+  const shut = (e) => { if (!e.target.closest("button, a, input, .term")) setOpen(false); };
+  return html`<div className=${"basis acc" + (open ? " on" : "")}>
+    <button type="button" className="acc-head" aria-expanded=${open} onClick=${() => setOpen(!open)}><span>${label}</span><i className="basis-chev" aria-hidden="true" /></button>
+    <div className="acc-panel"><div className="acc-in"><div className="acc-box" onClick=${shut}>${children}</div></div></div>
+  </div>`;
 }
 
 const El = ({ e }) => html`<span className=${"el e-" + e}>${e}</span>`;
@@ -1733,11 +1771,12 @@ function PlaceField({ value, onChange }) {
 }
 
 // 性别：两个选项都不预选，必须自己点（填别人的出生信息时，不能替对方默认一个）
-function SexField({ value, onChange }) {
-  return html`<div className="cf-chips" role="group" aria-label="性别">
-    ${["女", "男"].map((x) => html`<button type="button" key=${x} className="cf-chip" aria-pressed=${value === x} onClick=${() => onChange(x)}>${x}</button>`)}
+function ChipPick({ value, onChange, options, label }) {
+  return html`<div className="cf-chips" role="group" aria-label=${label}>
+    ${options.map((o) => html`<button type="button" key=${o.value} className="cf-chip" aria-pressed=${value === o.value} onClick=${() => onChange(o.value)}>${o.label}</button>`)}
   </div>`;
 }
+const SexField = (props) => html`<${ChipPick} ...${props} label="性别" options=${[{ label: "女", value: "女" }, { label: "男", value: "男" }]} />`;
 // ta：填的是另一个人（合盘）。信息填全才排：日期、性别、出生地都要选，不预设任何值，也不读写“我的命盘”
 const TA_INITIAL = { calendar: "solar", leap: false, timeMode: "clock", shichen: "午", abroad: false, tz: 8, dst: null };
 function BirthForm({ onResult, ta = false, onCancel }) {
@@ -1780,11 +1819,10 @@ function BirthForm({ onResult, ta = false, onCancel }) {
   const run = (v, sample = false) => {
     setError(null);
     try {
-      if (ta) {
-        if (!v.date) throw new Error("还没选 TA 的出生日期");
-        if (!v.sex) throw new Error("还没选 TA 的性别");
-        if (v.timeMode === "clock" && !v.city) throw new Error("还没选 TA 的出生地。不知道出生地，可以改选“只知道时辰”");
-      }
+      const who = ta ? "TA 的" : "";
+      if (!v.date) throw new Error(`还没选${who}出生日期`);
+      if (!v.sex) throw new Error(`还没选${who}性别`);
+      if (v.timeMode === "clock" && !v.city) throw new Error(`还没选${who}出生地。不知道出生地，可以改选“只知道时辰”`);
       const input = toInput({ ...v, dst: v.dst === undefined ? null : v.dst });
       onResult({ input, raw: v, result: paiPan(input), sample, name: v.name });
     } catch (e) {
@@ -1801,22 +1839,23 @@ function BirthForm({ onResult, ta = false, onCancel }) {
     const want = can ? "mine" : "sample";
     if (started.current === want) return;
     started.current = want;
-    if (can) { form.setFieldsValue(mine); run(mine); } else run(INITIAL, true);
+    if (can) { form.setFieldsValue(mine); run(mine); }
   }, [acct.ready, acct.open, acct.preview, !!acct.user]);
 
 
   const req = (msg) => [{ required: true, message: msg }];
   return html`
   <${Card} className="form-card">
-    <${Form} form=${form} layout="vertical" initialValues=${ta ? TA_INITIAL : INITIAL} onFinish=${(v) => run(v)} onValuesChange=${onValuesChange} requiredMark=${false}>
+    <${Form} form=${form} layout="vertical" initialValues=${TA_INITIAL} onFinish=${(v) => run(v)} onValuesChange=${onValuesChange} requiredMark=${false}>
       ${ta && html`<${Form.Item} name="name" label="TA 的称呼（可不填）">
         <${Input} maxLength=${10} placeholder="比如 小林，结果里会用这个称呼" />
       <//>`}
-      <${Form.Item} label=${ta ? "TA 的出生日期" : "出生日期"} style=${{ marginBottom: 6 }}>
+      <div className="fl-row">
+        <span className="fl">${ta ? "TA 的出生日期" : "出生日期"}</span>
         <${Form.Item} name="calendar" noStyle>
-          <${Segmented} block options=${[{ label: "公历", value: "solar" }, { label: "农历", value: "lunar" }]} />
+          <${ChipPick} options=${[{ label: "公历", value: "solar" }, { label: "农历", value: "lunar" }]} />
         <//>
-      <//>
+      </div>
       <${Form.Item} style=${{ marginBottom: 18 }}>
         <${Form.Item} name="date" noStyle><${DateField} lunar=${calendar === "lunar"} /><//>
         ${calendar === "lunar" && html`
@@ -1830,7 +1869,7 @@ function BirthForm({ onResult, ta = false, onCancel }) {
         <//>
       <//>
       ${timeMode === "clock" && html`
-        <${Form.Item} name="clock" rules=${req("还没选出生时间。不记得几点几分，就选“只知道时辰”")} extra="按出生证上的时间填，精确到秒。不知道几秒就留 00">
+        <${Form.Item} name="clock" rules=${req("还没选出生时间。不记得几点几分，就选“只知道时辰”")} extra="按出生证上的时间填，精确到秒；不知道几秒就留 00">
           <${TimeField} />
         <//>`}
       ${timeMode === "shichen" && html`
@@ -1839,9 +1878,10 @@ function BirthForm({ onResult, ta = false, onCancel }) {
         <//>`}
       ${timeMode === "none" && html`<p className="cap" style=${{ marginBottom: 18 }}>不知道出生时间，只排年、月、日三柱</p>`}
 
-      <${Form.Item} name="sex" label=${ta ? "TA 的性别" : "性别"} extra="用来定大运往前排还是往后排">
-        ${ta ? html`<${SexField} />` : html`<${Segmented} block options=${["女", "男"]} />`}
-      <//>
+      <div className="fl-row" style=${{ marginTop: 4, marginBottom: 20 }}>
+        <span className="fl">${ta ? "TA 的性别" : "性别"}<small>用来定大运的方向</small></span>
+        <${Form.Item} name="sex" noStyle><${SexField} /><//>
+      </div>
 
       <${Form.Item} name="city" label=${ta ? "TA 的出生地" : "出生地"} extra="用来把钟表时间换成当地的太阳时间。列表里找不到，可以手动填经度。">
         <${PlaceField} />
@@ -1864,7 +1904,7 @@ function BirthForm({ onResult, ta = false, onCancel }) {
         <//>`}
 
       <div className="submit-row">
-        <${Button} color="primary" variant="filled" htmlType="submit" size="large">${ta ? "看我们的合盘" : "排出我的命盘"}<//>
+        <${Button} color="primary" variant="filled" htmlType="submit" size="large" block=${!ta}>${ta ? "看我们的合盘" : "排出我的命盘"}<//>
         ${ta && onCancel && html`<${Button} size="large" onClick=${onCancel}>取消<//>`}
         <span className="cap">${ta ? "TA 的出生信息只在你的浏览器里计算，不上传、不保存。" : "排盘只在你的浏览器里计算，不上传你的出生信息。排过的命盘存在这台设备上，下次打开直接显示。"}</span>
       </div>
@@ -3466,7 +3506,9 @@ const POS_SAY = {
 function PillarCard({ pos, name, gz, el, god, say }) {
   const [more, setMore] = useState(false);
   const v = VOICES[god];
-  return html`<div className="pc">
+  // 整张卡都能点：点哪儿都展开 / 收起；点十神名字（要看解释）不触发
+  const flip = (e) => { if (v && !e.target.closest("button")) setMore(!more); };
+  return html`<div className=${"pc" + (v ? " pc-tap" : "")} onClick=${flip}>
     <div className="pc-head"><span className=${"pc-ico e-" + el} aria-hidden="true">${gz}</span><p className="pc-t">${name}<i>·</i><${Term} t=${god} /></p></div>
     <p className="pc-def">${TERMS[god]}</p>
     <p className="pc-body">${say} ${GOD_HERE[god]}。${more && v ? `用得好时，${v.good}；用过头时，${v.over}。` : ""}${v && html`<button type="button" className="pc-more" onClick=${() => setMore(!more)}>${more ? "收起" : "…全文"}</button>`}</p>
@@ -3649,6 +3691,17 @@ function PageTabs({ page, go }) {
   </div>`;
 }
 
+// 排盘时右边先出的骨架屏：形状和报告的几大块对得上，淡淡地闪
+function ReportSkeleton() {
+  return html`<div className="skel" role="status" aria-label="正在排盘">
+    <div className="skel-b skel-h" /><div className="skel-b skel-t" /><div className="skel-b skel-p" /><div className="skel-b skel-p short" />
+    <div className="skel-row"><div className="skel-b skel-c" /><div className="skel-b skel-c" /><div className="skel-b skel-c" /><div className="skel-b skel-c" /></div>
+    <div className="skel-b skel-t" /><div className="skel-b skel-big" />
+    <div className="skel-b skel-t" /><div className="skel-b skel-p" /><div className="skel-b skel-p" /><div className="skel-b skel-p short" />
+    <p className="cap skel-say">正在排盘，校正出生地的太阳时间…</p>
+  </div>`;
+}
+
 function App() {
   const dark = useDark();
   const [data, setData] = useState(null);
@@ -3668,11 +3721,19 @@ function App() {
   };
   useLayoutEffect(() => { scrollTo({ top: scrollOf.current[page] || 0 }); }, [page]);
   const acct = useAccountState();
+  // 第一次出结果：先换成两栏、右边是骨架屏，停一小会儿（让人觉得在排盘），再淡入报告；之后改了信息重排就直接原地换
+  const [busy, setBusy] = useState(false);
   const show = (d) => {
     const first = !data;
     if (!d.sample) mineSave(d);
-    setData(d);
     scrollOf.current = {};
+    if (first && !d.sample) {
+      setBusy(true);
+      scrollTo({ top: 0 });
+      setTimeout(() => { setData(d); setBusy(false); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1100);
+      return;
+    }
+    setData(d);
     if (!first) requestAnimationFrame(() => document.querySelector("main .page:not([hidden]) section")?.scrollIntoView({ behavior: "smooth" }));
   };
   // 示例命盘谁都能看；排自己的命盘要先登录。填好的信息先留在这里，登录完接着显示，不用再填一遍
@@ -3684,23 +3745,27 @@ function App() {
     show(waiting); setWaiting(null);
   }, [waiting, acct.ready, acct.open, !!acct.user]);
   // 手机上：第一页还是示例时，示例总结在表单前面；完整命盘页、双人匹配页，内容在表单前面
-  const order = page !== "main" ? " chart-first" : data?.sample ? " sample-first" : "";
+  const intro = !data && !busy; // 还没有命盘：页面上只有填写出生信息的表单
+  const order = intro ? " intro" : page !== "main" ? " chart-first" : data?.sample ? " sample-first" : "";
+  const inviteId = (location.hash.match(/^#pair\/([\w-]{16,40})$/) || [])[1];
   return html`
   <${ConfigProvider} theme=${themeFor(dark)}>
   <${AcctCtx.Provider} value=${acct}>
     <${AccountLayer} />
     <header className="bar">
       <div className="bar-in"><${BackHome} /><span className="brand">白话命书</span><${Tag} color="gold" bordered=${false}>试算<//><${AccountChip} /></div>
-      <${PageTabs} page=${page} go=${go} />
+      ${!intro && html`<${PageTabs} page=${page} go=${go} />`}
     </header>
+    ${intro && html`<div className="intro-ss" aria-hidden="true"><${ShanShui} /></div>`}
     <div className="wrap"><div className=${"layout" + order}>
       <aside className="side" aria-label="出生信息">
         <p className="eyebrow">八字试算</p>
         <h1>排出你的八字</h1>
-        <p className="lead" style=${{ marginTop: 8 }}>填好出生信息，看你的命盘、五行和每 10 年的大运。</p>
+        <p className="lead" style=${{ marginTop: 8 }}>${intro && inviteId ? "有人邀请你合盘。先填好你自己的出生信息，排完就直接进入合盘。" : "填好出生信息，看你的命盘、五行和每 10 年的大运。"}</p>
         <${BirthForm} onResult=${onResult} />
       </aside>
       <main>
+      ${busy && html`<${ReportSkeleton} />`}
       ${data && html`<${Guard} reset=${data}><${Report} data=${data} page=${page} go=${go} /><//>`}
       <div className="foot">
         <p>这份报告按传统八字理论解读，是了解自己的一个角度，不是对未来的保证。健康、投资、婚姻这类大事，以现实情况和专业意见为准。</p>
