@@ -6,8 +6,10 @@
 <title>临听月 · 慢慢听</title>
 <meta name="description" content="先安静下来，再听一听：听自己，听书里的人，听一点道理。">
 <link rel="canonical" href="https://tingmoon.com/">
-<meta name="theme-color" content="#EFEAE0">
-<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#EFEAE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14120F" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<script>try{var t=localStorage.getItem("tm-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <!-- 网站图标：朱文印“听”。新浏览器用矢量版，老浏览器和手机桌面用图片版 -->
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -67,13 +69,58 @@
     --ink-soft: #3F3B36;   /* 中墨 */
     --ink-mute: #6B655C;   /* 淡墨：小字也要看得清，对比度 4.8 */
     --line: #C9C2B6;       /* 宿墨灰 */
-    --line-soft: rgba(63, 59, 54, .12);
+    --line-soft: rgba(var(--ink-rgb), .12);
     --zhaojian: #A8453A;   /* 朱 · 照见 */
     --shufang: #A88B5C;    /* 赭 · 书房 */
     --yiyang: #4A6272;     /* 黛 · 颐养 */
     --serif: "临听月宋", "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", serif;
     --sans: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
   }
+
+  /* 明暗：默认跟随手机/电脑；右上角的按钮可以手动定成浅色或深色（assets/mingan.js 把选择记在 data-theme 上）。
+     深色：纸换成暖黑，墨换成暖白，朱和黛提亮一档，仍然克制 */
+  :root { --ink-rgb: 63, 59, 54; --card-rgb: 251, 248, 241; --tex-rgb: 92, 55, 25; }
+  :root[data-theme="light"] { color-scheme: light; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]), :root:not([data-theme]).dengxia {
+      color-scheme: dark;
+      --paper: #14120F; --paper-rgb: 20, 18, 15; --card: #1C1915; --card-rgb: 28, 25, 21;
+      --ink: #ECE5D6; --ink-soft: #D3CBBB; --ink-mute: #9D9586; --line: #3B362E;
+      --ink-rgb: 211, 203, 187; --tex-rgb: 255, 235, 200;
+      --zhaojian: #D4766A; --zhu: #D4766A; --shufang: #C4AA7A; --yiyang: #8CA9BB;
+      --tian: #8CA9BB; --xin: #9AA897; --shen: #C4AA7A;
+    }
+    :root:not([data-theme]).dengxia body::after { display: none; }
+    :root:not([data-theme]) body::before { opacity: .35; }
+    :root:not([data-theme]) .yue.tui { background: #2A2620; }
+    /* 云是白底视频，亮色下和纸相乘；暗色下反相后用“滤色”叠上去，白底变黑、云变成淡淡的光 */
+    :root:not([data-theme]) .yun-tai { mix-blend-mode: screen; }
+    :root:not([data-theme]) .yun-tai video { filter: invert(1) brightness(.55); }
+  }
+  @media all {
+    :root[data-theme="dark"], :root[data-theme="dark"].dengxia {
+      color-scheme: dark;
+      --paper: #14120F; --paper-rgb: 20, 18, 15; --card: #1C1915; --card-rgb: 28, 25, 21;
+      --ink: #ECE5D6; --ink-soft: #D3CBBB; --ink-mute: #9D9586; --line: #3B362E;
+      --ink-rgb: 211, 203, 187; --tex-rgb: 255, 235, 200;
+      --zhaojian: #D4766A; --zhu: #D4766A; --shufang: #C4AA7A; --yiyang: #8CA9BB;
+      --tian: #8CA9BB; --xin: #9AA897; --shen: #C4AA7A;
+    }
+    :root[data-theme="dark"].dengxia body::after { display: none; }
+    :root[data-theme="dark"] body::before { opacity: .35; }
+    :root[data-theme="dark"] .yue.tui { background: #2A2620; }
+    /* 云是白底视频，亮色下和纸相乘；暗色下反相后用“滤色”叠上去，白底变黑、云变成淡淡的光 */
+    :root[data-theme="dark"] .yun-tai { mix-blend-mode: screen; }
+    :root[data-theme="dark"] .yun-tai video { filter: invert(1) brightness(.55); }
+  }
+  /* 明暗按钮：尺寸圆角照 BoardUI 的 Button（h32 r8），按下缩到 .98（按下 .15 秒、松开 .42 秒回弹），颜色仍是本页的墨 */
+  .tm-qie { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; margin: 0; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--ink-soft); cursor: pointer; opacity: .86; -webkit-tap-highlight-color: transparent; transition: background .2s, border-color .2s, opacity .2s, transform .42s cubic-bezier(.4, 0, .2, 1); }
+  .tm-qie:hover { opacity: 1; background: rgba(var(--ink-rgb), .05); border-color: rgba(var(--ink-rgb), .2); }
+  .tm-qie:active { transform: scale(.98); transition-duration: .2s, .2s, .2s, .15s; }
+  .tm-qie:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 3px; }
+  .tm-qie svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+  header > .tm-qie { margin-left: auto; margin-right: 16px; }
+  nav .tm-qie { margin-left: -8px; }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; overflow-x: clip; }
   body {
@@ -94,8 +141,8 @@
   body::before {
     content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .5;
     background-image:
-      radial-gradient(rgba(92, 55, 25, .035) 1px, transparent 1px),
-      radial-gradient(rgba(92, 55, 25, .025) 1px, transparent 1px);
+      radial-gradient(rgba(var(--tex-rgb), .035) 1px, transparent 1px),
+      radial-gradient(rgba(var(--tex-rgb), .025) 1px, transparent 1px);
     background-size: 3px 3px, 7px 7px;
     background-position: 0 0, 1px 2px;
   }
@@ -107,7 +154,7 @@
     position: sticky; top: 0; z-index: 10;
     background: rgba(var(--paper-rgb), .82);
     backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    border-bottom: 1px solid rgba(63, 59, 54, .1);
+    border-bottom: 1px solid rgba(var(--ink-rgb), .1);
   }
   header .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
   .mark { display: flex; align-items: center; gap: 10px; text-decoration: none; }
@@ -118,7 +165,7 @@
     color: var(--zhaojian); font: 400 14px/1 "临听月楷", var(--serif);
   }
   /* 导航退到背景里：小字、淡色、字距开 */
-  nav { display: flex; gap: 36px; font-size: 12.5px; letter-spacing: .18em; }
+  nav { display: flex; align-items: center; gap: 36px; font-size: 12.5px; letter-spacing: .18em; }
   nav a { text-decoration: none; color: var(--ink-soft); opacity: .86; transition: opacity .2s; }
   nav a:hover { opacity: 1; }
   nav .off { color: var(--ink-mute); opacity: .5; cursor: default; }
@@ -172,8 +219,8 @@
   .yue-ban input {
     display: block; width: 100%; height: 22px; margin: 6px 0 0; padding: 0; background: none; cursor: pointer; -webkit-appearance: none; appearance: none;
   }
-  .yue-ban input::-webkit-slider-runnable-track { height: 1px; background: linear-gradient(90deg, transparent, rgba(63, 59, 54, .55) 12%, rgba(63, 59, 54, .55) 88%, transparent); }
-  .yue-ban input::-moz-range-track { height: 1px; background: rgba(63, 59, 54, .45); }
+  .yue-ban input::-webkit-slider-runnable-track { height: 1px; background: linear-gradient(90deg, transparent, rgba(var(--ink-rgb), .55) 12%, rgba(var(--ink-rgb), .55) 88%, transparent); }
+  .yue-ban input::-moz-range-track { height: 1px; background: rgba(var(--ink-rgb), .45); }
   .yue-ban input::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; margin-top: -5px; border-radius: 50%; background: var(--zhaojian); }
   .yue-ban input::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 50%; background: var(--zhaojian); }
   .yue-ban input:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 2px; }
@@ -190,6 +237,9 @@
   }
   .vert span:first-child { writing-mode: vertical-rl; font: 400 19px/1.35 "临听月楷", var(--serif); letter-spacing: .15em; color: var(--ink-soft); }
   .vert .seal { width: 20px; height: 20px; font-size: 12.5px; }
+  /* 三候展开时，那一块会伸到竖排字下面：让竖排字先淡出去，收起再回来，不压在一起（用 filter，不碰入场动画用的 opacity） */
+  .vert { transition: filter .45s var(--e-chu); }
+  .gate:has(.shiling[aria-expanded="true"]) .vert { filter: opacity(0); }
   /* 时令：大字上面一行小字，按今天的节气写“这几天听什么”（安缦式的“小标签 + 大标题”） */
   .shiling-wei { position: relative; z-index: 3; margin: 0 0 30px; }
   .shiling {
@@ -208,14 +258,14 @@
      手感照 BoardUI 的 Button（按下缩到 .98，按下 .15 秒、松开 .42 秒回弹），颜色仍是本页的墨和朱 */
   .chip {
     display: inline-flex; align-items: center; gap: 8px; margin-left: 6px; padding: 3px 10px 3px 11px; border-radius: 999px; font-style: normal;
-    border: 1px solid rgba(63, 59, 54, .26); background: rgba(251, 248, 241, .55);
+    border: 1px solid rgba(var(--ink-rgb), .26); background: rgba(var(--card-rgb), .55);
     transition: background .2s, border-color .2s, transform .42s cubic-bezier(.4, 0, .2, 1);
   }
   .chip small { font: 400 12px/1.6 var(--serif); letter-spacing: .24em; text-indent: .24em; color: var(--ink-soft); }
   .chip svg { width: 9px; height: 6px; fill: none; stroke: var(--ink-soft); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .45s var(--e-chu); }
-  .shiling:hover .chip { background: rgba(59, 58, 62, .07); border-color: rgba(63, 59, 54, .5); }
+  .shiling:hover .chip { background: rgba(var(--ink-rgb), .07); border-color: rgba(var(--ink-rgb), .5); }
   .shiling:hover .chip svg { transform: translateY(1.5px); }
-  .shiling[aria-expanded="true"] .chip { background: rgba(59, 58, 62, .07); border-color: rgba(63, 59, 54, .5); }
+  .shiling[aria-expanded="true"] .chip { background: rgba(var(--ink-rgb), .07); border-color: rgba(var(--ink-rgb), .5); }
   .shiling[aria-expanded="true"] .chip svg { transform: rotate(180deg); }
   .shiling:active .chip { transform: scale(.98); transition-duration: .2s, .2s, .15s; }
   .sandian u { width: 3.5px; height: 3.5px; border-radius: 50%; background: var(--ink-mute); opacity: .45; text-decoration: none; }
@@ -252,6 +302,10 @@
   .ka-qu:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
   .ka-qu.ka-rili { display: flex; width: fit-content; margin-top: 10px; border-bottom-color: var(--line); }
   .ka-qu.ka-rili:hover { border-bottom-color: var(--ink-soft); }
+  .ka-bi { margin: 8px 0 0; max-width: 21em; font-size: 12.5px; line-height: 1.8; color: var(--ink-soft); }
+  .ka-bi[hidden] { display: none; }
+  .ka-bi a, .ka-bi button { display: inline; margin: 0 14px 0 0; padding: 0 0 1px; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: var(--ink); cursor: pointer; text-decoration: none; }
+  .ka-bi a:hover, .ka-bi button:hover { border-bottom-color: var(--ink-soft); }
   /* 上次来过：再来时，按钮下面淡淡一行，说这之后网站添了什么。只记在访客自己的浏览器里 */
   .huilai { margin: 26px 0 0; font: 400 13px/1.8 var(--serif); letter-spacing: .1em; color: var(--ink-mute); position: relative; }
   .huilai[hidden] { display: none; }
@@ -288,18 +342,18 @@
   .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 26px; position: relative; }
   .btn {
     display: inline-flex; align-items: center; gap: 10px; text-decoration: none;
-    background: transparent; color: var(--ink-soft); border: 1px solid rgba(63, 59, 54, .42);
+    background: transparent; color: var(--ink-soft); border: 1px solid rgba(var(--ink-rgb), .42);
     padding: 12px 26px; border-radius: 2px; font-size: 15px; letter-spacing: .08em;
     transition: background .2s, border-color .2s;
   }
-  .btn:hover { background: rgba(59, 58, 62, .05); border-color: var(--ink-soft); }
+  .btn:hover { background: rgba(var(--ink-rgb), .05); border-color: var(--ink-soft); }
   /* 按钮的手感照 BoardUI 的 Button：按下缩到 .98（按下 .15 秒、松开 .42 秒回弹），键盘聚焦有一圈细线；
      次按钮（ghost）没有边线，只在鼠标放上去时浮出一层淡底和细线，和主按钮同高同宽的内边距，两个并排不抢戏 */
   .btn { transition: background .2s, border-color .2s, transform .42s cubic-bezier(.4, 0, .2, 1); -webkit-tap-highlight-color: transparent; }
   .btn:active { transform: scale(.98); transition-duration: .2s, .2s, .15s; }
   .btn:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
   .btn.ghost { border-color: transparent; color: var(--ink-mute); padding-inline: 20px; }
-  .btn.ghost:hover { color: var(--ink); background: rgba(59, 58, 62, .05); border-color: rgba(63, 59, 54, .2); }
+  .btn.ghost:hover { color: var(--ink); background: rgba(var(--ink-rgb), .05); border-color: rgba(var(--ink-rgb), .2); }
   .link { font-size: 15px; color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
   #zhaojian { scroll-margin-top: 40px; }
   .link:hover { border-color: var(--ink-soft); }
@@ -326,7 +380,7 @@
   /* 当前主推：浅色卡，靠留白、细线和右下的卦爻区分 */
   .feature {
     position: relative; overflow: hidden; color: var(--ink); text-decoration: none;
-    background: var(--paper); border: 1px solid rgba(63, 59, 54, .14); border-radius: 4px;
+    background: var(--paper); border: 1px solid rgba(var(--ink-rgb), .14); border-radius: 4px;
     padding: 40px 40px 36px; min-height: 340px;
     display: flex; flex-direction: column; justify-content: space-between;
     transition: border-color .2s, box-shadow .2s;
@@ -335,24 +389,24 @@
      排过自己的命盘显示自己的，没排过显示示例。--u 是整体缩放，窄屏收小 */
   .feature .yao { --u: .8; position: absolute; z-index: 0; right: 36px; bottom: 30px; width: calc(232px * var(--u)); pointer-events: none; }
   .sz-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(6px * var(--u)); }
-  .sz-col { display: grid; justify-items: center; padding: calc(8px * var(--u)) 0 calc(7px * var(--u)); border: 1px solid rgba(63, 59, 54, .24); border-radius: 3px; line-height: 1.35;
+  .sz-col { display: grid; justify-items: center; padding: calc(8px * var(--u)) 0 calc(7px * var(--u)); border: 1px solid rgba(var(--ink-rgb), .24); border-radius: 3px; line-height: 1.35;
     opacity: 0; transform: translateY(8px); filter: blur(3px);
     transition: opacity .6s var(--e-chu), transform .6s var(--e-chu), filter .6s var(--e-chu), border-color .6s var(--e-chu);
     transition-delay: calc(var(--i) * 90ms); }
-  .sz-col.me { border-color: rgba(63, 59, 54, .24); }
+  .sz-col.me { border-color: rgba(var(--ink-rgb), .24); }
   .sz.is-in .sz-col { opacity: 1; transform: none; filter: none; }
   .sz.is-in .sz-col.me { border-color: var(--zhaojian); transition-delay: 520ms; } /* 日主最后圈上朱框 */
   .sz-l, .sz-s { font: normal max(10px, calc(11px * var(--u)))/1.5 var(--sans); color: var(--ink-mute); letter-spacing: .04em; }
   .sz-col.me .sz-l, .sz-col.me .sz-s:first-of-type { color: var(--zhaojian); }
   .sz-g, .sz-z { font: 500 calc(30px * var(--u))/1.3 var(--serif); color: var(--ink-soft); }
   .sz-col.me .sz-g { color: var(--zhaojian); }
-  .sz-z { width: 70%; margin-top: calc(4px * var(--u)); padding-top: calc(4px * var(--u)); border-top: 1px solid rgba(63, 59, 54, .16); text-align: center; }
+  .sz-z { width: 70%; margin-top: calc(4px * var(--u)); padding-top: calc(4px * var(--u)); border-top: 1px solid rgba(var(--ink-rgb), .16); text-align: center; }
   .sz-col.wu .sz-g, .sz-col.wu .sz-z { color: var(--ink-mute); opacity: .5; }
   .sz-dy { position: relative; display: flex; justify-content: space-between; margin: calc(16px * var(--u)) calc(4px * var(--u)) 0; padding-top: calc(8px * var(--u)); }
-  .sz-dy::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(63, 59, 54, .3); transform: scaleX(0); transform-origin: left; transition: transform .9s var(--e-chu) .5s; }
+  .sz-dy::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(var(--ink-rgb), .3); transform: scaleX(0); transform-origin: left; transition: transform .9s var(--e-chu) .5s; }
   .sz.is-in .sz-dy::before { transform: scaleX(1); }
   .sz-t { position: relative; font: normal max(10px, calc(11px * var(--u)))/1.4 var(--sans); color: var(--ink-mute); opacity: 0; transition: opacity .5s ease; transition-delay: calc(.7s + var(--i) * 80ms); }
-  .sz-t::before { content: ""; position: absolute; left: 50%; top: calc(-8px * var(--u)); height: calc(5px * var(--u)); width: 1px; background: rgba(63, 59, 54, .45); }
+  .sz-t::before { content: ""; position: absolute; left: 50%; top: calc(-8px * var(--u)); height: calc(5px * var(--u)); width: 1px; background: rgba(var(--ink-rgb), .45); }
   .sz-t.now { color: var(--zhaojian); font-weight: 600; }
   .sz-t.now::before { background: var(--zhaojian); width: 1.5px; top: calc(-9px * var(--u)); height: calc(7px * var(--u)); }
   .sz.is-in .sz-t { opacity: 1; }
@@ -362,7 +416,7 @@
   .feature::after {
     content: ""; position: absolute; left: 40px; top: 0; width: 36px; height: 2px; background: var(--zhaojian);
   }
-  .feature:hover { border-color: var(--line); box-shadow: 0 12px 36px -24px rgba(59, 58, 62, .35); }
+  .feature:hover { border-color: var(--line); box-shadow: 0 12px 36px -24px rgba(var(--ink-rgb), .35); }
   .feature > * { position: relative; z-index: 1; }
   .feature .tag { font-size: 13px; letter-spacing: .2em; color: var(--zhaojian); }
   .feature h3 { margin: 14px 0 12px; font: 500 34px/1.3 var(--serif); letter-spacing: .12em; }
@@ -376,7 +430,7 @@
   .feature:hover .go i { transform: translateX(4px); }
 
   .card {
-    background: rgba(255, 254, 248, .55); border: 1px solid var(--line-soft); border-radius: 4px;
+    background: rgba(var(--card-rgb), .55); border: 1px solid var(--line-soft); border-radius: 4px;
     padding: 32px; display: flex; flex-direction: column; justify-content: space-between; min-height: 200px;
   }
   .card h3 { margin: 0 0 10px; font: 500 21px/1.4 var(--serif); letter-spacing: .08em; }
@@ -389,11 +443,11 @@
     --c: var(--ink-soft);
     position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
     min-height: 300px; padding: 34px 34px 30px; text-decoration: none; color: var(--ink);
-    background: var(--paper); border: 1px solid rgba(63, 59, 54, .14); border-radius: 4px;
+    background: var(--paper); border: 1px solid rgba(var(--ink-rgb), .14); border-radius: 4px;
     transition: border-color .2s, box-shadow .2s;
   }
   .men::after { content: ""; position: absolute; left: 34px; top: 0; width: 30px; height: 2px; background: var(--c); }
-  .men:hover { border-color: var(--line); box-shadow: 0 12px 36px -24px rgba(59, 58, 62, .35); }
+  .men:hover { border-color: var(--line); box-shadow: 0 12px 36px -24px rgba(var(--ink-rgb), .35); }
   .men:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
   .men > div:not(.men-ji), .men .go { position: relative; z-index: 1; }
   .men .tag { font-size: 13px; letter-spacing: .2em; color: var(--c); }
@@ -409,7 +463,7 @@
   /* 书房的记号：右下角一小排书脊立在一条细线上；鼠标放上去，其中一本往上抽出一截 */
   .men-shu { --c: var(--shufang); }
   .men-ji { position: absolute; right: 30px; bottom: 34px; display: flex; align-items: flex-end; gap: 2px; padding-bottom: 1px;
-    border-bottom: 1px solid rgba(63, 59, 54, .28); pointer-events: none; }
+    border-bottom: 1px solid rgba(var(--ink-rgb), .28); pointer-events: none; }
   .men-ji i { width: var(--w); height: var(--h); background: var(--s); border-radius: 1px 1px 0 0;
     box-shadow: inset 1px 0 0 rgba(255, 255, 255, .18), inset -1px 0 0 rgba(0, 0, 0, .14);
     transition: transform .4s var(--e-chu); }
@@ -437,7 +491,7 @@
   .note h2 { margin: 0 0 14px; font: 500 30px/1.3 var(--serif); letter-spacing: .2em; }
   .note p { margin: 0 0 36px; color: var(--ink-mute); text-wrap: balance; }
 
-  footer { border-top: 1px solid rgba(63, 59, 54, .1); padding: 28px 0 40px; font-size: 13px; color: var(--ink-mute); position: relative; z-index: 1; }
+  footer { border-top: 1px solid rgba(var(--ink-rgb), .1); padding: 28px 0 40px; font-size: 13px; color: var(--ink-mute); position: relative; z-index: 1; }
   footer .wrap { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
   footer .nasa { font-size: 11.5px; letter-spacing: .02em; opacity: .8; }
   footer .luokuan { display: flex; align-items: center; gap: 16px; }
@@ -510,6 +564,8 @@
     .gate { min-height: auto; padding-top: 72px; padding-bottom: 80px; }
     /* 手机上字占满宽度：月亮挪到按钮右下方，云只留在月亮周围，不压字 */
     .yun-tai, .yue-wei { --mx: .8; --my: .76; }
+    /* 月亮的大小、离第一屏底边的距离都固定，不按百分比：“三候”展开、第一屏变高时，月亮和云不跟着变大，也不会盖到“往下逛逛” */
+    .yue-wu { --kuan: 814px; top: calc(100cqh - 88px - var(--kuan) * 9 / 16 * .34); }
     .yun-tai video {
       -webkit-mask-image: radial-gradient(ellipse 28% 33% at 70% 34%, #000 40%, transparent 100%);
       mask-image: radial-gradient(ellipse 28% 33% at 70% 34%, #000 40%, transparent 100%);
@@ -518,7 +574,7 @@
     .yue-ti { transform: translateX(-78%); }
     /* 面板展开时把下面的屋名往下让，不压字 */
     .gate { transition: margin-bottom .6s var(--e-chu); }
-    .gate:has(.yue[aria-expanded="true"]) { margin-bottom: 72px; }
+    .gate:has(.yue[aria-expanded="true"]) { margin-bottom: 108px; }
     .vert { display: none; }
     section.room { padding: 76px 0 60px; }
     .yusheng { left: 16px; bottom: 24px; }
@@ -541,6 +597,22 @@
     .room-head .state { margin-left: 0; width: 100%; }
     .note { padding: 80px 0 90px; }
   }
+
+  /* 页头一行放不下就先收间距，绝不折行：折成两行，文字就和右边的明暗按钮对不齐（小屏手机、调大了字号的手机会遇到） */
+  .mark { flex: none; white-space: nowrap; }
+  nav { flex: none; white-space: nowrap; }
+  nav a { white-space: nowrap; }
+  @media (max-width: 400px) {
+    nav { gap: 11px; letter-spacing: .1em; }
+    .mark { gap: 8px; }
+    .mark b { font-size: 16px; letter-spacing: .12em; }
+  }
+  @media (max-width: 340px) {
+    nav { gap: 7px; font-size: 12px; letter-spacing: .06em; }
+    nav .tm-qie { margin-left: -4px; }
+    .mark b { font-size: 15px; letter-spacing: .06em; }
+    .seal { width: 20px; height: 20px; font-size: 12.5px; }
+  }
 </style>
 </head>
 <body>
@@ -553,6 +625,7 @@
       <a href="shufang.html" data-ming="#shufang h2" data-bei="assets/shufang.json">书房</a>
       <a href="yiyang.html" data-ming="#yiyang h2" data-ming-zi="yiyang-ming">颐养</a>
       <a href="#about">关于</a>
+      <button class="tm-qie" type="button" aria-label="明暗"></button>
     </nav>
   </div>
 </header>
@@ -696,6 +769,7 @@
 </svg>
 
 <script src="assets/yiyang-data.js"></script>
+<script src="assets/mingan.js" defer></script>
 <script src="assets/liuzhuan.js" defer></script>
 <script src="assets/moyi.js" defer></script>
 <script src="assets/vendor/motion.js" defer></script>
@@ -755,16 +829,20 @@
   shiling.innerHTML = `<b>${JIEQI[ji][0]}</b><i></i><span>${JIEQI[ji][2]}</span><em class="chip"><em class="sandian">${sanDian}</em><small>三候</small><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></em>`;
   shiling.setAttribute("aria-label", `${JIEQI[ji][0]}，${JIEQI[ji][2]}。展开看三候`);
   shiling.title = "这个节气的三候";
-  /* 节气日历：苹果手机、电脑上用“订阅”（以后自动更新）；安卓手机大多订阅不了，改成下载文件导入；本机预览没有 https，也用下载 */
-  const riLi = /Android/i.test(navigator.userAgent) || location.protocol !== "https:"
-    ? { href: "jieqi.ics", xia: true }
-    : { href: `webcal://${location.host}/jieqi.ics`, xia: false };
+  /* 节气日历：电脑上用“订阅”（以后自动更新）。
+     iPhone 用普通链接直接打开日历文件，Safari 会弹“添加到日历”（订阅链接在部分 iPhone 上会变成下载）。
+     安卓不能一点就加进日历：点了先弹说明，由人决定要不要下载。本机预览没有 https，也走普通链接 */
+  const UA = navigator.userAgent, anZhuo = /Android/i.test(UA);
+  const pingGuo = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const riLi = anZhuo || pingGuo || location.protocol !== "https:"
+    ? { href: "jieqi.ics", an: anZhuo }
+    : { href: `webcal://${location.host}/jieqi.ics`, an: false };
   ka.innerHTML = `<div>
     <ol class="ka-hou" title="一个节气十五天左右，古人再分成三候，每候五天，各记一种天地间的变化">${JIEQI[ji][3].split("|").map((h, k) =>
       `<li${k === hou ? ' class="xian" aria-current="true"' : ""}><em>${["初候", "二候", "三候"][k]}</em>${h}</li>`).join("")}</ol>
     <p class="ka-xia">第 ${di} 天 · 今天是${ganzhi}日 · 离<b>${JIEQI[xiaJi][0]}</b>还有 ${shengYu} 天<span class="bu">（${xiaRi.getMonth() + 1} 月 ${xiaRi.getDate()} 日）</span></p>
     <a class="ka-qu" href="https://bazi.tingmoon.com">${ganzhi}日对你是什么样的一天？去测八字看看 <i>→</i></a>
-    <a class="ka-qu ka-rili" href="${riLi.href}"${riLi.xia ? " download" : ""} data-lz="zhi" title="每个节气当天早上 8 点，日历提醒一次">把节气加进日历 <i>→</i></a>
+    <a class="ka-qu ka-rili" href="${riLi.href}" data-lz="zhi" title="每个节气当天早上 8 点，日历提醒一次">把节气加进日历 <i>→</i></a>
   </div>`;
   let zhanKai = false;
   const kaiKa = zhang => {
@@ -772,6 +850,14 @@
     ka.classList.toggle("kai", zhang); ka.inert = !zhang; ka.setAttribute("aria-hidden", !zhang);
   };
   kaiKa(false);
+  if (riLi.an) { // 安卓：先说清楚会发生什么，再让人决定要不要下载
+    const rl = ka.querySelector(".ka-rili"), bi = document.createElement("p");
+    bi.className = "ka-bi"; bi.hidden = true;
+    bi.innerHTML = '安卓手机不能一点就加进日历：要先下载一个日历文件，再点开它、选“日历”导入。<a href="jieqi.ics" download>下载日历文件</a><button type="button">先不了</button>';
+    rl.after(bi);
+    rl.addEventListener("click", ev => { ev.preventDefault(); bi.hidden = !bi.hidden; });
+    bi.querySelector("button").addEventListener("click", () => { bi.hidden = true; rl.focus(); });
+  }
   shiling.addEventListener("click", ev => { ev.stopPropagation(); kaiKa(!zhanKai); });
   document.addEventListener("click", ev => { if (zhanKai && !ka.contains(ev.target)) kaiKa(false); });
   document.addEventListener("keydown", ev => { if (ev.key === "Escape" && zhanKai) { kaiKa(false); shiling.focus(); } });
@@ -790,9 +876,9 @@
       go.firstChild.textContent = "去颐养看看 ";
     }
     // 右上角那段节气圈：24 个点，三层三种淡彩，朱点是现在
-    const lun = document.getElementById("men-lun"), ns = "http://www.w3.org/2000/svg", SE = { 天: "#4A6272", 心: "#6E7A6A", 身: "#A88B5C" };
+    const lun = document.getElementById("men-lun"), ns = "http://www.w3.org/2000/svg", SE = { 天: "var(--yiyang)", 心: "#6E7A6A", 身: "var(--shufang)" };
     const yuan = (a, cls) => { const c = document.createElementNS(ns, "circle"); for (const k in a) c.setAttribute(k, a[k]); if (cls) c.setAttribute("class", cls); return c; };
-    lun.append(yuan({ r: 92, fill: "none", stroke: "rgba(63,59,54,.12)" }));
+    lun.append(yuan({ r: 92, fill: "none", stroke: "currentColor", "stroke-opacity": .12 }));
     Y.JQ.forEach(([mm, ct], i) => {
       const a = (i - xian) * 15 * Math.PI / 180 + Math.PI * .75, x = Math.cos(a) * 92, y = Math.sin(a) * 92;
       if (i === xian) lun.append(yuan({ cx: x, cy: y, r: 5, fill: "#A8453A", opacity: .5 }, "hx"));

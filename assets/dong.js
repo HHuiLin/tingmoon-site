@@ -1,6 +1,6 @@
 /* 动静：墨以外的动效，用 Motion 动画库（assets/vendor/motion.js）。首页、书房、颐养共用。
    全站守一条规矩：不回弹、不抢戏。库没加载到或系统要求减少动画时，这里什么都不做，页面照常（CSS 的入场还在）。
-   - 听：开场、或鼠标放到“听”字上，一圈声波慢慢散开，水里也跟着荡开
+   - 听：开场起一圈圈声波慢慢散开、循环；鼠标放上去也散一圈，水里跟着荡开。看不见（滚出屏幕、切走标签页）就停
    - 滚动：离开第一屏时，云和月慢半拍往后退
    - 屋名一个字一个字洇出来；段落一行接一行浮现；分隔的那一笔跟着写出来
    - 按钮轻轻被鼠标吸过去一点 */
@@ -13,11 +13,33 @@
   /* 听：声波 */
   const ting = document.querySelector(".gate .ting");
   if (ting) {
+    /* 一次荡出三圈：一圈比一圈晚一点、淡一点。用宽高而不是缩放来变大，线才一直那么细 */
+    const xiao = matchMedia("(max-width: 760px)").matches;
     const san = (da = 1, ci = 0) => {
-      const q = document.createElement("i"); q.className = "ting-bo"; ting.append(q);
-      animate(q, { scale: [.32, 1.75 * da], opacity: [0, .34, 0] }, { duration: 3.2, delay: ci, ease: [.16, 1, .3, 1], opacity: { duration: 3.2, delay: ci, times: [0, .12, 1], ease: "linear" } }).then(() => q.remove());
+      const D = (xiao ? 360 : 520) * da;
+      [[0, .42], [1.1, .3], [2.2, .18]].forEach(([wan, nong]) => {
+        const q = document.createElement("i"); q.className = "ting-bo"; ting.append(q);
+        const T = 5.4, d = ci + wan;
+        animate(q, { width: [40, D], height: [40, D], opacity: [0, nong, 0] }, { duration: T, delay: d, ease: [.3, .55, .35, 1], opacity: { duration: T, delay: d, times: [0, .12, 1], ease: [.3, 0, .7, 1] } }).then(() => q.remove());
+      });
     };
-    if (ting.closest(".gate")) setTimeout(() => { san(1); san(1.15, .4); }, 1600); // 开场和水里的第一圈一起
+    /* 循环：看得见才一圈接一圈地散；滚出屏幕、切走标签页就停，什么都不算 */
+    let kan = true, dun = 0, kai = false;
+    const lun = () => {
+      dun = 0;
+      if (!kai || !kan || document.hidden) return;
+      san(1); if (window.shuiBo) window.shuiBo();
+      dun = setTimeout(lun, 5200);
+    };
+    const qi = () => {
+      if (!kai) return;
+      if (kan && !document.hidden) { if (!dun) dun = setTimeout(lun, 400); }
+      else { clearTimeout(dun); dun = 0; }
+    };
+    if ("IntersectionObserver" in window) new IntersectionObserver(([e]) => { kan = e.isIntersecting; qi(); }).observe(ting);
+    document.addEventListener("visibilitychange", qi);
+    addEventListener("pageshow", qi);
+    if (ting.closest(".gate")) setTimeout(() => { san(1); kai = true; dun = setTimeout(lun, 5200); qi(); }, 1600); // 开场和水里的第一圈一起，之后接着循环
     let ci = 0;
     ting.addEventListener("pointerenter", () => { const t = performance.now(); if (t - ci > 1400) { ci = t; san(.9); if (window.shuiBo) window.shuiBo(); } });
   }

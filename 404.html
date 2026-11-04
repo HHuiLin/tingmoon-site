@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>这里什么也没听见 · 临听月</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#EFEAE0">
-<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#EFEAE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14120F" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<script>try{var t=localStorage.getItem("tm-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -37,6 +39,43 @@
     --serif: "临听月宋", "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", serif;
     --sans: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
   }
+
+  /* 明暗：默认跟随手机/电脑；右上角的按钮可以手动定成浅色或深色（assets/mingan.js 把选择记在 data-theme 上）。
+     深色：纸换成暖黑，墨换成暖白，朱和黛提亮一档，仍然克制 */
+  :root { --ink-rgb: 63, 59, 54; --card-rgb: 251, 248, 241; --tex-rgb: 92, 55, 25; }
+  :root[data-theme="light"] { color-scheme: light; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]), :root:not([data-theme]).dengxia {
+      color-scheme: dark;
+      --paper: #14120F; --paper-rgb: 20, 18, 15; --card: #1C1915; --card-rgb: 28, 25, 21;
+      --ink: #ECE5D6; --ink-soft: #D3CBBB; --ink-mute: #9D9586; --line: #3B362E;
+      --ink-rgb: 211, 203, 187; --tex-rgb: 255, 235, 200;
+      --zhaojian: #D4766A; --zhu: #D4766A; --shufang: #C4AA7A; --yiyang: #8CA9BB;
+      --tian: #8CA9BB; --xin: #9AA897; --shen: #C4AA7A;
+    }
+    :root:not([data-theme]).dengxia body::after { display: none; }
+    :root:not([data-theme]) body::before { opacity: .35; }
+  }
+  @media all {
+    :root[data-theme="dark"], :root[data-theme="dark"].dengxia {
+      color-scheme: dark;
+      --paper: #14120F; --paper-rgb: 20, 18, 15; --card: #1C1915; --card-rgb: 28, 25, 21;
+      --ink: #ECE5D6; --ink-soft: #D3CBBB; --ink-mute: #9D9586; --line: #3B362E;
+      --ink-rgb: 211, 203, 187; --tex-rgb: 255, 235, 200;
+      --zhaojian: #D4766A; --zhu: #D4766A; --shufang: #C4AA7A; --yiyang: #8CA9BB;
+      --tian: #8CA9BB; --xin: #9AA897; --shen: #C4AA7A;
+    }
+    :root[data-theme="dark"].dengxia body::after { display: none; }
+    :root[data-theme="dark"] body::before { opacity: .35; }
+  }
+  /* 明暗按钮：尺寸圆角照 BoardUI 的 Button（h32 r8），按下缩到 .98（按下 .15 秒、松开 .42 秒回弹），颜色仍是本页的墨 */
+  .tm-qie { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; margin: 0; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--ink-soft); cursor: pointer; opacity: .86; -webkit-tap-highlight-color: transparent; transition: background .2s, border-color .2s, opacity .2s, transform .42s cubic-bezier(.4, 0, .2, 1); }
+  .tm-qie:hover { opacity: 1; background: rgba(var(--ink-rgb), .05); border-color: rgba(var(--ink-rgb), .2); }
+  .tm-qie:active { transform: scale(.98); transition-duration: .2s, .2s, .2s, .15s; }
+  .tm-qie:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 3px; }
+  .tm-qie svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+  header > .tm-qie { margin-left: auto; margin-right: 0; }
+  nav .tm-qie { margin-left: -8px; }
   * { box-sizing: border-box; }
   html { overflow-x: clip; }
   body {
@@ -46,10 +85,10 @@
   }
   body::before {
     content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .5;
-    background-image: radial-gradient(rgba(92, 55, 25, .035) 1px, transparent 1px), radial-gradient(rgba(92, 55, 25, .025) 1px, transparent 1px);
+    background-image: radial-gradient(rgba(var(--tex-rgb), .035) 1px, transparent 1px), radial-gradient(rgba(var(--tex-rgb), .025) 1px, transparent 1px);
     background-size: 3px 3px, 7px 7px; background-position: 0 0, 1px 2px;
   }
-  header { padding: 18px 24px; }
+  header { display: flex; align-items: center; padding: 18px 24px; }
   .mark { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
   .mark b { font: 500 18px/1 var(--serif); letter-spacing: .2em; }
   .seal { display: inline-grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid var(--zhu); border-radius: 3px; transform: rotate(-3deg); color: var(--zhu); font: 400 14px/1 "临听月楷", var(--serif); }
@@ -58,7 +97,7 @@
   /* 一滴落下，涟漪一圈圈散开，又归于平静 */
   .shui { position: absolute; left: 50%; top: calc(50% - 132px); width: 0; height: 0; pointer-events: none; }
   .shui i { position: absolute; left: 0; top: 0; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%;
-    border: 1px solid rgba(63, 59, 54, .14); opacity: 0; transform: scale(.08); animation: san 7.5s var(--e-chu) infinite; }
+    border: 1px solid rgba(var(--ink-rgb), .14); opacity: 0; transform: scale(.08); animation: san 7.5s var(--e-chu) infinite; }
   .shui i:nth-child(2) { animation-delay: 1.2s; }
   .shui i:nth-child(3) { animation-delay: 2.4s; }
   .shui i:nth-child(4) { animation-delay: 3.6s; }
@@ -71,9 +110,9 @@
   h1 { margin: 0 0 18px; font: 500 clamp(30px, 5vw, 44px)/1.4 var(--serif); letter-spacing: .14em; }
   p { margin: 0 0 44px; color: var(--ink-soft); text-wrap: balance; }
   .btn { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink-soft);
-    border: 1px solid rgba(63, 59, 54, .42); padding: 12px 26px; border-radius: 2px; font-size: 15px; letter-spacing: .08em;
+    border: 1px solid rgba(var(--ink-rgb), .42); padding: 12px 26px; border-radius: 2px; font-size: 15px; letter-spacing: .08em;
     transition: background .2s, border-color .2s; }
-  .btn:hover { background: rgba(63, 59, 54, .05); border-color: var(--ink-soft); }
+  .btn:hover { background: rgba(var(--ink-rgb), .05); border-color: var(--ink-soft); }
   .btn:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
   p.qu { margin: 26px 0 0; font-size: 14px; letter-spacing: .06em; }
   p.qu a { color: var(--ink); text-decoration: none; padding: 10px 2px; border-bottom: 1px solid rgba(168, 69, 58, .5); }
@@ -95,6 +134,7 @@
 <body>
 <header>
   <a class="mark" href="/"><span class="seal">听</span><b>临听月</b></a>
+  <button class="tm-qie" type="button" aria-label="明暗"></button>
 </header>
 
 <main>
@@ -112,6 +152,7 @@
   <span>慢慢听，不着急</span>
   <span class="zhuyin" aria-label="临听月">临<br>听<br>月</span>
 </footer>
+<script src="/assets/mingan.js" defer></script>
 <script src="/assets/liuzhuan.js" defer></script>
 </body>
 </html>

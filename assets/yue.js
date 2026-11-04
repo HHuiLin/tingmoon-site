@@ -4,6 +4,7 @@
    - 水纹：只有细线。“听”的声波、在空白处点一下，都会在水里荡开；鼠标靠近，水微微起伏
    省电：不在屏幕里、页面切走时不动；月亮只在变化时才重画。减少动画：云停成一张图，水纹画一帧不动，月亮还能调。
    浏览器不支持：退回一个纸白的圆，不空着 */
+const moSe = () => (window.tmDark ? window.tmDark() : matchMedia("(prefers-color-scheme: dark)").matches) ? "#D3CBBB" : "#3F3B36";
 (() => {
   const tai = document.querySelector(".yue-wei");
   if (!tai) return;
@@ -68,7 +69,7 @@
     const hua = now => {
       const miao = now / 1000, bu = W < 760 ? 12 : 9;
       g.clearRect(0, 0, W, H);
-      g.strokeStyle = "#3F3B36"; g.lineCap = "round";
+      g.strokeStyle = moSe(); g.lineCap = "round";
       bos = bos.filter(b => miao - b.t < 11);
       shu.mu += (shu.q - shu.mu) * .06;
       for (const l of xian) {

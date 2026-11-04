@@ -6,8 +6,10 @@
 <title>书房 · 临听月</title>
 <meta name="description" content="读过、觉得值得的书，配一段我的话。">
 <link rel="canonical" href="https://tingmoon.com/shufang.html">
-<meta name="theme-color" content="#EFEAE0">
-<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#EFEAE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14120F" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<script>try{var t=localStorage.getItem("tm-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -42,7 +44,7 @@
   /* 和首页同一套纸墨 */
   :root {
     --paper: #EFEAE0; --paper-rgb: 239, 234, 224; --card: #FBF8F1;
-    --ink: #24221F; --ink-soft: #3F3B36; --ink-mute: #6B655C; --line: #C9C2B6; --line-soft: rgba(63, 59, 54, .12);
+    --ink: #24221F; --ink-soft: #3F3B36; --ink-mute: #6B655C; --line: #C9C2B6; --line-soft: rgba(var(--ink-rgb), .12);
     --zhaojian: #A8453A; --shufang: #A88B5C;
     --serif: "临听月宋", "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", serif;
     --sans: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
@@ -51,6 +53,43 @@
     --D: calc(var(--H) * .64);
   }
   .dengxia { --paper: #EDE4D3; --paper-rgb: 237, 228, 211; --card: #F7F0E2; }
+
+  /* 明暗：默认跟随手机/电脑；右上角的按钮可以手动定成浅色或深色（assets/mingan.js 把选择记在 data-theme 上）。
+     深色：纸换成暖黑，墨换成暖白，朱和黛提亮一档，仍然克制 */
+  :root { --ink-rgb: 63, 59, 54; --card-rgb: 251, 248, 241; --tex-rgb: 92, 55, 25; }
+  :root[data-theme="light"] { color-scheme: light; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]), :root:not([data-theme]).dengxia {
+      color-scheme: dark;
+      --paper: #14120F; --paper-rgb: 20, 18, 15; --card: #1C1915; --card-rgb: 28, 25, 21;
+      --ink: #ECE5D6; --ink-soft: #D3CBBB; --ink-mute: #9D9586; --line: #3B362E;
+      --ink-rgb: 211, 203, 187; --tex-rgb: 255, 235, 200;
+      --zhaojian: #D4766A; --zhu: #D4766A; --shufang: #C4AA7A; --yiyang: #8CA9BB;
+      --tian: #8CA9BB; --xin: #9AA897; --shen: #C4AA7A;
+    }
+    :root:not([data-theme]).dengxia body::after { display: none; }
+    :root:not([data-theme]) body::before { opacity: .35; }
+  }
+  @media all {
+    :root[data-theme="dark"], :root[data-theme="dark"].dengxia {
+      color-scheme: dark;
+      --paper: #14120F; --paper-rgb: 20, 18, 15; --card: #1C1915; --card-rgb: 28, 25, 21;
+      --ink: #ECE5D6; --ink-soft: #D3CBBB; --ink-mute: #9D9586; --line: #3B362E;
+      --ink-rgb: 211, 203, 187; --tex-rgb: 255, 235, 200;
+      --zhaojian: #D4766A; --zhu: #D4766A; --shufang: #C4AA7A; --yiyang: #8CA9BB;
+      --tian: #8CA9BB; --xin: #9AA897; --shen: #C4AA7A;
+    }
+    :root[data-theme="dark"].dengxia body::after { display: none; }
+    :root[data-theme="dark"] body::before { opacity: .35; }
+  }
+  /* 明暗按钮：尺寸圆角照 BoardUI 的 Button（h32 r8），按下缩到 .98（按下 .15 秒、松开 .42 秒回弹），颜色仍是本页的墨 */
+  .tm-qie { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; margin: 0; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--ink-soft); cursor: pointer; opacity: .86; -webkit-tap-highlight-color: transparent; transition: background .2s, border-color .2s, opacity .2s, transform .42s cubic-bezier(.4, 0, .2, 1); }
+  .tm-qie:hover { opacity: 1; background: rgba(var(--ink-rgb), .05); border-color: rgba(var(--ink-rgb), .2); }
+  .tm-qie:active { transform: scale(.98); transition-duration: .2s, .2s, .2s, .15s; }
+  .tm-qie:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 3px; }
+  .tm-qie svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+  header > .tm-qie { margin-left: auto; margin-right: 16px; }
+  nav .tm-qie { margin-left: -8px; }
   * { box-sizing: border-box; }
   html { overflow-x: clip; scrollbar-gutter: stable; }
   html:has(dialog.xiang[open]) { overflow: hidden; }
@@ -61,7 +100,7 @@
   }
   body::before {
     content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .5;
-    background-image: radial-gradient(rgba(92, 55, 25, .035) 1px, transparent 1px), radial-gradient(rgba(92, 55, 25, .025) 1px, transparent 1px);
+    background-image: radial-gradient(rgba(var(--tex-rgb), .035) 1px, transparent 1px), radial-gradient(rgba(var(--tex-rgb), .025) 1px, transparent 1px);
     background-size: 3px 3px, 7px 7px; background-position: 0 0, 1px 2px;
   }
   .dengxia body::after {
@@ -74,7 +113,7 @@
   header {
     position: sticky; top: 0; z-index: 10;
     background: rgba(var(--paper-rgb), .82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    border-bottom: 1px solid rgba(63, 59, 54, .1);
+    border-bottom: 1px solid rgba(var(--ink-rgb), .1);
   }
   header .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
   .mark { display: flex; align-items: center; gap: 10px; text-decoration: none; }
@@ -84,7 +123,7 @@
     border: 1.5px solid var(--zhaojian); border-radius: 3px; transform: rotate(-3deg);
     color: var(--zhaojian); font: 400 14px/1 "临听月楷", var(--serif);
   }
-  nav { display: flex; gap: 36px; font-size: 12.5px; letter-spacing: .18em; }
+  nav { display: flex; align-items: center; gap: 36px; font-size: 12.5px; letter-spacing: .18em; }
   nav a { text-decoration: none; color: var(--ink-soft); opacity: .86; transition: opacity .2s; }
   nav a:hover { opacity: 1; }
   nav a[aria-current] { opacity: 1; color: var(--ink); box-shadow: 0 1px 0 var(--shufang); }
@@ -134,7 +173,7 @@
   /* 托面：不做木板、不围框，一层浅浅的纸色台面，前沿一根细线，底下一抹影子，两头淡进纸里 */
   .ban {
     position: absolute; left: 0; right: 0; top: calc(96px + var(--H) - 3px); z-index: 0; height: 22px; margin: 0 8px;
-    border-bottom: 1px solid rgba(63, 59, 54, .34);
+    border-bottom: 1px solid rgba(var(--ink-rgb), .34);
     background: linear-gradient(180deg, rgba(168, 139, 92, 0), rgba(168, 139, 92, .16) 60%, rgba(168, 139, 92, .26));
     box-shadow: 0 5px 0 -1px rgba(168, 139, 92, .14), 0 20px 28px -18px rgba(36, 34, 31, .42);
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
@@ -194,7 +233,7 @@
   .zh-xian .jm::after { background: linear-gradient(90deg, rgba(0, 0, 0, .06), rgba(255, 255, 255, .1) 30%, rgba(0, 0, 0, .1)); }
   .zh-xian .jm b {
     margin-top: 12%; padding: calc(var(--k, 2) * 3px) 0; width: calc(100% - 10px); display: flex; justify-content: center;
-    background: #F6F1E6; box-shadow: 0 0 0 .5px rgba(63, 59, 54, .3);
+    background: #F6F1E6; box-shadow: 0 0 0 .5px rgba(var(--ink-rgb), .3);
     font-weight: 400; font-size: calc(min(12.5, var(--d0) * .58) * var(--k, 2) * 1px); letter-spacing: .2em;
   }
 
@@ -242,7 +281,7 @@
   .zh-jing .bt::after { content: ""; display: block; width: 1.4em; height: 1px; margin: .7em auto 0; background: currentColor; opacity: .6; }
   .zh-jing .zz { position: absolute; left: 1.2em; right: .75em; bottom: 1.9em; text-align: center; font: 400 .6em/1 var(--serif); letter-spacing: .3em; text-indent: .3em; opacity: .85; }
   /* 平装：纸面，大字书名，一块点缀色 */
-  .zh-ping .fm { background-image: radial-gradient(rgba(92, 55, 25, .05) .04em, transparent .05em); background-size: .24em .24em; }
+  .zh-ping .fm { background-image: radial-gradient(rgba(var(--tex-rgb), .05) .04em, transparent .05em); background-size: .24em .24em; }
   .zh-ping .bt { position: absolute; left: 1.25em; right: .9em; top: 1.3em; font: 500 1.05em/1.45 var(--serif); letter-spacing: .14em; }
   .zh-ping .zz { position: absolute; left: 1.25em; bottom: 1.2em; font: 400 .58em/1 var(--sans); letter-spacing: .2em; opacity: .7; }
   .kuai { position: absolute; background: var(--dian); }
@@ -254,7 +293,7 @@
   .lei { position: absolute; left: 50%; top: 0; z-index: 3; display: flex; gap: 0; font-size: 0; letter-spacing: 0; transform: translateX(-50%); max-width: 100vw; }
   .lei button {
     position: relative; z-index: 1; height: 26px; margin: 0 0 0 -1px; padding: 0 15px 0 calc(15px - .2em);
-    border: 1px solid rgba(63, 59, 54, .42); background: transparent; cursor: pointer; white-space: nowrap;
+    border: 1px solid rgba(var(--ink-rgb), .42); background: transparent; cursor: pointer; white-space: nowrap;
     font: 400 12.5px/1 var(--serif); letter-spacing: .2em; color: var(--ink-soft); transition: color .45s;
   }
   .lei button:first-of-type { margin-left: 0; }
@@ -314,7 +353,7 @@
   /* 在封面上：墨晕成一小片淡纸色的水渍，里面写“翻开” */
   .cur .q {
     position: absolute; inset: 0; border-radius: 50%; transform: scale(.2);
-    background: radial-gradient(circle, rgba(251, 248, 241, .94) 52%, rgba(232, 222, 202, .7) 74%, rgba(232, 222, 202, 0) 100%);
+    background: radial-gradient(circle, rgba(var(--card-rgb), .94) 52%, rgba(232, 222, 202, .7) 74%, rgba(232, 222, 202, 0) 100%);
     transition: transform .6s var(--e-chu), opacity .4s ease; opacity: 0;
   }
   .cur b { position: absolute; inset: 0; display: grid; place-items: center; transform: scale(.6); opacity: 0; transition: transform .5s var(--e-chu), opacity .3s ease;
@@ -330,8 +369,8 @@
   .ying-hang { position: absolute; left: 0; right: 0; top: 96px; height: var(--H); display: flex; align-items: flex-end; justify-content: center; gap: 4px; pointer-events: none; }
   .ying-hang:empty { display: none; }
   .shu-ying {
-    flex: none; width: calc(var(--w) * var(--k, 2) * .5px); height: calc(var(--h) / 196 * var(--H)); border: 1px dashed rgba(63, 59, 54, .22); border-radius: 1px;
-    background: linear-gradient(90deg, rgba(63, 59, 54, .05), rgba(63, 59, 54, .02));
+    flex: none; width: calc(var(--w) * var(--k, 2) * .5px); height: calc(var(--h) / 196 * var(--H)); border: 1px dashed rgba(var(--ink-rgb), .22); border-radius: 1px;
+    background: linear-gradient(90deg, rgba(var(--ink-rgb), .05), rgba(var(--ink-rgb), .02));
     animation: deng 1.8s ease-in-out calc(var(--i) * 140ms) infinite alternate;
   }
   @keyframes deng { from { opacity: .35; } to { opacity: .9; } }
@@ -343,11 +382,11 @@
   .zt .btn { margin-top: 22px; }
   .btn {
     display: inline-flex; align-items: center; gap: 10px; text-decoration: none; cursor: pointer;
-    background: transparent; color: var(--ink-soft); border: 1px solid rgba(63, 59, 54, .42);
+    background: transparent; color: var(--ink-soft); border: 1px solid rgba(var(--ink-rgb), .42);
     padding: 11px 24px; border-radius: 2px; font: 400 15px/1.4 var(--sans); letter-spacing: .08em;
     transition: background .2s, border-color .2s;
   }
-  .btn:hover { background: rgba(59, 58, 62, .05); border-color: var(--ink-soft); }
+  .btn:hover { background: rgba(var(--ink-rgb), .05); border-color: var(--ink-soft); }
   .btn:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
   .btn:disabled { opacity: .5; cursor: progress; }
 
@@ -360,7 +399,7 @@
   dialog.xiang::backdrop { background: transparent; }
   .xiang .he {
     position: absolute; top: 24px; left: 32px; z-index: 2; display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px 0 14px;
-    border: 1px solid rgba(63, 59, 54, .42); background: transparent; cursor: pointer;
+    border: 1px solid rgba(var(--ink-rgb), .42); background: transparent; cursor: pointer;
     font: 400 13px/1 var(--serif); letter-spacing: .2em; color: var(--ink-soft); transition: border-color .2s, color .2s;
   }
   .xiang .he i { font-style: normal; font-size: 17px; line-height: 1; color: var(--ink-mute); }
@@ -382,7 +421,7 @@
   .hua p { margin: 0; font: 400 15.5px/2 var(--serif); color: var(--ink-soft); text-wrap: pretty; }
   .hua p.dai { color: var(--ink-mute); font-size: 14px; }
   .xz-fan { display: flex; gap: 28px; padding: 6px 4px 4px; }
-  .xz-fan button { padding: 4px 0; border: 0; border-bottom: 1px solid rgba(63, 59, 54, .3); background: none; cursor: pointer; font: 400 13.5px/1 var(--serif); letter-spacing: .16em; color: var(--ink-soft); transition: color .2s, border-color .2s; }
+  .xz-fan button { padding: 4px 0; border: 0; border-bottom: 1px solid rgba(var(--ink-rgb), .3); background: none; cursor: pointer; font: 400 13.5px/1 var(--serif); letter-spacing: .16em; color: var(--ink-soft); transition: color .2s, border-color .2s; }
   .xz-fan button:hover { color: var(--ink); border-bottom-color: var(--ink-soft); }
   .xz-fan button[hidden] { display: none; }
   .xz-you { display: flex; justify-content: center; align-items: center; min-height: 0; }
@@ -390,7 +429,7 @@
   /* 影子等墨洇完了再加：洇的时候每一帧都在重画，带着滤镜会卡 */
   .xz-you svg.ying { filter: drop-shadow(0 24px 26px rgba(36, 34, 31, .26)); }
 
-  footer { border-top: 1px solid rgba(63, 59, 54, .1); padding: 28px 0 40px; font-size: 13px; color: var(--ink-mute); position: relative; z-index: 1; }
+  footer { border-top: 1px solid rgba(var(--ink-rgb), .1); padding: 28px 0 40px; font-size: 13px; color: var(--ink-mute); position: relative; z-index: 1; }
   footer .wrap { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
   footer .luokuan { display: flex; align-items: center; gap: 16px; }
   .zhuyin {
@@ -429,6 +468,22 @@
     .xz-ming { font-size: 42px; }
     .xz-jie { font-size: 16px; }
   }
+
+  /* 页头一行放不下就先收间距，绝不折行：折成两行，文字就和右边的明暗按钮对不齐（小屏手机、调大了字号的手机会遇到） */
+  .mark { flex: none; white-space: nowrap; }
+  nav { flex: none; white-space: nowrap; }
+  nav a { white-space: nowrap; }
+  @media (max-width: 400px) {
+    nav { gap: 11px; letter-spacing: .1em; }
+    .mark { gap: 8px; }
+    .mark b { font-size: 16px; letter-spacing: .12em; }
+  }
+  @media (max-width: 340px) {
+    nav { gap: 7px; font-size: 12px; letter-spacing: .06em; }
+    nav .tm-qie { margin-left: -4px; }
+    .mark b { font-size: 15px; letter-spacing: .06em; }
+    .seal { width: 20px; height: 20px; font-size: 12.5px; }
+  }
 </style>
 </head>
 <body>
@@ -441,6 +496,7 @@
       <a href="shufang.html" aria-current="page">书房</a>
       <a href="yiyang.html">颐养</a>
       <a href="./#about">关于</a>
+      <button class="tm-qie" type="button" aria-label="明暗"></button>
     </nav>
   </div>
 </header>
@@ -528,6 +584,7 @@
   </filter>
 </svg>
 
+<script src="assets/mingan.js" defer></script>
 <script src="assets/liuzhuan.js" defer></script>
 <script src="assets/moyi.js" defer></script>
 <script src="assets/vendor/motion.js" defer></script>

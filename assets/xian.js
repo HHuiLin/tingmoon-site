@@ -5,7 +5,7 @@
    省电：不在屏幕里、页面切走时不动。减少动画：画一帧不动 */
 (() => {
   const jing = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const MO = "#3F3B36";
+  const mo = () => (window.tmDark ? window.tmDark() : matchMedia("(prefers-color-scheme: dark)").matches) ? "#D3CBBB" : "#3F3B36";
 
   const zhiHua = (host, chiHou) => {
     const cv = document.createElement("canvas");
@@ -74,7 +74,7 @@
       return Math.pow(s, 1.5) * (Math.sin(t * .42 + l.x * .011 + l.ph * .06) * 5 + Math.sin(t * .9 + l.x * .03) * 1.4 + l.d);
     };
     const hua = t => {
-      const g = b.g; g.clearRect(0, 0, b.W, b.H); g.strokeStyle = MO; g.lineCap = "round";
+      const g = b.g; g.clearRect(0, 0, b.W, b.H); g.strokeStyle = mo(); g.lineCap = "round";
       for (const l of xian) {
         if (p.you) {
           const dx = l.x - p.x, q = Math.exp(-(dx * dx) / 1600) * Math.min(1, Math.max(0, 1 - (p.y - l.chang) / 60));
@@ -114,7 +114,7 @@
     let feng = 0, fv = 0;
     const hua = t => {
       const g = b.g, bx = b.W * .62, by = b.H * .93, chang = b.H * .86;
-      g.clearRect(0, 0, b.W, b.H); g.strokeStyle = MO; g.lineCap = "round"; g.lineJoin = "round";
+      g.clearRect(0, 0, b.W, b.H); g.strokeStyle = mo(); g.lineCap = "round"; g.lineJoin = "round";
       if (p.you) fv += p.vx * .0028;
       p.vx *= .8; fv += -feng * .012; fv *= .94; feng += fv;
       for (const l of lu) {

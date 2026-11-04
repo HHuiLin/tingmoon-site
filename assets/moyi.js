@@ -65,7 +65,7 @@
       for (let k = 0; k < q.n; k++) {
         const pk = e - k * 0.18; if (pk <= 0) continue;
         ctx.beginPath(); ctx.arc(q.x, q.y, pk * q.r, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(63, 59, 54, ${(1 - p) * q.a * (1 - k * 0.3)})`; ctx.lineWidth = 1; ctx.stroke();
+        ctx.strokeStyle = `rgba(${(window.tmDark ? window.tmDark() : matchMedia("(prefers-color-scheme: dark)").matches) ? "211, 203, 187" : "63, 59, 54"}, ${(1 - p) * q.a * (1 - k * 0.3)})`; ctx.lineWidth = 1; ctx.stroke();
       }
     }
     if (quan.length) requestAnimationFrame(hui); else { zou = false; ctx.clearRect(0, 0, w, h); }

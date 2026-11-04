@@ -30,7 +30,7 @@
 .lz-gu { display: grid; gap: 12px; }
 .lz-gu b {
   display: block; height: 9px; border-radius: 5px; width: 100%;
-  background: linear-gradient(90deg, rgba(63, 59, 54, .07) 25%, rgba(63, 59, 54, .16) 50%, rgba(63, 59, 54, .07) 75%);
+  background: linear-gradient(90deg, rgba(var(--ink-rgb), .07) 25%, rgba(var(--ink-rgb), .16) 50%, rgba(var(--ink-rgb), .07) 75%);
   background-size: 240% 100%; animation: lz-gu 1.6s ease-in-out infinite;
 }
 .lz-gu b:nth-child(2) { width: 82%; animation-delay: .15s; }
@@ -40,7 +40,7 @@
 /* 一笔墨线进度：点了链接以后在页顶慢慢写过去，快的话根本来不及出现 */
 .lz-tiao {
   position: fixed; left: 0; top: 0; z-index: 100; width: 100%; height: 2px; pointer-events: none;
-  background: linear-gradient(90deg, rgba(63, 59, 54, .15), rgba(63, 59, 54, .55) 85%, #A8453A);
+  background: linear-gradient(90deg, rgba(var(--ink-rgb), .15), rgba(var(--ink-rgb), .55) 85%, #A8453A);
   transform: scaleX(0); transform-origin: left; opacity: 0;
 }
 .lz-zou .lz-tiao { opacity: 1; transition: opacity .2s .25s; animation: lz-xie 16s var(--e-chu) .25s both; }
@@ -50,8 +50,8 @@
 .lz-ti {
   position: fixed; left: 50%; bottom: 28px; z-index: 101; max-width: calc(100vw - 32px);
   display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 6px 18px;
-  padding: 11px 20px; border: 1px solid rgba(63, 59, 54, .16); border-radius: 3px;
-  background: rgba(251, 248, 241, .96); box-shadow: 0 14px 34px -22px rgba(36, 34, 31, .45);
+  padding: 11px 20px; border: 1px solid rgba(var(--ink-rgb), .16); border-radius: 3px;
+  background: rgba(var(--card-rgb), .96); box-shadow: 0 14px 34px -22px rgba(36, 34, 31, .45);
   font: 400 13.5px/1.7 "临听月宋", "Noto Serif SC", "Songti SC", serif; letter-spacing: .06em; color: #3F3B36;
   opacity: 0; visibility: hidden; transform: translate(-50%, 10px);
   transition: opacity .35s ease, transform .45s var(--e-chu), visibility 0s .45s;
@@ -61,7 +61,7 @@
   padding: 0 0 1px; border: 0; border-bottom: 1px solid rgba(168, 69, 58, .5); background: none; cursor: pointer;
   font: inherit; color: #24221F; letter-spacing: .08em;
 }
-.lz-ti button + button { border-bottom-color: rgba(63, 59, 54, .3); color: #6B655C; }
+.lz-ti button + button { border-bottom-color: rgba(var(--ink-rgb), .3); color: #6B655C; }
 .lz-ti button:hover { border-bottom-color: #A8453A; }
 .lz-ti button:focus-visible { outline: 1px solid #3F3B36; outline-offset: 4px; }
 
