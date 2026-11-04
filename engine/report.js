@@ -197,7 +197,8 @@ export function buildReport(r, birthYear, nowYear) {
     ...y,
     index: i + 1,
     shishen: gzShishen(p.day.gan, y.gz),
-    isNow: age >= y.startAge && age < y.startAge + 10,
+    // 按真实的起运日期算在哪一步；老的命盘数据没有 startYear 时退回整岁算法
+    isNow: y.startYear ? nowYear >= y.startYear && nowYear < y.startYear + 10 : age >= y.startAge && age < y.startAge + 10,
   }));
 
   const ly = r.currentGz;

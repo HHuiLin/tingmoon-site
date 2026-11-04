@@ -47,10 +47,11 @@
   };
 
   const call = async (path, body) => {
+    // 断网、服务器连不上时，fetch 自己抛出的是英文的 “Failed to fetch”，换成一句人话
     const res = await fetch(BASE + "/api/account/" + path, {
       credentials: "include",
       ...(body === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
-    });
+    }).catch(() => { throw new Error("网络不太好，过一会儿再试"); });
     const j = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(j.error || "网络不太好，过一会儿再试");
     return j;
@@ -129,11 +130,17 @@
   const field = (label, input, extra) => el("label", {}, label, input, extra);
   const inp = (type, name, o = {}) => el("input", { type, name, required: true, autocomplete: o.ac, inputmode: o.mode, placeholder: o.ph, maxlength: o.max, "data-first": o.first, minlength: o.min });
   const errBox = () => el("p", { class: "zh-err", role: "alert", hidden: true });
-  const say = (box, msg) => { box.textContent = msg || ""; box.hidden = !msg; };
+  // 断网时，提示前面多一个会动的信号小图（样式在 zhanghao.css）
+  const DUAN = '<svg class="lz-tu" viewBox="0 0 24 24" aria-hidden="true"><path class="h h3" d="M3.5 9.2a12.5 12.5 0 0 1 17 0"/><path class="h h2" d="M6.5 12.6a8.2 8.2 0 0 1 11 0"/><path class="h h1" d="M9.4 15.8a4 4 0 0 1 5.2 0"/><circle class="d" cx="12" cy="19" r="1.3"/><path class="xie" d="M4.5 4.5l15 15"/></svg>'.replace(/lz-/g, "zh-");
+  const say = (box, msg) => {
+    box.replaceChildren(); box.classList.remove("zh-duan");
+    if (msg && !navigator.onLine) { box.classList.add("zh-duan"); box.insertAdjacentHTML("beforeend", DUAN); }
+    box.append(msg || ""); box.hidden = !msg;
+  };
   const guard = async (btn, box, fn) => {
-    say(box, null); btn.disabled = true;
+    say(box, null); btn.disabled = true; btn.classList.add("zh-busy"); btn.setAttribute("aria-busy", "true");
     try { await fn(); } catch (e) { say(box, e.message); }
-    btn.disabled = false;
+    btn.disabled = false; btn.classList.remove("zh-busy"); btn.removeAttribute("aria-busy");
   };
   // 发验证码按钮：60 秒内不能重发
   function codeButton(getEmail, box, extra = () => ({}), onSent) {
@@ -142,14 +149,15 @@
     b.addEventListener("click", async () => {
       const email = getEmail();
       if (!email || !/^\S+@\S+\.\S+$/.test(email)) { say(box, "先填一下邮箱"); return; }
-      say(box, null); b.disabled = true;
+      say(box, null); b.disabled = true; b.classList.add("zh-busy");
       try {
         await extra(email);
+        b.classList.remove("zh-busy");
         onSent?.();
         let n = 60;
         b.textContent = `${n} 秒后重发`;
         t = setInterval(() => { n--; if (n <= 0) { clearInterval(t); b.disabled = false; b.textContent = "重新发送"; } else b.textContent = `${n} 秒后重发`; }, 1000);
-      } catch (e) { say(box, e.message); b.disabled = false; }
+      } catch (e) { say(box, e.message); b.disabled = false; b.classList.remove("zh-busy"); }
     });
     return b;
   }

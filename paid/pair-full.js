@@ -369,8 +369,8 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
     now: [stepText(me, "你"), stepText(ta, "TA "),
       `今年（${me.year.year} 年）是${me.year.gz}年：对你的天干是${me.year.shishen.split(" · ")[0]}，对 TA 的天干是${ta.year.shishen.split(" · ")[0]}。`,
       yearCross(me, ta, "你", "TA 的"), yearCross(ta, me, "TA ", "你的")].filter(Boolean),
-    a: me.dayun.map((d) => ({ startAge: d.startAge, gz: d.gz, year: ((meta.a && meta.a.birthYear) || 0) + d.startAge, isNow: d.isNow })),
-    b: ta.dayun.map((d) => ({ startAge: d.startAge, gz: d.gz, year: ((meta.b && meta.b.birthYear) || 0) + d.startAge, isNow: d.isNow })),
+    a: me.dayun.map((d) => ({ startAge: d.startAge, gz: d.gz, year: d.startYear ?? (((meta.a && meta.a.birthYear) || 0) + d.startAge), isNow: d.isNow })),
+    b: ta.dayun.map((d) => ({ startAge: d.startAge, gz: d.gz, year: d.startYear ?? (((meta.b && meta.b.birthYear) || 0) + d.startAge), isNow: d.isNow })),
   };
 
   const now = meta.now || (() => { const t = new Date(Date.now() + 8 * 3600e3); return { year: t.getUTCFullYear(), month: t.getUTCMonth() + 1, day: t.getUTCDate() }; })();

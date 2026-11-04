@@ -1,0 +1,46 @@
+// 把 src/ 里拆开的样式和界面脚本拼回 try.html（各在一对标记之间）。try.html 是生成的：样式改 src/styles/，界面脚本改 src/ui/。
+// 为什么不让浏览器分开加载：文件名不带版本号的脚本、样式会被浏览器缓存，新页面配旧文件会出事（2026-10-28 出过一次）。
+// 拼进同一个页面，发布出去仍是一个整文件，缓存规则不变。
+// 用法：
+//   node tools/build-ui.mjs           拼好并写回 try.html
+//   node tools/build-ui.mjs --check   只检查 try.html 是不是最新（不是就退出码 1），测试里用
+
+import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+
+// 每一段：标记开始、标记结束、来源目录。要再拆别的部分，就在这里加一项
+const PARTS = [
+  { start: "/* 样式打包：开始（由 tools/build-ui.mjs 生成，不要手改；样式在 src/styles/ 里改） */", end: "/* 样式打包：结束 */", dir: "src/styles", ext: ".css" },
+  { start: "// 界面脚本打包：开始（由 tools/build-ui.mjs 生成，不要手改；界面脚本在 src/ui/ 里改）", end: "// 界面脚本打包：结束", dir: "src/ui", ext: ".js" },
+];
+
+// 按文件名顺序拼：样式的先后会影响谁盖过谁，脚本里后面的会用到前面的，所以文件名前面的数字就是顺序
+const read = ({ dir, ext }) => readdirSync(join(root, dir)).filter((f) => f.endsWith(ext)).sort()
+  .map((f) => readFileSync(join(root, dir, f), "utf8")).join("");
+
+export function buildUi({ check = false } = {}) {
+  const file = join(root, "try.html");
+  const old = readFileSync(file, "utf8");
+  let out = old;
+  for (const part of PARTS) {
+    const a = out.indexOf(part.start), b = out.indexOf(part.end);
+    if (a < 0 || b < a) throw new Error(`try.html 里找不到标记：${part.start.slice(0, 20)}…`);
+    out = out.slice(0, a + part.start.length) + "\n" + read(part) + out.slice(b);
+  }
+  if (out === old) return { changed: false };
+  if (!check) writeFileSync(file, out);
+  return { changed: true };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const check = process.argv.includes("--check");
+  const { changed } = buildUi({ check });
+  if (check) {
+    console.log(changed ? "try.html 不是最新的：src/ 里改过东西，请运行 node tools/build-ui.mjs" : "try.html 是最新的");
+    process.exit(changed ? 1 : 0);
+  }
+  console.log(changed ? "已更新 try.html" : "try.html 已是最新");
+}

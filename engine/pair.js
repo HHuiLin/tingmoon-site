@@ -160,14 +160,19 @@ export function pairMatch(me, ta, relation = "friend") {
 // 文字里的“你”是看这页的人，“TA ”是另一位（页面再把“TA ”换成对方的称呼）。语气规矩同上：不给分数、不说好坏。
 // ===========================================================================
 
-// 浏览器发给服务器、服务器再发给对方的命盘（只有四柱、性别、大运、年份），还原成报告用的数据
-export function repOfChart(c) {
+// 浏览器发给服务器、服务器再发给对方的命盘（只有四柱、性别、大运、年份），还原成排盘结果的样子；十神在这里重新算，不信任浏览器发来的。
+// 大运的 startYear / startMonth / startDay 是真实起运日期，旧版本发来的没有，缺了就退回只按整岁算
+export function resultOfChart(c) {
   const d = GAN.indexOf(c.pillars.day.gan);
   const pillar = (q) => (q ? { gan: q.gan, zhi: q.zhi, shishen: shishenOf(d, GAN.indexOf(q.gan)) } : null);
-  return buildReport({
+  return {
     pillars: { year: pillar(c.pillars.year), month: pillar(c.pillars.month), day: pillar(c.pillars.day), hour: pillar(c.pillars.hour) },
-    dayun: c.dayun.map((x) => ({ gz: x.gz, startAge: x.startAge, xiaoyun: false })),
+    dayun: c.dayun.map((x) => ({ gz: x.gz, startAge: x.startAge, startYear: x.startYear, startMonth: x.startMonth, startDay: x.startDay, xiaoyun: false })),
     currentGz: c.currentGz, currentYear: c.currentYear, sex: c.sex,
-  }, c.birthYear, c.currentYear);
+  };
+}
+
+export function repOfChart(c) {
+  return buildReport(resultOfChart(c), c.birthYear, c.currentYear);
 }
 

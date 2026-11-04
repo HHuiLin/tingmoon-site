@@ -276,10 +276,13 @@ export function computeCore({
     const preEnd = qm === 0 ? `${qy}岁` : `${qy}岁${qm}个月`;
     dayun.push({ step: "起运前", ages: `0岁-${preEnd}`, gz: mGan + mZhi, xiaoyun: true });
   }
+  const startTime = limit.getEndTime(); // 起运的时刻 = 出生 + 起运年月日
   let fortune = limit.getStartDecadeFortune();
   for (let n = 1; n <= 8; n++) {
-    const a0 = qy + (n - 1) * 10;
-    dayun.push({ step: String(n), ages: `${a0}-${a0 + 9}岁`, startAge: a0, gz: fortune.getName() });
+    // 岁数按虚岁、按起运那天所在的年份算（出生那年算 1 岁）：1999 年出生、2005 年 12 月起运，第一步是 7 岁，之后 17、27……
+    const a0 = startTime.getYear() + (n - 1) * 10 - date.year + 1;
+    // startYear/Month/Day：这一步大运真正开始的日期（起运日期往后每 10 年一步）；startAge 是那一年的虚岁
+    dayun.push({ step: String(n), ages: `${a0}-${a0 + 9}岁`, startAge: a0, startYear: startTime.getYear() + (n - 1) * 10, startMonth: startTime.getMonth(), startDay: startTime.getDay(), gz: fortune.getName() });
     fortune = fortune.next(1);
   }
 
@@ -307,7 +310,9 @@ export function computeCore({
     zishi,
     pillars,
     forward,
-    qiyun: { years: qy, months: qm, days: qiyunDays, text: qm ? `${qy}岁${qm}个月` : `${qy}岁` },
+    // 起运：几岁几个月（text）、精确到一位小数的岁数（age，3 天折 1 岁）、起运的年月日
+    qiyun: { years: qy, months: qm, days: qiyunDays, text: qm ? `${qy}岁${qm}个月` : `${qy}岁`, age: Math.round(qiyunDays / 3 * 10) / 10,
+      year: startTime.getYear(), month: startTime.getMonth(), day: startTime.getDay() },
     dayun,
     currentYear: showYear,
     currentGz: liunianGz(showYear),

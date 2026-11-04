@@ -7,6 +7,7 @@ import { readFileSync, existsSync, statSync, readdirSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Miniflare } from "miniflare";
+import { buildUi } from "./build-ui.mjs";
 import { onRequestPost } from "../functions/api/feedback.js";
 import { onRequestPost as contentPost } from "../functions/api/content/[module].js";
 import { onRequest as accountRequest } from "../functions/api/account/[action].js";
@@ -66,5 +67,7 @@ createServer(async (req, res) => {
   if (!extname(rel) && existsSync(join(root, rel + ".html"))) rel += ".html";
   const file = normalize(join(root, rel));
   if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404).end("没有这个文件"); return; }
+  // 页面是 src/ 里的小文件拼出来的：每次打开页面前先拼一遍，改了样式刷新就能看到
+  if (file === join(root, "try.html")) buildUi();
   res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream" }).end(readFileSync(file));
 }).listen(PORT, "127.0.0.1", () => console.log(`本地测试地址：http://localhost:${PORT}/try.html`));

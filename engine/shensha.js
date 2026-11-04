@@ -89,6 +89,44 @@ const pairIn = (list, a, b) => list.find((s) => s === a + b || s === b + a) || "
 const pairKey = (obj, a, b) => pairIn(Object.keys(obj), a, b);
 
 /**
+ * 两柱（各有 gan、zhi）之间的天干合冲、地支合冲刑害破。四柱互相看，和大运、流年看命盘，用的是同一份规则。
+ * 每项：{ part: "干"|"支", kind, name, hua?, huaOk?, sub? }
+ */
+function pairRelations(a, b, monthEl) {
+  const out = [];
+  let m;
+  if ((m = pairKey(GAN_HE, a.gan, b.gan))) out.push({ part: "干", kind: "合", name: `${m}合化${GAN_HE[m]}`, hua: GAN_HE[m], huaOk: monthEl === GAN_HE[m] });
+  if ((m = pairIn(GAN_CHONG, a.gan, b.gan))) out.push({ part: "干", kind: "冲", name: `${m}相冲` });
+  const x = a.zhi, y = b.zhi;
+  if ((m = pairKey(ZHI_HE, x, y))) out.push({ part: "支", kind: "合", name: `${m}合${ZHI_HE[m]}` });
+  if ((m = pairIn(ZHI_CHONG, x, y))) out.push({ part: "支", kind: "冲", name: `${m}相冲` });
+  const xing = XING.find(([g]) => x !== y && g.includes(x) && g.includes(y));
+  if (xing) out.push({ part: "支", kind: "刑", name: `${[...xing[0]].filter((z) => z === x || z === y).join("")}相刑`, sub: xing[1] });
+  if (x === y && ZIXING.includes(x)) out.push({ part: "支", kind: "刑", name: `${x}${y}自刑` });
+  if ((m = pairIn(ZHI_HAI, x, y))) out.push({ part: "支", kind: "害", name: `${m}相害` });
+  if ((m = pairIn(ZHI_PO, x, y))) out.push({ part: "支", kind: "破", name: `${m}相破` });
+  return out;
+}
+
+/**
+ * 一堆地支凑成三合、半合（有中间那个字才算半合）、三会。must 不为空时，只要带这个字的组合（大运流年用：必须是它凑齐的）。
+ * 每项：{ kind, name, el, members }，members 是参与的地支
+ */
+function groupRelations(zhis, must) {
+  const out = [];
+  const wanted = (g) => !must || g.includes(must);
+  for (const [g, el] of SANHE.filter(([g]) => wanted(g))) {
+    const have = [...g].filter((z) => zhis.includes(z));
+    if (have.length === 3) out.push({ kind: "三合", name: `${g}三合${el}局`, el, members: have });
+    else if (have.length === 2 && have.includes(g[1])) out.push({ kind: "半合", name: `${have.join("")}半合${el}局`, el, members: have });
+  }
+  for (const [g, el] of SANHUI.filter(([g]) => wanted(g))) {
+    if ([...g].every((z) => zhis.includes(z))) out.push({ kind: "三会", name: `${g}三会${el}方`, el, members: [...g] });
+  }
+  return out;
+}
+
+/**
  * 四柱之间的干支关系。每项：{ part: "干"|"支", kind, name, where, near, hua? }
  * kind：合 / 冲 / 刑 / 害 / 破 / 三合 / 半合 / 三会
  */
@@ -96,38 +134,38 @@ export function ganzhiRelations(pillars) {
   const ks = KEYS.filter((k) => pillars[k]);
   const monthEl = zhiEl(pillars.month.zhi);
   const out = [];
-  const near = (i, j) => j - i === 1;
 
   for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) {
-    const a = pillars[ks[i]], b = pillars[ks[j]];
     const where = `${POS[ks[i]]}${POS[ks[j]]}`;
-    const n = near(i, j);
-    let m;
-    if ((m = pairKey(GAN_HE, a.gan, b.gan))) out.push({ part: "干", kind: "合", name: `${m}合化${GAN_HE[m]}`, where, near: n, hua: GAN_HE[m], huaOk: monthEl === GAN_HE[m] });
-    if ((m = pairIn(GAN_CHONG, a.gan, b.gan))) out.push({ part: "干", kind: "冲", name: `${m}相冲`, where, near: n });
-
-    const x = a.zhi, y = b.zhi;
-    if ((m = pairKey(ZHI_HE, x, y))) out.push({ part: "支", kind: "合", name: `${m}合${ZHI_HE[m]}`, where, near: n });
-    if ((m = pairIn(ZHI_CHONG, x, y))) out.push({ part: "支", kind: "冲", name: `${m}相冲`, where, near: n });
-    const xing = XING.find(([g]) => x !== y && g.includes(x) && g.includes(y));
-    if (xing) out.push({ part: "支", kind: "刑", name: `${[...xing[0]].filter((z) => z === x || z === y).join("")}相刑`, where, near: n, sub: xing[1] });
-    if (x === y && ZIXING.includes(x)) out.push({ part: "支", kind: "刑", name: `${x}${y}自刑`, where, near: n });
-    if ((m = pairIn(ZHI_HAI, x, y))) out.push({ part: "支", kind: "害", name: `${m}相害`, where, near: n });
-    if ((m = pairIn(ZHI_PO, x, y))) out.push({ part: "支", kind: "破", name: `${m}相破`, where, near: n });
+    for (const r of pairRelations(pillars[ks[i]], pillars[ks[j]], monthEl)) out.push({ ...r, where, near: j - i === 1 });
   }
 
-  // 三合、半合（有中间那个字才算半合）、三会：看四柱地支整体
-  const zhis = ks.map((k) => pillars[k].zhi);
   // 参与的几柱，按年月日时的顺序写
   const posOf = (set) => ks.filter((k) => set.includes(pillars[k].zhi)).map((k) => POS[k]).join("");
-  for (const [g, el] of SANHE) {
-    const have = [...g].filter((z) => zhis.includes(z));
-    if (have.length === 3) out.push({ part: "支", kind: "三合", name: `${g}三合${el}局`, where: posOf(have), near: true, el });
-    else if (have.length === 2 && have.includes(g[1])) out.push({ part: "支", kind: "半合", name: `${have.join("")}半合${el}局`, where: posOf(have), near: true, el });
+  for (const { members, ...r } of groupRelations(ks.map((k) => pillars[k].zhi))) out.push({ part: "支", ...r, where: posOf(members), near: true });
+  return out;
+}
+
+/**
+ * 一组干支（大运 / 流年 / 流月）和命盘四柱（以及可选的另一组，比如流年再看大运）之间的关系。
+ * subject: "癸未"；others: [{ key: "year"|"month"|"day"|"hour"|"dayun"|"liunian", gan, zhi }]
+ * 每项：{ part: "干"|"支"|"柱", kind, name, key, hua?, huaOk?, el? }
+ * 柱：伏吟（和那一柱一模一样）、反吟（天克地冲）。三合、三会只算因为这一组才凑齐的，key 记 "all"。
+ */
+export function luckRelations(subject, others, monthZhi) {
+  const me = { gan: subject[0], zhi: subject[1] };
+  const monthEl = zhiEl(monthZhi);
+  const out = [];
+  for (const o of others) {
+    const rels = pairRelations(me, o, monthEl);
+    for (const r of rels) out.push({ ...r, key: o.key });
+    if (me.gan === o.gan && me.zhi === o.zhi) out.push({ part: "柱", kind: "伏吟", name: `${subject}伏吟`, key: o.key });
+    else if (rels.some((r) => r.part === "干" && r.kind === "冲") && rels.some((r) => r.part === "支" && r.kind === "冲")) {
+      out.push({ part: "柱", kind: "反吟", name: `${subject}${o.gan}${o.zhi}天克地冲`, key: o.key });
+    }
   }
-  for (const [g, el] of SANHUI) {
-    if ([...g].every((z) => zhis.includes(z))) out.push({ part: "支", kind: "三会", name: `${g}三会${el}方`, where: posOf([...g]), near: true, el });
-  }
+  const zhis = [...new Set([me.zhi, ...others.map((o) => o.zhi)])];
+  for (const { members, ...r } of groupRelations(zhis, me.zhi)) out.push({ part: "支", ...r, key: "all" });
   return out;
 }
 
