@@ -46,6 +46,7 @@
 <link rel="stylesheet" href="assets/moyi.css">
 <link rel="stylesheet" href="assets/zhanghao.css">
 <link rel="stylesheet" href="assets/lianxi.css">
+<link rel="stylesheet" href="assets/hezuo.css">
 <style>
 /* 样式打包：开始（由 tools/build-ui.mjs 生成，不要手改；样式在 src/index/styles/ 里改） */
   /* 马善政楷书（开源 OFL）：只截了“慢听临月”四个字，2.5KB，用在竖排和朱印落款 */
@@ -640,6 +641,12 @@
 </header>
 
 <main id="top">
+  <!-- 合作位 · 题签条（放在第一屏最上面）：没有合作时淡淡的，鼠标放上去才正常显示 -->
+  <div class="hz-qian hz-kong" data-hezuo="qian" aria-hidden="true">
+    <span class="hz-yin">合作</span>
+    <div class="hz-view"><div class="hz-track"></div></div>
+  </div>
+
   <!-- 第一屏 · 门 -->
   <div class="wrap gate">
     <div class="yun-tai" aria-hidden="true"><div class="yue-wu"><video src="assets/yue/yun.mp4" poster="assets/yue/yun.jpg" muted loop playsinline disablepictureinpicture preload="none" tabindex="-1"></video></div></div>
@@ -718,6 +725,7 @@
           <div class="men-ji" aria-hidden="true"><i style="--w:16px;--h:92px;--s:#56604F"></i><i style="--w:13px;--h:84px;--s:#6B4B3D"></i><i style="--w:9px;--h:78px;--s:#E6DECD"></i><i style="--w:8px;--h:74px;--s:#DDD3BF"></i><i style="--w:11px;--h:80px;--s:#8A7058"></i><i style="--w:14px;--h:88px;--s:#7D4C3D"></i><i style="--w:12px;--h:82px;--s:#4E5A66"></i><i style="--w:10px;--h:79px;--s:#DDD7C6"></i><i style="--w:9px;--h:76px;--s:#E9E2D4"></i><i style="--w:13px;--h:85px;--s:#EEE7D9"></i></div>
           <span class="go">进书房 <i>→</i></span>
         </a>
+        <span class="hz-ji hz-kong" data-hezuo="shuji" aria-hidden="true"><span class="hz-yin">合作</span></span>
       </div>
       <div class="later jian ci" id="yiyang">
         <div class="room-head">
@@ -792,6 +800,7 @@
 <script src="assets/moyi.js" defer></script>
 <script src="assets/zhanghao.js" defer></script>
 <script src="assets/lianxi.js" defer></script>
+<script src="assets/hezuo.js" defer></script>
 <script src="assets/vendor/motion.js" defer></script>
 <script src="assets/xian.js" defer></script>
 <script src="assets/sizhu.js" defer></script>

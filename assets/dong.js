@@ -47,10 +47,18 @@
   /* 滚动：离开第一屏 */
   const gate = document.querySelector(".gate"), yun = document.querySelector(".yun-tai"), yueTai = document.querySelector(".yue-wei");
   if (gate && yun) {
-    scroll(animate(yun, { y: [0, 130], opacity: [1, .25] }, { ease: "linear" }), { target: gate, offset: ["start start", "end start"] });
-    scroll(animate(yueTai, { y: [0, 130] }, { ease: "linear" }), { target: gate, offset: ["start start", "end start"] });
+    /* 直接把动画交给 scroll() 的话，Motion 会忽略这里写的区间、改用“整段经过屏幕”的默认区间，
+       页面一打开云就被推下去一半，云的上沿露出一条直线（2026-11-04 发现）。
+       所以动画先停住，由 scroll() 的回调按“第一屏顶部到第一屏底部”的进度去拨它。
+       （Motion 的 animate() 返回的对象不能直接设时间，这里用浏览器自带的动画。） */
+    const lian = (el, from, to) => { const a = el.animate([from, to], { duration: 1000, easing: "linear", fill: "both" }); a.pause(); return a; };
+    const dong = [
+      lian(yun, { transform: "translateY(0)", opacity: 1 }, { transform: "translateY(130px)", opacity: .25 }),
+      lian(yueTai, { transform: "translateY(0)" }, { transform: "translateY(130px)" }),
+    ];
     const vert = gate.querySelector(".vert");
-    if (vert) scroll(animate(vert, { y: [0, -56] }, { ease: "linear" }), { target: gate, offset: ["start start", "end start"] });
+    if (vert) dong.push(lian(vert, { transform: "translateY(0)" }, { transform: "translateY(-56px)" }));
+    scroll(p => dong.forEach(a => { a.currentTime = p * 1000; }), { target: gate, offset: ["start start", "end start"] });
   }
 
   /* 屋名一字一字洇出来（读屏软件仍读整个词） */
