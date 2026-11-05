@@ -547,7 +547,7 @@
   @keyframes pgIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .xiang.shu-ye .xz-book { animation: none; } }
   .bk-pages { position: absolute; inset: 0; }
-  .bk-ji { position: absolute; left: 50%; top: 0; bottom: 0; width: 34px; margin-left: -17px; pointer-events: none; z-index: 400; background: linear-gradient(90deg, transparent, rgba(0, 0, 0, .17) 46%, rgba(0, 0, 0, .17) 54%, transparent); mix-blend-mode: multiply; }
+  .bk-ji { position: absolute; left: 50%; top: 0; bottom: 0; width: 44px; margin-left: -22px; pointer-events: none; z-index: 400; background: linear-gradient(90deg, transparent, rgba(0, 0, 0, .08) 28%, rgba(0, 0, 0, .17) 48.5%, rgba(255, 255, 255, .07) 50%, rgba(0, 0, 0, .12) 52%, rgba(0, 0, 0, .06) 72%, transparent); mix-blend-mode: multiply; }
   .xz-book.dan .bk-ji { display: none; }
   /* 整本书的影子 */
   .xz-book.liang .bk-pages::before { content: ""; position: absolute; inset: 1% 0 -2%; z-index: -1; box-shadow: 0 34px 56px -26px rgba(36, 34, 31, .42); }
@@ -572,9 +572,17 @@
     border: 1px solid rgba(var(--ink-rgb), .12);
   }
   /* 右页：靠书脊那一侧（左边）深一点；左页反过来 */
-  .ye-r { background-image: linear-gradient(90deg, rgba(var(--ink-rgb), .12), transparent 7%); border-left: 0; }
-  .ye-l { background-image: linear-gradient(270deg, rgba(var(--ink-rgb), .12), transparent 7%); border-right: 0; }
-  .dan .ye-r { border-left: 1px solid rgba(var(--ink-rgb), .12); background-image: linear-gradient(90deg, rgba(var(--ink-rgb), .09), transparent 5%); }
+  .ye-r { background-image: linear-gradient(90deg, rgba(var(--ink-rgb), .16), rgba(var(--ink-rgb), .06) 5%, transparent 15%), linear-gradient(270deg, rgba(var(--ink-rgb), .07), transparent 5%); border-left: 0; }
+  .ye-l { background-image: linear-gradient(270deg, rgba(var(--ink-rgb), .16), rgba(var(--ink-rgb), .06) 5%, transparent 15%), linear-gradient(90deg, rgba(var(--ink-rgb), .07), transparent 5%); border-right: 0; }
+  .dan .ye-r { border-left: 1px solid rgba(var(--ink-rgb), .12); background-image: linear-gradient(90deg, rgba(var(--ink-rgb), .16), rgba(var(--ink-rgb), .06) 4%, transparent 12%), linear-gradient(270deg, rgba(var(--ink-rgb), .07), transparent 5%); }
+  /* 纸纹：很淡的一层颗粒，让纸不是一块平的色；在字的下面 */
+  .ye::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35; mix-blend-mode: multiply; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .25 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url%28%23n%29'/%3E%3C/svg%3E"); }
+  /* 书的厚度和封面：纸页两侧露出一叠纸边，下面垫着一块比纸大一圈的封面板；都在纸的外面，不挡字 */
+  .xz-book::before { content: ""; position: absolute; inset: -7px -10px -10px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 22%, var(--card)); box-shadow: inset 0 0 0 1px rgba(var(--ink-rgb), .2), 0 34px 56px -26px rgba(0, 0, 0, .5); pointer-events: none; }
+  .xz-book::after { content: ""; position: absolute; inset: 2px -6px -3px; pointer-events: none; z-index: 1; background-repeat: no-repeat; background-size: 6px 100%, 6px 100%; background-position: left, right;
+    background-image: repeating-linear-gradient(90deg, rgba(var(--ink-rgb), .34) 0 1px, color-mix(in srgb, var(--card) 88%, var(--ink)) 1px 2px), repeating-linear-gradient(270deg, rgba(var(--ink-rgb), .34) 0 1px, color-mix(in srgb, var(--card) 88%, var(--ink)) 1px 2px); }
+  .xz-book.dan::before { inset: -6px -8px -9px -8px; }
+  .xz-book.dan::after { background-size: 0 0, 6px 100%; }
   /* 页里的字多了就能上下滑，滚动条不显示 */
   .ye-nei { height: 100%; box-sizing: border-box; padding: 7.5% 9% 12% 10%; overflow-y: auto; overscroll-behavior: contain; }
   .ye-l .ye-nei { padding: 7.5% 10% 12% 9%; }
