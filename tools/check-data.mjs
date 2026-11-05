@@ -180,9 +180,9 @@ const Y = ctx.window.YIYANG;
   p.push(...bad);
   check(`节气数据 ${D.from}–${D.to}：格式、顺序、读取脚本`, p);
 
-  // 对账：八字站的精确引擎就在旁边时，每一年每一个节气、每一天的干支都对一遍
+  // 对账：八字站的精确引擎（bazi/engine）在同一个仓库里，，每一年每一个节气、每一天的干支都对一遍
   try {
-    const eng = await import(new URL("../../bazi-report/engine/bazi-core.js", import.meta.url).href);
+    const eng = await import(new URL("../bazi/engine/bazi-core.js", import.meta.url).href);
     const LON = [285, 300, 315, 330, 345, 0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240, 255, 270];
     const q = [];
     for (let y = D.from; y <= D.to; y++) LON.forEach((lon, i) => {
@@ -196,7 +196,7 @@ const Y = ctx.window.YIYANG;
     }
     check(`和八字站精确引擎对账：${(D.to - D.from + 1) * 24} 个节气日期、${days} 天干支`, q.slice(0, 10));
   } catch (e) {
-    console.log(`跳过  和八字站精确引擎对账（找不到旁边的 bazi-report 文件夹：${e.code || e.message}）`);
+    console.log(`跳过  和八字站精确引擎对账（找不到 bazi/engine：${e.code || e.message}）`);
   }
 }
 

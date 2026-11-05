@@ -1,8 +1,10 @@
 {
-  "name": "tingmoon-site",
+  "name": "tingmoon",
   "private": true,
   "scripts": {
     "test": "node tools/run-tests.mjs",
+    "test:bazi": "node bazi/tools/run-tests.mjs",
+    "test:all": "node tools/run-tests.mjs && node bazi/tools/run-tests.mjs",
     "build": "node tools/build-ui.mjs",
     "preview": "python tools/serve.py 8793"
   }

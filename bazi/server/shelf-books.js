@@ -13,5 +13,6 @@ export const BOOKS = {
   "menghua": "东京梦华录",
   "youji": "小窗幽记",
   "yongqi": "被讨厌的勇气",
-  "zibei": "自卑与超越"
+  "zibei": "自卑与超越",
+  "renzhi": "认知觉醒"
 };

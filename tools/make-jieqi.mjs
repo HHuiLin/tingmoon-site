@@ -1,15 +1,15 @@
 // 生成 assets/jieqi-data.js：二十四节气的日期，和一个“今日干支”的起点。
 // 为什么：以前首页、颐养、日历脚本各抄了一份“寿星公式”，自己算；公式在个别年份会差一天（2026 年雨水就算成了 2/19，实际是 2/18）。
-// 现在全站只用一个来源：八字站的精确引擎（bazi-report/engine，tyme4ts，精确到秒），由这个脚本把结果算好、写成数据，页面只读不算。
+// 现在全站只用一个来源：八字站的精确引擎（bazi/engine，tyme4ts，精确到秒），由这个脚本把结果算好、写成数据，页面只读不算。
 // 什么时候跑：快到 2100 年需要往后续，或者八字站引擎升级以后：node tools/make-jieqi.mjs
-// 需要八字站文件夹（bazi-report）和主站文件夹（tingmoon-site）放在同一个上级目录里。
+// 八字站和主站在同一个仓库里：bazi/ 就是八字站。
 
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const engine = pathToFileURL(join(root, "..", "bazi-report", "engine", "bazi-core.js")).href;
+const engine = pathToFileURL(join(root, "bazi", "engine", "bazi-core.js")).href;
 const { solarTermUs, usToBeijing, dayGz, GAN, ZHI } = await import(engine);
 
 // 从小寒数起的 24 个节气的太阳黄经（页面里节气序号也是这个顺序：0 小寒、1 大寒、2 立春……23 冬至）

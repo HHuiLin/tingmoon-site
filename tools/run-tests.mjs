@@ -9,6 +9,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const CHECKS = [
   ["ui-build", process.execPath, ["tools/test-ui-build.mjs"], 30],
   ["data", process.execPath, ["tools/check-data.mjs"], 30],
+  ["shared", process.execPath, ["tools/check-shared.mjs"], 30],
   ["pages", "python", ["tools/test-pages.py"], 60],
 ];
 const want = process.argv.slice(2);

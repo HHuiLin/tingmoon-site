@@ -1,12 +1,12 @@
 # 白话命书（bazi.tingmoon.com）
 
-Cloudflare Pages：静态试算页 + `functions/` 服务端接口 + D1 数据库。动手前先看 `../出过的问题与避坑清单.md`。
+Cloudflare Pages：静态试算页 + `functions/` 服务端接口 + D1 数据库。这是 `tingmoon-site` 仓库里的 `bazi/` 目录，主站在上一级。动手前先看 `../../出过的问题与避坑清单.md`，和上一级的 `README.md`。
 
 ## 哪些文件是生成的，不要手改
 
 - `try.html`：样式在 `src/styles/` 改，界面脚本在 `src/ui/` 改，然后 `node tools/build-ui.mjs` 拼回去。脚本和样式特意拼在页面里，不要改成外链（浏览器缓存新页面配旧文件，曾让整页空白）。
 - `dist/`：`node tools/build-site.mjs` 生成，是真正发布的内容。
-- `vendor/zhanghao.*`：从主站账号组件同步，不要在这里改。
+- `vendor/zhanghao.*`：从上一级 `assets/zhanghao.*` 同步，不要在这里改；`server/shelf-books.js` 从上一级 `assets/shufang.json` 同步，用 `node tools/sync-shelf-books.mjs`。
 - `sample.html` 是手写的静态样张，不是产品页。
 
 ## 目录
@@ -20,7 +20,7 @@ Cloudflare Pages：静态试算页 + `functions/` 服务端接口 + D1 数据库
 
 ```bash
 node tools/dev-server.mjs        # 本机预览，打开 http://localhost:8792/try.html
-cd tools && npm test             # 全部测试，约 7 分钟，最慢的是 account 和 security
+node tools/run-tests.mjs         # 全部测试（在 bazi/ 里跑），约 7 分钟，最慢的是 account 和 security
 ```
 
 ## 不许动
@@ -29,4 +29,4 @@ cd tools && npm test             # 全部测试，约 7 分钟，最慢的是 ac
 
 ## 上线
 
-只推 GitHub `HHuiLin/bazi-cece`。文件在最外层，不要提交到本地空 main。
+随主站一起推 `HHuiLin/tingmoon-site`（旧的 `bazi-cece` 仓库已停用）。部署：`node tools/build-site.mjs`，再 `wrangler pages deploy dist --project-name bazi-cece --branch main`。

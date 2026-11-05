@@ -39,7 +39,7 @@
     return n;
   };
 
-  const state = { ready: false, open: false, user: null, welcomeGift: false };
+  const state = { ready: false, open: false, user: null, welcomeGift: false, notice: 0 };
   const subs = new Set();
   const emit = (type) => {
     for (const f of subs) { try { f(type); } catch {} }
@@ -57,24 +57,52 @@
     return j;
   };
 
+  // 书房的消息（回复、同感、通过审核、被折叠）：接口在同一台服务器的 /api/shelf
+  const shelf = async (path, body) => {
+    const res = await fetch(BASE + "/api/shelf/" + path, {
+      credentials: "include",
+      ...(body === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+    }).catch(() => { throw new Error("网络不太好，过一会儿再试"); });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.error || "网络不太好，过一会儿再试");
+    return j;
+  };
+  // 点消息要去的主站书房：八字站（含本机的账号服务）上要写全网址，主站自己用相对地址
+  const onBazi = /(^|\.)bazi(-cn)?\.tingmoon\.com$/.test(host) || (/^(localhost|127\.0\.0\.1)$/.test(host) && location.port === LOCAL_PORT);
+  const MAIN = onBazi ? (/^(localhost|127\.0\.0\.1)$/.test(host) ? `http://${host}:8793` : "https://tingmoon.com") : "";
+
   // 上次读到的登录状态记在这台设备上（"1" 登录了、"0" 没登录），下次打开先按它显示按钮，不等服务器；读回来后再校正。
   // 这只是显示用的提示，真正的登录凭证是 HttpOnly cookie，由服务器判断
   const HINT = "tm-id-hint";
   const hintGet = () => { try { return localStorage.getItem(HINT); } catch { return null; } };
   const hintSet = (v) => { try { localStorage.setItem(HINT, v); } catch {} };
   let btn = null;
+  // 角标：数字计数，BoardUI 徽标的做法（几条就写几；超过 99 写 99+），颜色是本站的朱，不另造颜色
+  const badge = (n) => el("i", { class: "zh-dot", "aria-hidden": "true" }, n > 99 ? "99+" : String(n));
   const paintBtn = () => {
     if (!btn) return;
     const user = state.ready && !state.stale ? !!state.user : hintGet() === "1";
     btn.hidden = state.ready && !state.open;
-    btn.replaceChildren(user ? "我的" : "登录");
-    btn.setAttribute("aria-label", user ? "我的账号" : "登录");
+    const n = user && state.ready && !state.stale ? state.notice : 0;
+    btn.replaceChildren(user ? "我的" : "登录", ...(n > 0 ? [badge(n)] : []));
+    btn.setAttribute("aria-label", user ? (n > 0 ? `我的账号，${n} 条新消息` : "我的账号") : "登录");
   };
 
   const YQ = "bazi-invite";
   const yqSaved = () => { try { return localStorage.getItem(YQ); } catch { return null; } };
   const yqClear = () => { try { localStorage.removeItem(YQ); } catch {} };
 
+  let noticeAt = 0;
+  async function loadNotice(force) {
+    if (!state.user) { if (state.notice) { state.notice = 0; paintBtn(); emit("notice"); } return; }
+    if (!force && Date.now() - noticeAt < 60000) return;
+    noticeAt = Date.now();
+    try {
+      const j = await shelf("notice-count");
+      if (j.unread !== state.notice) { state.notice = j.unread; paintBtn(); emit("notice"); }
+    } catch {}
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadNotice(); });
   async function refresh(type = "update") {
     try {
       const j = await call("me");
@@ -83,6 +111,7 @@
     } catch { state.ready = true; state.stale = true; state.open = hintGet() !== null; } // 读不到时，按上次的样子留着按钮
     paintBtn();
     emit(type);
+    loadNotice(true);
     return state;
   }
 
@@ -125,7 +154,7 @@
     document.documentElement.style.overflow = "hidden";
     document.addEventListener("keydown", key, true);
     build(ctx);
-    document.body.append(mask);
+    (document.querySelector("dialog[open]") || document.body).append(mask);
     const r = card.getBoundingClientRect();
     card.style.setProperty("--zh-ox", Math.max(0, Math.min(r.width, last[0] - r.left)) + "px");
     card.style.setProperty("--zh-oy", Math.max(0, Math.min(r.height, last[1] - r.top)) + "px");
@@ -237,6 +266,54 @@
     }, { label: "登录" });
   }
 
+  // ---- 消息中心：参考 BoardUI 的通知中心——标题 + 未读数 + 全部已读，选项卡，按时间分组，每条有未读点，空状态 ----
+  const dayKey = (iso) => { const d = new Date(iso), n = new Date(), s = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); const diff = Math.round((s(n) - s(d)) / 86400000); return diff <= 0 ? "今天" : diff === 1 ? "昨天" : "更早"; };
+  const ago = (iso) => { const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000); return s < 90 ? "刚刚" : s < 3600 ? Math.round(s / 60) + " 分钟前" : s < 86400 ? Math.round(s / 3600) + " 小时前" : s < 86400 * 30 ? Math.round(s / 86400) + " 天前" : iso.slice(0, 10); };
+  const noticeText = (i) => {
+    const what = i.target.startsWith("n:") ? "读后感" : "发言";
+    if (i.kind === "reply") return `${i.from || "有人"} 回复了你`;
+    if (i.kind === "like") return `${i.n > 1 ? i.n + " 人" : "有人"}对你的${what}表示同感`;
+    if (i.kind === "pass") return `你的${what}已上架`;
+    return `你的${what}被多人举报，先折叠了，我会看一下`;
+  };
+  function center() {
+    show((ctx) => {
+      let tab = "all", items = null, failed = "";
+      const body = el("div", { class: "zh-nbody" });
+      const mark = async (ids) => {
+        try { const r = await shelf("notice-read", ids === "all" ? { all: true } : { id: ids }); state.notice = r.unread; paintBtn(); emit("notice"); } catch {}
+      };
+      const draw = () => {
+        const un = items ? items.filter((i) => i.unread).length : 0;
+        const shown = (items || []).filter((i) => tab === "all" || (tab === "reply" ? i.kind === "reply" : i.kind !== "reply"));
+        const head = el("div", { class: "zh-nh" },
+          el("span", { class: "zh-cap", style: "margin:0" }, items ? (un ? `${un} 条没看` : "都看过了") : ""),
+          un ? el("button", { class: "zh-lk", type: "button", onclick: async () => { await mark("all"); items.forEach((i) => (i.unread = false)); draw(); } }, "全部已读") : null);
+        const seg = el("div", { class: "zh-seg three", role: "tablist" }, ...[["all", "全部"], ["reply", "回复"], ["other", "其他"]].map(([k, t]) =>
+          el("button", { type: "button", role: "tab", "aria-pressed": String(tab === k), onclick: () => { tab = k; draw(); } }, t)));
+        const list = el("div", { class: "zh-nl" });
+        if (failed) list.append(el("p", { class: "zh-ok", style: "padding:18px 0" }, failed));
+        else if (!items) list.append(el("p", { class: "zh-ok", style: "padding:18px 0" }, "正在取消息…"));
+        else if (!shown.length) list.append(el("p", { class: "zh-empty" }, tab === "reply" ? "还没有人回复你。" : "还没有消息。", el("br"), "有人回复你、对你的读后感表示同感，会出现在这里。"));
+        else for (const g of ["今天", "昨天", "更早"]) {
+          const rows = shown.filter((i) => dayKey(i.at) === g);
+          if (!rows.length) continue;
+          list.append(el("h3", { class: "zh-ng" }, g), ...rows.map((i) => el("a", {
+            class: "zh-ni" + (i.unread ? " un" : ""), href: `${MAIN}/shufang#${encodeURIComponent(i.book)}`,
+            onclick: () => { if (i.unread) mark(i.id); ctx.close(true); },
+          }, el("i", { class: "d", "aria-hidden": "true" }),
+            el("span", { class: "t" }, noticeText(i)),
+            i.snip ? el("span", { class: "q" }, i.snip) : null,
+            el("span", { class: "m" }, `${i.bookName ? "《" + i.bookName + "》 · " : ""}${ago(i.at)}`))));
+        }
+        body.replaceChildren(head, seg, list);
+      };
+      ctx.set(el("button", { class: "zh-lk zh-back", type: "button", onclick: () => panel() }, "← 我的账号"), el("h2", {}, "消息"), body);
+      draw();
+      shelf("notices").then((j) => { items = j.items; state.notice = j.unread; paintBtn(); emit("notice"); draw(); }).catch((e) => { failed = e.message; draw(); });
+    }, { wide: true, label: "消息" });
+  }
+
   // ---- 我的账号 ----
   const yuan = (n) => String(n);
   function panel() {
@@ -338,12 +415,14 @@
         await refresh("logout"); ctx.close(); toast("已退出登录");
       } }, "退出登录");
 
-      ctx.set(el("h2", {}, "我的账号"), el("p", { class: "zh-cap zh-who" }, u.email), bal, invite, settings, legal,
+      const msg = el("button", { class: "zh-msg", type: "button", onclick: () => center() }, el("span", {}, "消息"),
+        state.notice > 0 ? badge(state.notice) : el("em", {}, "没有新的"));
+      ctx.set(el("h2", {}, "我的账号"), el("p", { class: "zh-cap zh-who" }, u.email), msg, bal, invite, settings, legal,
         el("div", { class: "zh-foot" }, el("span", { class: "zh-cap", style: "margin:0" }, "临听月 · 全站通用的账号"), out));
     }, { wide: true, label: "我的账号" });
   }
 
-  const TmId = { state, login, panel, refresh, onBuy: null, on: (f) => (subs.add(f), () => subs.delete(f)) };
+  const TmId = { base: BASE, state, center, login, panel, refresh, onBuy: null, on: (f) => (subs.add(f), () => subs.delete(f)) };
   window.TmId = TmId;
 
   // ---- 导航里的按钮 ----
