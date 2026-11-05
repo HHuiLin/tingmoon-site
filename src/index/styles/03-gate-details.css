@@ -108,7 +108,6 @@
   .gate h1 .dim { color: var(--line); }
   .gate h1 .ting { position: relative; display: inline-block; }
   .gate p.lead { margin: 0 0 56px; max-width: 26em; font: 400 clamp(17px, 2vw, 20px)/1.9 var(--serif); color: var(--ink-soft); position: relative; }
-  .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 26px; position: relative; }
   .btn {
     display: inline-flex; align-items: center; gap: 10px; text-decoration: none;
     background: transparent; color: var(--ink-soft); border: 1px solid rgba(var(--ink-rgb), .42);

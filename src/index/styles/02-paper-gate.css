@@ -62,13 +62,6 @@
   .yue canvas { display: block; width: 100%; height: 100%; }
   .yue.tui { background: #F5F1E8; cursor: default; }
   .yue:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 6px; }
-  /* 提示：鼠标放上去才浮出来，在月亮下方，不碰左边的按钮 */
-  .yue-ti {
-    position: absolute; left: 70%; top: calc(34% + var(--kuan) * .0768 + 12px); transform: translateX(-50%); white-space: nowrap; pointer-events: none;
-    font: 400 12px/1.6 var(--sans); letter-spacing: .14em; color: var(--ink-soft); opacity: 0; transition: opacity .6s ease;
-  }
-  .yue:hover ~ .yue-ti, .yue:focus-visible ~ .yue-ti { opacity: .85; }
-  .yue[aria-expanded="true"] ~ .yue-ti { opacity: 0; }
   /* 调月相的小面板：贴着月亮下方，没有框，只有一层很薄的纸色 */
   .yue-ban {
     position: absolute; left: 70%; top: calc(34% + var(--kuan) * .0768 + 14px); width: 276px; margin-left: -138px; padding: 10px 14px 12px;

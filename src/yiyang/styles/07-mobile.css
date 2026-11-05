@@ -58,7 +58,7 @@
     .jq { width: 46px; }
     table { font-size: 13px; } th, td { padding: 10px 8px; }
     td:first-child { white-space: normal; }
-    .liuyan { padding: 76px 16px 84px; }
+    .liuyan { padding: 0 16px 84px; }
   }
 
   /* 页头一行放不下就先收间距，绝不折行：折成两行，文字就和右边的明暗按钮对不齐（小屏手机、调大了字号的手机会遇到） */

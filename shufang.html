@@ -172,9 +172,6 @@
   /* 移步换景：滑到哪里，哪里才浮出来 */
   .js .jian { opacity: 0; transform: translateY(14px); transition: opacity 1.1s ease, transform 1.1s var(--e-chu); }
   .js .jian.dao { opacity: 1; transform: none; }
-  /* 收尾：和首页一样，最后留一句话和一个留言的门 */
-  .liuyan { text-align: center; padding: 72px 24px 120px; }
-  .liuyan p { margin: 0 0 30px; color: var(--ink-mute); text-wrap: balance; }
   .tou .dot { width: 13px; height: 13px; align-self: center; background: var(--shufang);
     -webkit-mask: url("assets/ink-dot.svg") center / contain no-repeat; mask: url("assets/ink-dot.svg") center / contain no-repeat; }
   .tou h1 { margin: 0; font: 500 38px/1.2 var(--serif); letter-spacing: .2em; view-transition-name: shufang-ming; }
@@ -509,7 +506,6 @@
     .tou { padding-top: 56px; }
     .tou .state { margin-left: 0; width: 100%; }
     .huiying { display: none; }
-    .liuyan { padding: 56px 16px 84px; }
     .tou h1 { font-size: 32px; }
     .lei button { padding: 0 9px 0 calc(9px - .2em); font-size: 12px; }
     .ya.zuo { left: 6px; } .ya.you { right: 6px; }
@@ -658,18 +654,14 @@
 
   <div class="lx-wei">
     <div class="lx">
-      <b class="lx-ming">商务合作</b>
-      <span class="lx-ju">品牌合作、好物推荐，欢迎来聊</span>
+      <b class="lx-ming">联系我</b>
+      <span class="lx-ju">留言、反馈、商务合作，都可以</span>
       <span class="lx-act">
-        <a class="lx-go" href="https://t.me/LinTingMoon_bot" data-lz="zhi">给我留言</a>
         <button class="lx-wx" data-lx="wx" type="button" hidden>联系微信</button>
+        <a class="lx-go" href="https://t.me/LinTingMoon_bot" data-lz="zhi">Telegram</a>
       </span>
     </div>
   </div>
-
-  <section class="wrap liuyan">
-    <a class="btn jian" href="https://t.me/LinTingMoon_bot" data-lz="zhi">给我留言</a>
-  </section>
 </main>
 
 <div class="cur" id="cur" aria-hidden="true"><i class="q"></i><i class="d"></i><b>翻开</b></div>

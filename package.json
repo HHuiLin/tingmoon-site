@@ -1,0 +1,9 @@
+{
+  "name": "tingmoon-site",
+  "private": true,
+  "scripts": {
+    "test": "node tools/run-tests.mjs",
+    "build": "node tools/build-ui.mjs",
+    "preview": "python tools/serve.py 8793"
+  }
+}

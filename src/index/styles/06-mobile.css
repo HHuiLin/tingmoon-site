@@ -13,7 +13,6 @@
       mask-image: radial-gradient(ellipse 28% 33% at 70% 34%, #000 40%, transparent 100%);
     }
     .yue-ban { width: 244px; margin-left: -190px; }
-    .yue-ti { transform: translateX(-78%); }
     /* 面板展开时把下面的屋名往下让，不压字 */
     .gate { transition: margin-bottom .6s var(--e-chu); }
     .gate:has(.yue[aria-expanded="true"]) { margin-bottom: 108px; }
@@ -22,7 +21,6 @@
     .yusheng { left: 16px; bottom: 24px; }
     .shiling { letter-spacing: .2em; }
     .shiling-wei { margin-bottom: 22px; }
-    .huiying { display: none; }
     .grid, .rooms-later, .about { grid-template-columns: 1fr; }
     .men { padding: 28px 24px 26px; min-height: 280px; }
     .men::after { left: 24px; }

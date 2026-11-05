@@ -317,10 +317,9 @@
   .fenqi { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; font: 400 14.5px/1.9 var(--serif); color: var(--ink-soft); }
   .fenqi b { font-weight: 500; color: var(--ink); }
 
-  /* 收尾：一句提醒，留言的门 */
-  .liuyan { text-align: center; padding: 104px 24px 112px; }
-  .liuyan .tixing { margin: 0 0 36px; font: 400 13px/2 var(--serif); letter-spacing: .14em; color: var(--ink-mute); }
-  .liuyan p { margin: 0 0 30px; color: var(--ink-mute); }
+  /* 收尾：一句提醒 */
+  .liuyan { text-align: center; padding: 0 24px 112px; }
+  .liuyan .tixing { margin: 0; font: 400 13px/2 var(--serif); letter-spacing: .14em; color: var(--ink-mute); }
   .btn {
     display: inline-flex; align-items: center; gap: 10px; text-decoration: none; cursor: pointer;
     background: transparent; color: var(--ink-soft); border: 1px solid rgba(var(--ink-rgb), .42);
@@ -423,7 +422,7 @@
     .jq { width: 46px; }
     table { font-size: 13px; } th, td { padding: 10px 8px; }
     td:first-child { white-space: normal; }
-    .liuyan { padding: 76px 16px 84px; }
+    .liuyan { padding: 0 16px 84px; }
   }
 
   /* 页头一行放不下就先收间距，绝不折行：折成两行，文字就和右边的明暗按钮对不齐（小屏手机、调大了字号的手机会遇到） */
@@ -471,7 +470,6 @@
       <div class="shuo">
         <p>颐，是腮颊。山在上不动，雷在下动，像一张说话、吃饭的嘴。</p>
         <p>古人看着它，想到养生：话，出口慢一点；饭，入口少一点。</p>
-        <p>话少了，才听得见。这里跟着节气，一篇讲一个古人的道理。</p>
       </div>
     </div>
   </section>
@@ -493,7 +491,6 @@
 
   <section class="wrap jian">
     <h2>天 · 心 · 身</h2>
-    <p class="h2-sub">先顺天，再安心，然后好好过日子</p>
     <div class="sanzi">
       <div class="zi-ge" style="--c:var(--tian)">
         <div class="zi" aria-hidden="true">天</div>
@@ -528,7 +525,6 @@
 
   <section class="wrap jian">
     <h2>一年 24 篇</h2>
-    <p class="h2-sub"><span class="pc">一年展成一卷，从右往左读；朱印那一格是现在</span><span class="sj">一年是一把折扇，拇指左右滑，看每个节气；朱印那一片是现在</span></p>
     <div class="shan" id="shan">
       <svg viewBox="0 0 375 218" role="group" aria-label="二十四节气折扇，左右滑动换节气">
         <defs>
@@ -572,16 +568,14 @@
       <div class="zhou you" aria-hidden="true"></div>
     </div>
     <div class="jq-ka" id="jq-ka" aria-live="polite"></div>
-    <p class="rili-hang"><a class="rili" id="rili" href="jieqi.ics" data-lz="zhi">把节气加进日历 <i>→</i></a>每个节气当天早上提醒一次</p>
+    <p class="rili-hang"><a class="rili" id="rili" href="jieqi.ics" data-lz="zhi">把节气加进日历 <i>→</i></a></p>
   </section>
 
   <i class="bi b3" aria-hidden="true"></i>
 
   <section class="wrap jian">
     <h2>三本书</h2>
-    <p class="h2-sub">这间屋的道理，只从这三本书里来</p>
     <table>
-      <thead><tr><th>书</th><th>最看重</th><th>管哪一层</th></tr></thead>
       <tbody>
         <tr><td>《黄帝内经》</td><td>顺时，有常有节</td><td>天，也给心和身打底</td></tr>
         <tr><td>嵇康《养生论》</td><td>养神为先，少私寡欲</td><td>心</td></tr>
@@ -589,7 +583,6 @@
         <tr><td>旁证</td><td>《吕氏春秋》“流水不腐”、华佗“人体欲得劳动”</td><td>身 · 动形</td></tr>
       </tbody>
     </table>
-    <p class="fenqi-tou">三本书不一样的地方</p>
     <ul class="fenqi">
       <li><b>先心还是先物</b>：嵇康说先修心，曹庭栋连枕头、席子都讲究。这里先心后物。</li>
       <li><b>一套规矩还是看人</b>：《内经》给所有人一套四季作息，曹庭栋专写给老人，看身体来。规矩当方向，不当打卡。</li>
@@ -599,26 +592,24 @@
 
   <div class="lx-wei">
     <div class="lx">
-      <b class="lx-ming">商务合作</b>
-      <span class="lx-ju">品牌合作、好物推荐，欢迎来聊</span>
+      <b class="lx-ming">联系我</b>
+      <span class="lx-ju">留言、反馈、商务合作，都可以</span>
       <span class="lx-act">
-        <a class="lx-go" href="https://t.me/LinTingMoon_bot" data-lz="zhi">给我留言</a>
         <button class="lx-wx" data-lx="wx" type="button" hidden>联系微信</button>
+        <a class="lx-go" href="https://t.me/LinTingMoon_bot" data-lz="zhi">Telegram</a>
       </span>
     </div>
   </div>
 
   <section class="wrap liuyan">
     <p class="tixing jian">这里讲的都是古人的看法，不讲治病，也不开方<br>身体不舒服，先去看医生</p>
-    <p class="jian">读到哪一句有感触，也可以告诉我</p>
-    <a class="btn jian" href="https://t.me/LinTingMoon_bot" data-lz="zhi">给我留言</a>
   </section>
 </main>
 
 <footer>
   <div class="wrap">
     <span>临听月 · tingmoon.com</span>
-    <span class="luokuan"><span>慢慢听，不着急</span><span class="zhuyin" aria-label="临听月">临<br>听<br>月</span></span>
+    <span class="luokuan"><span class="zhuyin" aria-label="临听月">临<br>听<br>月</span></span>
   </div>
 </footer>
 

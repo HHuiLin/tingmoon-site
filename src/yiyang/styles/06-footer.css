@@ -7,10 +7,9 @@
   .fenqi { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; font: 400 14.5px/1.9 var(--serif); color: var(--ink-soft); }
   .fenqi b { font-weight: 500; color: var(--ink); }
 
-  /* 收尾：一句提醒，留言的门 */
-  .liuyan { text-align: center; padding: 104px 24px 112px; }
-  .liuyan .tixing { margin: 0 0 36px; font: 400 13px/2 var(--serif); letter-spacing: .14em; color: var(--ink-mute); }
-  .liuyan p { margin: 0 0 30px; color: var(--ink-mute); }
+  /* 收尾：一句提醒 */
+  .liuyan { text-align: center; padding: 0 24px 112px; }
+  .liuyan .tixing { margin: 0; font: 400 13px/2 var(--serif); letter-spacing: .14em; color: var(--ink-mute); }
   .btn {
     display: inline-flex; align-items: center; gap: 10px; text-decoration: none; cursor: pointer;
     background: transparent; color: var(--ink-soft); border: 1px solid rgba(var(--ink-rgb), .42);

@@ -15,13 +15,6 @@
   @keyframes gai { 0% { transform: rotate(-2deg) scale(1); } 35% { transform: rotate(-2deg) scale(.9); } 100% { transform: rotate(-2deg) scale(1); } }
   @keyframes niyin { 0%, 30% { opacity: 0; transform: scale(.96); } 45% { opacity: 1; } 100% { opacity: 0; transform: scale(1.12); } }
 
-  /* 静静待一会儿：在首屏不动二十来秒，再落一滴墨，竖排旁浮出一句话 */
-  .huiying {
-    position: absolute; left: calc(43% + 34px); top: 13%; margin: 0;
-    writing-mode: vertical-rl; font: 400 13px/1.9 var(--serif); letter-spacing: .32em; color: var(--ink-mute);
-    opacity: 0; transform: translateY(-8px); transition: opacity 3s ease, transform 3s ease; pointer-events: none;
-  }
-  .gate.jing .huiying { opacity: .85; transform: none; }
 
   /* 灯下：天黑以后，纸色暖一点、墨也偏暖，左上角像有一盏灯照着。不变成深色 */
   .dengxia {
@@ -43,7 +36,7 @@
   .gate h1 .dim { display: inline-block; animation: yinchu 2.2s var(--e-chu) 1s both; }
   .gate h1 .dim:last-child { animation-delay: 1.2s; }
   .gate .lead { animation: fuxian 1.1s var(--e-chu) 1.3s both; }
-  .gate .acts, .yusheng { animation: fuxian .7s var(--e-chu) 1.75s both; }
+  .gate .yusheng { animation: fuxian .7s var(--e-chu) 1.75s both; }
   .vert { animation: luo .32s var(--e-chu) 2.25s both; }
   .gate.yuan .sandian u.xian { animation-play-state: paused; }
 
@@ -53,9 +46,8 @@
   .js .jian + .jian, .js .jian.ci { transition-delay: .18s; }
 
   @media (prefers-reduced-motion: reduce) {
-    .shiling, .gate h1 .ting, .gate h1 .dim, .gate .lead, .gate .acts, .yusheng, .vert, .zhuyin, .zhuyin::after,
+    .shiling, .gate h1 .ting, .gate h1 .dim, .gate .lead, .yusheng, .vert, .zhuyin, .zhuyin::after,
     .sandian u.xian, .yusheng.kai svg line, .men-lun .hx { animation: none !important; }
-    .huiying { transition: none; }
     .js .jian { opacity: 1; transform: none; transition: none; }
   }
 
