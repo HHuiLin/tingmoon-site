@@ -320,7 +320,6 @@ function CycleSvg({ me, rep }) {
 function Cycle({ rep }) {
   return html`
   <section id="cycle">
-    <p className="eyebrow">先看懂一张图</p>
     <h2>五行怎么互相影响</h2>
     <p className="lead">五行之间只有两种关系：生是一个养一个，克是一个管住一个，就像堤坝管住水，不是坏事。后面的判断都从这里来。</p>
     <div className="cycle">
@@ -346,7 +345,6 @@ function Voices({ data, rep, go, onShare }) {
   const top = v.filter((x) => x.level >= 2).slice(0, 2);
   return html`
   <section id="voices">
-    <p className="eyebrow">十神</p>
     <h2>你性格里的 10 种倾向</h2>
     <p className="lead">十神可以看成 10 种性格倾向。命盘里哪种多，你就越习惯用那种方式想事、做事。拿不定主意时，往往是这几种想法同时冒了出来。</p>
     ${rep.xiyong.hourUnknown && html`<p className="lead">不知道出生时间，少了时柱，下面的分量可能偏少。</p>`}

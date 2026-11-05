@@ -12,6 +12,7 @@ import { onRequestPost } from "../functions/api/feedback.js";
 import { onRequestPost as contentPost } from "../functions/api/content/[module].js";
 import { onRequest as accountRequest } from "../functions/api/account/[action].js";
 import { onRequest as pairRequest } from "../functions/api/pair/[[path]].js";
+import { onRequest as shelfRequest } from "../functions/api/shelf/[action].js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const PORT = Number(process.env.PORT || 8792);
@@ -39,6 +40,16 @@ createServer(async (req, res) => {
   // 付费内容 /api/content/<模块>：本机预览放行（PAID_PREVIEW=1），线上要过 paid/entitlement.js 的权限检查
   const content = url.pathname.match(/^\/api\/content\/([\w-]+)$/);
   const account = url.pathname.match(/^\/api\/account\/([\w-]+)$/);
+  // 书房的读后感和讨论 /api/shelf/<动作>（读是 GET，写是 POST）
+  const shelf = url.pathname.match(/^\/api\/shelf\/([\w-]+)$/);
+  if (shelf) {
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    const request = new Request(url, { method: req.method, headers: req.headers, ...(req.method === "POST" ? { body: Buffer.concat(chunks) } : {}) });
+    const r = await shelfRequest({ request, env: ENV, params: { action: shelf[1] } });
+    res.writeHead(r.status, Object.fromEntries(r.headers)).end(Buffer.from(await r.arrayBuffer()));
+    return;
+  }
   // 合盘邀请 /api/pair、/api/pair/<id>、/api/pair/<id>/<动作>
   const pair = url.pathname.match(/^\/api\/pair(?:\/([\w-]+)(?:\/(\w+))?)?$/);
   if (pair) {

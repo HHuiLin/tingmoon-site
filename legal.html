@@ -11,6 +11,12 @@
 
 <meta name="robots" content="noindex">
 <style>
+/* 滚动条：全站一律隐藏，但照常能滚（滚轮、触摸、键盘、拖动页面都行），整页和内部小块都一样。
+   不要再给某个元素单独写 scrollbar-width: thin（会让它冒出一条滚动条）。 */
+* { scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
+</style>
+<style>
 /* 颜色、字体和试算页同一套 */
 :root { --paper: #F1F2EE; --surface: #FAFAF7; --ink: #1C2120; --ink-2: #4A524F; --ink-3: #7A817C; --line: #D8DBD3; --copper: #8A5E36;
   --serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif; --sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }

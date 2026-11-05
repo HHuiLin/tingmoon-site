@@ -65,7 +65,7 @@ section { padding-top: 56px; scroll-margin-top: calc(var(--bar-h) - 24px); }
 @media (min-width: 1024px) {
   :root { --page: calc(22rem + 64px + 42rem + 32px); }
   .layout { max-width: none; display: grid; grid-template-columns: 22rem minmax(0, 42rem); gap: 64px; align-items: start; }
-  .side { position: sticky; top: calc(var(--bar-h) + 20px); max-height: calc(100dvh - var(--bar-h) - 36px); overflow-y: auto; padding: 2px 2px 16px; scrollbar-width: thin; }
+  .side { position: sticky; top: calc(var(--bar-h) + 20px); max-height: calc(100dvh - var(--bar-h) - 36px); overflow-y: auto; padding: 2px 2px 16px; }
   .side .form-card .ant-card-body { padding: 20px; }
   /* 表单比一屏高时，“开始排盘”贴在侧栏底部，不用往下找 */
   .side .submit-row { position: sticky; bottom: -20px; background: var(--surface); margin-inline: -20px; margin-bottom: -20px; padding: 12px 20px 20px; border-top: 1px solid var(--line); }

@@ -46,7 +46,7 @@
 #luck .who { margin-bottom: 14px; }
 .lk-block { margin-top: 22px; }
 .lk-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 8px; font-size: 1rem; letter-spacing: .1em; }
-.lk-strip { display: flex; gap: 6px; overflow-x: auto; padding: 2px 1px 8px; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.lk-strip { display: flex; gap: 6px; overflow-x: auto; padding: 2px 1px 8px; -webkit-overflow-scrolling: touch; }
 .lk-cell { position: relative; flex: 0 0 auto; width: 64px; display: grid; justify-items: center; gap: 1px; padding: 8px 4px 9px; font: inherit; color: inherit; cursor: pointer;
   border: 1px solid var(--line); border-radius: 8px; background: var(--surface); transition: background-color .12s ease-out, border-color .12s ease-out, transform .12s ease-out; }
 .lk-cell:hover { border-color: var(--copper); border-color: color-mix(in srgb, var(--copper) 50%, var(--line)); }

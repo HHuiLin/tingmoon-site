@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 // [名字, 时限（秒）]：快的放前面，坏了早点知道
-const TESTS = [["ui-build", 30], ["luck", 60], ["pair", 60], ["feedback", 60], ["member", 120], ["pair-invite", 120], ["security", 180], ["account", 600]];
+const TESTS = [["ui-build", 30], ["luck", 60], ["pair", 60], ["feedback", 60], ["member", 120], ["pair-invite", 120], ["shelf", 120],["security", 180], ["account", 600]];
 const want = process.argv.slice(2);
 const todo = want.length ? TESTS.filter(([n]) => want.includes(n)) : TESTS;
 if (want.length && todo.length !== want.length) {

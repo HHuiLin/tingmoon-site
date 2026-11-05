@@ -129,3 +129,42 @@
   border: 1px solid var(--zh-line, var(--line, #C9C2B6)); box-shadow: 0 6px 18px rgba(20, 18, 15, .14); animation: zh-note-in .22s cubic-bezier(.2, .8, .2, 1);
 }
 @keyframes zh-note-in { from { opacity: 0; transform: translate(-50%, 6px); } }
+
+/* —— 角标和消息：数字计数（BoardUI 徽标的做法：几条写几，超过 99 写 99+），颜色是本站的朱；消息中心参考 BoardUI 的通知中心 —— */
+.zh-btn { position: relative; }
+.zh-dot {
+  display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 5px; border-radius: 8px; box-sizing: border-box;
+  background: var(--zh-accent, var(--zhu, #A8453A)); color: var(--paper, #FBF8F1);
+  font: 500 11px/1 var(--sans, system-ui); font-style: normal; letter-spacing: 0; font-variant-numeric: tabular-nums;
+}
+.zh-btn .zh-dot { position: absolute; top: -8px; right: -14px; box-shadow: 0 0 0 2px var(--paper, #EFEAE0); animation: zh-pop .28s cubic-bezier(.2, .8, .2, 1) both; pointer-events: none; }
+@keyframes zh-pop { from { transform: scale(.5); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .zh-btn .zh-dot { animation: none; } }
+.zh-msg {
+  display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 16px; padding: 10px 12px; box-sizing: border-box;
+  border: 1px solid var(--zh-line, var(--line, #C9C2B6)); border-radius: 6px; background: none; color: inherit; cursor: pointer; text-align: left;
+  font: inherit; font-size: 14px; letter-spacing: .16em; transition: background .2s;
+}
+.zh-msg:hover { background: rgba(127, 120, 105, .1); }
+.zh-msg:focus-visible { outline: 2px solid var(--zh-accent, var(--zhu, #A8453A)); outline-offset: 2px; }
+.zh-msg em, .zh-msg .zh-dot { margin-left: auto; }
+.zh-msg em { font-style: normal; font-size: 13px; letter-spacing: .08em; color: var(--zh-mute, var(--ink-mute, #6B655C)); }
+.zh-msg::after { content: "›"; font-size: 18px; line-height: 1; color: var(--zh-mute, var(--ink-mute, #6B655C)); }
+.zh-back { display: block; margin: 0 0 10px; padding: 4px 0; background: none; border: 0; cursor: pointer; font: inherit; font-size: 13px; letter-spacing: .12em; }
+.zh-nh { display: flex; align-items: center; justify-content: space-between; min-height: 26px; margin-top: 6px; }
+.zh-nh .zh-lk { background: none; border: 0; cursor: pointer; font: inherit; font-size: 13px; letter-spacing: .1em; padding: 2px 0; }
+.zh-seg.three { grid-template-columns: repeat(3, 1fr); margin-top: 8px; }
+.zh-ng { margin: 14px 0 2px; }
+.zh-ni {
+  display: grid; grid-template-columns: 10px 1fr; column-gap: 10px; align-items: baseline; padding: 11px 6px; border-top: 1px solid var(--zh-line, var(--line, #C9C2B6));
+  color: inherit; text-decoration: none; border-radius: 4px; transition: background .2s;
+}
+.zh-ni:hover, .zh-ni:focus-visible { background: rgba(127, 120, 105, .1); outline: none; }
+.zh-ni .d { width: 7px; height: 7px; margin-top: 7px; border-radius: 50%; background: transparent; align-self: start; }
+.zh-ni.un .d { background: var(--zh-accent, var(--zhu, #A8453A)); }
+.zh-ni .t { font-size: 14.5px; line-height: 1.6; }
+.zh-ni.un .t { font-weight: 500; }
+.zh-ni .q, .zh-ni .m { grid-column: 2; font-size: 13px; line-height: 1.7; color: var(--zh-mute, var(--ink-mute, #6B655C)); overflow-wrap: anywhere; }
+.zh-ni .q { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.zh-ni .m { font-size: 12.5px; letter-spacing: .06em; }
+.zh-empty { margin: 0; padding: 28px 0 10px; text-align: center; font-size: 14px; line-height: 2; color: var(--zh-mute, var(--ink-mute, #6B655C)); }

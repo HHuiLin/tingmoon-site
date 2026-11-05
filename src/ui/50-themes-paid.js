@@ -41,7 +41,6 @@ function Themes({ data, rep }) {
   const free = useMemo(() => themesFree(rep, data.input.sex), [rep, data]);
   return html`
   <section id="themes">
-    <p className="eyebrow">四个生活主题</p>
     <h2>事业、财运、感情、人际</h2>
     ${free.hourUnknown && html`<p className="lead">不知道出生时间，少了时柱，这几条可能不全。</p>`}
     <div className="th-grid">
@@ -264,7 +263,6 @@ function Comfort({ data, rep, paid }) {
   const c = useMemo(() => comfortFree(rep), [rep]);
   return html`
   <section id="comfort">
-    <p className="eyebrow">不顺的时候</p>
     <h2>不顺的时候，看看这里</h2>
     <p className="lead">每个人都有卡住的时候。命盘说不准事情哪天转好，但能看出你通常卡在哪、做什么能缓过来。</p>
     <div className="cf">

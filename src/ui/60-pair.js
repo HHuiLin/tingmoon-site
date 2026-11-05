@@ -533,7 +533,6 @@ function PairPage({ data, rep, go }) {
   const id = (hash.match(/^#pair\/([\w-]{16,40})$/) || [])[1] || null;
   const open = (to) => { history.pushState(null, "", to ? "#pair/" + to : "#pair"); setHash(location.hash); scrollTo({ top: 0 }); };
   return html`<section id="pair">
-    <p className="eyebrow">合盘</p>
     <h2>你和 TA 的合盘</h2>
     ${id && html`<a className="back-link" href="#pair" onClick=${(e) => { e.preventDefault(); open(null); }}>‹ 返回合盘首页</a>`}
     ${id ? html`<${PairInvite} key=${id} id=${id} data=${data} rep=${rep} open=${open} />` : html`<${PairHere} data=${data} rep=${rep} open=${open} />`}
