@@ -11,6 +11,7 @@ const CHECKS = [
   ["data", process.execPath, ["tools/check-data.mjs"], 30],
   ["shared", process.execPath, ["tools/check-shared.mjs"], 30],
   ["pages", "python", ["tools/test-pages.py"], 60],
+  ["slow-font", process.execPath, ["tools/test-slow-font.mjs"], 60],
 ];
 const want = process.argv.slice(2);
 const todo = want.length ? CHECKS.filter(([n]) => want.includes(n)) : CHECKS;

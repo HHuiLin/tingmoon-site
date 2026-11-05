@@ -2,9 +2,13 @@
 # 为什么：很多访客电脑和手机上没有思源宋体，会退回到很难看的老宋体或黑体，东方味就没了。
 # 什么时候跑：改了首页或 404 页的文字以后，在 tingmoon-site 文件夹里运行
 #   python tools/make-fonts.py
-# 会更新 assets/song-400.woff2（正文，页面上所有字）和 assets/song-500.woff2（标题，只含标题用字）
-import re, urllib.parse, urllib.request
+# 会更新 tools/fonts/ 里的字体原件（song-400.full.woff2 正文、song-500.woff2 标题、kai-yiyang.woff2 书法字），
+# 然后自动运行 tools/split-fonts.py：把正文切成“常用字 / 其余字”两份、加上内容指纹、改好页面里的引用（assets/ 里的字体文件都是它生成的）
+import re, subprocess, sys, urllib.parse, urllib.request
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from fontlist import PAGE_FILES
 
 ROOT = Path(__file__).resolve().parent.parent
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36"
@@ -37,10 +41,9 @@ def fetch(weight, text, out):
         merged.flavor = "woff2"; merged.save(out)
     print(f"{out.name}: {len(text)} chars, {out.stat().st_size // 1024}KB")
 
-pages = "".join((ROOT / f).read_text(encoding="utf-8") for f in
-                ["index.html", "404.html", "shufang.html", "assets/shufang.json", "assets/liuzhuan.js",
-                 "yiyang.html", "assets/yiyang-data.js", "assets/gengxin.json", "assets/yue.js", "assets/sizhu.js"])
-fetch(400, chars_of(pages), ROOT / "assets" / "song-400.woff2")
+pages = "".join((ROOT / f).read_text(encoding="utf-8") for f in PAGE_FILES)
+FONTS = ROOT / "tools" / "fonts"
+fetch(400, chars_of(pages), FONTS / "song-400.full.woff2")
 
 # 标题用字：大字、屋名、卡片标题、节气名、404 标题、书房里的书名和状态标题
 biaoti = "临听月照见书房颐养关于留言用大白话讲你的八字心理小知识书单与读书笔记古籍里的养生这里什么也没听见" \
@@ -54,7 +57,7 @@ biaoti += "当令天心身顺时调神起居饮食动形一年二十四篇三本
 biaoti += "甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥"
 ji = (ROOT / "assets" / "yiyang-data.js").read_text(encoding="utf-8")
 biaoti += "".join(re.findall(r'"([^"]+)"\]', ji))
-fetch(500, chars_of(biaoti), ROOT / "assets" / "song-500.woff2")
+fetch(500, chars_of(biaoti), FONTS / "song-500.woff2")
 
 # 颐养页的书法字（马善政楷书，开源 OFL）：天、心、身三个大字，手卷上的春夏秋冬，“今”字朱印
 def fetch_kai(text, out):
@@ -64,4 +67,6 @@ def fetch_kai(text, out):
     out.write_bytes(urllib.request.urlopen(font_url, timeout=30).read())
     print(f"{out.name}: {len(text)} chars, {out.stat().st_size // 1024}KB")
 
-fetch_kai("天心身春夏秋冬今", ROOT / "assets" / "kai-yiyang.woff2")
+fetch_kai("天心身春夏秋冬今", FONTS / "kai-yiyang.woff2")
+
+subprocess.run([sys.executable, str(ROOT / "tools" / "split-fonts.py")], check=True)

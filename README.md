@@ -28,7 +28,7 @@
 
 ```bash
 python tools/serve.py 8793      # 主站本机预览，规则和线上一致
-npm test                        # 主站检查 + 两边共用文件是否一致，几秒钟
+npm test                        # 主站检查 + 两边共用文件是否一致 + 慢字体检查（要用电脑上的 Edge/Chrome），约 20 秒
 npm run test:bazi               # 八字站全部测试，约 7 分钟
 npm run test:all                # 两边都测
 ```
@@ -43,3 +43,9 @@ npm run test:all                # 两边都测
 - 八字站：在 `bazi/` 里 `node tools/build-site.mjs`，再 `wrangler pages deploy dist --project-name bazi-cece`。
 - 收款码 `bazi/share/alipay-qr.png` 不推 GitHub（已在 `bazi/.gitignore`）。部署后在 EdgeOne 点“清除缓存”。
 - 旧的 `HHuiLin/bazi-cece` 仓库已停用，只作存档，别再往里推。
+
+## 字体
+
+- 正文宋体切成“常用字”和“其余字”两份，所有字体文件名里带内容指纹，缓存一年（`_headers`）。**不要手改 `assets/` 里的字体文件。**
+- 改了页面文字，或换了字体原件：`python tools/split-fonts.py`（原件在 `tools/fonts/`，不上线）。要重新从谷歌取字，用 `python tools/make-fonts.py`，它结束时会自动跑切分。
+- 页面里的字体声明、预加载标签都是这个脚本改写的，改完记得 `npm test`。
