@@ -34,3 +34,8 @@
   .lx-act { margin-top: 8px; }
   .lx-wei { padding: 0 16px; }
 }
+/* 手指点的屏幕：外观不变，只把能点到的范围上下各加大 7px（约 40px 高）；三个页面共用 */
+@media (pointer: coarse) {
+  .lx-go, .lx-wx { position: relative; }
+  .lx-go::after, .lx-wx::after { content: ""; position: absolute; inset: -7px 0; }
+}
