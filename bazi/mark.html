@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>·</title>
+<!-- 网站图标：和主站一样的朱文印“听” -->
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+<script>
+// 给主站（tingmoon.com）首页的“白话命书”卡片递一小份东西：这台设备上排过的命盘的四柱记号。
+// 数据只在你的浏览器里，从这里直接递给主站的页面，不经过任何服务器；只递给下面写明的网址，别的网站嵌进来也收不到。
+(() => {
+  const local = ["localhost", "127.0.0.1"].includes(location.hostname);
+  const to = local ? ["http://localhost:8793", "http://127.0.0.1:8793"] : ["https://tingmoon.com", "https://www.tingmoon.com"];
+  let mark = null;
+  try { const j = JSON.parse(localStorage.getItem("bazi-mine-v1")); if (j && j.v === 1 && j.mark) mark = j.mark; } catch {}
+  for (const o of to) parent.postMessage({ type: "tm-sizhu", v: 1, mark }, o);
+})();
+</script>

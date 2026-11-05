@@ -1,0 +1,164 @@
+/* 封面 */
+.who { font-size: .86rem; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.who b { color: var(--ink-2); font-weight: 500; }
+.pillars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 30rem; margin-top: 20px; }
+.pillar { display: grid; justify-items: center; gap: 6px; padding: 14px 4px 12px;
+  border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
+.pillar.me { border-color: var(--copper); box-shadow: inset 0 0 0 1px var(--copper); }
+.pillar .lab { font-size: .72rem; color: var(--ink-3); letter-spacing: .1em; }
+.pillar.me .lab { color: var(--copper); }
+.pillar.unknown .gz { color: var(--ink-3); font-size: 1.2rem; padding-block: 28px; }
+.gz { font-family: var(--serif); font-weight: 900; font-size: clamp(2rem, 8vw, 2.7rem); line-height: 1.1; }
+.el { font-size: .7rem; letter-spacing: .08em; display: inline-flex; align-items: center; gap: 4px; }
+.el::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.e-木 { color: var(--wood); } .e-火 { color: var(--fire); } .e-土 { color: var(--earth); }
+.e-金 { color: var(--metal); } .e-水 { color: var(--water); }
+.time-note { font-size: .82rem; color: var(--ink-3); margin-top: 10px; }
+/* 正文里的干支字：按五行上色，宋体加粗，和四柱里的大字是一套 */
+.gzt { font-family: var(--serif); font-weight: 700; }
+
+/* 看依据：Collapse 去掉外框，只留一行铜色小字 */
+/* 手风琴：整行都能点；行底只有一小段细线，不拉满整行；展开时高度顺滑过渡（grid 行高 0fr → 1fr） */
+.acc { margin-top: 12px; }
+.acc-head { position: relative; width: 100%; min-height: 46px; padding: 0 2px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font: inherit; font-size: .95rem; color: var(--copper); background: none; border: 0; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
+.acc-head::after { content: ""; position: absolute; left: 2px; bottom: 0; width: 2.4rem; height: 1px; background: var(--copper); opacity: .45; transition: width .3s cubic-bezier(.2, 0, 0, 1), opacity .2s; }
+.acc-head:hover::after, .acc.on .acc-head::after { width: 3.6rem; opacity: .8; }
+.acc-head:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; border-radius: 4px; }
+.acc-panel { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .32s cubic-bezier(.2, 0, 0, 1), visibility 0s .32s; }
+.acc.on .acc-panel { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
+.acc-in { overflow: hidden; min-height: 0; }
+.acc-box { margin-top: 10px; padding: 10px 14px; font-size: .9rem; line-height: 1.8; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; opacity: 0; transform: translateY(-4px); transition: opacity .25s ease, transform .32s cubic-bezier(.2, 0, 0, 1); }
+.acc.on .acc-box { opacity: 1; transform: none; }
+.acc.on .basis-chev { transform: translateY(1px) rotate(225deg); }
+@media (prefers-reduced-motion: reduce) { .acc-panel, .acc-box, .acc-head::after, .basis-chev { transition: none; } }
+/* 箭头自己画：一道细折角，收起朝下、展开朝上。不用组件库的图标（微信里的老浏览器会把它撑得很大） */
+.basis-chev { display: block; width: 6px; height: 6px; border-right: 1.4px solid currentColor; border-bottom: 1.4px solid currentColor;
+  transform: translateY(-2px) rotate(45deg); transition: transform .2s; opacity: .8; }
+.steps { display: grid; gap: 2px; }
+.steps div { display: flex; justify-content: space-between; gap: 12px; }
+.steps b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+.notes { display: grid; gap: 8px; margin-top: 16px; }
+/* 提示条：浅底细边，和正文融在一起，不做成色块 */
+.ant-alert.ant-alert-info { background: var(--surface); border-color: var(--line); }
+.ant-alert.ant-alert-info .ant-alert-icon { color: var(--copper); }
+
+/* 术语：虚线下划线，点开是 Popover */
+.term { background: none; border: 0; padding: 0; cursor: pointer; color: inherit; font: inherit;
+  border-bottom: 1px dashed var(--copper); line-height: 1.3; position: relative; }
+/* 可点区域比字大一圈，不用瞄得那么准 */
+.term::before { content: ""; position: absolute; inset: -6px -5px; }
+.term:hover, .term:focus-visible { color: var(--copper); }
+.term-pop { max-width: 18rem; font-size: .9rem; line-height: 1.75; color: var(--ink-2); }
+.term.ant-popover-open { color: var(--copper); }
+/* 解释框只是读的，不接鼠标：它盖住别的术语时，直接点透过去，不用先关掉它 */
+.term-popover { pointer-events: none; }
+/* 弹出的解释：和纸面同一个底色，细边 + 很淡的阴影，像贴在页面上的一张小笺，不做成白色悬浮卡 */
+.term-popover .ant-popover-inner { background: var(--surface); border: 1px solid var(--line); border: 1px solid color-mix(in srgb, var(--copper) 22%, var(--line)); border-radius: 8px;
+  padding: 12px 16px 14px; box-shadow: 0 6px 22px rgba(60, 48, 34, .08); }
+.term-popover .ant-popover-title { margin-bottom: 4px; color: var(--copper); font-size: .86rem; font-weight: 600; letter-spacing: .14em; }
+.term-popover.ant-zoom-big-enter, .term-popover.ant-zoom-big-appear { animation-duration: .18s; }
+
+/* 五行图 */
+/* 图放大居中，说明放在图下面 */
+.cycle { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 20px; }
+.cycle svg { width: 100%; max-width: 30rem; height: auto; display: block; margin: 0 auto; overflow: visible; }
+/* 背景转盘：浅铜色的十二地支环和中间的太极，都在圆盘里面，90 秒顺时针转一圈；不喜欢动画的系统设置下保持不动 */
+.cycle .disc { transform-box: view-box; transform-origin: 240px 240px; animation: wx-spin 90s linear infinite; }
+@keyframes wx-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .cycle .disc { animation: none; } }
+.cycle .disc-stop { stop-color: var(--copper-soft); }
+/* 十二地支环：平时很淡，命盘里有的那几个加圈、更实 */
+.cycle .zhi text { fill: currentColor; font-family: var(--serif); font-size: 15px; font-weight: 600; text-anchor: middle; dominant-baseline: central; opacity: .4; }
+.cycle .zhi circle { fill: none; stroke: currentColor; stroke-width: 1.2; opacity: .55; }
+.cycle .zhi-on text { opacity: .9; font-weight: 900; }
+.cycle .zhi-dot { fill: var(--copper); opacity: .35; }
+.cycle .tick { fill: none; stroke: var(--copper); stroke-width: 1; opacity: .3; }
+.cycle .taiji-yin { fill: var(--copper); opacity: .28; }
+.cycle .taiji-dot { fill: var(--copper); opacity: .28; }
+.cycle .taiji-hole { fill: var(--paper); }
+.cycle .ring { fill: none; stroke: var(--copper); stroke-width: 1; opacity: .14; }
+.cycle .ring-d { stroke-dasharray: 2 6; }
+/* 生：粗铜色弧线；克：细的淡铜线 */
+.cycle .sheng { fill: none; stroke: var(--copper); stroke-width: 4; stroke-linecap: round; }
+.cycle .ah-sheng { fill: var(--copper); }
+.cycle .ke { stroke: var(--copper); stroke-width: 1.4; opacity: .5; }
+.cycle .ah-ke { fill: var(--paper); fill: color-mix(in srgb, var(--copper) 55%, var(--paper)); }
+.cycle .lk { fill: var(--copper); font-size: 15px; text-anchor: middle; dominant-baseline: central; font-family: var(--serif); }
+.cycle .lk-ke { font-size: 14px; opacity: .85; paint-order: stroke; stroke: var(--paper); stroke-width: 7px; stroke-linejoin: round; }
+.cycle .node { fill: var(--surface); fill: color-mix(in srgb, currentColor 13%, var(--surface)); stroke: currentColor; stroke: color-mix(in srgb, currentColor 55%, var(--surface)); stroke-width: 3; }
+.cycle .nt { fill: currentColor; font-family: var(--serif); font-weight: 900; font-size: 30px; text-anchor: middle; dominant-baseline: central; }
+.cycle .np { fill: currentColor; font-size: 15px; font-weight: 500; text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
+.cycle .god { fill: currentColor; font-size: 16px; font-weight: 700; dominant-baseline: central; font-family: var(--serif); }
+.cycle .god-muted { fill: var(--ink-3); font-weight: 400; font-size: 14px; font-family: var(--sans); }
+.cycle .me-badge rect { fill: currentColor; }
+/* 手机上：图缩到 300 多像素，字按比例会小到 10px 左右。放大十神、生克、占比；外圈地支看不清就整圈不画（四柱里已经有） */
+@media (max-width: 599px) {
+  .cycle .god { font-size: 23px; }
+  .cycle .god-muted { font-size: 20px; }
+  .cycle .lk { font-size: 20px; }
+  .cycle .lk-ke { font-size: 17px; }
+  .cycle .np { font-size: 18px; }
+  .cycle .zhi, .cycle .zhi-dot { display: none; }
+}
+.cycle .me-badge text { fill: var(--surface); font-size: 13px; font-weight: 700; text-anchor: middle; dominant-baseline: central; letter-spacing: .1em; }
+.rels { margin: 10px 0 0; border-top: 1px solid var(--line); }
+.rels div { display: grid; grid-template-columns: 3.5em minmax(0, 1fr); gap: 12px; padding-block: 10px; border-bottom: 1px solid var(--line); }
+.rels dt { font-weight: 700; color: var(--copper); font-size: .9rem; }
+.rels dd { margin: 0; font-size: .92rem; color: var(--ink-2); }
+.rels dd b { color: var(--ink); font-weight: 500; }
+.pro { font-size: .78rem; color: var(--ink-3); }
+
+/* 喜用：紧贴在五行图下面，和上下正文同宽、两端对齐；标题居中、两侧细线一直拉到栏边 */
+.xy { width: 100%; margin-top: -6px; }
+.xy-title { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.xy-title h3 { margin: 0; color: var(--copper); font-size: clamp(1.2rem, 4.6vw, 1.45rem); font-weight: 900; letter-spacing: .1em; white-space: nowrap; }
+.xy-lead { color: var(--ink-2); text-align: justify; }
+.xy-title i { flex: 1; height: 1px; background: linear-gradient(to right, transparent, var(--copper)); background: linear-gradient(to right, transparent, color-mix(in srgb, var(--copper) 40%, transparent)); position: relative; }
+.xy-title i:last-child { background: linear-gradient(to left, transparent, var(--copper)); background: linear-gradient(to left, transparent, color-mix(in srgb, var(--copper) 40%, transparent)); }
+.xy-title i::after { content: ""; position: absolute; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--paper); background: color-mix(in srgb, var(--copper) 45%, var(--paper)); }
+.xy-title i:first-child::after { right: 0; } .xy-title i:last-child::after { left: 0; }
+.xy-lead b { color: var(--ink); font-weight: 600; }
+
+/* 大运 */
+.dayun.ant-timeline { margin-top: 22px; }
+.dayun h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 1.05rem; }
+.dayun .age { font-family: var(--sans); font-weight: 400; font-size: .82rem; color: var(--ink-3); min-width: 5.4em; font-variant-numeric: tabular-nums; }
+.dayun .now .age { color: var(--copper); }
+.dayun .ant-timeline-item { padding-bottom: 14px; }
+.dayun .gzs { letter-spacing: .1em; }
+/* 每段一句白话：平时淡一点，“现在”那段用正文色 */
+.dy-say { margin-top: 4px; font-size: .9rem; line-height: 1.7; color: var(--ink-3); }
+.dayun .now .dy-say { color: var(--ink); }
+.yr-say { margin-top: 14px; font-family: var(--serif); font-size: 1.05rem; line-height: 1.8; color: var(--ink); }
+/* 宜进取 / 宜稳进 / 宜蓄力：小字标签，宜进取用铜色，其余用灰，不用红绿 */
+.wx { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 999px; font-family: var(--sans); font-size: .76rem; line-height: 1.7;
+  letter-spacing: .08em; vertical-align: 1px; border: 1px solid var(--line); color: var(--ink-3); }
+.wx-2 { color: var(--copper); border-color: var(--line); border-color: color-mix(in srgb, var(--copper) 40%, var(--line)); background: var(--copper-soft); }
+.wx-1 { color: var(--ink-2); }
+/* 大运每段的细节：前 5 年 / 后 5 年 / 建议；“现在”那段直接展开，其余点开看 */
+.dy-more { margin-top: 6px; font-size: .88rem; line-height: 1.75; color: var(--ink-2); display: grid; gap: 2px; }
+.dy-more b { font-weight: 600; color: var(--ink); }
+.dy-toggle.ant-btn { padding: 0; height: auto; font-size: .82rem; margin-top: 2px; }
+.dy-more .dy-toggle.ant-btn { margin: 0 0 0 8px; vertical-align: baseline; }
+/* 展开 / 收起：用网格行从 0 到 1 份过渡高度（不用量具体高度），内容同时淡入淡出 */
+.dy-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .2s cubic-bezier(0.2, 0, 0, 1); }
+.dy-fold.open { grid-template-rows: 1fr; }
+.dy-fold-in { min-height: 0; overflow: hidden; opacity: 0; transition: opacity .2s cubic-bezier(0.2, 0, 0, 1); }
+.dy-fold.open .dy-fold-in { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .dy-fold, .dy-fold-in { transition: none; } }
+
+/* 喜用神怎么用：颜色色块 + 方位、数字、行业 */
+.xy-use { margin-top: 14px; padding: 14px 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 8px; }
+.xy-use h4 { font-size: .95rem; font-weight: 700; }
+.xy-use h4 .cap { font-weight: 400; }
+.use-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; }
+@media (max-width: 599px) { .use-cols { grid-template-columns: minmax(0, 1fr); } }
+.xy-use dl { display: grid; grid-template-columns: 2.6em minmax(0, 1fr); gap: 4px 10px; margin: 0; font-size: .92rem; align-content: start; }
+.xy-use dt { color: var(--ink-3); }
+.xy-use dd { margin: 0; color: var(--ink); }
+.xy-use .use-el { grid-column: 1 / -1; font-family: var(--serif); font-size: 1.1rem; font-weight: 900; color: currentColor; }
+.xy-use .use-el + dd { display: none; }
+.use-colors { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.swatch { display: inline-block; width: .9em; height: .9em; border-radius: 3px; vertical-align: -1px; margin-right: 4px; border: 1px solid var(--line); }
+

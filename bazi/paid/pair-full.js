@@ -1,0 +1,384 @@
+// 合盘的详细解读（付费）：只在服务器上运行，不会发到网站上。
+// 两个人四柱一项一项对比，说清“谁是谁、谁照顾谁”，再加神煞里的缘分记号和近期（上周、本周、下周）的相处。
+// 入口：functions/api/pair/[[path]].js 检查权限后调用 pairDetail。
+
+import { GAN, ZHI, CANGGAN, shishenOf, dayNumber } from "../engine/bazi-core.js";
+import { ganEl, zhiEl, SHENG, KE, showShishen } from "../engine/report.js";
+import { godVoices, heWith, chongWith, GOD_ORDER } from "../engine/themes.js";
+import { shenshaAll } from "../engine/shensha.js";
+import { pairMatch, dayRelation } from "../engine/pair.js";
+
+// 年柱纳音：六十甲子两两一组，共 30 个名字
+const NAYIN = ["海中金", "炉中火", "大林木", "路旁土", "剑锋金", "山头火", "涧下水", "城头土", "白蜡金", "杨柳木",
+  "井泉水", "屋上土", "霹雳火", "松柏木", "长流水", "沙中金", "山下火", "平地木", "壁上土", "金箔金",
+  "覆灯火", "天河水", "大驿土", "钗钏金", "桑柘木", "大溪水", "沙中土", "天上火", "石榴木", "大海水"];
+export function nayinOf(gan, zhi) {
+  for (let i = 0; i < 60; i++) if (GAN[i % 10] === gan && ZHI[i % 12] === zhi) return NAYIN[Math.floor(i / 2)];
+  return "";
+}
+const ZODIAC = ["鼠", "牛", "虎", "兔", "龙", "蛇", "马", "羊", "猴", "鸡", "狗", "猪"];
+const STEM_PICTURE = { 甲: "参天大树", 乙: "花草藤蔓", 丙: "当空的太阳", 丁: "灯火星光", 戊: "高山城墙", 己: "田园沃土", 庚: "刀剑矿石", 辛: "珠玉首饰", 壬: "江河大海", 癸: "雨露霜雪" };
+
+const G_HE = { 甲己: "土", 乙庚: "金", 丙辛: "水", 丁壬: "木", 戊癸: "火" };
+const G_CHONG = ["甲庚", "乙辛", "丙壬", "丁癸"];
+const Z_HE = { 子丑: "土", 寅亥: "木", 卯戌: "火", 辰酉: "金", 巳申: "水", 午未: "土" };
+const Z_CHONG = ["子午", "丑未", "寅申", "卯酉", "辰戌", "巳亥"];
+const Z_HAI = ["子未", "丑午", "寅巳", "卯辰", "申亥", "酉戌"];
+const Z_PO = ["子酉", "卯午", "辰丑", "未戌", "寅亥", "巳申"];
+const Z_XING = ["寅巳", "巳申", "寅申", "丑戌", "戌未", "丑未", "子卯"];
+const Z_ZIXING = "辰午酉亥";
+const SANHE = ["申子辰", "寅午戌", "巳酉丑", "亥卯未"];
+const has2 = (list, a, b) => list.includes(a + b) || list.includes(b + a);
+const keyOf = (obj, a, b) => Object.keys(obj).find((k) => k === a + b || k === b + a);
+
+// 两个天干：合 > 冲 > 同 > 生 > 管。dir：ab 是你这边对 TA 那边，ba 反过来
+export function ganRel(a, b) {
+  const m = keyOf(G_HE, a, b);
+  if (m) return { kind: "合", name: `${m}相合，合化${G_HE[m]}`, dir: null };
+  if (has2(G_CHONG, a, b)) return { kind: "冲", name: `${a}${b}相冲`, dir: null };
+  const ea = ganEl(a), eb = ganEl(b);
+  if (a === b) return { kind: "同", name: `都是${a}`, dir: null };
+  if (ea === eb) return { kind: "同", name: `同是${ea}，一阴一阳`, dir: null };
+  if (SHENG[ea] === eb) return { kind: "生", name: `${a}${ea}生${b}${eb}`, dir: "ab" };
+  if (SHENG[eb] === ea) return { kind: "生", name: `${b}${eb}生${a}${ea}`, dir: "ba" };
+  if (KE[ea] === eb) return { kind: "管", name: `${a}${ea}管着${b}${eb}`, dir: "ab" };
+  return { kind: "管", name: `${b}${eb}管着${a}${ea}`, dir: "ba" };
+}
+// 两个地支：同 > 合 > 冲 > 半合 > 刑 > 害 > 破 > 生 > 管；kinds 把所有碰上的都列出来
+export function zhiRel(a, b) {
+  const kinds = [];
+  const m = keyOf(Z_HE, a, b);
+  if (a === b) kinds.push({ kind: "同", name: `都是${a}` });
+  if (m) kinds.push({ kind: "合", name: `${m}相合，合化${Z_HE[m]}` });
+  if (has2(Z_CHONG, a, b)) kinds.push({ kind: "冲", name: `${[a, b].sort((x, y) => ZHI.indexOf(x) - ZHI.indexOf(y)).join("")}相冲` });
+  const san = SANHE.find((g) => a !== b && g.includes(a) && g.includes(b));
+  if (san && !m) kinds.push({ kind: "半合", name: `${a}${b}同属${san}三合局` });
+  if (has2(Z_XING, a, b) && a !== b) kinds.push({ kind: "刑", name: `${a}${b}相刑` });
+  if (a === b && Z_ZIXING.includes(a)) kinds.push({ kind: "刑", name: `${a}${b}自刑` });
+  if (has2(Z_HAI, a, b)) kinds.push({ kind: "害", name: `${a}${b}相害` });
+  if (has2(Z_PO, a, b)) kinds.push({ kind: "破", name: `${a}${b}相破` });
+  const ea = zhiEl(a), eb = zhiEl(b);
+  let dir = null;
+  const strong = kinds.some((k) => ["同", "合", "冲", "半合", "刑", "害", "破"].includes(k.kind));
+  if (!strong) {
+    if (ea === eb) kinds.push({ kind: "同", name: `同是${ea}` });
+    else if (SHENG[ea] === eb) { dir = "ab"; kinds.push({ kind: "生", name: `${a}${ea}生${b}${eb}` }); }
+    else if (SHENG[eb] === ea) { dir = "ba"; kinds.push({ kind: "生", name: `${b}${eb}生${a}${ea}` }); }
+    else if (KE[ea] === eb) { dir = "ab"; kinds.push({ kind: "管", name: `${a}${ea}管着${b}${eb}` }); }
+    else { dir = "ba"; kinds.push({ kind: "管", name: `${b}${eb}管着${a}${ea}` }); }
+  }
+  const order = ["同", "合", "冲", "半合", "刑", "害", "破", "生", "管"];
+  kinds.sort((x, y) => order.indexOf(x.kind) - order.indexOf(y.kind));
+  return { ...kinds[0], dir, kinds };
+}
+
+// 各项占比取整数，加起来正好 100（最大余数法）
+function percents(map) {
+  const keys = Object.keys(map), total = keys.reduce((s, k) => s + map[k], 0) || 1;
+  const raw = (k) => (map[k] / total) * 100;
+  const out = Object.fromEntries(keys.map((k) => [k, Math.floor(raw(k))]));
+  let left = 100 - Object.values(out).reduce((a, b) => a + b, 0);
+  [...keys].sort((x, y) => (raw(y) % 1) - (raw(x) % 1)).forEach((k) => { if (left > 0) { out[k] += 1; left -= 1; } });
+  return out;
+}
+const tagsOf = (map) => {
+  const v = Object.values(map), hi = Math.max(...v), lo = Math.min(...v);
+  return Object.fromEntries(Object.entries(map).map(([k, x]) => [k, hi === lo ? "" : x === hi ? "最强" : x === lo ? "最弱" : ""]));
+};
+
+// “TA 是你的某某”时，TA 带给你的感觉。说的是相处里的体会，不是性格好坏
+// 写成“在 X 身边，Y 容易……”的后半句，两个方向都能用
+const GOD_FEEL = {
+  比肩: "觉得对方像并肩的同伴，谁也不压谁，相处很平等",
+  劫财: "想和对方较劲，也愿意和对方一起闯，有竞争，也有义气",
+  食神: "放松下来，愿意把心里话说出口",
+  伤官: "忍不住说真话，也会直接挑对方的毛病",
+  正财: "想把对方放在心上，愿意为对方打算",
+  偏财: "想大方一点，愿意带对方见见世面",
+  正官: "不自觉端正起来，想在对方面前做得更好",
+  七杀: "感到压力，也被激起干劲，对方一开口就想认真对待",
+  正印: "觉得被照顾，有依靠",
+  偏印: "静下来，愿意陪对方想很深的事，有时觉得对方不太好猜",
+};
+const isStrong = (rep) => /强/.test(rep.xiyong.verdict), isWeak = (rep) => /弱/.test(rep.xiyong.verdict);
+
+// 日支（日常相处）、其余三柱（各看一方面），按碰上的关系各说一句
+const DAYZHI_TEXT = {
+  合: "你们的日支相合，过日子的节奏容易合拍，相处久了会越来越有默契。",
+  冲: "你们的日支相冲，作息、习惯和处理事情的节奏差别大，容易为小事争起来，也容易互相刺激、拉着对方往前走。",
+  半合: "你们的日支同属一个三合局，像有个共同的方向，遇到事常常想到一块去。",
+  刑: "你们的日支相刑，相处久了会有些磨人的地方，话说重了容易伤到对方，说话的方式要多留意。",
+  害: "你们的日支相害，表面上没事，心里容易悄悄在意对方的小举动，有话早点说出来比较好。",
+  破: "你们的日支相破，安排好的事容易被小变动打乱，相处里需要多一点弹性。",
+  同: "你们的日支五行相同，生活习惯和脾气很像，懂彼此，也会有一样的硬处。",
+  生: "你们的日支之间是互相养着的关系，没有明显的合与冲，日常相处平稳，感觉主要看性格。",
+  管: "你们的日支之间没有明显的合与冲，日常相处平稳，感觉主要看性格；偶尔有一方更想定规矩。",
+};
+const AREA = { year: ["年柱", "早年的家庭环境和成长背景"], month: ["月柱", "做事方式、工作和对钱的看法"], hour: ["时柱", "对未来的打算、晚辈和中年以后的生活"] };
+const KIND_PHRASE = {
+  合: "容易相通，愿意靠近", 冲: "想法和做法容易顶着来", 半合: "有共同的方向", 刑: "相处久了容易磨人", 害: "容易暗暗在意对方的小地方",
+  破: "安排容易被打乱", 同: "很像，不用多解释",
+};
+function phrase(r) {
+  if (r.kind === "生") return r.dir === "ab" ? "是你这边在滋养 TA 那边" : "是 TA 这边在滋养你这边";
+  if (r.kind === "管") return r.dir === "ab" ? "是你这边更常给 TA 定方向" : "是 TA 这边更常给你定方向";
+  return KIND_PHRASE[r.kind];
+}
+
+
+// ---------------------------------------------------------------------------
+// 神煞里的缘分：一个人命里的神煞，正好落在对方的哪一柱。只挑几条说，不整份列出
+// ---------------------------------------------------------------------------
+const CROSS = {
+  天乙贵人: "{B}容易成为{A}的贵人，遇到难处肯搭把手", 太极贵人: "{A}和{B}聊得深，容易谈到心里去", 文昌贵人: "{B}能带动{A}学习和表达",
+  禄神: "{B}能让{A}的日子过得有底", 金舆: "{B}给{A}带来安稳体面的感觉", 国印: "{A}容易信任{B}，也愿意把事托付给{B}", 福星贵人: "{B}常给{A}带来好心情和小福气",
+  红艳: "{B}对{A}有天然的吸引力", 桃花: "{B}对{A}有天然的吸引力，容易投缘", 驿马: "{B}常带着{A}出门、换环境", 华盖: "{B}能陪{A}安静独处、聊精神上的事",
+  将星: "{B}能让{A}有底气，愿意跟着走", 红鸾: "{A}和{B}之间有婚恋的缘分记号", 天喜: "{B}容易给{A}带来喜事", 学堂: "{A}和{B}能一起学东西、互相长见识",
+  流霞: "{A}和{B}相处里有些小波折，不伤感情", 劫煞: "{A}和{B}之间容易有争抢或催逼的时刻", 亡神: "{B}有时会让{A}心里不太踏实", 灾煞: "{A}和{B}相处时，留意突发的小状况",
+};
+const POSN = { day: "日柱", month: "月柱", year: "年柱", hour: "时柱" };
+const pillarsOf = (rep) => Object.fromEntries(rep.table.map((t) => [t.key, t.unknown ? null : { gan: t.gan, zhi: t.zhi }]));
+function crossShensha(me, ta, sexMe, sexTa) {
+  const hits = (from, to, sex, A, B) => {
+    const pa = pillarsOf(from), out = [];
+    for (const k of ["day", "month", "year", "hour"]) {
+      const t = to.table.find((x) => x.key === k);
+      if (!t || t.unknown) continue;
+      const names = shenshaAll({ ...pa, hour: { gan: "甲", zhi: t.zhi } }, sex).hour.filter((n) => CROSS[n]);
+      for (const n of names) out.push(`${A}命里的${n}落在${B}的${POSN[k]}：${CROSS[n].replaceAll("{A}", A).replaceAll("{B}", B)}。`);
+    }
+    return out;
+  };
+  const all = [...hits(me, ta, sexMe, "你", "TA "), ...hits(ta, me, sexTa, "TA ", "你")];
+  const bad = (s) => /劫煞|亡神|灾煞|流霞/.test(s);
+  return [...all.filter((s) => !bad(s)).slice(0, 5), ...all.filter(bad).slice(0, 1)];
+}
+
+// ---------------------------------------------------------------------------
+// 近期（上周、本周、下周）：每天的流日干支，和两个人的日柱合、冲、刑、害、破的情况，按周汇总
+// ---------------------------------------------------------------------------
+const gzOfDay = (dn) => { const i = (((dn + 17) % 60) + 60) % 60; return GAN[i % 10] + ZHI[i % 12]; };
+const WEEKDAY = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+const GOOD_K = ["合", "半合"], ROUGH_K = ["冲", "刑", "害", "破"];
+const KIND_WORD = { 合: "相合", 半合: "同属一个三合局", 冲: "相冲", 刑: "相刑", 害: "相害", 破: "相破" };
+function weekCard(me, ta, startDn, label) {
+  const dm = me.table.find((t) => t.key === "day"), dt = ta.table.find((t) => t.key === "day");
+  let good = 0, rough = 0;
+  const notes = [];
+  for (let i = 0; i < 7; i++) {
+    const dn = startDn + i, gz = gzOfDay(dn), w = WEEKDAY[(dn + 4) % 7];
+    for (const [who, d] of [["你", dm], ["TA ", dt]]) {
+      const r = zhiRel(gz[1], d.zhi), kinds = r.kinds.map((k) => k.kind);
+      const g = GOOD_K.find((k) => kinds.includes(k)), b = ROUGH_K.find((k) => kinds.includes(k)), gh = ganRel(gz[0], d.gan).kind === "合";
+      if (g || gh) { good++; notes.push({ ok: true, s: `${w}（${gz}日）：流日和${who}的日柱${gh ? `天干${gz[0]}${d.gan}相合` : `地支${gz[1]}${d.zhi}${KIND_WORD[g]}`}。` }); }
+      if (b) { rough++; notes.push({ ok: false, s: `${w}（${gz}日）：流日地支${gz[1]}和${who}的日支${d.zhi}${KIND_WORD[b]}。` }); }
+    }
+  }
+  const t0 = new Date(startDn * 86400000), t6 = new Date((startDn + 6) * 86400000);
+  const range = `${t0.getUTCMonth() + 1} 月 ${t0.getUTCDate()} 日 – ${t6.getUTCMonth() + 1} 月 ${t6.getUTCDate()} 日`;
+  const mood = good >= 2 && good > rough ? "good" : rough >= 2 && rough > good ? "rough" : "calm";
+  const head = { good: "容易靠近的一周", rough: "容易起摩擦的一周", calm: "平稳的一周" }[mood];
+  const tip = {
+    good: "想谈事情、约见面、说开心里话，可以放在这一周的相合日里。",
+    rough: "容易为小事争起来。先说好“只谈事，不翻旧账”，相冲的日子少安排重要的谈话。",
+    calm: "没有特别的起伏，按平常的节奏相处就好。",
+  }[mood];
+  const pick = [...notes.filter((n) => n.ok === (mood !== "rough")), ...notes.filter((n) => n.ok === (mood === "rough"))].slice(0, 3).map((n) => n.s);
+  return { label, range, head, mood, tip, notes: pick, good, rough };
+}
+function recentWeeks(me, ta, now) {
+  const dn = dayNumber(now.year, now.month, now.day), monday = dn - ((((dn + 4) % 7) + 6) % 7);
+  return [weekCard(me, ta, monday - 7, "上周"), weekCard(me, ta, monday, "本周"), weekCard(me, ta, monday + 7, "下周")];
+}
+
+/**
+ * 详细合盘。me、ta 是 buildReport 的结果；meta：{ a: { sex, birthYear }, b: { sex, birthYear } }（a 是你，b 是 TA）。
+ * 返回页面要的全部内容，页面不用再算。
+ */
+export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} }) {
+  const base = pairMatch(me, ta, relation);
+  const dm = me.table.find((t) => t.key === "day"), dt = ta.table.find((t) => t.key === "day");
+  const elMe = me.me, elTa = ta.me;
+  const rel = dayRelation(elMe, elTa);
+  const tGod = showShishen(shishenOf(GAN.indexOf(dm.gan), GAN.indexOf(dt.gan))); // TA 是你的
+  const iGod = showShishen(shishenOf(GAN.indexOf(dt.gan), GAN.indexOf(dm.gan))); // 你是 TA 的
+  const dayGanRel = ganRel(dm.gan, dt.gan), dayZhiRel = zhiRel(dm.zhi, dt.zhi);
+  // 日支（配偶宫）里 TA 对你是哪种十神，反过来也看：日常里被对方哪一面触动
+  const zhiGodOf = (rep, zhi) => showShishen(shishenOf(GAN.indexOf(rep.table.find((t) => t.key === "day").gan), GAN.indexOf(CANGGAN[zhi][0])));
+  const tZhiGod = zhiGodOf(me, dt.zhi), iZhiGod = zhiGodOf(ta, dm.zhi);
+  const many = (rep, e) => rep.wuxing.find((w) => w.element === e).share >= 0.21;
+
+  // ---------- 谁照顾谁、谁拿主意 ----------
+  let careA = 0, careB = 0; // careA：你照顾 TA 的依据多少
+  const careWhy = [];
+  // 日主之间的生养最直接，分量最重：别的依据持平时，也跟着它走
+  if (rel === "iCare") { careA += 2.5; careWhy.push(`你的日主${elMe}生 TA 的日主${elTa}（${elMe}养着${elTa}）。`); }
+  if (rel === "tCare") { careB += 2.5; careWhy.push(`TA 的日主${elTa}生你的日主${elMe}（${elTa}养着${elMe}）。`); }
+  if (["正印", "偏印"].includes(tZhiGod)) { careB += 1; careWhy.push(`TA 的日支对你来说是${tZhiGod}，日常里 TA 更像照顾你的那一边。`); }
+  if (["正印", "偏印"].includes(iZhiGod)) { careA += 1; careWhy.push(`你的日支对 TA 来说是${iZhiGod}，日常里你更像照顾 TA 的那一边。`); }
+  const iGet = me.xiyong.elements.filter((e) => many(ta, e)), tGet = ta.xiyong.elements.filter((e) => many(me, e));
+  if (iGet.length) { careB += 1; careWhy.push(`你需要的${iGet.join("、")}，TA 命盘里多，TA 在补你。`); }
+  if (tGet.length) { careA += 1; careWhy.push(`TA 需要的${tGet.join("、")}，你命盘里多，你在补 TA。`); }
+  if (isStrong(me) && isWeak(ta)) { careA += 1; careWhy.push("你的命盘力量足，TA 的力量偏弱，你有余力多照顾一点。"); }
+  if (isStrong(ta) && isWeak(me)) { careB += 1; careWhy.push("TA 的命盘力量足，你的力量偏弱，TA 有余力多照顾一点。"); }
+  const careWho = careA - careB >= 2 ? "a" : careB - careA >= 2 ? "b" : careA > careB ? "a?" : careB > careA ? "b?" : "both";
+  const careText = {
+    a: "更多是你在照顾 TA。你在这段关系里是托底的一方，别忘了也让 TA 照顾你一次。",
+    "a?": "稍微多一点是你在照顾 TA，但差别不大，两个人都在付出。",
+    b: "更多是 TA 在照顾你。TA 在这段关系里是托底的一方，你也可以多主动照顾 TA。",
+    "b?": "稍微多一点是 TA 在照顾你，但差别不大，两个人都在付出。",
+    both: "你们谁也不是固定的照顾者，谁累了谁先被接住，轮流来。",
+  }[careWho];
+
+  let leadA = 0, leadB = 0;
+  const leadWhy = [];
+  if (rel === "iPush") { leadA += 2; leadWhy.push(`你的日主${elMe}管着 TA 的日主${elTa}。`); }
+  if (rel === "tPush") { leadB += 2; leadWhy.push(`TA 的日主${elTa}管着你的日主${elMe}。`); }
+  if (isStrong(me) && !isStrong(ta)) { leadA += 1; leadWhy.push("你的命盘力量比 TA 足，遇事更有主见。"); }
+  if (isStrong(ta) && !isStrong(me)) { leadB += 1; leadWhy.push("TA 的命盘力量比你足，遇事更有主见。"); }
+  const leadWho = leadA > leadB ? "a" : leadB > leadA ? "b" : "both";
+  const leadText = {
+    a: leadA - leadB >= 2 ? "更常拿主意的是你。TA 习惯跟着你的节奏，你定方向前先问问 TA 的想法。" : "稍微多一点是你拿主意，TA 也有自己的看法，别忘了问。",
+    b: leadB - leadA >= 2 ? "更常拿主意的是 TA。你习惯跟着 TA 的节奏，想要什么就直接说出来。" : "稍微多一点是 TA 拿主意，你也有自己的看法，别忘了说。",
+    both: "谁都能拿主意，没有固定的带头人。凡事商量着来，会比一个人说了算更顺。",
+  }[leadWho];
+
+  const roles = {
+    care: { who: careWho, text: careText, why: careWhy },
+    lead: { who: leadWho, text: leadText, why: leadWhy },
+    feel: [`TA 是你的${tGod}：在 TA 身边，你容易${GOD_FEEL[tGod]}。`, `你是 TA 的${iGod}：在你身边，TA 容易${GOD_FEEL[iGod]}。`],
+    daily: [`日常里，TA 的日支对你来说是${tZhiGod}：和 TA 过日子，你容易${GOD_FEEL[tZhiGod]}。`, `日常里，你的日支对 TA 来说是${iZhiGod}：和你过日子，TA 容易${GOD_FEEL[iZhiGod]}。`],
+    tGod, iGod, tZhiGod, iZhiGod,
+  };
+
+  // ---------- 综合对比 ----------
+  const yang = (rep) => {
+    let y = 0, n = 0;
+    for (const t of rep.table) if (!t.unknown) { n += 2; y += GAN.indexOf(t.gan) % 2 === 0 ? 1 : 0; y += ZHI.indexOf(t.zhi) % 2 === 0 ? 1 : 0; }
+    const r = y / n;
+    return r >= 0.62 ? "偏阳" : r <= 0.38 ? "偏阴" : "均衡";
+  };
+  const yMe = yang(me), yTa = yang(ta);
+  const yearMe = me.table.find((t) => t.key === "year"), yearTa = ta.table.find((t) => t.key === "year");
+  const nyMe = nayinOf(yearMe.gan, yearMe.zhi), nyTa = nayinOf(yearTa.gan, yearTa.zhi);
+  const nyRel = (() => {
+    const a = nyMe.slice(-1), b = nyTa.slice(-1);
+    if (a === b) return { kind: "同", name: `都是${a}`, dir: null };
+    if (SHENG[a] === b) return { kind: "生", name: `${nyMe}生${nyTa}`, dir: "ab" };
+    if (SHENG[b] === a) return { kind: "生", name: `${nyTa}生${nyMe}`, dir: "ba" };
+    if (KE[a] === b) return { kind: "管", name: `${nyMe}管着${nyTa}`, dir: "ab" };
+    return { kind: "管", name: `${nyTa}管着${nyMe}`, dir: "ba" };
+  })();
+  const zodiacRel = zhiRel(yearMe.zhi, yearTa.zhi);
+  const overview = [
+    { key: "日主", a: `${dm.gan}${elMe}`, b: `${dt.gan}${elTa}`, rel: dayGanRel },
+    { key: "日支", a: dm.zhi, b: dt.zhi, rel: dayZhiRel },
+    { key: "格局", a: me.geju.name, b: ta.geju.name, rel: me.geju.name === ta.geju.name ? { kind: "同", name: "格局相同" } : null },
+    { key: "阴阳", a: yMe, b: yTa, rel: yMe === yTa ? { kind: "同", name: "阴阳偏向一样" } : null },
+    { key: "纳音", a: nyMe, b: nyTa, rel: nyRel },
+    { key: "生肖", a: `${yearMe.zhi}（${ZODIAC[ZHI.indexOf(yearMe.zhi)]}）`, b: `${yearTa.zhi}（${ZODIAC[ZHI.indexOf(yearTa.zhi)]}）`, rel: zodiacRel },
+  ];
+
+  // ---------- 四柱对比 ----------
+  const LABEL = { year: "年柱", month: "月柱", day: "日柱", hour: "时柱" };
+  const hourOk = !me.table[3].unknown && !ta.table[3].unknown;
+  const pillars = ["year", "month", "day", "hour"].map((k, i) => {
+    const a = me.table[i], b = ta.table[i];
+    if (a.unknown || b.unknown) return { key: k, label: LABEL[k], skipped: true, a: a.unknown ? null : a, b: b.unknown ? null : b };
+    return { key: k, label: LABEL[k], a, b, ganRel: ganRel(a.gan, b.gan), zhiRel: zhiRel(a.zhi, b.zhi) };
+  });
+
+  // ---------- 五行对比、十神对比 ----------
+  const wuA = Object.fromEntries(me.wuxing.map((w) => [w.element, w.score])), wuB = Object.fromEntries(ta.wuxing.map((w) => [w.element, w.score]));
+  const wuP = [percents(wuA), percents(wuB)], wuT = [tagsOf(wuP[0]), tagsOf(wuP[1])];
+  const wuxing = ["木", "火", "土", "金", "水"].map((e) => ({ element: e, a: wuP[0][e], b: wuP[1][e], aTag: wuT[0][e], bTag: wuT[1][e] }));
+  const wuxingNotes = [];
+  for (const w of me.wuxing) {
+    const o = ta.wuxing.find((x) => x.element === w.element);
+    if (w.share < 0.14 && o.share >= 0.21) wuxingNotes.push(`你的${w.element}少，TA 的${w.element}多：TA 在这一块能补上你。`);
+    if (o.share < 0.14 && w.share >= 0.21) wuxingNotes.push(`TA 的${w.element}少，你的${w.element}多：你在这一块能补上 TA。`);
+  }
+  const vA = godVoices(me), vB = godVoices(ta);
+  const gA = Object.fromEntries(vA.map((v) => [v.god, v.score])), gB = Object.fromEntries(vB.map((v) => [v.god, v.score]));
+  const gP = [percents(gA), percents(gB)], gT = [tagsOf(gP[0]), tagsOf(gP[1])];
+  const gods = GOD_ORDER.map((g) => ({ god: g, a: gP[0][g], b: gP[1][g], aTag: gT[0][g], bTag: gT[1][g] }));
+
+  // ---------- 相处解读 ----------
+  const sections = [];
+  sections.push({ key: "look", title: "你们怎么看对方", paras: [
+    `你的日主是${dm.gan}${elMe}，像${STEM_PICTURE[dm.gan]}；TA 的日主是${dt.gan}${elTa}，像${STEM_PICTURE[dt.gan]}。`,
+    ...roles.feel,
+  ], basis: [`日主：你${dm.gan}，TA ${dt.gan}。`, `两个日主的关系：${dayGanRel.name}。`] });
+
+  const dayParas = [DAYZHI_TEXT[dayZhiRel.kind], ...roles.daily];
+  const sexMe = meta.a && meta.a.sex, sexTa = meta.b && meta.b.sex;
+  // 伴侣：按传统，男命看财星、女命看官杀，对方的日主正好是这颗星，叫“伴侣星”落在对方身上
+  if (relation === "lover" && sexMe && sexTa && sexMe !== sexTa) {
+    const star = (sex) => (sex === "男" ? ["正财", "偏财"] : ["正官", "七杀"]);
+    if (star(sexMe).includes(tGod)) dayParas.push(`按传统说法，男命看财星、女命看官杀代表伴侣；TA 的日主正是你命盘里的${tGod}，落在了这颗“伴侣星”上。`);
+    if (star(sexTa).includes(iGod)) dayParas.push(`你的日主正是 TA 命盘里的${iGod}，落在了 TA 的“伴侣星”上。`);
+  }
+  sections.push({ key: "day", title: "日常相处（日柱）", paras: dayParas, basis: [`日支：你${dm.zhi}，TA ${dt.zhi}，${dayZhiRel.name}。`, "日支传统上对应“自己和身边最近的人”，看的是日常里的相处。"] });
+
+  const TITLE = { year: "早年的背景", month: "做事和想法", hour: "对未来的打算" };
+  for (const p of pillars.filter((x) => x.key !== "day")) {
+    const [nm, area] = AREA[p.key];
+    if (p.skipped) {
+      if (p.key === "hour") sections.push({ key: p.key, title: `${TITLE.hour}（${nm}）`, paras: ["有一方没填出生时间，没有时柱，这一项没法比。"], basis: [] });
+      continue;
+    }
+    sections.push({
+      key: p.key, title: `${TITLE[p.key]}（${nm}）`,
+      paras: [`${nm}看的是${area}。天干上：${phrase(p.ganRel)}；地支上：${phrase(p.zhiRel)}。`],
+      basis: [`${nm}：你${p.a.gan}${p.a.zhi}，TA ${p.b.gan}${p.b.zhi}。`, `天干：${p.ganRel.name}；地支：${p.zhiRel.name}。`],
+    });
+  }
+
+  sections.push({
+    key: "wuxing", title: "五行：谁补谁",
+    paras: wuxingNotes.length ? wuxingNotes : ["你们的五行多少相近，没有谁特别缺什么、谁特别多什么，彼此补得不多，但也不容易偏到一边去。"],
+    basis: [me.xiyong.elements.length ? `你的喜用神是${me.xiyong.elements.join("、")}。` : "你的命盘五行很集中，喜用神说法不一，这一项没算。", ta.xiyong.elements.length ? `TA 的喜用神是${ta.xiyong.elements.join("、")}。` : "TA 的命盘五行很集中，喜用神说法不一，这一项没算。"],
+  });
+
+  const shaLines = crossShensha(me, ta, meta.a && meta.a.sex, meta.b && meta.b.sex);
+  sections.push({
+    key: "sha", title: "命里的缘分记号（神煞）",
+    paras: shaLines.length ? shaLines : ["你们命里的神煞没有正好落在对方身上的，缘分主要看上面的日主、日支和五行。"],
+    basis: ["神煞只取最常见的查法，当作提示看；说的是一个人命里的记号，正好落在对方的哪一柱。"],
+  });
+  const tMe = vA.slice(0, 2), tTa = vB.slice(0, 2);
+  sections.push({ key: "mind", title: "性格倾向放一起看", paras: [
+    `你最重的两种倾向是${tMe.map((v) => `${v.god}（${v.tag}）`).join("、")}，用得好时${tMe[0].good}。`,
+    `TA 最重的两种倾向是${tTa.map((v) => `${v.god}（${v.tag}）`).join("、")}，用得好时${tTa[0].good}。`,
+    tMe[0].god === tTa[0].god ? `你们最重的倾向相同，都是${tMe[0].god}：想到一块去很容易，用过头时（${tMe[0].over}），两个人会一起这样。` : "你们最重的倾向不同，遇事看的角度不一样，正好能互相提醒。",
+  ], basis: ["倾向的分量按天干 1 份、地支藏干本气 1 份、中气半份、余气三成算。"] });
+
+  // ---------- 大运、流年 ----------
+  const stepText = (rep, who) => {
+    const s = rep.nowStep;
+    if (!s) return `${who}还没起运。`;
+    const [g, z] = s.shishen.split(" · ");
+    return `${who}现在走的是${s.gz}运（${s.startAge}–${s.startAge + 9} 岁），天干是${g}，地支是${z}。`;
+  };
+  const yearCross = (rep, other, who, whose) => {
+    const z = rep.year.gz[1], odz = other.table.find((t) => t.key === "day").zhi;
+    const how = heWith(z, odz) ? "相合，是容易靠近的一年" : chongWith(z, odz) ? "相冲，是容易起波动的一年" : null;
+    return how ? `${who}今年的流年地支${z}和${whose}日支${odz}${how}。` : null;
+  };
+  const luck = {
+    now: [stepText(me, "你"), stepText(ta, "TA "),
+      `今年（${me.year.year} 年）是${me.year.gz}年：对你的天干是${me.year.shishen.split(" · ")[0]}，对 TA 的天干是${ta.year.shishen.split(" · ")[0]}。`,
+      yearCross(me, ta, "你", "TA 的"), yearCross(ta, me, "TA ", "你的")].filter(Boolean),
+    a: me.dayun.map((d) => ({ startAge: d.startAge, gz: d.gz, year: d.startYear ?? (((meta.a && meta.a.birthYear) || 0) + d.startAge), isNow: d.isNow })),
+    b: ta.dayun.map((d) => ({ startAge: d.startAge, gz: d.gz, year: d.startYear ?? (((meta.b && meta.b.birthYear) || 0) + d.startAge), isNow: d.isNow })),
+  };
+
+  const now = meta.now || (() => { const t = new Date(Date.now() + 8 * 3600e3); return { year: t.getUTCFullYear(), month: t.getUTCMonth() + 1, day: t.getUTCDate() }; })();
+  const weeks = recentWeeks(me, ta, now);
+  return {
+    ...base, roles, overview, pillars, wuxing, wuxingNotes, gods, sections, luck, weeks,
+    me: { gan: dm.gan, zhi: dm.zhi, el: elMe, picture: STEM_PICTURE[dm.gan], geju: me.geju.name },
+    ta: { gan: dt.gan, zhi: dt.zhi, el: elTa, picture: STEM_PICTURE[dt.gan], geju: ta.geju.name },
+    hourOk,
+  };
+}
