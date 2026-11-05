@@ -51,6 +51,7 @@
   .xz-ming { font: 500 clamp(40px, 5.2vw, 78px)/1.15 var(--serif); letter-spacing: .12em; }
   .xz-zhe { font: 400 14px/1.7 var(--serif); letter-spacing: .14em; color: var(--ink-mute); }
   .xz-jie { font: 400 17px/2 var(--serif); color: var(--ink-soft); max-width: 36em; text-wrap: pretty; }
+  [data-slot="liao"] { margin-top: 34px; }
   .yao { margin: 0 0 8px; font: 400 11.5px/1 var(--sans); letter-spacing: .3em; color: var(--ink-mute); }
   .xz-zhai blockquote { margin: 0 0 10px; padding-left: 12px; border-left: 1px solid rgba(var(--ink-rgb), .22); font: 400 15.5px/1.95 var(--serif); letter-spacing: .04em; color: var(--ink-soft); text-wrap: pretty; }
   .xz-zhai .chu { margin: 6px 0 0; font: 400 12.5px/1.6 var(--serif); letter-spacing: .12em; color: var(--ink-mute); }

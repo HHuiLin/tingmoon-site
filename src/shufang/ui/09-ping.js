@@ -1,6 +1,6 @@
   /* —— 摊开的书 ——
      每本书点开后，整本书摊在页面上：电脑上左一页、右一页，像真书；手机上一次一页。所有书都是同一个样子。
-     页的顺序：书名页（左）｜读后感、写书评（右，第一页）→ 微信读书的热门划线（按页高自动排，一页放几条）→ 大家聊 → 尾页（上一本 / 下一本）。页上不放小标题、提示和口号，靠排版本身说明。
+     页的顺序：书名页（左）｜读后感、写书评、大家聊（右，第一页，一页里自己滚）→ 微信读书的热门划线（按页高自动排，一页放几条）→ 尾页（上一本 / 下一本）。页上不放小标题、提示和口号，靠排版本身说明。
      没有 ping 数据的书，划线那几页先没有，等收集好了加进 shufang.json 就自动出现。
      读后感（xz-zhai）和大家聊（xz-liao）是 07-shelf.js 管的真实功能（要登录才能写），这里只是把它们搬到书页里；换书、合书之前先“停回”原处，免得被清掉。
      翻页：一张纸绕书脊翻过去（淡淡的明暗，快而轻）。方式：下面的 ‹ ›、键盘 ← →（PageUp / PageDown）、鼠标滚轮、鼠标或手指左右划。
@@ -44,10 +44,9 @@
     const p = b.ping, hua = p ? p.hua || [] : [], out = [];
     const idx = shuDan.indexOf(b) + 1;
     out.push(`<h2 class="pg-bm">${yi(b.ming)}</h2><p class="pg-zz">${yi(b.zuozhe)} · ${yi(b.shidai)}</p>${p && p.chu ? `<p class="pg-chu">${yi(p.chu)}</p>` : ""}<p class="pg-jie">${yi(b.jieshao || "")}</p>${b.hua ? `<p class="pg-jie pg-wo">${yi(b.hua)}</p>` : ""}`);
-    out.push(`<div data-slot="zhai"></div>`); // 第一页右边：读后感、写书评（要登录）
+    out.push(`<div data-slot="zhai"></div><div data-slot="liao"></div>`); // 第一页右边：读后感、写书评，下面接着大家聊（都要登录才能写）；字多了这一页自己滚
     pgPack(hua.map(x => `<div class="hl"><blockquote>${yi(x.t)}</blockquote>${x.n ? `<p class="pg-n">${pgNum(x.n)}</p>` : ""}`
       + ((x.xiang || []).length ? `<ul class="pg-x">${x.xiang.map(c => `<li>${yi(c.t)}${c.n ? `<span>♡ ${pgNum(c.n)}</span>` : ""}</li>`).join("")}</ul>` : "") + `</div>`), two).forEach(h => out.push(h));
-    out.push(`<div data-slot="liao"></div>`);
     // 尾页：电脑上要凑成偶数页（左右各一），不够就补一张空白页
     const end = `<div class="pg-fan"><button type="button" data-hu="-1"${idx <= 1 ? " hidden" : ""}>← 上一本</button><button type="button" data-hu="1"${idx >= shuDan.length ? " hidden" : ""}>下一本 →</button></div>`;
     if (two && (out.length + 1) % 2) out.push("");

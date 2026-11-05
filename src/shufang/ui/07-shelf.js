@@ -1,7 +1,7 @@
   /* —— 书里的读后感和讨论区 ——
      读后感（xz-zhai）：读者写的，同感多的排前面；AI 整理的那几句只在真人读后感不够 3 条时补位，慢慢退场。
      讨论（xz-liao）：回复只一层。
-     都走全站账号（TmId）；服务器在八字站的 /api/shelf（见 bazi-report/functions/api/shelf）。读不用登录，写要登录。 */
+     都走全站账号（TmId）；服务器在八字站的 /api/shelf（见 bazi/functions/api/shelf）。读不用登录，写要登录。 */
   const SHE_BASE = () => (window.TmId && window.TmId.base != null) ? window.TmId.base
     : /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? `http://${location.hostname}:8794` : "https://id.tingmoon.com";
   const sheCall = async (path, body) => {
