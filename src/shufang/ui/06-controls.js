@@ -43,7 +43,7 @@
   }, { passive: false });
   addEventListener("keydown", ev => {
     if (ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.altKey || !N) return;
-    if (isOpen) { if (ev.key === "ArrowLeft") huan(-1); if (ev.key === "ArrowRight") huan(1); return; }
+    if (isOpen) { if (pgKey(ev)) return; if (ev.key === "ArrowLeft") huan(-1); if (ev.key === "ArrowRight") huan(1); return; }
     if (/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName) || !inView) return;
     if (ev.key === "ArrowLeft") T = Math.round(T) - 1;
     else if (ev.key === "ArrowRight") T = Math.round(T) + 1;

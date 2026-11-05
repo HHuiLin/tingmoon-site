@@ -9,10 +9,12 @@
     $("xz-ming").textContent = b.ming;
     $("xz-zhe").textContent = `${b.zuozhe} · ${b.shidai}`;
     $("xz-jie").textContent = b.jieshao || "";
-    $("xz-zhai-m").hidden = !b.zhai;
-    $("xz-zhai").innerHTML = b.zhai ? `<p class="yao">摘一句</p><blockquote>${yi(b.zhai)}</blockquote>${b.chu ? `<p class="chu">—— ${yi(b.chu)}</p>` : ""}` : "";
-    $("xz-hua").innerHTML = `<p class="yao">我的话</p>${b.hua ? `<p>${yi(b.hua)}</p>` : `<p class="dai">还没写，读完再来补上</p>`}`;
+    // 听月读后（读者写的排前面，AI 整理的补位）和“大家聊”：见 06b-shelf.js。不放古籍原文
+    sheFill(b);
+    $("xz-hua-m").hidden = !b.hua;
+    $("xz-hua").innerHTML = b.hua ? `<p class="yao">我的话</p><p>${yi(b.hua)}</p>` : "";
     $("shang").hidden = i <= 0; $("xia").hidden = i >= N - 1;
+    pgBuild(b); // 所有书都整本摊开在页面上：见 09-ping.js
     $("xz-fo").innerHTML = `<div class="fm zh-${zhuang(b)}" style="${seVars(b)};--D:474px;position:relative;width:474px;height:740px">${fengMian(b)}</div>`;
   };
   const riQi = (delay0 = 620) => {
@@ -34,6 +36,10 @@
   const coverRect = () => { render(); return tapes[mod(Math.round(s), V)].querySelector(".cv").getBoundingClientRect(); };
   const sheetFrom = r => ({ clipPath: `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round 3px)`, transform: "rotate(-4.5deg)" });
   const sheetFull = { clipPath: "inset(0px 0px 0px 0px round 0px)", transform: "rotate(0deg)" };
+  // 纸的底色：开合时让它从“透明”渐变到实色。不然深色模式下，纸一盖上去，架上那本书先被一块黑盖住，再等封面洇出来，看上去就是“黑一下”
+  const zhiSe = a => { const c = (getComputedStyle(xiang).backgroundColor.match(/[\d.]+/g) || [28, 25, 21]).slice(0, 3); return `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${a})`; };
+  const zhiKai = r => [{ ...sheetFrom(r), backgroundColor: zhiSe(0), offset: 0 }, { backgroundColor: zhiSe(1), offset: .55 }, { ...sheetFull, backgroundColor: zhiSe(1), offset: 1 }];
+  const zhiHe = r => [{ ...sheetFull, backgroundColor: zhiSe(1), offset: 0 }, { backgroundColor: zhiSe(1), offset: .45 }, { ...sheetFrom(r), backgroundColor: zhiSe(0), offset: 1 }];
 
   const openDetail = async (b, { push = true, anim = !jing } = {}) => {
     if (busy || isOpen || !b) return;
@@ -48,7 +54,7 @@
     xiang.style.transformOrigin = `${r.left + r.width / 2}px ${r.top + r.height / 2}px`;
     xiang.showModal(); xiang.scrollTop = 0;
     riQi(anim ? 620 : 0); inkStart(anim ? 520 : 0);
-    const a = xiang.animate([sheetFrom(r), sheetFull], { duration: anim ? 1050 : 1, easing: SHEET, fill: "both" });
+    const a = xiang.animate(zhiKai(r), { duration: anim ? 1050 : 1, easing: SHEET, fill: "both" });
     await a.finished.catch(() => {});
     a.cancel(); busy = false;
   };
@@ -58,7 +64,7 @@
     cancelAnimationFrame(inkRaf);
     const r = coverRect();
     xiang.style.transformOrigin = `${r.left + r.width / 2}px ${r.top + r.height / 2}px`;
-    const a = xiang.animate([sheetFull, sheetFrom(r)], { duration: anim ? 850 : 1, easing: SHEET, fill: "both" });
+    const a = xiang.animate(zhiHe(r), { duration: anim ? 850 : 1, easing: SHEET, fill: "both" });
     await a.finished.catch(() => {});
     woHe = true; xiang.close(); a.cancel();
     textAnims.forEach(x => x.cancel()); textAnims = [];
@@ -86,6 +92,17 @@
   addEventListener("popstate", duiQi);
   $("he").addEventListener("click", yaoHe);
   xiang.addEventListener("cancel", ev => { ev.preventDefault(); yaoHe(); });
+  // 点在书和文字以外的空白处，也合上（不用非去点左上角的小按钮）。
+  // 防误触：按下和松开都得落在空白处、手也基本没挪动（8 像素内）才算。用鼠标在书里左右拖着翻页、松手落在书外或页边，都不会把书合上；点到书、字、按钮、链接也不算。
+  let blankDown = null;
+  const isBlank = el => !el.closest("button, a, .mi, #xz-svg, .zh-mask, .xz-book"); // .zh-mask：登录、我的账号弹层也挂在这张纸里，点它不算点空白
+  xiang.addEventListener("pointerdown", ev => { blankDown = isBlank(ev.target) ? { x: ev.clientX, y: ev.clientY } : null; });
+  xiang.addEventListener("click", ev => {
+    const d = blankDown; blankDown = null;
+    if (!isOpen || busy || !d || !isBlank(ev.target)) return;
+    if (Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 8) return;
+    yaoHe();
+  });
   // 上一本、下一本：书架悄悄跟过去，纸不动，字和封面重新升起来
   const huan = bu => {
     if (!isOpen || busy) return;

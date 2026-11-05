@@ -2,8 +2,7 @@
   .ce { display: flex; justify-content: center; }
   .ce-ye { position: relative; max-width: 100%; padding: 28px; background: var(--card); border: 1px solid rgba(var(--ink-rgb), .18);
     box-shadow: 0 30px 60px -40px rgba(36, 34, 31, .45); }
-  .ce-kuang { direction: rtl; overflow-x: auto; padding: 18px 2px; border: 2px solid rgba(36, 34, 31, .72); outline: 1px solid rgba(36, 34, 31, .4); outline-offset: 3px;
-    scrollbar-width: thin; }
+  .ce-kuang { direction: rtl; overflow-x: auto; padding: 18px 2px; border: 2px solid rgba(36, 34, 31, .72); outline: 1px solid rgba(36, 34, 31, .4); outline-offset: 3px; }
   .ce-nei {
     writing-mode: vertical-rl; height: 470px; margin: 0; direction: ltr;
     font: 400 16px/44px var(--serif); letter-spacing: .16em; color: var(--ink-soft);

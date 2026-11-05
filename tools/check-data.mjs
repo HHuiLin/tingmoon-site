@@ -48,9 +48,25 @@ const HEX = /^#[0-9a-f]{3,8}$/i;
     if (b.tui !== undefined && typeof b.tui !== "boolean") p.push(`${at} 的 tui 只能是 true 或 false`);
     if (b.ri !== undefined && !isDate(b.ri)) p.push(`${at} 的 ri（上架日期）要写成 2026-10-29 这样的真实日期，现在是 ${b.ri}`);
     if (isDate(b.ri) && b.ri > today) p.push(`${at} 的上架日期 ${b.ri} 还没到`);
+    if (b.du !== undefined && (!Array.isArray(b.du) || b.du.some((t) => typeof t !== "string" || !t.trim()))) p.push(`${at} 的 du 要是一组文字（每本两三句读后感）`);
+    // 摊开的书里“微信读书的热门划线和想法”：src/shufang/ui/09-ping.js 读它。划线人数 n 可以没有；每条划线要有原句 t
+    if (b.ping !== undefined) {
+      const pg = b.ping, ok = (x) => typeof x === "string" && x.trim();
+      if (typeof pg !== "object" || pg === null || Array.isArray(pg)) p.push(`${at} 的 ping 要是一个对象 { chu, hua }`);
+      else {
+        if (pg.chu !== undefined && !ok(pg.chu)) p.push(`${at} 的 ping.chu 要是文字`);
+        if (!Array.isArray(pg.hua) || !pg.hua.length) p.push(`${at} 的 ping.hua 要是一组划线（至少一条）`);
+        else pg.hua.forEach((h, i) => {
+          if (!ok(h.t)) p.push(`${at} 的第 ${i + 1} 条划线缺原句 t`);
+          if (h.n !== undefined && !(Number.isFinite(h.n) && h.n >= 0)) p.push(`${at} 的第 ${i + 1} 条划线的人数 n 要是数字`);
+          for (const [j, c] of (h.xiang || []).entries()) if (!ok(c.t)) p.push(`${at} 的第 ${i + 1} 条划线的第 ${j + 1} 条想法缺文字 t`);
+        });
+        for (const k of Object.keys(pg)) if (!["chu", "hua"].includes(k)) p.push(`${at} 的 ping 里有没见过的字段 ${k}`);
+      }
+    }
     for (const k of ["hua", "zhai", "chu"]) if (b[k] !== undefined && typeof b[k] !== "string") p.push(`${at} 的 ${k} 要是文字`);
   }
-  const known = new Set(["id", "ming", "zuozhe", "shidai", "lei", "jieshao", "zhuang", "se", "zi", "dian", "xing", "w", "h", "d", "zhai", "chu", "hua", "tui", "ri"]);
+  const known = new Set(["id", "ming", "zuozhe", "shidai", "lei", "jieshao", "zhuang", "se", "zi", "dian", "xing", "w", "h", "d", "zhai", "chu", "hua", "tui", "ri", "du", "ping"]);
   for (const b of books || []) for (const k of Object.keys(b)) if (!known.has(k)) p.push(`《${b.ming}》有没见过的字段 ${k}（拼错了？页面不会读它）`);
   check(`书单：${books?.length ?? 0} 本书的字段、颜色、范围、日期、id`, p);
 }
