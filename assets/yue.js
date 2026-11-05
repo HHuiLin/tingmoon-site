@@ -49,7 +49,7 @@ const moSe = () => (window.tmDark ? window.tmDark() : matchMedia("(prefers-color
     const chi = () => {
       const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
       W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const zi = gate.querySelector(".acts").getBoundingClientRect();
+      const zi = (gate.querySelector(".acts") || gate.querySelector(".lead")).getBoundingClientRect();
       ding = Math.max(H * .73, zi.bottom - r.top + 34); // 水面不压到按钮
       const n = W < 760 ? 16 : 34;
       xian = [];
