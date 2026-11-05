@@ -1,0 +1,7 @@
+/* 手指点的屏幕：看到的样子不变，只把能点到的范围向外加大到约 40px（太小容易点歪）。用 ::after 透明垫一圈（有 1px 边框的按钮，垫的范围从边框里面算起，所以数字比实际多 1）；电脑鼠标不受影响 */
+@media (pointer: coarse) {
+  .bar-back, .cf-chip, .acct-chip .ant-btn { position: relative; }
+  .bar-back::after { content: ""; position: absolute; inset: -4px -6px; }
+  .cf-chip::after { content: ""; position: absolute; inset: -4px -3px; }
+  .acct-chip .ant-btn::after { content: ""; position: absolute; inset: -9px -6px; }
+}
