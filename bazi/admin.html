@@ -44,8 +44,8 @@ code { font-size: 1rem; font-weight: 700; user-select: all; overflow-wrap: anywh
 </head>
 <body>
 <main>
-  <h1>开通额度和会员</h1>
-  <p class="cap">先到支付宝核对到账金额和备注的订单号，对上了再开通。</p>
+  <h1>核对付款</h1>
+  <p class="cap">先到支付宝核对到账金额和备注里的订单号。对上了再开通。没对上就关掉。已经开通、要退款的，先在支付宝退钱，再撤回。</p>
   <form id="login">
     <input id="token" type="password" placeholder="开通口令" aria-label="开通口令" autocomplete="off" required>
     <button class="ok" type="submit">进入</button>
@@ -82,18 +82,24 @@ function card(o) {
   if (o.status === "paid") { c.className = "card"; tag.className = "done"; tag.textContent = "已开通 " + when(o.paidAt); }
   top.append(money, tag);
   const id = document.createElement("code"); id.textContent = o.id;
-  const who = document.createElement("p"); who.className = "cap"; who.textContent = o.email + " · " + o.title;
-  const btn = document.createElement("button"); btn.type = "button"; btn.textContent = "核对好了，开通";
-  // 点两下才开通：开通后不能在这里撤回
-  let armed = false;
-  btn.onclick = async () => {
-    if (!armed) { armed = true; btn.className = "ok"; btn.textContent = "再点一次，确认开通 ¥" + o.fen / 100; return; }
-    btn.disabled = true; btn.textContent = "开通中";
-    try { await call("grant", { orderId: o.id }); $("found").replaceChildren(); await load(); }
-    catch (e) { btn.disabled = false; armed = false; btn.className = ""; btn.textContent = "核对好了，开通"; show($("list-err"), e.message); }
+  const who = document.createElement("p"); who.className = "cap";
+  who.textContent = o.skuOrder ? o.title + " · 备注里对这个订单号" : o.email + " · " + o.title;
+  const act = (label, again, run) => {
+    const btn = document.createElement("button"); btn.type = "button"; btn.textContent = label;
+    let armed = false;
+    btn.onclick = async () => {
+      if (!armed) { armed = true; btn.className = "ok"; btn.textContent = again; return; }
+      btn.disabled = true;
+      try { await run(); $("found").replaceChildren(); await load(); }
+      catch (e) { btn.disabled = false; armed = false; btn.className = ""; btn.textContent = label; show($("list-err"), e.message); }
+    };
+    return btn;
   };
   c.append(top, id, who);
-  if (o.status !== "paid") c.append(btn);
+  if (o.status === "revoked") { tag.className = "done"; tag.textContent = "已撤回"; }
+  else if (o.status !== "paid") c.append(act("核对好了，开通", "再点一次，确认开通 ¥" + o.fen / 100, () => call("grant", { orderId: o.id })));
+  if (o.skuOrder && o.status === "pending") c.append(act(o.claimedAt ? "没对上，关掉" : "关掉这张单", "再点一次，确认关掉", () => call("revoke", { orderId: o.id })));
+  if (o.skuOrder && o.status === "paid") c.append(act("撤回开通", "再点一次。钱要在支付宝里退", () => call("revoke", { orderId: o.id })));
   return c;
 }
 async function load() {

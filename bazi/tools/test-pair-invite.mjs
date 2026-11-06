@@ -34,7 +34,7 @@ ok("创建邀请成功，拿到链接编号和凭证", made.status === 200 && ma
 const { id, token } = made.json;
 ok("关系不对被拒", (await hit([], { relation: "x", name: "a", chart: A })).status === 400);
 ok("命盘格式不对被拒", (await hit([], { relation: "lover", name: "a", chart: { sex: "女" } })).status === 400);
-ok("开放登录后，没登录不能创建", (await hit([], { relation: "lover", name: "a", chart: A }, open)).status === 402);
+ok("没登录也能创建邀请", (await hit([], { relation: "lover", name: "a", chart: A }, open)).status === 200);
 
 // B 打开链接：只看到称呼，看不到命盘
 const info = await hit([id]);
@@ -48,7 +48,8 @@ ok("还没人加入，A 看到等待中，没有对方内容", wait.status === 2
 ok("凭证不对看不了", (await hit([id, "result"], { token: "x".repeat(32) })).status === 404);
 
 // B 加入
-ok("开放登录后，没登录不能加入", (await hit([id, "join"], { chart: B, name: "阿霖" }, open)).status === 402);
+const openId = (await hit([], { relation: "friend", chart: A }, open)).json.id;
+ok("没登录也能加入", (await hit([openId, "join"], { chart: B, name: "阿霖" }, open)).status === 200);
 const joined = await hit([id, "join"], { chart: B, name: "阿霖" });
 ok("B 加入成功，拿到自己的凭证", joined.status === 200 && joined.json.token && joined.json.token !== token);
 ok("第二个人不能再加入", (await hit([id, "join"], { chart: B, name: "别人" })).status === 409);
@@ -94,6 +95,9 @@ ok("没填称呼用默认", (await hit([(await hit([], { relation: "friend", cha
   ok("开放登录后，没登录看不了详细合盘（本机填的两个人）", (await full(["full"], { relation: "friend", a: A, b: B }, open)).status === 402);
   ok("本机填的两个人，本机预览能看", (await full(["full"], { relation: "friend", a: A, b: B }, preview)).json.detail.overview.length === 6);
   ok("格式不对被拒", (await full(["full"], { relation: "friend", a: A }, preview)).status === 400);
+  const weeks = await hit(["weeks"], { relation: "lover", a: A, b: B }, preview);
+  ok("近期关系单独接口能看三周，每天都有", weeks.status === 200 && weeks.json.weeks.length === 3 && weeks.json.weeks[0].days.length === 7 && !weeks.json.detail);
+  ok("近期关系线上还没开放", (await hit(["weeks"], { relation: "lover", a: A, b: B }, open)).status === 402);
 }
 
 await mf.dispose();

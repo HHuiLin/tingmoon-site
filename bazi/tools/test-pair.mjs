@@ -166,7 +166,7 @@ test("近期三周、神煞缘分都有内容，今天在“本周”里", () =>
   const r = pairDetail(a, b, "lover", { a: { sex: "男", birthYear: 2000 }, b: { sex: "女", birthYear: 2004 }, now: { year: 2026, month: 11, day: 4 } });
   assert.deepEqual(r.weeks.map((w) => w.label), ["上周", "本周", "下周"]);
   assert.equal(r.weeks[1].range, "11 月 2 日 – 11 月 8 日"); // 2026-11-04 是周三，本周一是 11 月 2 日
-  assert.ok(r.weeks.every((w) => w.head && w.tip));
+  assert.ok(r.weeks.every((w) => w.head && w.tip && w.read && w.days.length === 7 && w.do.length === 2 && w.skip.length === 2));
   assert.ok(r.sections.some((s) => s.key === "sha" && s.paras.length >= 1));
-  for (const w of r.weeks) for (const s of [w.head, w.tip, ...w.notes]) assert.doesNotMatch(s, /相克|分手|离婚|凶/);
+  for (const w of r.weeks) for (const s of [w.head, w.tip, w.read, ...w.notes, ...w.do, ...w.skip, ...w.days.map((d) => d.line)]) assert.doesNotMatch(s, /相克|分手|离婚|凶/);
 });

@@ -82,4 +82,15 @@
 .pm-ls { display: flex; flex-direction: column; align-items: center; min-width: 3.6rem; padding: 6px 4px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); line-height: 1.35; }
 .pm-ls small { font-size: .68rem; color: var(--ink-3); }
 .pm-ls.now { border-color: var(--copper); background: var(--copper-soft); }
+.near-days { list-style: none; margin: 12px 0 0; padding: 0; }
+.near-days li { display: grid; grid-template-columns: 2.6em minmax(0, 1fr); gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: .92rem; line-height: 1.65; }
+.near-days b { font-weight: 600; }
+.near-days .good b { color: var(--wood); }
+.near-days .rough b { color: var(--fire); }
+.near-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.near-two > div { padding: 10px 12px; border-radius: 8px; background: var(--paper); border: 1px solid var(--line); }
+.near-two h4 { margin: 0 0 4px; font-size: .85rem; letter-spacing: .06em; color: var(--ink-3); }
+.near-two ul { margin: 0; padding-left: 1.1em; }
+.near-two li { margin-top: 4px; font-size: .9rem; line-height: 1.6; }
+@media (max-width: 599px) { .near-two { grid-template-columns: 1fr; } }
 .pm-basis { margin: 0; padding-left: 1.2em; }

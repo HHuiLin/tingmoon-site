@@ -86,7 +86,12 @@
 /* 卡片背景的山水：和解锁块那幅不同，靠右下，左边淡出；压得很淡，字都在它上面 */
 .sum-ss { position: absolute; right: 0; bottom: 0; width: 74%; height: 100%; background: var(--ink-2); opacity: .2; pointer-events: none;
   -webkit-mask: url("share/shanshui-card.webp") right bottom / cover no-repeat; mask: url("share/shanshui-card.webp") right bottom / cover no-repeat; }
-@media (max-width: 639px) { .sum-ss { width: 100%; opacity: .16; } }
+@media (max-width: 639px) {
+  .sum-ss { width: 100%; opacity: .16; }
+  .summary { padding: 16px 14px 14px; }
+  .sum-seal { font-size: 6rem; top: -10px; right: -8px; opacity: .14; }
+  .sum-title { margin-bottom: 10px; }
+}
 .sum-me { position: relative; font-size: .92rem; color: var(--ink-2); letter-spacing: .04em; }
 .sum-me b { font-family: var(--serif); font-weight: 900; font-size: 1.15rem; margin: 0 2px; }
 .sum-title { position: relative; font-family: var(--serif); font-weight: 900; color: var(--ink);

@@ -25,13 +25,15 @@ function Report({ data, page, go }) {
       <${Cover} data=${data} rep=${rep} onShare=${onShare} />
       <${Cycle} rep=${rep} />
       <${Voices} data=${data} rep=${rep} go=${go} onShare=${onShare} />
-      <${Stages} data=${data} rep=${rep} />
-      <${ThisYear} data=${data} rep=${rep} />
-      <${Themes} data=${data} rep=${rep} />
+      <${Stages} data=${data} rep=${rep} paid=${paid} />
+      <${ThisYear} data=${data} rep=${rep} paid=${paid} />
+      <${ThisMonth} rep=${rep} />
+      <${Themes} paid=${paid} />
       <${Comfort} data=${data} rep=${rep} paid=${paid} />
       <${FullVersion} data=${data} rep=${rep} paid=${paid} />
     </div>
     <div className="page" hidden=${page !== "pair"}><${PairPage} data=${data} rep=${rep} go=${go} /></div>
+    <div className="page" hidden=${page !== "near"}><${NearPage} data=${data} rep=${rep} /></div>
     ${chartBuilt && html`<div className="page" hidden=${page !== "chart"}><${ChartPage} data=${data} rep=${rep} /></div>`}
     ${luckBuilt && html`<div className="page" hidden=${page !== "luck"}><${LuckPage} data=${data} rep=${rep} /></div>`}
     ${share && html`<${ShareSheet} cards=${shareCards(data, rep)} start=${share.start} onClose=${() => setShare(null)} />`}
@@ -44,8 +46,8 @@ function Report({ data, page, go }) {
 // 在这一页时，八字测算的标签亮着，点它回去
 // 出生信息不进网址，转发链接不会带出别人的生日。浏览器的返回键能回到上一页
 // ---------------------------------------------------------------------------
-const PAGES = [{ key: "main", title: "八字测算" }, { key: "chart", title: "完整命盘" }, { key: "luck", title: "大运流年" }, { key: "pair", title: "合盘" }];
-const pageOfUrl = () => (location.hash === "#chart" ? "chart" : location.hash === "#luck" ? "luck" : /^#pair(\/|$)/.test(location.hash) ? "pair" : "main");
+const PAGES = [{ key: "main", title: "八字测算" }, { key: "chart", title: "完整命盘" }, { key: "luck", title: "大运流年" }, { key: "pair", title: "合盘" }, { key: "near", title: "近期关系" }];
+const pageOfUrl = () => (location.hash === "#chart" ? "chart" : location.hash === "#luck" ? "luck" : location.hash === "#near" ? "near" : /^#pair(\/|$)/.test(location.hash) ? "pair" : "main");
 
 // 报告哪一块显示出错时，只把报告换成一句提示，顶部栏和表单照常能用；不然 React 会把整页清空，只剩底色
 // 换了一张命盘（reset 变了）就再试一次
@@ -115,14 +117,8 @@ function App() {
     setData(d);
     if (!first) requestAnimationFrame(() => document.querySelector("main .page:not([hidden]) section")?.scrollIntoView({ behavior: "smooth" }));
   };
-  // 示例命盘谁都能看；排自己的命盘要先登录。填好的信息先留在这里，登录完接着显示，不用再填一遍
-  const [waiting, setWaiting] = useState(null);
-  const onResult = (d) => { if (d.sample || d.restored) show(d); else setWaiting(d); };
-  useEffect(() => {
-    if (!waiting || !acct.ready) return;
-    if (acct.open && !acct.user) { acct.askLogin("登录后，才能排出你的命盘"); return; }
-    show(waiting); setWaiting(null);
-  }, [waiting, acct.ready, acct.open, !!acct.user]);
+  // 排盘不登录。填好就出结果，不等账号
+  const onResult = (d) => show(d);
   // 手机上：第一页还是示例时，示例总结在表单前面；完整命盘页、双人匹配页，内容在表单前面
   const intro = !data && !busy; // 还没有命盘：页面上只有填写出生信息的表单
   const order = intro ? " intro" : page !== "main" ? " chart-first" : data?.sample ? " sample-first" : "";
@@ -132,20 +128,19 @@ function App() {
   <${AcctCtx.Provider} value=${acct}>
     <${AccountLayer} />
     <header className="bar">
-      <div className="bar-in"><${BackHome} /><span className="brand">白话命书</span><${Tag} color="gold" bordered=${false}>试算<//><${AccountChip} /></div>
+      <div className="bar-in"><${BackHome} /><span className="brand">白话命书</span><${BarBuys} /><${AccountChip} /></div>
       ${!intro && html`<${PageTabs} page=${page} go=${go} />`}
     </header>
     ${intro && html`<div className="intro-ss" aria-hidden="true"><${ShanShui} /></div>`}
     <div className="wrap"><div className=${"layout" + order}>
       <aside className="side" aria-label="出生信息">
-        <p className="eyebrow">八字试算</p>
-        <h1>排出你的八字</h1>
-        <p className="lead" style=${{ marginTop: 8 }}>${intro && inviteId ? "有人邀请你合盘。先填好你自己的出生信息，排完就直接进入合盘。" : "填好出生信息，看你的命盘、五行和每 10 年的大运。"}</p>
+        <h1 style=${{ marginBottom: 16 }}>${intro && inviteId ? "先填你的出生信息" : "出生信息"}</h1>
         <${BirthForm} onResult=${onResult} />
       </aside>
       <main>
       ${busy && html`<${ReportSkeleton} />`}
       ${data && html`<${Guard} reset=${data}><${Report} data=${data} page=${page} go=${go} /><//>`}
+      ${data && html`<${WallPick} />`}
       <div className="foot">
         <p>这份报告按传统八字理论解读，是了解自己的一个角度，不是对未来的保证。健康、投资、婚姻这类大事，以现实情况和专业意见为准。</p>
         <p>命理只能陪你想一想，代替不了身边的人。心里难受、一个人扛不住时，找信任的人说说，或拨打心理援助热线 <a href="tel:12356">12356</a>。</p>

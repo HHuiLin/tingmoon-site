@@ -155,24 +155,71 @@ function crossShensha(me, ta, sexMe, sexTa) {
 }
 
 // ---------------------------------------------------------------------------
-// 近期（上周、本周、下周）：每天的流日干支，和两个人的日柱合、冲、刑、害、破的情况，按周汇总
+// 近期关系（上周、本周、下周）：每天的流日干支，和两个人的日柱合、冲、刑、害、破。
+// 会变，所以归会员；合盘长文是写定的，页面上不再把这一段放进去。
 // ---------------------------------------------------------------------------
 const gzOfDay = (dn) => { const i = (((dn + 17) % 60) + 60) % 60; return GAN[i % 10] + ZHI[i % 12]; };
 const WEEKDAY = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
 const GOOD_K = ["合", "半合"], ROUGH_K = ["冲", "刑", "害", "破"];
 const KIND_WORD = { 合: "相合", 半合: "同属一个三合局", 冲: "相冲", 刑: "相刑", 害: "相害", 破: "相破" };
-function weekCard(me, ta, startDn, label) {
+const DAY_MEAN = { 冲: "容易为小事顶起来", 刑: "话说重了会磨人", 害: "容易暗暗在意对方", 破: "安排容易被打乱" };
+const WEEK_ACT = {
+  lover: {
+    good: { do: ["把见面放在相合的那几天", "心里的话挑一天说开"], skip: ["相冲的日子谈必须马上定的事", "因为一两句顶嘴就翻以前的事"] },
+    rough: { do: ["先说好只谈眼前这一件事", "想说开的话放到相合的那天"], skip: ["相冲的日子安排重要谈话", "用沉默等对方先开口"] },
+    calm: { do: ["按平常的节奏见面、发消息", "有一件想一起做的小事，就这周做"], skip: ["因为没什么起伏就不联系", "把小事攒着不说"] },
+  },
+  friend: {
+    good: { do: ["约出来见一面，或互相帮一个小忙", "有误会就这周说开"], skip: ["因为关系好就省掉把话说清楚", "相冲的日子为小事争输赢"] },
+    rough: { do: ["把事情和情绪分开说", "相合的那天再约"], skip: ["相冲的日子争论对错", "因为一次没回消息就不再联系"] },
+    calm: { do: ["平常怎么联系还怎么联系", "有一件想一起做的事，直接约"], skip: ["因为没什么事就不说话", "把对方的忙当成自己的事"] },
+  },
+  family: {
+    good: { do: ["一起吃一顿饭，或打一个电话", "家里的事挑相合的那天商量"], skip: ["相冲的日子当众指出对方", "把旧事在饭桌上重新说一遍"] },
+    rough: { do: ["先听完再回", "重要的话换到旁边的日子"], skip: ["相冲的日子争论谁对", "用不管来表示不满"] },
+    calm: { do: ["按平常的节奏见面、打电话", "有一件家里的小事，这周说定"], skip: ["因为平常就不再问一句", "把没说出口的在意攒着"] },
+  },
+  work: {
+    good: { do: ["把要一起做的事放在相合的那几天", "分工写清楚再开始"], skip: ["因为合作顺就省掉确认", "相冲的日子当场争方案"] },
+    rough: { do: ["只谈这一件事，不谈人", "重要的决定换一天再定"], skip: ["相冲的日子开必须当场定的会", "把私人情绪带进这件事"] },
+    calm: { do: ["按原来的节奏推进", "有一件没对齐的事，这周写下来"], skip: ["因为没什么摩擦就不再确认", "把没说清的分工拖着"] },
+  },
+};
+function daySide(gz, who, pillar) {
+  const r = zhiRel(gz[1], pillar.zhi), kinds = r.kinds.map((k) => k.kind);
+  const g = GOOD_K.find((k) => kinds.includes(k)), b = ROUGH_K.find((k) => kinds.includes(k));
+  const gh = ganRel(gz[0], pillar.gan).kind === "合";
+  const bits = [];
+  if (gh) bits.push(`天干${gz[0]}和${who}的${pillar.gan}相合，话容易说开`);
+  if (g) bits.push(`地支${gz[1]}和${who}的${pillar.zhi}${KIND_WORD[g]}，相处容易靠近`);
+  if (b) bits.push(`地支${gz[1]}和${who}的${pillar.zhi}${KIND_WORD[b]}，${DAY_MEAN[b]}`);
+  return { tone: b ? "rough" : g || gh ? "good" : "calm", s: bits.length ? bits.join("，") : `和${who}的日柱没有明显的合与冲` };
+}
+function weekRead(mood, good, rough, days) {
+  const names = (tone) => days.filter((d) => d.tone === tone).map((d) => d.w);
+  const near = names("good"), rub = names("rough");
+  const count = `这周和你们两人的日柱，碰上 ${good} 处靠近、${rough} 处摩擦。`;
+  if (mood === "good") return count + (near.length ? `${near.join("、")}更容易靠近，想见、想说的话可以放在这几天。` : "靠近的时候多，想见、想说的话可以放在这一周。") + (rub.length ? `${rub.join("、")}容易为小事顶一下，这些时候先把眼前的事说完。` : "");
+  if (mood === "rough") return count + (rub.length ? `${rub.join("、")}更容易起摩擦，重要的话换到旁边的日子。` : "摩擦的时候多，重要的话先缓一缓。") + (near.length ? `${near.join("、")}相对好说话，想说开可以放在这几天。` : "");
+  return count + "没有哪一天特别突出，按平常的节奏相处就好。";
+}
+function weekCard(me, ta, startDn, label, relation = "friend") {
   const dm = me.table.find((t) => t.key === "day"), dt = ta.table.find((t) => t.key === "day");
   let good = 0, rough = 0;
-  const notes = [];
+  const notes = [], days = [];
   for (let i = 0; i < 7; i++) {
     const dn = startDn + i, gz = gzOfDay(dn), w = WEEKDAY[(dn + 4) % 7];
+    const t = new Date(dn * 86400000);
+    const hits = [];
     for (const [who, d] of [["你", dm], ["TA ", dt]]) {
       const r = zhiRel(gz[1], d.zhi), kinds = r.kinds.map((k) => k.kind);
       const g = GOOD_K.find((k) => kinds.includes(k)), b = ROUGH_K.find((k) => kinds.includes(k)), gh = ganRel(gz[0], d.gan).kind === "合";
       if (g || gh) { good++; notes.push({ ok: true, s: `${w}（${gz}日）：流日和${who}的日柱${gh ? `天干${gz[0]}${d.gan}相合` : `地支${gz[1]}${d.zhi}${KIND_WORD[g]}`}。` }); }
       if (b) { rough++; notes.push({ ok: false, s: `${w}（${gz}日）：流日地支${gz[1]}和${who}的日支${d.zhi}${KIND_WORD[b]}。` }); }
+      hits.push(daySide(gz, who, d));
     }
+    const tone = hits.some((h) => h.tone === "rough") ? "rough" : hits.some((h) => h.tone === "good") ? "good" : "calm";
+    days.push({ w, date: `${t.getUTCMonth() + 1} 月 ${t.getUTCDate()} 日`, gz, tone, line: `${hits.map((h) => h.s).join("。")}。` });
   }
   const t0 = new Date(startDn * 86400000), t6 = new Date((startDn + 6) * 86400000);
   const range = `${t0.getUTCMonth() + 1} 月 ${t0.getUTCDate()} 日 – ${t6.getUTCMonth() + 1} 月 ${t6.getUTCDate()} 日`;
@@ -183,12 +230,17 @@ function weekCard(me, ta, startDn, label) {
     rough: "容易为小事争起来。先说好“只谈事，不翻旧账”，相冲的日子少安排重要的谈话。",
     calm: "没有特别的起伏，按平常的节奏相处就好。",
   }[mood];
+  const act = (WEEK_ACT[relation] || WEEK_ACT.friend)[mood];
   const pick = [...notes.filter((n) => n.ok === (mood !== "rough")), ...notes.filter((n) => n.ok === (mood === "rough"))].slice(0, 3).map((n) => n.s);
-  return { label, range, head, mood, tip, notes: pick, good, rough };
+  return { label, range, head, mood, tip, notes: pick, good, rough, read: weekRead(mood, good, rough, days), days, do: act.do, skip: act.skip };
 }
-function recentWeeks(me, ta, now) {
+function recentWeeks(me, ta, now, relation) {
   const dn = dayNumber(now.year, now.month, now.day), monday = dn - ((((dn + 4) % 7) + 6) % 7);
-  return [weekCard(me, ta, monday - 7, "上周"), weekCard(me, ta, monday, "本周"), weekCard(me, ta, monday + 7, "下周")];
+  return [weekCard(me, ta, monday - 7, "上周", relation), weekCard(me, ta, monday, "本周", relation), weekCard(me, ta, monday + 7, "下周", relation)];
+}
+export function pairWeeks(me, ta, relation = "friend", now) {
+  const n = now || (() => { const t = new Date(Date.now() + 8 * 3600e3); return { year: t.getUTCFullYear(), month: t.getUTCMonth() + 1, day: t.getUTCDate() }; })();
+  return recentWeeks(me, ta, n, relation);
 }
 
 /**
@@ -374,7 +426,7 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
   };
 
   const now = meta.now || (() => { const t = new Date(Date.now() + 8 * 3600e3); return { year: t.getUTCFullYear(), month: t.getUTCMonth() + 1, day: t.getUTCDate() }; })();
-  const weeks = recentWeeks(me, ta, now);
+  const weeks = recentWeeks(me, ta, now, relation);
   return {
     ...base, roles, overview, pillars, wuxing, wuxingNotes, gods, sections, luck, weeks,
     me: { gan: dm.gan, zhi: dm.zhi, el: elMe, picture: STEM_PICTURE[dm.gan], geju: me.geju.name },

@@ -189,7 +189,7 @@ function InviteSheet({ text, url, onClose }) {
       <${Button} color="primary" variant="filled" size="large" block onClick=${copy}>${jump ? "复制，去微信粘贴" : "复制邀请"}<//>
       ${!IN_WECHAT && navigator.share && html`<${Button} size="large" block onClick=${other}>用其他方式发送<//>`}
     </div>
-    <p className="sheet-note">${note || "对方打开链接，登录、填好自己的出生信息，点“加入”，就能直接看到你们俩的合盘。链接里没有任何人的生日。"}</p>
+    <p className="sheet-note">${note || "对方打开链接，填好自己的出生信息，点“加入”。链接里没有生日。"}</p>
   <//>`;
 }
 
@@ -215,11 +215,9 @@ function ChartPage({ data, rep }) {
   // 完整命盘是单独的第二页（顶部面包屑切换），直接展开，不再折叠
   return html`
   <section id="chart">
-    <p className="eyebrow">${data.sample ? "示例命盘" : "你的命盘"}</p>
     <h2>完整命盘</h2>
     <${Who} data=${data} />
     <${Table} className="chart" size="small" bordered columns=${cols} dataSource=${rows} pagination=${false} tableLayout="fixed" />
-    <p className="cap" style=${{ marginTop: 8 }}>神煞只收了最常见的 14 个，各派查法不完全一样。</p>
     <${PillarReading} rep=${rep} />
     <${ShenshaList} rep=${rep} />
     <${GanzhiRelations} rep=${rep} />

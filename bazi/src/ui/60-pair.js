@@ -19,7 +19,27 @@ const taLoad = () => {
     return { input: j.input, result: paiPan(j.input), name: j.name, relation: j.relation };
   } catch { return null; }
 };
-const taSave = (ta, relation) => { try { if (ta) localStorage.setItem(TA_KEY, JSON.stringify({ v: 1, input: ta.input, name: ta.name, relation })); else localStorage.removeItem(TA_KEY); } catch {} };
+const taSave = (ta, relation) => {
+  try {
+    const next = ta ? JSON.stringify({ v: 1, input: ta.input, name: ta.name, relation }) : "";
+    const prev = localStorage.getItem(TA_KEY) || "";
+    if (prev === next) return;
+    if (next) localStorage.setItem(TA_KEY, next); else localStorage.removeItem(TA_KEY);
+  } catch { return; }
+  dispatchEvent(new Event("bazi-ta"));
+};
+function usePairTa() {
+  const [ta, setTa] = useState(taLoad);
+  const [relation, setRelation] = useState(() => taLoad()?.relation || "lover");
+  useEffect(() => {
+    const f = () => { const n = taLoad(); setTa(n); if (n?.relation) setRelation(n.relation); };
+    addEventListener("bazi-ta", f);
+    return () => removeEventListener("bazi-ta", f);
+  }, []);
+  const saveTa = (next) => { setTa(next); taSave(next, relation); };
+  const saveRel = (rel) => { setRelation(rel); if (ta) taSave(ta, rel); };
+  return { ta, relation, saveTa, saveRel };
+}
 const pairRemember =(rec) => pairSave([rec, ...pairLoad().filter((x) => x.id !== rec.id)]);
 const pairForget = (id) => pairSave(pairLoad().filter((x) => x.id !== id));
 const pairApi = async (path, body) => {
@@ -99,7 +119,7 @@ function usePairFull({ req, keyOf, relation, reset }) {
       setState("idle");
       if (spend) acct.refresh();
     } catch (e) {
-      if (e.need === "login") { setState("idle"); acct.askLogin(e.message); return; }
+      if (e.need === "login") { setState("合盘还没开放"); return; }
       if (e.need === "credits") { setState("idle"); acct.refresh(); acct.openCredits(); return; }
       setState(e.message || "详细合盘没有加载出来，刷新页面再试一次");
     }
@@ -113,36 +133,58 @@ function usePairFull({ req, keyOf, relation, reset }) {
     keyOf().then((keys) => { if (!stale && unlocks.some((u) => [].concat(keys).includes(u.chartKey) && u.module === "pair")) load(false, relation); });
     return () => { stale = true; };
   }, [reset, relation, unlocks?.length]);
+  useEffect(() => {
+    let stale = false;
+    keyOf().then((keys) => {
+      const ids = [].concat(keys);
+      if (!stale && ids.some((k) => covers(ownRead(), k, "pair"))) load(false, relation);
+    }).catch(() => {});
+    return () => { stale = true; };
+  }, [reset]);
   return { d, state, load };
 }
 
-// 没解锁时看到的：里面有什么、近期关系三周（内容锁着）、解锁按钮
-function PairLocked({ full }) {
-  const acct = useContext(AcctCtx);
-  const cost = acct.costs?.pair || { points: 10, credits: 1 };
-  const pts = acct.user?.member?.active?.pointsLeft ?? 0, byPoints = pts >= cost.points, left = acct.user?.pairCredits ?? 0;
-  let action;
-  if (acct.preview) action = html`<${Button} color="primary" variant="filled" onClick=${() => full.load()}>预览详细合盘<//>`;
-  else if (!acct.open) action = html`<p className="cap">即将开放</p>`;
-  else if (!acct.user) action = html`<${Button} color="primary" variant="filled" onClick=${() => acct.askLogin("登录后，才能解锁详细合盘")}>登录后解锁<//>`;
-  else if (!byPoints && left < 1) action = html`<${React.Fragment}><${Button} color="primary" variant="filled" onClick=${acct.openCredits}>开会员或买合盘次数<//>
-    <p className="cap" style=${{ marginTop: 8 }}>解锁一对合盘用 ${cost.points} 积分或 1 段合盘次数，解锁后一直能看。</p><//>`;
-  else action = html`<${React.Fragment}><${Button} color="primary" variant="filled" loading=${full.state === "loading"} onClick=${() => full.load(true)}>${byPoints ? `用 ${cost.points} 积分解锁详细合盘` : "用 1 段合盘次数解锁详细合盘"}<//>
-    <p className="cap" style=${{ marginTop: 8 }}>${byPoints ? `会员积分还剩 ${pts}。` : `合盘次数还剩 ${left} 段。`}解锁时会把两个人的四柱、性别和大运发到服务器生成解读，不发生日和出生地。</p><//>`;
-  return html`<div className="pm-sec pm-locked">
-    <h3>详细合盘</h3>
-    <ul className="pm-incl">
-      <li>谁是谁、谁照顾谁、谁拿主意</li>
-      <li>综合对比、四柱对比、五行对比、十神对比</li>
-      <li>日柱、年柱、月柱、时柱各自的相处解读</li>
-      <li>命里的缘分记号（神煞）落在对方哪一柱</li>
-      <li>近期关系：上周、本周、下周怎么相处</li>
-      <li>两个人的大运对照</li>
-    </ul>
-    <div className="pm-wk-list" aria-hidden="true">
-      ${["上周", "本周", "下周"].map((x) => html`<div className="pm-week locked" key=${x}><p className="pm-wk">${x}<span className="pm-lock">已锁定</span></p><p className="pm-blur">这一周两个人怎么相处，哪几天适合谈事</p></div>`)}
+// 没解锁时看到的：四柱、五行、大运，下面是合盘长文的购买。近期关系在单独的标签里
+function PairOpen({ me, ta, tn }) {
+  const els = ["木", "火", "土", "金", "水"];
+  const pct = (rep, e) => Math.round((rep.wuxing.find((x) => x.element === e)?.share || 0) * 100);
+  const rows = els.map((e) => ({ key: e, a: pct(me.rep, e), b: pct(ta.rep, e), color: `var(--${EL_VAR[e]})`, mid: html`<${El} e=${e} />` }));
+  const cell = (t, part) => (!t || t.unknown ? "—" : html`<${Gz} s=${t[part]} />`);
+  return html`<${React.Fragment}>
+    <div className="pm-sec">
+      <h3>四柱</h3>
+      <div className="pm-table pm-pillars">
+        <div className="pm-tr pm-th"><span></span>${["年", "月", "日", "时"].map((x) => html`<span key=${x}>${x}</span>`)}</div>
+        ${["gan", "zhi"].map((part) => html`<div className="pm-tr" key=${part}>
+          <span className="pm-k">${part === "gan" ? "天干" : "地支"}</span>
+          ${["year", "month", "day", "hour"].map((k) => {
+            const a = me.rep.table.find((t) => t.key === k), b = ta.rep.table.find((t) => t.key === k);
+            return html`<span key=${k} className="pm-pair">${cell(a, part)}<span className="cap">/</span>${cell(b, part)}</span>`;
+          })}
+        </div>`)}
+      </div>
     </div>
-    <div style=${{ marginTop: 16 }}>${action}</div>
+    <div className="pm-sec">
+      <h3>五行</h3>
+      <${PairBars} tn=${tn} rows=${rows} />
+    </div>
+    <div className="pm-sec">
+      <h3>大运</h3>
+      <div className="pm-luck">
+        ${[[me, "你"], [ta, tn]].map(([p, label]) => html`<div className="pm-lrow" key=${label}>
+          <span className="pm-lk">${label}</span>
+          ${p.rep.dayun.map((l) => html`<span key=${l.gz + l.startAge} className=${"pm-ls" + (l.isNow ? " now" : "")}>
+            <small>${l.startAge} 岁</small><b className="pm-gz"><${Gz} s=${l.gz} /></b>
+          </span>`)}
+        </div>`)}
+      </div>
+    </div>
+  <//>`;
+}
+
+function PairLocked({ full, onBuy }) {
+  return html`<div className="pm-sec">
+    <${BuyRow} id="pair" extra=${{ onPaid: onBuy }} />
     ${typeof full.state === "string" && full.state !== "idle" && full.state !== "loading" && html`<${Alert} type="error" message=${full.state} showIcon style=${{ marginTop: 14 }} />`}
   </div>`;
 }
@@ -270,19 +312,41 @@ function PairLuck({ d, tn, nm }) {
   </div>`;
 }
 
-function PairWeeks({ d, nm }) {
-  return html`<div className="pm-sec">
-    <h3>近期关系</h3>
-    <p className="cap">按每一天的流日干支，和你们两个人日柱的合、冲、刑、害、破来看，只说相处上的节奏，不说会发生什么事。</p>
-    <div className="pm-wk-list">
-      ${d.weeks.map((w) => html`<div className=${"pm-week " + w.mood} key=${w.label}>
-        <p className="pm-wk">${w.label}<small>${w.range}</small></p>
-        <p className="pm-wh">${w.head}</p>
-        ${w.notes.map((x) => html`<p key=${x} className="pm-wn"><${Rich} s=${nm(x)} /></p>`)}
-        <p className="pm-wt">${w.tip}</p>
-      </div>`)}
-    </div>
+function NearWeeks({ weeks, nm }) {
+  return html`<div className="pm-wk-list">
+    ${weeks.map((w) => html`<div className=${"pm-week " + w.mood} key=${w.label}>
+      <p className="pm-wk">${w.label}<small>${w.range}</small></p>
+      <p className="pm-wh">${w.head}</p>
+      <p><${Rich} s=${nm(w.read)} /></p>
+      <ul className="near-days">
+        ${w.days.map((d) => html`<li key=${d.date} className=${d.tone}><b>${d.w}</b><span><${Rich} s=${nm(`${d.date}，${d.gz}日。${d.line}`)} /></span></li>`)}
+      </ul>
+      <div className="near-two">
+        <div><h4>可以做</h4><ul>${w.do.map((x) => html`<li key=${x}>${x}</li>`)}</ul></div>
+        <div><h4>先别做</h4><ul>${w.skip.map((x) => html`<li key=${x}>${x}</li>`)}</ul></div>
+      </div>
+    </div>`)}
   </div>`;
+}
+
+function NearBody({ charts, relation, tn = "TA", reset = "" }) {
+  const tick = useOwnTick();
+  const on = memberOn(ownRead());
+  const [weeks, setWeeks] = useState(null);
+  const [err, setErr] = useState(null);
+  useEffect(() => {
+    if (!on || !charts) { setWeeks(null); setErr(null); return; }
+    let stop = false;
+    setErr(null);
+    pairApi("/weeks", { relation, a: charts.a, b: charts.b })
+      .then((j) => { if (!stop) setWeeks(j.weeks); })
+      .catch((e) => { if (!stop) { setWeeks(null); setErr(e.message || "近三周没有加载出来"); } });
+    return () => { stop = true; };
+  }, [on, tick, relation, reset]);
+  if (!on) return html`<${BuyRow} id="month" />`;
+  if (err) return html`<${Alert} type="error" message=${err} showIcon />`;
+  if (!weeks) return html`<p className="cap">正在写</p>`;
+  return html`<${NearWeeks} weeks=${weeks} nm=${pairNamer(tn)} />`;
 }
 
 // 付费内容解锁后的全部章节
@@ -297,12 +361,11 @@ function PairFull({ me, ta, d, tn, nm }) {
     <${PairReading} d=${d} nm=${nm} />
     <${PairGoodRub} d=${d} nm=${nm} />
     <${PairLuck} d=${d} tn=${tn} nm=${nm} />
-    <${PairWeeks} d=${d} nm=${nm} />
     <${Basis} label="看全部依据"><ul className="pm-basis">${d.basis.map((s) => html`<li key=${s}>${nm(s)}</li>`)}</ul><//>
   <//>`;
 }
 
-function PairResult({ me, ta, relation, onRelation, feedbackInput, req, keyOf, top, children }) {
+function PairResult({ me, ta, relation, onRelation, feedbackInput, req, keyOf, charts, top, children }) {
   // 这一对是谁：用四柱拼成的字符串认，邀请页每次渲染都会新建 me、ta 对象，不能直接拿它们当“变了没有”的依据
   const sig = [me, ta].map((x) => x.rep.table.map((t) => (t.unknown ? "-" : t.gan + t.zhi)).join("")).join("|");
   const base = useMemo(() => pairMatch(me.rep, ta.rep, relation), [sig, relation]);
@@ -322,8 +385,15 @@ function PairResult({ me, ta, relation, onRelation, feedbackInput, req, keyOf, t
       <h3>两个人的命盘</h3>
       <${PairCharts} me=${me} ta=${ta} tn=${tn} />
     </div>
-    ${full.d ? html`<${PairFull} me=${me} ta=${ta} d=${full.d} tn=${tn} nm=${nm} />` : html`<${PairLocked} full=${full} />`}
-    <p className="cap" style=${{ marginTop: 10 }}>八字只说两个人习惯上的差别，不决定你们合不合适。</p>
+    ${charts && html`<div className="pm-sec">
+      <h3>近三周</h3>
+      <${NearBody} charts=${charts} relation=${relation} tn=${tn} reset=${sig} />
+    </div>`}
+    ${full.d ? html`<${PairFull} me=${me} ta=${ta} d=${full.d} tn=${tn} nm=${nm} />` : html`<${React.Fragment}><${PairOpen} me=${me} ta=${ta} tn=${tn} /><${PairLocked} full=${full} onBuy=${async () => {
+      const keys = [].concat(await keyOf());
+      keys.forEach((k) => grantOwn("pair", k));
+      await full.load(false);
+    }} /><//>`}
     ${feedbackInput && html`<${Feedback} data=${{ input: feedbackInput }} part="pair" question="这份合盘，像你们俩吗？" />`}
     ${children}
   </div>`;
@@ -336,7 +406,6 @@ function InviteCreate({ data, rep, relation, open }) {
   const [busy, setBusy] = useState(false), [err, setErr] = useState(null), [made, setMade] = useState(null), [again, setAgain] = useState(false);
   const create = async () => {
     setErr(null);
-    if (acct.open && !acct.user) { setAgain(true); return acct.askLogin("登录后，才能发合盘邀请"); }
     setBusy(true);
     try {
       try { localStorage.setItem("bazi-pair-name", name.trim()); } catch {}
@@ -355,7 +424,7 @@ function InviteCreate({ data, rep, relation, open }) {
       <label className="pm-label">你的称呼（对方会看到，可不填）
         <${Input} maxLength=${10} placeholder="比如 小林" value=${name} onChange=${(e) => setName(e.target.value)} />
       </label>
-      <p className="cap" style=${{ margin: "10px 0 14px" }}>对方打开链接，登录、填好自己的出生信息，点“加入”，就能直接看到你们俩的合盘，不用再填你的信息。加入后，你们两个人都能看到对方的四柱和合盘结果，看不到生日和出生地。链接 30 天有效，你随时可以删除。</p>
+      <p className="cap" style=${{ margin: "10px 0 14px" }}>对方看不到你的生日。</p>
       <${Button} color="primary" variant="filled" size="large" loading=${busy} onClick=${create}>生成邀请链接<//>
       ${err && html`<${Alert} type="error" message=${err} showIcon style=${{ marginTop: 14 }} />`}
     <//>` : html`<${React.Fragment}>
@@ -395,7 +464,6 @@ function PairInvite({ id, data, rep, open }) {
   useEffect(() => { setSt({ phase: "loading" }); load(); }, [id]);
   const join = async () => {
     setErr(null);
-    if (acct.open && !acct.user) { setAgain(true); return acct.askLogin("登录后，才能加入合盘"); }
     setBusy(true);
     try {
       const j = await pairApi(`/${id}/join`, { chart: chartOf(data, rep), name: name.trim() });
@@ -421,8 +489,7 @@ function PairInvite({ id, data, rep, open }) {
     const j = st.j;
     return html`<div className="pm-invite">
       <p className="pm-name">${j.name}邀请你看合盘</p>
-      <p className="pm-line">你们的关系：${PAIR_REL_LABEL[j.relation]}</p>
-      <p className="cap" style=${{ margin: "12px 0 16px" }}>填好你自己的出生信息，点“加入”，就能直接看到你们俩的合盘，不用再填${j.name}的信息。加入后，你们两个人都能看到对方的四柱和合盘结果，看不到生日和出生地。</p>
+      <p className="pm-line">${PAIR_REL_LABEL[j.relation]}</p>
       ${data.sample ? html`<${Button} color="primary" variant="filled" size="large" onClick=${toSide}>先填我的出生信息<//>`
         : html`<label className="pm-label">你的称呼（对方会看到，可不填）
             <${Input} maxLength=${10} placeholder="比如 阿霖" value=${name} onChange=${(e) => setName(e.target.value)} />
@@ -455,6 +522,7 @@ function PairInvite({ id, data, rep, open }) {
   const alias = st.rec.alias || "";
   const saveAlias = (v) => { const rec = { ...st.rec, alias: v.trim().slice(0, 10) }; pairRemember(rec); setSt({ ...st, rec }); };
   return html`<${PairResult} me=${personOfChart(mineSide.chart, "你")} ta=${personOfChart(other.chart, alias || other.name)} relation=${j.relation}
+      charts=${{ a: mineSide.chart, b: other.chart }}
       req=${(spend, rel) => pairApi(`/${id}/full`, { token: st.rec.token, relation: rel, spend })}
       keyOf=${async () => [await pairKey(mineSide.chart, other.chart), await sha256Hex("pair|invite|" + id)]}
       top=${html`<${React.Fragment}>    <label className="pm-label" style=${{ margin: "0 0 14px" }}>给 TA 起个称呼（只存在这台设备上）
@@ -471,29 +539,27 @@ function PairInvite({ id, data, rep, open }) {
 
 // 没有邀请编号时的合盘首页：选关系，选“TA 在身边”还是“TA 不在身边”
 function PairHere({ data, rep, open }) {
-  const [saved] = useState(taLoad);
-  const [relation, setRelation] = useState(saved?.relation || "lover");
+  const { ta, relation, saveTa, saveRel } = usePairTa();
   const [mode, setMode] = useState(null); // here：TA 在身边，直接填；link：发链接
-  const [ta, setTa] = useState(saved); // { input, result, name }
-  useEffect(() => { taSave(ta, relation); }, [ta, relation]);
   const mine = pairLoad();
   const toSide = () => document.querySelector(".side")?.scrollIntoView({ behavior: "smooth" });
   if (data.sample) return html`<div className="sample-note" style=${{ marginTop: 16 }}>
-    <p>先排出你自己的命盘，才能和 TA 放在一起看。</p>
+    <p>先排出你自己的命盘。</p>
     <${Button} onClick=${toSide}>填我的出生信息<//>
     ${mine.length > 0 && html`<${PairList} list=${mine} open=${open} />`}
   </div>`;
   if (ta) {
     const taRep = buildReport(ta.result, ta.result.solarDate.year, ta.result.currentYear);
     const chartA = chartOf(data, rep), chartB = chartOf(ta, taRep);
-    return html`<${React.Fragment}><a className="back-link" href="#pair" onClick=${(e) => { e.preventDefault(); setTa(null); scrollTo({ top: 0 }); }}>‹ 返回合盘首页</a>
-      <${PairResult} me=${personOfData(data, rep, "你")} ta=${personOfData(ta, taRep, ta.name?.trim() || "TA")} relation=${relation} onRelation=${setRelation}
+    return html`<${React.Fragment}><a className="back-link" href="#pair" onClick=${(e) => { e.preventDefault(); saveTa(null); scrollTo({ top: 0 }); }}>‹ 返回合盘首页</a>
+      <${PairResult} me=${personOfData(data, rep, "你")} ta=${personOfData(ta, taRep, ta.name?.trim() || "TA")} relation=${relation} onRelation=${saveRel}
+        charts=${{ a: chartA, b: chartB }}
         req=${(spend, rel) => pairApi("/full", { relation: rel, a: chartA, b: chartB, spend })}
         keyOf=${() => pairKey(chartA, chartB)}
         feedbackInput=${{ me: data.input, ta: ta.input, relation }}>
       <div className="pm-actions">
-        <${Button} onClick=${() => { setTa(null); scrollTo({ top: 0, behavior: "smooth" }); }}>再看一个人<//>
-        <${Button} onClick=${() => { setTa(null); setMode("link"); scrollTo({ top: 0, behavior: "smooth" }); }}>改用链接发给对方<//>
+        <${Button} onClick=${() => { saveTa(null); scrollTo({ top: 0, behavior: "smooth" }); }}>再看一个人<//>
+        <${Button} onClick=${() => { saveTa(null); setMode("link"); scrollTo({ top: 0, behavior: "smooth" }); }}>改用链接发给对方<//>
       </div>
       <//>
     <//>`;
@@ -502,13 +568,12 @@ function PairHere({ data, rep, open }) {
     <span className="pm-mode-t">${title}</span><span className="cap">${sub}</span>
   </button>`;
   return html`<${React.Fragment}>
-    <p className="lead">把两个人的四柱放在一起，一项一项对比，看谁照顾谁、合得来在哪、容易卡在哪。</p>
-    <${PairRelation} relation=${relation} onChange=${setRelation} />
+    <${PairRelation} relation=${relation} onChange=${saveRel} />
     <div className="pm-modes">
-      ${card("here", "TA 在身边", "我来填 TA 的出生信息，马上看")}
-      ${card("link", "TA 不在身边", "发一个链接给 TA，TA 自己填")}
+    ${card("here", "TA 在身边", "现在填")}
+      ${card("link", "TA 不在身边", "发链接")}
     </div>
-    ${mode === "here" && html`<${BirthForm} ta onResult=${setTa} onCancel=${() => setMode(null)} />`}
+    ${mode === "here" && html`<${BirthForm} ta onResult=${saveTa} onCancel=${() => setMode(null)} />`}
     ${mode === "link" && html`<${InviteCreate} data=${data} rep=${rep} relation=${relation} open=${open} />`}
     ${mine.length > 0 && html`<${PairList} list=${mine} open=${open} />`}
   <//>`;
@@ -523,6 +588,29 @@ function PairList({ list, open }) {
   </div>`;
 }
 
+function NearPage({ data, rep }) {
+  const { ta, relation, saveTa, saveRel } = usePairTa();
+  const toSide = () => document.querySelector(".side")?.scrollIntoView({ behavior: "smooth" });
+  if (data.sample) return html`<section id="near">
+    <h2>近期关系</h2>
+    <div className="sample-note" style=${{ marginTop: 16 }}>
+      <p>先排出你自己的命盘。</p>
+      <${Button} onClick=${toSide}>填我的出生信息<//>
+    </div>
+  </section>`;
+  const taRep = ta && buildReport(ta.result, ta.result.solarDate.year, ta.result.currentYear);
+  const charts = taRep && { a: chartOf(data, rep), b: chartOf(ta, taRep) };
+  const who = ta && [relation, ta.input.year, ta.input.month, ta.input.day, ta.input.sex, ta.input.time && ta.input.time.hour, ta.name].join("|");
+  return html`<section id="near">
+    <h2>近期关系</h2>
+    <${PairRelation} relation=${relation} onChange=${saveRel} label="按这种关系来读" />
+    ${charts ? html`<${React.Fragment}>
+      <${NearBody} charts=${charts} relation=${relation} tn=${ta.name?.trim() || "TA"} reset=${who} />
+      <div className="pm-actions"><${Button} onClick=${() => saveTa(null)}>再看一个人<//></div>
+    <//>` : html`<${BirthForm} ta submit="看近期关系" onResult=${saveTa} />`}
+  </section>`;
+}
+
 function PairPage({ data, rep, go }) {
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
@@ -533,7 +621,7 @@ function PairPage({ data, rep, go }) {
   const id = (hash.match(/^#pair\/([\w-]{16,40})$/) || [])[1] || null;
   const open = (to) => { history.pushState(null, "", to ? "#pair/" + to : "#pair"); setHash(location.hash); scrollTo({ top: 0 }); };
   return html`<section id="pair">
-    <h2>你和 TA 的合盘</h2>
+    <h2>合盘</h2>
     ${id && html`<a className="back-link" href="#pair" onClick=${(e) => { e.preventDefault(); open(null); }}>‹ 返回合盘首页</a>`}
     ${id ? html`<${PairInvite} key=${id} id=${id} data=${data} rep=${rep} open=${open} />` : html`<${PairHere} data=${data} rep=${rep} open=${open} />`}
   </section>`;

@@ -67,6 +67,7 @@ p { margin: 0; }
   background: var(--paper); background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(8px); }
 .bar-in { max-width: var(--page); margin: 0 auto; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
   display: flex; align-items: center; gap: 12px; }
+.bar-acts { margin-left: auto; display: flex; align-items: center; gap: 4px; }
 /* 回主站、进站、离站：节奏和主站一致（出场缓动 .16,1,.3,1；进来 .6s 从下面浮上来带 3px 模糊；离开 .28s 淡成一张纸） */
 .bar-back { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 10px 0 6px; margin-left: -6px; border-radius: 8px; color: var(--copper); text-decoration: none; font-size: .9rem; font-weight: 600; white-space: nowrap;
   transition: background-color .15s ease, transform .42s cubic-bezier(.4, 0, .2, 1); }
@@ -91,7 +92,7 @@ p { margin: 0; }
 .page-tabs .ant-tabs-content-holder { display: none; }
 @media (min-width: 1024px) {
   .page-tabs-in { padding-left: calc(16px + 22rem + 64px); }
-  .page-tabs { max-width: 20rem; }
+  .page-tabs { max-width: 36rem; }
 }
 
 /* 版心：手机和平板是居中的单栏；电脑宽屏左边表单常驻、右边报告，改了生日马上看结果 */
@@ -125,11 +126,15 @@ section { padding-top: 56px; scroll-margin-top: calc(var(--bar-h) - 24px); }
   .layout.chart-first .side { order: 2; padding-top: 48px; }
 }
 @media (max-width: 599px) {
-  .wrap { padding-top: 24px; }
+  .wrap { padding-top: 20px; }
   .form-card .ant-card-body { padding: 16px; }
-  /* 窄屏上“只知道时辰”不被截成省略号 */
   .ant-segmented .ant-segmented-item-label { padding-inline: 4px; }
-  section { padding-top: 44px; }
+  section { padding-top: 36px; }
+  .page-tabs.ant-tabs > .ant-tabs-nav .ant-tabs-nav-operations { display: none; }
+  .page-tabs .ant-tabs-nav-wrap { flex: 1; }
+  .page-tabs .ant-tabs-tab { padding: 8px 0; min-width: 0; }
+  .page-tabs .ant-tabs-tab-btn { font-size: 13px; white-space: nowrap; }
+  .side h1 { font-size: 1.35rem; }
 }
 @media (max-width: 359px) {
   .ant-segmented .ant-segmented-item-label { font-size: 13px; }
@@ -230,7 +235,12 @@ h3 { font-size: 1.1rem; }
 /* 卡片背景的山水：和解锁块那幅不同，靠右下，左边淡出；压得很淡，字都在它上面 */
 .sum-ss { position: absolute; right: 0; bottom: 0; width: 74%; height: 100%; background: var(--ink-2); opacity: .2; pointer-events: none;
   -webkit-mask: url("share/shanshui-card.webp") right bottom / cover no-repeat; mask: url("share/shanshui-card.webp") right bottom / cover no-repeat; }
-@media (max-width: 639px) { .sum-ss { width: 100%; opacity: .16; } }
+@media (max-width: 639px) {
+  .sum-ss { width: 100%; opacity: .16; }
+  .summary { padding: 16px 14px 14px; }
+  .sum-seal { font-size: 6rem; top: -10px; right: -8px; opacity: .14; }
+  .sum-title { margin-bottom: 10px; }
+}
 .sum-me { position: relative; font-size: .92rem; color: var(--ink-2); letter-spacing: .04em; }
 .sum-me b { font-family: var(--serif); font-weight: 900; font-size: 1.15rem; margin: 0 2px; }
 .sum-title { position: relative; font-family: var(--serif); font-weight: 900; color: var(--ink);
@@ -413,6 +423,79 @@ h3 { font-size: 1.1rem; }
 .swatch { display: inline-block; width: .9em; height: .9em; border-radius: 3px; vertical-align: -1px; margin-right: 4px; border: 1px solid var(--line); }
 
 /* 四个生活主题：免费卡片两列，手机一列；完整版在下面 */
+.sku-list { margin-top: 14px; }
+/* 没开通：正文先轻轻糊开，上面再罩一层纸色磨砂。边框保持清楚。按钮和定价弹窗的主按钮同一套。 */
+.pay-cover { position: relative; margin-top: 14px; }
+.pay-ghost { display: grid; gap: 8px; pointer-events: none; user-select: none; }
+.pay-block, .pay-cards b, .pay-rows span { position: relative; display: block; padding: 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+.pay-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pay-rows { gap: 8px; }
+.pay-rows span { padding: 12px 16px; }
+.pay-rows .pay-ink i:nth-child(2), .pay-rows .pay-ink-cut i:nth-child(2) { width: 58%; }
+.pay-ink, .pay-ink-cut { display: grid; gap: 11px; }
+.pay-ink { filter: blur(5px); -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.pay-ink-cut { margin-top: 11px; filter: blur(8px); }
+.pay-ink i, .pay-ink-cut i { display: block; height: 7px; border-radius: 1px; background: color-mix(in srgb, var(--ink) 70%, transparent); }
+.pay-ink i:nth-child(2), .pay-ink-cut i:nth-child(2) { width: 94%; }
+.pay-ink i:nth-child(3), .pay-ink-cut i:nth-child(3) { width: 97%; }
+.pay-ink i:nth-child(4), .pay-ink-cut i:nth-child(4) { width: 84%; }
+.pay-ink i:nth-child(5), .pay-ink-cut i:nth-child(5) { width: 62%; }
+.pay-glass { position: absolute; inset: 0; background: color-mix(in srgb, var(--surface) 22%, transparent); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.pay-open { position: absolute; left: 50%; top: 50%; z-index: 1; width: max-content; max-width: calc(100% - 32px); min-height: 36px; padding: 6px 16px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--copper) 35%, transparent); background: var(--copper-soft); color: var(--copper); font: inherit; font-size: .94rem; font-weight: 600; letter-spacing: .08em; font-variant-numeric: tabular-nums; line-height: 1.35; text-align: center; white-space: nowrap; cursor: pointer; transform: translate(-50%, -50%); transition: background-color .15s ease, transform .42s cubic-bezier(.4, 0, .2, 1); }
+.pay-open:hover { background: color-mix(in srgb, var(--copper-soft) 70%, var(--copper) 18%); }
+.pay-open:active { transform: translate(-50%, -50%) scale(.98); transition-duration: .15s; }
+.pay-open:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+@media (max-width: 599px) { .pay-open { font-size: .88rem; letter-spacing: .04em; } }
+@media (prefers-reduced-motion: reduce) { .pay-open { transition: none; } .pay-open:active { transform: translate(-50%, -50%); } }
+@media (prefers-reduced-transparency: reduce) { .pay-glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--surface) 86%, var(--paper)); } }
+/* 三套预览。上清楚：上半截字还在，下半截一次糊住。越往下越糊：一层比一层重。化进纸色：末尾收进笺色。 */
+.pay-cover[data-wall="gate"] .pay-ink,
+.pay-cover[data-wall="band"] .pay-ink,
+.pay-cover[data-wall="fog"] .pay-ink { filter: none; -webkit-mask-image: none; mask-image: none; }
+.pay-cover[data-wall="gate"] .pay-ink i:nth-child(n + 2) { filter: blur(4px); }
+.pay-copy { color: var(--ink); font-size: .95rem; line-height: 1.8; text-align: left; }
+.pay-lead { margin: 0; }
+.pay-rest { margin-top: 8px; max-height: 5.4em; overflow: hidden; filter: blur(4px); }
+.pay-rest p { margin: 0 0 8px; }
+.pay-cards .pay-rest { max-height: 3.6em; }
+.pay-veil, .pay-bands, .pay-wash { position: absolute; inset: 0; pointer-events: none; }
+.pay-veil { top: 34%; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 46%); mask-image: linear-gradient(to bottom, transparent, #000 46%); }
+.pay-bands i { position: absolute; inset: 0; }
+.pay-wash { background: linear-gradient(to bottom, transparent 10%, color-mix(in srgb, var(--surface) 72%, transparent) 46%, var(--surface) 78%); }
+.wall-pick { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 30; display: flex; gap: 4px; padding: 4px; border-radius: 18px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 92%, transparent); transform: translateX(-50%); }
+.wall-pick button { min-height: 32px; padding: 4px 12px; border: 0; border-radius: 14px; background: transparent; color: var(--ink); font: inherit; font-size: .84rem; letter-spacing: .04em; cursor: pointer; }
+.wall-pick button[aria-checked="true"] { background: var(--copper-soft); color: var(--copper); }
+.wall-pick button:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+@media (max-width: 599px) {
+  .pay-cards { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .pay-cover[data-wall="gate"] .pay-block,
+  .pay-cover[data-wall="gate"] .pay-cards b { padding: 14px 16px 16px; }
+  .pay-cover[data-wall="gate"] .pay-rest { margin-top: 10px; min-height: 4.6em; }
+  .pay-cover[data-wall="gate"] .pay-open { top: auto; bottom: 16px; transform: translateX(-50%); }
+  .pay-cover[data-wall="gate"] .pay-open:active { transform: translateX(-50%) scale(.98); }
+  .wall-pick button { white-space: nowrap; flex: 0 0 auto; padding: 4px 10px; }
+}
+@media (max-width: 599px) and (prefers-reduced-motion: reduce) {
+  .pay-cover[data-wall="gate"] .pay-open:active { transform: translateX(-50%); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .pay-veil, .pay-bands { display: none; }
+  .pay-cover[data-wall="gate"] .pay-ink i:nth-child(n + 3),
+  .pay-cover[data-wall="band"] .pay-ink,
+  .pay-cover[data-wall="fog"] .pay-ink { opacity: .28; }
+}
+.sku-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sku-row > span { min-width: 0; display: grid; gap: 2px; }
+.sku-row > span b { font-size: 1rem; }
+.sku-price { color: var(--copper); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 599px) {
+  .sku-row { align-items: flex-start; gap: 8px; }
+  .sku-price { padding-top: 2px; font-size: .92rem; }
+  .vc-list li { grid-template-columns: 2.4em minmax(0, 4.6em) minmax(0, 1fr) 2.2em; gap: 6px; font-size: .84rem; }
+  .pillar { padding: 10px 2px 8px; gap: 4px; }
+  .pillar .lab { letter-spacing: 0; }
+}
 .th-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
 @media (max-width: 599px) { .th-grid { grid-template-columns: minmax(0, 1fr); } }
 .th-card { padding: 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 6px; align-content: start; }
@@ -535,6 +618,17 @@ h3 { font-size: 1.1rem; }
 .pm-ls { display: flex; flex-direction: column; align-items: center; min-width: 3.6rem; padding: 6px 4px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); line-height: 1.35; }
 .pm-ls small { font-size: .68rem; color: var(--ink-3); }
 .pm-ls.now { border-color: var(--copper); background: var(--copper-soft); }
+.near-days { list-style: none; margin: 12px 0 0; padding: 0; }
+.near-days li { display: grid; grid-template-columns: 2.6em minmax(0, 1fr); gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: .92rem; line-height: 1.65; }
+.near-days b { font-weight: 600; }
+.near-days .good b { color: var(--wood); }
+.near-days .rough b { color: var(--fire); }
+.near-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.near-two > div { padding: 10px 12px; border-radius: 8px; background: var(--paper); border: 1px solid var(--line); }
+.near-two h4 { margin: 0 0 4px; font-size: .85rem; letter-spacing: .06em; color: var(--ink-3); }
+.near-two ul { margin: 0; padding-left: 1.1em; }
+.near-two li { margin-top: 4px; font-size: .9rem; line-height: 1.6; }
+@media (max-width: 599px) { .near-two { grid-template-columns: 1fr; } }
 .pm-basis { margin: 0; padding-left: 1.2em; }
 /* 填写信息的表单：标题和小开关同一行；没有命盘时整页只有这一块，居中 */
 .fl-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
@@ -717,7 +811,9 @@ h3 { font-size: 1.1rem; }
 .bu-fade > :nth-child(2) { animation-delay: 40ms; } .bu-fade > :nth-child(3) { animation-delay: 80ms; }
 @keyframes bu-rise { from { opacity: 0; transform: translateY(var(--from, 12px)); filter: blur(3px); } }
 .bu-panel p, .bu-panel ul, .bu-panel ol { margin: 0; }
-.bu-sum { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.bu-sum { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.bu-sum > span { display: grid; min-width: 0; }
+.bu-sum .acct-amount { white-space: nowrap; }
 .bu-done { display: flex; align-items: center; gap: 6px; color: var(--copper); font-weight: 600; font-size: .92rem; }
 .bu-done svg { width: 16px; height: 16px; stroke-dasharray: 24; animation: bu-draw .5s .1s ease-out both; }
 @keyframes bu-draw { from { stroke-dashoffset: 24; } }
@@ -744,6 +840,106 @@ h3 { font-size: 1.1rem; }
 .acct-num b { font-size: 1.9rem; color: var(--copper); margin-right: 2px; font-variant-numeric: tabular-nums; }
 .acct-step { margin-top: 18px; }
 .acct-packs { display: grid; gap: 14px; margin-bottom: 14px; }
+/* 定价弹窗跟阅读页同一套：纸色底、浅色笺、浅铜字。不用实心铜块，山水只淡淡压在角上。
+   圆角套在一起：内圆角 = 外圆角 − 留白 − 边线，最低 4px。胶囊用高度的一半。焦点环向外加。 */
+.acct-modal:has(.buy-dlg) .ant-modal-content {
+  --shell: 20px; --inset: 16px; --edge: 0px;
+  background: var(--paper); border-radius: var(--shell); padding: var(--inset);
+}
+@media (max-width: 767px) {
+  .acct-modal:has(.buy-dlg) .ant-modal-content {
+    border-radius: var(--shell) var(--shell) 0 0;
+    padding-bottom: calc(var(--inset) + env(safe-area-inset-bottom, 0px));
+  }
+}
+.buy-dlg { --card: max(4px, calc(var(--shell) - var(--inset) - var(--edge))); position: relative; }
+.buy-ss { position: absolute; right: 0; top: 0; width: 58%; height: 132px; background: var(--ink-2); opacity: .14; pointer-events: none;
+  -webkit-mask: url("share/shanshui-card.webp") right top / cover no-repeat; mask: url("share/shanshui-card.webp") right top / cover no-repeat; }
+.buy-dlg .acct-title, .buy-dlg .bu-steps, .buy-dlg .bu-panel { position: relative; }
+.buy-dlg .acct-title { margin: 0; }
+.buy-dlg .bu-steps { margin-top: 16px; gap: 8px; }
+.buy-dlg .bu-panel { margin-top: 16px; gap: 16px; }
+.buy-dlg .bu-fade { display: grid; gap: 8px; }
+.buy-dlg .acct-status { margin: 0; font-weight: 400; color: var(--ink-2); }
+.buy-dlg .acct-packs { gap: 8px; margin-bottom: 0; }
+.buy-dlg .acct-pack { border-radius: var(--card); background: var(--surface); padding: 12px; gap: 12px; }
+.buy-dlg .acct-pack b { line-height: 1.4; }
+.buy-dlg .acct-pack:disabled { cursor: default; background: transparent; border-style: dashed; color: var(--ink-2); }
+.buy-dlg .acct-pack:disabled em { font-weight: 500; font-size: .95rem; color: var(--ink-3); }
+.buy-dlg .acct-pack:hover { transform: none; border-color: color-mix(in srgb, var(--copper) 45%, var(--line)); }
+.buy-dlg .acct-pack:active { transform: none; }
+.buy-dlg .acct-pack[aria-checked="true"] { background: var(--copper-soft); border-color: color-mix(in srgb, var(--copper) 50%, var(--line)); }
+.buy-dlg .acct-pack i { border-radius: 8px; }
+.buy-dlg .acct-pack i::after { border-radius: 4px; }
+.buy-dlg .bu-panel > *, .buy-dlg .bu-fade > * { animation-name: buy-in; filter: none; }
+@keyframes buy-in { from { opacity: 0; transform: translateY(var(--from, 8px)); } }
+.buy-dlg .acct-pack em, .buy-dlg .acct-amount { font-variant-numeric: tabular-nums; }
+.buy-dlg .bu-sum { position: relative; overflow: visible; border-radius: var(--card); background: var(--surface); border-style: dashed; border-color: color-mix(in srgb, var(--copper) 45%, var(--line)); padding: 12px; align-items: center; transition: background-color .35s ease, border-color .35s ease; }
+.buy-dlg .bu-sum .acct-amount { font-size: 1.75rem; }
+.buy-dlg .bu-sum.is-done { border-style: solid; background: var(--copper-soft); border-color: color-mix(in srgb, var(--copper) 35%, var(--line)); }
+.buy-dlg.is-done .bu-steps li:last-child svg { stroke-dasharray: 24; animation: bu-draw .4s ease-out both; }
+.buy-mark { width: 28px; height: 28px; flex: none; }
+.buy-mark circle, .buy-mark path { fill: none; stroke: var(--copper); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.buy-mark circle { stroke-dasharray: 70; stroke-dashoffset: 70; animation: buy-ring .45s ease-out forwards; }
+.buy-mark path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: buy-tick .35s .28s ease-out forwards; }
+@keyframes buy-ring { to { stroke-dashoffset: 0; } }
+@keyframes buy-tick { to { stroke-dashoffset: 0; } }
+.buy-fleck { position: absolute; left: 26px; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 1; }
+.buy-fleck i { position: absolute; left: 0; top: 0; width: 8px; height: 4px; border-radius: 1px; background: var(--copper); opacity: 0; animation: buy-fleck .9s ease-out forwards; animation-delay: var(--d); }
+.buy-fleck i:nth-child(3n) { width: 4px; height: 8px; background: var(--ink-2); }
+.buy-fleck i:nth-child(3n+2) { background: var(--paper); }
+@keyframes buy-fleck {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(0deg); }
+  14% { opacity: 1; }
+  42% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)); }
+  100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 12px)) rotate(var(--r)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .buy-dlg .bu-panel > *, .buy-dlg .bu-fade > *, .buy-mark circle, .buy-mark path { animation: none; }
+  .buy-mark circle, .buy-mark path { stroke-dashoffset: 0; }
+  .buy-dlg .bu-sum { transition: none; }
+  .buy-fleck { display: none; }
+}
+.buy-dlg .bu-bar { margin-top: 0; padding: 16px 0 0; gap: 8px; background: var(--paper); }
+.buy-dlg .bu-bar .bu-primary { min-width: 148px; }
+.buy-dlg .bu-medium { border-radius: var(--card); }
+.buy-dlg .bu-step b { border-radius: 12px; }
+.buy-dlg .bu-primary { color: var(--copper); background: var(--copper-soft); border-color: color-mix(in srgb, var(--copper) 35%, transparent); box-shadow: none; letter-spacing: .08em; }
+.buy-dlg .bu-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--copper-soft) 70%, var(--copper) 18%); color: var(--copper); }
+.buy-dlg .bu-step[data-state="now"] b { background: var(--copper-soft); color: var(--copper); border-color: color-mix(in srgb, var(--copper) 45%, var(--line)); transform: none; }
+.buy-dlg .ant-segmented.ant-segmented {
+  --seg-h: 36px; --seg-pad: 4px; --seg-b: 1px;
+  box-sizing: border-box; height: var(--seg-h); padding: var(--seg-pad);
+  border: var(--seg-b) solid var(--line);
+  border-radius: calc(var(--seg-h) / 2);
+  background: color-mix(in srgb, var(--line) 50%, var(--paper));
+}
+.buy-dlg .ant-segmented .ant-segmented-group { height: 100%; }
+.buy-dlg .ant-segmented .ant-segmented-item,
+.buy-dlg .ant-segmented .ant-segmented-thumb {
+  border-radius: max(4px, calc(var(--seg-h) / 2 - var(--seg-pad) - var(--seg-b)));
+}
+.buy-dlg .ant-segmented .ant-segmented-item-label {
+  min-height: calc(var(--seg-h) - 2 * var(--seg-pad) - 2 * var(--seg-b));
+  line-height: calc(var(--seg-h) - 2 * var(--seg-pad) - 2 * var(--seg-b));
+  padding: 0 12px;
+}
+.buy-dlg .ant-segmented .ant-segmented-item-selected,
+.buy-dlg .ant-segmented .ant-segmented-thumb { background: var(--surface); }
+.buy-dlg .bu-btn:focus-visible,
+.buy-dlg .acct-pack:focus-visible,
+.buy-dlg .bu-step:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+.buy-dlg .pay-qr { width: min(240px, 100%); margin: 0 auto; border-radius: var(--card); overflow: hidden; line-height: 0; background: #fff; }
+.buy-dlg .pay-qr img { display: block; width: 100%; height: auto; }
+.buy-dlg .pay-guide { margin: 0; padding-left: 1.25em; font-size: .92rem; color: var(--ink-2); line-height: 1.75; }
+.buy-dlg .pay-guide + .cap { margin: 0; }
+.buy-dlg .pay-oid { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 10px 12px; border-radius: var(--card); background: var(--surface); border: 1px dashed color-mix(in srgb, var(--copper) 45%, var(--line)); }
+.buy-dlg .pay-oid span { display: grid; gap: 2px; min-width: 0; }
+.buy-dlg .pay-oid b { font-family: var(--serif); font-size: 1.15rem; letter-spacing: .06em; color: var(--copper); font-weight: 700; user-select: all; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.bar-buy { height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--copper); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
+.bar-buy:hover { background: var(--copper-soft); }
+.bar-buy:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .acct-pack { display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 10px; width: 100%; padding: 11px 14px; text-align: left; cursor: pointer;
   font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; transition: border-color .16s, background-color .16s, transform .12s; }
 .acct-pack:hover { border-color: var(--copper); }
@@ -854,7 +1050,7 @@ h3 { font-size: 1.1rem; }
 #luck .who { margin-bottom: 14px; }
 .lk-block { margin-top: 22px; }
 .lk-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 8px; font-size: 1rem; letter-spacing: .1em; }
-.lk-strip { display: flex; gap: 6px; overflow-x: auto; padding: 2px 1px 8px; -webkit-overflow-scrolling: touch; }
+.lk-strip { display: flex; gap: 6px; overflow-x: auto; padding: 22px 1px 8px; -webkit-overflow-scrolling: touch; }
 .lk-cell { position: relative; flex: 0 0 auto; width: 64px; display: grid; justify-items: center; gap: 1px; padding: 8px 4px 9px; font: inherit; color: inherit; cursor: pointer;
   border: 1px solid var(--line); border-radius: 8px; background: var(--surface); transition: background-color .12s ease-out, border-color .12s ease-out, transform .12s ease-out; }
 .lk-cell:hover { border-color: var(--copper); border-color: color-mix(in srgb, var(--copper) 50%, var(--line)); }
@@ -865,10 +1061,10 @@ h3 { font-size: 1.1rem; }
 .lk-gz { display: grid; justify-items: center; font-family: var(--serif); font-weight: 900; font-size: 1.4rem; line-height: 1.25; }
 .lk-god { font-size: .72rem; color: var(--ink-2); line-height: 1.5; }
 .lk-cell.now .lk-top, .lk-cell.now .lk-sub { color: var(--copper); }
-.lk-now { position: absolute; top: -7px; right: -2px; padding: 0 5px; border-radius: 999px; font-style: normal; font-size: .66rem; line-height: 1.5;
+.lk-now { position: absolute; top: -18px; right: 4px; padding: 0 5px; border-radius: 999px; font-style: normal; font-size: .66rem; line-height: 1.5;
   color: var(--copper); border: 1px solid var(--copper); background: var(--surface); }
 @media (prefers-reduced-motion: reduce) { .lk-cell { transition: none; } }
-@media (max-width: 599px) { .lk-cell { width: 58px; } .lk-gz { font-size: 1.3rem; } }
+@media (max-width: 599px) { .lk-cell { width: 64px; } .lk-gz { font-size: 1.25rem; } }
 
 /* 解析：每一层一块，标题下一句白话、几行细节、再列和命盘的关系 */
 .lk-read { margin-top: 34px; padding-top: 20px; border-top: 1px solid var(--line); }
@@ -1096,7 +1292,7 @@ const ShanShui = ({ className = "" }) => html`<div className=${"shanshui " + cla
 
 // ---------------------------------------------------------------------------
 // 账号和额度。账号状态从 /api/account/me 来；接口没开（线上没设 ACCOUNT_OPEN）或读不到时 open 是 false，
-// 这时页面和以前一样：不用登录，完整版显示“即将开放”。开了以后所有功能都要先登录。
+// 排盘不登录。顶栏不放登录。写定的长文和会变的那一层标价格，购买还没开放。
 // 这是页面上的门：排盘和双人匹配在浏览器里计算，懂技术的人绕得过去；付费内容和选难事的文字在服务器上，绕不过去。
 // ---------------------------------------------------------------------------
 const AcctCtx = React.createContext(null);
@@ -1145,6 +1341,7 @@ const accountApi = async (action, body) => {
 function useAccountState() {
   const [st, setSt] = useState({ ready: false, open: false, preview: false, payDev: false, user: null, packs: null, support: null });
   const [modal, setModal] = useState(null); // { kind: "auth", reason } 或 { kind: "credits" }
+  const [offer, setOffer] = useState(null); // { id, onPaid? } 点某一行价钱，或「会员」「定价」
   const refresh = async () => {
     try {
       const res = await fetch("/api/account/me");
@@ -1166,20 +1363,19 @@ function useAccountState() {
     TmId.onBuy = () => setModal({ kind: "credits" });
     return () => { window.removeEventListener("tm-id", onId); TmId.onBuy = null; };
   }, []);
-  // 从主站“买额度”跳过来（?mai=1）：登录了就直接打开买额度，没登录先登录
+  // 买额度先不做。地址上带着 ?mai=1 时只把参数去掉，不弹登录
   useEffect(() => {
-    if (!st.ready || !st.open) return;
+    if (!st.ready) return;
     const u = new URL(location.href);
     if (u.searchParams.get("mai") !== "1") return;
     u.searchParams.delete("mai"); history.replaceState(null, "", u.pathname + u.search + u.hash);
-    st.user ? setModal({ kind: "credits" }) : TmId.login("登录后，才能买额度");
   }, [st.ready]);
   useEffect(() => {
     if (!note) return;
     const t = setTimeout(() => setNote(null), 2600);
     return () => clearTimeout(t);
   }, [note]);
-  return { ...st, refresh, modal, setModal, note, setNote, askLogin: (reason) => TmId.login(reason), openPanel: () => TmId.panel(), openCredits: () => setModal({ kind: "credits" }) };
+  return { ...st, refresh, modal, setModal, note, setNote, offer, askLogin: (reason) => TmId.login(reason), openPanel: () => TmId.panel(), openCredits: () => setModal({ kind: "credits" }), openBuy: (id, extra) => setOffer({ id, ...(extra || {}) }), closeBuy: () => setOffer(null) };
 }
 const yuan = (fen) => "¥" + (fen / 100).toFixed(fen % 100 ? (fen % 10 ? 2 : 1) : 0);
 // 和服务器 paid/entitlement.js 的 chartKeyOf 算法一样：只用来判断这张命盘解锁过没有
@@ -1210,22 +1406,7 @@ function BackHome() {
 }
 
 function AccountChip() {
-  const acct = useContext(AcctCtx);
-  // 账号状态还没读回来：按上次记下的登录状态先占着位置（共用组件 vendor/zhanghao.js 记的），读回来再换成真的，免得顶部一片空
-  if (!acct.ready) {
-    let h = null; try { h = localStorage.getItem("tm-id-hint"); } catch {}
-    return html`<div className="acct-chip"><${Button} size="small">${h === "1" ? "我的" : "登录"}<//></div>`;
-  }
-  if (!acct.open) return null;
-  const u = acct.user;
-  const low = u && !u.member?.active && u.credits <= 0;
-  // 登录后统一叫“我的”（和主站一样），额度跟在后面；点开是账号面板（邮箱、额度、买额度、退出）
-  return html`<div className="acct-chip">
-    ${u
-      ? html`<${Button} size="small" className=${low ? "acct-low" : ""} onClick=${acct.openPanel} aria-label=${`我的账号 ${u.email}，${u.member?.active ? `会员积分 ${u.member.active.pointsLeft}` : `剩余额度 ${u.credits} 次`}`}>我的<span className="acct-chip-n"> · ${u.member?.active ? html`积分 <b>${u.member.active.pointsLeft}</b>` : low ? html`<b>去充值</b>` : html`额度 <b>${u.credits}</b> 次`}</span><//>`
-      : html`<${Button} size="small" onClick=${() => acct.askLogin()}>登录<//>`}
-    ${acct.note && html`<span className="acct-note" role="status">${acct.note}</span>`}
-  </div>`;
+  return null;
 }
 
 // 两个弹窗共用的外壳：一直挂着、只切换 open，关闭时才播得了反向动画；关掉后里面的内容销毁，下次打开是干净的
@@ -1263,13 +1444,13 @@ function Bu({ variant = "secondary", size = "medium", icon, after, loading, chil
 }
 
 // 两步：1 选套餐 → 2 付款。第 1 步永远能点回去；第 2 步有订单时才能点进去。
-function Steps({ step, canPay, go }) {
+function Steps({ step, canPay, go, settled, a = "选套餐" }) {
   return html`<ol className="bu-steps" aria-label="付款步骤">
     <li><button type="button" className="bu-step" data-state=${step === 1 ? "now" : "done"} aria-current=${step === 1 ? "step" : undefined} onClick=${() => go(1)}>
-      <b>${step === 2 ? html`<${Ico} d=${ICON.check} />` : "1"}</b><span>选套餐</span></button></li>
+      <b>${step === 2 ? html`<${Ico} d=${ICON.check} />` : "1"}</b><span>${a}</span></button></li>
     <li className="bu-line" data-on=${step === 2} aria-hidden="true"></li>
-    <li><button type="button" className="bu-step" data-state=${step === 2 ? "now" : "todo"} aria-current=${step === 2 ? "step" : undefined} disabled=${!canPay} onClick=${() => go(2)}>
-      <b>2</b><span>付款</span></button></li>
+    <li><button type="button" className="bu-step" data-state=${settled ? "done" : step === 2 ? "now" : "todo"} aria-current=${step === 2 && !settled ? "step" : undefined} disabled=${!canPay} onClick=${() => go(2)}>
+      <b>${settled ? html`<${Ico} d=${ICON.check} />` : "2"}</b><span>付款</span></button></li>
   </ol>`;
 }
 
@@ -1370,7 +1551,7 @@ function PayStep({ acct, c }) {
           <ol className="acct-how">
             <li>用支付宝扫码，或截图后到支付宝里识别。</li>
             <li>金额填 ${yuan(shown.fen)}，备注填订单号：<code>${shown.id}</code> <${Bu} variant="ghost" size="xs" onClick=${c.copy}>复制<//></li>
-            <li>付完点下面的“我已付款”，我核对后手动开通，不是马上到账。服务时间：每天早 8 点到晚 10 点。</li>
+            <li>付完点下面的“我已付款”。每天 8:00–22:00，机器人自动复核。核对到账后才开通。</li>
           </ol>
         <//>`
       : html`<${React.Fragment}>
@@ -1485,9 +1666,474 @@ function AccountLayer() {
   const close = () => acct.setModal(null);
   return html`<${React.Fragment}>
     <${AcctDialog} open=${acct.modal?.kind === "credits"} width=${460} onClose=${close}><${CreditsBody} /><//>
+    <${AcctDialog} open=${!!acct.offer} width=${460} onClose=${acct.closeBuy}><${BuyDialog} /><//>
   <//>`;
 }
 
+// 价钱只写在这里。命盘上每一行、顶上的「定价」，都读这一份。
+// 高档含低档：每段大运含四主题、眼下十年和十二个月；十年含四主题和十二个月；四主题含十二个月。
+// 会员看会变的：每天一句、今年十二个月、近三周。不包含四主题、十年、每段大运、合盘长文。
+const SKUS = {
+  year: { name: "今年每个月", fen: 990 },
+  themes: { name: "事业、财运、感情、人际", fen: 1990 },
+  decade: { name: "现在这段大运", fen: 2990 },
+  book: { name: "全部大运", fen: 5990 },
+  pair: { name: "合盘", fen: 2990 },
+  month: { name: "月会员", fen: 2990, days: 30 },
+  yearMember: { name: "年会员", fen: 29900, days: 365 },
+};
+const OWN_KEY = "bazi-own-v1";
+// 预览里的开通只留在这一次打开。刷新页面就回到没解锁，方便从头看付费遮挡。
+if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
+  try { localStorage.removeItem(OWN_KEY); } catch {}
+}
+const ownBus = new Set();
+const ownRead = () => { try { return JSON.parse(localStorage.getItem(OWN_KEY)) || {}; } catch { return {}; } };
+const ownWrite = (s) => { try { localStorage.setItem(OWN_KEY, JSON.stringify(s)); } catch {} ownBus.forEach((fn) => fn()); };
+function useOwnTick() {
+  const [n, setN] = useState(0);
+  useEffect(() => { const fn = () => setN((x) => x + 1); ownBus.add(fn); return () => ownBus.delete(fn); }, []);
+  return n;
+}
+const memberOn = (s) => (s.memberUntil || 0) > Date.now();
+function covers(s, key, id) {
+  const c = (s.charts || {})[key] || {};
+  const member = memberOn(s);
+  if (id === "today" || id === "month" || id === "yearMember") return member;
+  if (id === "year") return member || !!(c.year || c.themes || c.decade || c.book);
+  if (id === "themes") return !!(c.themes || c.decade || c.book);
+  if (id === "decade") return !!(c.decade || c.book);
+  if (id === "book") return !!c.book;
+  if (id === "pair") return !!(s.pairs || {})[key];
+  return false;
+}
+function grantOwn(id, key) {
+  const s = ownRead();
+  const sku = SKUS[id];
+  if (sku?.days) {
+    const base = Math.max(Date.now(), s.memberUntil || 0);
+    s.memberUntil = base + sku.days * 86400000;
+  } else if (id === "pair") {
+    s.pairs = { ...(s.pairs || {}), [key]: 1 };
+  } else if (key) {
+    s.charts = s.charts || {};
+    s.charts[key] = { ...(s.charts[key] || {}), [id]: 1 };
+  }
+  ownWrite(s);
+}
+
+// 正在看的这张盘。付款成功后从这里把正文取回来
+let paidReg = null;
+
+const priceLabel = (id) => {
+  const sku = SKUS[id];
+  if (sku.days === 30) return yuan(sku.fen) + " / 30 天";
+  if (sku.days === 365) return yuan(sku.fen) + " / 1 年";
+  return yuan(sku.fen);
+};
+
+const ONCE = ["year", "themes", "decade", "book", "pair"];
+const MEMBER_LINE = "每天一句、今年每个月、近三周";
+// 开通时从勾旁边散开的小纸屑。只这一下，颜色只用纸色、铜色、墨色。
+const FLECK = [
+  ["-18px", "-42px", "-28deg", "0ms"],
+  ["24px", "-48px", "16deg", "30ms"],
+  ["58px", "-34px", "32deg", "50ms"],
+  ["78px", "-8px", "-12deg", "20ms"],
+  ["64px", "22px", "24deg", "60ms"],
+  ["-28px", "-16px", "-40deg", "40ms"],
+  ["36px", "-22px", "8deg", "10ms"],
+  ["8px", "28px", "-16deg", "70ms"],
+  ["-8px", "-36px", "20deg", "45ms"],
+  ["92px", "-24px", "-8deg", "25ms"],
+];
+
+function SkuPack({ id, on, pick, have }) {
+  const sku = SKUS[id];
+  return html`<button type="button" role="radio" aria-checked=${have ? false : on} className="acct-pack" disabled=${have || undefined} onClick=${() => { if (!have) pick(id); }}>
+    <i aria-hidden="true"></i>
+    <span><b>${sku.name}</b>${sku.days && html`<small className="cap">${sku.days === 30 ? "30 天" : "1 年"}</small>`}</span>
+    <em>${have ? "已有" : yuan(sku.fen)}</em>
+  </button>`;
+}
+
+// 付款不登录。这台浏览器留一串凭证，用来认自己的订单；服务器只存它的摘要。
+const PAY_HOLD = "bazi-pay-holder";
+const PAY_WAIT = "bazi-pay-wait";
+function payHolder() {
+  try {
+    let h = localStorage.getItem(PAY_HOLD);
+    if (!/^[0-9a-f]{32}$/.test(h || "")) {
+      h = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+      localStorage.setItem(PAY_HOLD, h);
+    }
+    return h;
+  } catch {
+    return [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+}
+const waitRead = () => { try { return JSON.parse(sessionStorage.getItem(PAY_WAIT)) || null; } catch { return null; } };
+const waitWrite = (v) => { try { if (v) sessionStorage.setItem(PAY_WAIT, JSON.stringify(v)); else sessionStorage.removeItem(PAY_WAIT); } catch {} };
+function takeBack(id, key) {
+  const s = ownRead();
+  if (SKUS[id]?.days) s.memberUntil = 0;
+  else if (id === "pair") { if (s.pairs && key) delete s.pairs[key]; }
+  else if (key && s.charts?.[key]) delete s.charts[key][id];
+  ownWrite(s);
+}
+let payHook = null;
+let settling = false;
+async function settleWait() {
+  if (settling) return null;
+  const w = waitRead();
+  if (!w) return null;
+  settling = true;
+  try {
+    const j = await accountApi("sku-status", { id: w.id, holder: w.holder });
+    if (j.order.status === "paid") {
+      if (!w.opened) {
+        grantOwn(w.sku, w.chartKey);
+        if (payHook?.id === w.id && payHook.fn) { const fn = payHook.fn; payHook = null; await fn(); }
+        if (paidReg) await paidReg.load();
+        waitWrite({ ...w, opened: true });
+      }
+      return "paid";
+    }
+    if (j.order.status === "revoked") {
+      if (w.opened) {
+        takeBack(w.sku, w.chartKey);
+        if (paidReg) await paidReg.load();
+      }
+      waitWrite(null);
+      return "revoked";
+    }
+    return j.order.claimedAt ? "wait" : "pending";
+  } catch (e) {
+    if (/没有这张/.test(e.message || "")) { waitWrite(null); return "gone"; }
+    return "err";
+  } finally {
+    settling = false;
+  }
+}
+setInterval(settleWait, 4000);
+
+// 预览里可以对比另外两套。正式页面固定用「上清楚」：第一句清楚，其余糊住。
+const WALLS = [
+  { id: "gate", name: "上清楚" },
+  { id: "band", name: "越往下越糊" },
+  { id: "fog", name: "化进纸色" },
+];
+const WALL_KEY = "bazi-wall-preview";
+const wallHost = () => location.hostname === "localhost" || location.hostname === "127.0.0.1";
+const wallBus = new Set();
+const wallRead = () => {
+  try { const v = sessionStorage.getItem(WALL_KEY); if (WALLS.some((w) => w.id === v)) return v; } catch {}
+  return "gate";
+};
+const wallWrite = (id) => { try { sessionStorage.setItem(WALL_KEY, id); } catch {} wallBus.forEach((fn) => fn()); };
+function useWall() {
+  const [n, setN] = useState(0);
+  useEffect(() => { const fn = () => setN((x) => x + 1); wallBus.add(fn); return () => wallBus.delete(fn); }, []);
+  return n >= 0 ? wallRead() : "gate";
+}
+function wallMask(stops) {
+  return stops.length === 4
+    ? `linear-gradient(to bottom, transparent ${stops[0]}%, #000 ${stops[1]}%, #000 ${stops[2]}%, transparent ${stops[3]}%)`
+    : `linear-gradient(to bottom, transparent ${stops[0]}%, #000 ${stops[1]}%)`;
+}
+function PayBands({ layers }) {
+  return html`<span className="pay-bands">${layers.map((layer, i) => html`<i key=${i} style=${{
+    backdropFilter: `blur(${layer.blur}px)`,
+    WebkitBackdropFilter: `blur(${layer.blur}px)`,
+    maskImage: wallMask(layer.stops),
+    WebkitMaskImage: wallMask(layer.stops),
+  }}></i>`)}</span>`;
+}
+const peekBus = new Set();
+let peekNow = null;
+function publishPeek(full) { peekNow = full; peekBus.forEach((fn) => fn()); }
+function usePeek() {
+  const [n, setN] = useState(0);
+  useEffect(() => { const fn = () => setN((x) => x + 1); peekBus.add(fn); return () => peekBus.delete(fn); }, []);
+  return n >= 0 ? peekNow : null;
+}
+function splitLead(text) {
+  const s = String(text || "").trim();
+  for (let i = 18; i < s.length && i < 48; i++) {
+    if ("。；".includes(s[i])) return { lead: s.slice(0, i + 1), more: s.slice(i + 1) };
+  }
+  for (let i = 16; i < s.length && i < 32; i++) {
+    if (s[i] === "，") return { lead: s.slice(0, i + 1), more: s.slice(i + 1) };
+  }
+  return s.length <= 28 ? { lead: s, more: "" } : { lead: s.slice(0, 28), more: s.slice(28) };
+}
+function gateBlocks(id, full) {
+  if (!full) return null;
+  if (id === "decade") {
+    const s = full.stages?.find((x) => x.now) || full.stages?.[0];
+    if (!s) return null;
+    const bits = [`事业：${s.career}`, `感情：${s.love}`, s.mind && `心态：${s.mind}`].filter(Boolean);
+    return [{ lead: bits[0], rest: bits.slice(1) }];
+  }
+  if (id === "themes") {
+    const bits = ["career", "wealth", "love", "people"].flatMap((k) => {
+      const t = full[k] || {};
+      return [...(t.deep || []), t.year].filter(Boolean);
+    });
+    if (!bits.length) return null;
+    return [{ lead: bits[0], rest: bits.slice(1, 5) }];
+  }
+  if (id === "year") {
+    const lines = (full.months?.list || []).slice(0, 5).map((row) => `${row.from}–${row.to}　${row.note || ""}`);
+    if (!lines.length) return null;
+    return [{ lead: lines[0], rest: lines.slice(1) }];
+  }
+  if (id === "book") {
+    const lines = (full.stages || []).filter((s) => s.career).slice(0, 4).map((s) => `${s.ages}　${s.career}`);
+    if (!lines.length) return null;
+    return [{ lead: lines[0], rest: lines.slice(1) }];
+  }
+  return null;
+}
+function PayInk({ n, from = 0, cut = false }) {
+  return html`<span className=${cut ? "pay-ink-cut" : "pay-ink"}>${[0, 1, 2, 3, 4].slice(from, n).map((k) => html`<i key=${k}></i>`)}</span>`;
+}
+function GateFace({ block }) {
+  const head = splitLead(block.lead);
+  const more = [head.more, ...(block.rest || [])].filter(Boolean);
+  return html`<div className="pay-copy">
+    <p className="pay-lead">${head.lead}</p>
+    ${more.length ? html`<div className="pay-rest">${more.map((t, i) => html`<p key=${i}>${t}</p>`)}</div>` : null}
+  </div>`;
+}
+function PayFace({ n, wall }) {
+  const lines = html`<${PayInk} n=${n} />`;
+  if (wall === "gate") return lines;
+  if (wall === "band") return html`<${React.Fragment}>${lines}<${PayBands} layers=${[
+    { blur: 0.5, stops: [0, 12, 25, 37] },
+    { blur: 1, stops: [12, 25, 37, 50] },
+    { blur: 2, stops: [25, 37, 50, 62] },
+    { blur: 4, stops: [37, 50, 62, 75] },
+    { blur: 8, stops: [50, 62, 75, 87] },
+    { blur: 16, stops: [75, 100] },
+  ]} /><//>`;
+  if (wall === "fog") return html`<${React.Fragment}>${lines}<${PayBands} layers=${[
+    { blur: 0.4, stops: [0, 22, 40, 52] },
+    { blur: 1, stops: [28, 46, 62, 74] },
+    { blur: 3, stops: [48, 66, 80, 90] },
+    { blur: 10, stops: [68, 100] },
+  ]} /><span className="pay-wash"></span><//>`;
+  return html`<${React.Fragment}>${lines}<span className="pay-glass"></span><//>`;
+}
+function PayGhost({ id, wall, peek }) {
+  const blocks = wall === "gate" ? gateBlocks(id, peek) : null;
+  if (blocks) {
+    if (blocks.length > 1) return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-cards">${blocks.map((block, n) => html`<b key=${n}><${GateFace} block=${block} /></b>`)}</div></div>`;
+    return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-block"><${GateFace} block=${blocks[0]} /></div></div>`;
+  }
+  const face = (n) => html`<${PayFace} n=${n} wall=${wall} />`;
+  if (id === "themes") return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-cards">${[0, 1, 2, 3].map((n) => html`<b key=${n}>${face(4)}</b>`)}</div></div>`;
+  if (id === "year" || id === "book") return html`<div className="pay-ghost pay-rows" aria-hidden="true">${[0, 1, 2, 3].map((n) => html`<span key=${n}>${face(2)}</span>`)}</div>`;
+  return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-block">${face(5)}</div><div className="pay-cards"><b>${face(3)}</b><b>${face(3)}</b></div></div>`;
+}
+function WallPick() {
+  const wall = useWall();
+  if (!wallHost()) return null;
+  return ReactDOM.createPortal(html`<div className="wall-pick" role="radiogroup" aria-label="遮挡样子">
+    ${WALLS.map((w) => html`<button type="button" role="radio" aria-checked=${wall === w.id} key=${w.id} onClick=${() => wallWrite(w.id)}>${w.name}</button>`)}
+  </div>`, document.body);
+}
+
+function BuyRow({ id, owned, extra }) {
+  const acct = useContext(AcctCtx);
+  const picked = useWall();
+  const peek = usePeek();
+  if (owned) return null;
+  const sku = SKUS[id];
+  const wall = wallHost() ? picked : "gate";
+  return html`<div className="pay-cover" data-wall=${wall}>
+    <${PayGhost} id=${id} wall=${wall} peek=${peek} />
+    <button type="button" className="pay-open" onClick=${() => acct.openBuy(id, extra)}>${({ year: "看每个月", themes: "看全文", decade: "看这一段", book: "看全部", pair: "看长文", month: "开通" })[id] || "打开"} · ${priceLabel(id)}</button>
+  </div>`;
+}
+
+function BarBuys() {
+  const acct = useContext(AcctCtx);
+  return html`<span className="bar-acts">
+    <button type="button" className="bar-buy" onClick=${() => acct.openBuy("catalog")}>定价</button>
+  </span>`;
+}
+
+function BuyDialog() {
+  const acct = useContext(AcctCtx);
+  const o = acct.offer;
+  const direct = o && SKUS[o.id];
+  const [step, setStep] = useState(direct ? 2 : 1);
+  const [tab, setTab] = useState(!direct || SKUS[o?.id]?.days ? "member" : "once");
+  const [pick, setPick] = useState(direct ? o.id : "month");
+  const [dir, setDir] = useState("fwd");
+  const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState("idle");
+  const [err, setErr] = useState(null);
+  const [slip, setSlip] = useState(null);
+  const [slipTry, setSlipTry] = useState(0);
+  const [arm, setArm] = useState(false);
+  const [tip, setTip] = useState(null);
+  const hold = useRef(null);
+  const tick = useOwnTick();
+  const [chartKey, setChartKey] = useState(null);
+  useEffect(() => () => clearTimeout(hold.current), []);
+  useEffect(() => {
+    if (!paidReg?.chart) { setChartKey(null); return; }
+    let stop = false;
+    chartKeyInBrowser(paidReg.chart).then((k) => { if (!stop) setChartKey(k); });
+    return () => { stop = true; };
+  }, [o?.id, tick]);
+  const have = (id) => !!(chartKey && id !== "pair" && ONCE.includes(id) && covers(ownRead(), chartKey, id));
+  const nextOnce = () => ONCE.find((id) => !have(id)) || "year";
+  useEffect(() => {
+    const one = o && SKUS[o.id];
+    setStep(one ? 2 : 1);
+    setTab(!one || SKUS[o.id].days ? "member" : "once");
+    setPick(one ? o.id : "month");
+    setDir("fwd"); setBusy(false); setPhase("idle"); setErr(null); setSlip(null); setArm(false); setTip(null);
+    clearTimeout(hold.current);
+  }, [o?.id]);
+  useEffect(() => { if (chartKey) setPick((cur) => (have(cur) ? nextOnce() : cur)); }, [chartKey, tick]);
+  useEffect(() => {
+    if (step !== 2 || phase === "done") return;
+    if (paidReg?.chart && !chartKey) return;
+    let stop = false;
+    setBusy(true); setErr(null);
+    (async () => {
+      try {
+        const key = chartKey || null;
+        const j = await accountApi("sku-order", { sku: pick, chartKey: key, holder: payHolder() });
+        if (stop) return;
+        setSlip(j.order);
+        setPhase((p) => (p === "done" ? p : j.order.claimedAt ? "wait" : "idle"));
+        if (j.order.claimedAt) waitWrite({ id: j.order.id, holder: payHolder(), sku: pick, chartKey: j.order.chartKey || key });
+      } catch (e) { if (!stop) setErr(e.message); }
+      if (!stop) setBusy(false);
+    })();
+    return () => { stop = true; };
+  }, [step, pick, chartKey, slipTry]);
+  useEffect(() => {
+    if (phase !== "wait") return;
+    let stop = false;
+    const tickWait = async () => {
+      const r = await settleWait();
+      if (stop) return;
+      if (r === "paid") {
+        setPhase("done");
+        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        hold.current = setTimeout(() => acct.closeBuy(), reduce ? 700 : 2000);
+      } else if (r === "revoked" || r === "gone") {
+        setErr(r === "revoked" ? "这张单已撤回" : "这张单已取消");
+        setPhase("idle"); setSlip(null); setStep(1); setDir("back");
+      }
+    };
+    tickWait();
+    const t = setInterval(tickWait, 4000);
+    return () => { stop = true; clearInterval(t); };
+  }, [phase]);
+  if (!o) return null;
+  const go = (n) => { if (busy || phase === "done" || phase === "wait") return; setDir(n > step ? "fwd" : "back"); setStep(n); setErr(null); setArm(false); };
+  const switchTab = (t) => { setTab(t); setPick(t === "member" ? "month" : nextOnce()); };
+  const finish = () => { clearTimeout(hold.current); acct.closeBuy(); };
+  const pay = async () => {
+    if (!slip) return;
+    setBusy(true); setErr(null);
+    try {
+      await accountApi("sku-paid", { id: slip.id, holder: payHolder() });
+      waitWrite({ id: slip.id, holder: payHolder(), sku: pick, chartKey: slip.chartKey });
+      if (o.onPaid) payHook = { id: slip.id, fn: o.onPaid };
+      setSlip({ ...slip, claimedAt: new Date().toISOString() });
+      setPhase("wait"); setArm(false);
+    } catch (e) { setErr(e.message || "没有记下"); }
+    setBusy(false);
+  };
+  const cancel = async () => {
+    if (!slip) return;
+    if (!arm) { setArm(true); return; }
+    setBusy(true); setErr(null);
+    try {
+      await accountApi("sku-cancel", { id: slip.id, holder: payHolder() });
+      if (waitRead()?.id === slip.id) waitWrite(null);
+      setSlip(null); setArm(false); setPhase("idle"); setStep(1); setDir("back");
+    } catch (e) { setErr(e.message); setArm(false); }
+    setBusy(false);
+  };
+  const copyId = async () => {
+    try { await navigator.clipboard.writeText(slip.id); setTip("已复制，粘贴到支付宝的备注里"); }
+    catch { setTip("没复制上，按住订单号自己复制"); }
+  };
+  const sku = SKUS[pick];
+  const done = phase === "done";
+  const waiting = phase === "wait";
+  const fen = slip?.fen ?? sku.fen;
+  return html`<div className=${"buy-dlg" + (done ? " is-done" : "")}>
+    <div className="buy-ss" aria-hidden="true"></div>
+    <h2 className="acct-title">${step === 1 ? "定价" : done ? "已开通" : "付款"}</h2>
+    <${Steps} step=${step} canPay=${step === 2} settled=${done} go=${go} a="选择" />
+    <div className=${"bu-panel bu-" + dir} key=${step}>
+      ${step === 1 ? html`<${React.Fragment}>
+        <${Segmented} block value=${tab} onChange=${switchTab} options=${[{ label: "会员", value: "member" }, { label: "单次", value: "once" }]} />
+        <div className="bu-fade" key=${tab}>
+          ${tab === "member" ? html`<${React.Fragment}>
+            <p className="acct-status">${MEMBER_LINE}</p>
+            <div className="acct-packs" role="radiogroup" aria-label="会员">
+              ${["month", "yearMember"].map((id) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} />`)}
+            </div>
+          <//>` : html`<div className="acct-packs" role="radiogroup" aria-label="单次">
+            ${ONCE.map((id) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} have=${have(id)} />`)}
+          </div>`}
+        </div>
+      <//>` : html`<${React.Fragment}>
+      <div className=${"bu-sum" + (done ? " is-done" : "")} role=${done ? "status" : undefined}>
+        ${done && html`<svg className="buy-mark" viewBox="0 0 28 28" aria-hidden="true">
+          <circle cx="14" cy="14" r="11"></circle>
+          <path d="M8 14.5l4 4 8-9"></path>
+        </svg>`}
+        ${done && html`<span className="buy-fleck" aria-hidden="true">${FLECK.map(([x, y, r, d], i) => html`<i key=${i} style=${{ "--x": x, "--y": y, "--r": r, "--d": d }}></i>`)}</span>`}
+        <span><b>${done ? "已开通" : sku.name}</b>${(done || sku.days) && html`<span className="cap">${done ? sku.name : MEMBER_LINE}</span>`}</span>
+        <b className="acct-amount">${yuan(fen)}</b>
+      </div>
+        ${!done && slip && html`<div className="pay-oid">
+          <span><small className="cap">备注填</small><b>${slip.id}</b></span>
+          <${Bu} variant="ghost" size="xs" onClick=${copyId}>复制<//>
+        </div>`}
+        ${!done && !slip && html`<p className="cap">${err ? "订单号没出来" : "正在生成订单号"}</p>`}
+        ${tip && html`<p className="cap" role="status">${tip}</p>`}
+        ${!done && html`<${React.Fragment}>
+          <div className="pay-qr"><img src=${acct.payQr || "share/alipay-qr.png"} alt="支付宝收款码" /></div>
+          <ol className="pay-guide">
+            <li>用另一部手机打开支付宝，点右上角「扫一扫」，对准这个码。只有这一部手机：先截图，再在扫一扫里选「相册」。</li>
+            <li>金额填 ${yuan(fen)}。备注里填上面的订单号。</li>
+            <li>付好后点「我已付款」。还不付，点「取消订单」。</li>
+          </ol>
+          <p className="cap">点过「我已付款」就不能自己取消。每天 8:00–22:00，机器人自动复核。核对到账后才开通。</p>
+        <//>`}
+      <//>`}
+      ${err && html`<${Alert} type="error" message=${err} showIcon />`}
+      <div className="bu-bar">
+        ${step === 2 && slip && !done && !waiting
+          ? html`<${Bu} variant="ghost" disabled=${busy} onClick=${cancel}>${arm ? "再点一次，确认取消" : "取消订单"}<//>`
+          : !slip && step === 2 && !busy && err
+            ? html`<${Bu} variant="ghost" onClick=${() => setSlipTry((n) => n + 1)}>再试一次<//>`
+            : html`<span></span>`}
+        <span className="bu-bar-gap"></span>
+        ${step === 1
+          ? html`<${Bu} variant="primary" after=${have(pick) ? undefined : "right"} disabled=${have(pick)} onClick=${() => { if (!have(pick)) go(2); }}>${have(pick) ? "已有" : `下单 · ${yuan(sku.fen)}`}<//>`
+          : done
+            ? html`<${Bu} variant="primary" icon="check" onClick=${finish}>好<//>`
+            : waiting
+              ? html`<${Bu} variant="primary" disabled=${true}>已记下<//>`
+              : html`<${Bu} variant="primary" loading=${busy} disabled=${!slip} onClick=${pay}>我已付款<//>`}
+      </div>
+    </div>
+  </div>`;
+}
 // ---------------------------------------------------------------------------
 // 术语词典 + 术语按钮
 // ---------------------------------------------------------------------------
@@ -1957,9 +2603,7 @@ function useDstHint({ calendar, date, leap, clock, tz }) {
   }, [calendar, date, leap]);
   const suggest = tz === 8 && clock && solarDate
     ? removeChinaDst({ ...solarDate, hour: clock.hour(), minute: clock.minute() }).dst : false;
-  const hint = tz === 8
-    ? (suggest ? "这一天中国在实行夏令时（1986–1991 年夏天），已帮你选好，核对一下" : "这一天中国没有实行夏令时，保持“没有拨快”就行")
-    : "当地那天是否在夏令时，出生证或当地历史记录可以查到。不确定就保持“没有拨快”。";
+  const hint = suggest ? "1986–1991 年夏令时，已选上" : "";
   return { suggest, hint };
 }
 
@@ -1998,18 +2642,13 @@ function useShowMine(form, ta, run) {
     form.setFieldsValue(mine); run(mine, false, true);
   }, []);
   useEffect(() => {
-    if (ta || !acct.ready) return;
-    if (started.current === "mine") {
-      if (acct.open && !acct.preview && !acct.user) { mineClear(); location.reload(); }
-      return;
-    }
-    if (started.current) return;
+    if (ta || !acct.ready || started.current) return;
     started.current = "sample";
-  }, [acct.ready, acct.open, acct.preview, !!acct.user]);
+  }, [acct.ready]);
 }
 
 const DstItem = ({ hint, suggest }) => html`
-  <${Form.Item} label="夏令时" extra=${hint}>
+  <${Form.Item} label="夏令时" extra=${hint || undefined}>
     <${Form.Item} name="dst" noStyle><${DstField} suggest=${suggest} /><//>
   <//>`;
 
@@ -2039,27 +2678,26 @@ function TimeBlock({ ta, timeMode }) {
       <//>
     <//>
     ${timeMode === "clock" && html`
-      <${Form.Item} name="clock" rules=${requireMsg("还没选出生时间。不记得几点几分，就选“只知道时辰”")} extra="按出生证上的时间填，精确到秒；不知道几秒就留 00">
+      <${Form.Item} name="clock" rules=${requireMsg("还没选出生时间。不记得几点几分，就选“只知道时辰”")}>
         <${TimeField} />
       <//>`}
     ${timeMode === "shichen" && html`
-      <${Form.Item} name="shichen" extra="只知道时辰，就没法按出生地校正时间">
+      <${Form.Item} name="shichen">
         <${Select} options=${SHICHEN_OPTIONS} style=${{ width: 200 }} />
       <//>`}
-    ${timeMode === "none" && html`<p className="cap" style=${{ marginBottom: 18 }}>不知道出生时间，只排年、月、日三柱</p>`}
   <//>`;
 }
 
 function PlaceBlock({ ta, abroad, timeMode, dst }) {
   return html`<${React.Fragment}>
-    <${Form.Item} name="city" label=${ta ? "TA 的出生地" : "出生地"} extra="用来把钟表时间换成当地的太阳时间。列表里找不到，可以手动填经度。">
+    <${Form.Item} name="city" label=${ta ? "TA 的出生地" : "出生地"}>
       <${PlaceField} />
     <//>
     <${Form.Item} name="abroad" valuePropName="checked" style=${{ marginTop: -8 }}>
-      <${Checkbox}>海外出生<span className="cap">（勾上后选当地时区）</span><//>
+      <${Checkbox}>海外出生<//>
     <//>
     ${abroad && html`<div className="abroad">
-      <${Form.Item} name="tz" label="出生地时区" extra="按出生那天当地的法定时间选">
+      <${Form.Item} name="tz" label="出生地时区">
         <${TzField} />
       <//>
       ${timeMode === "clock" && html`<${DstItem} ...${dst} />`}
@@ -2068,7 +2706,7 @@ function PlaceBlock({ ta, abroad, timeMode, dst }) {
   <//>`;
 }
 
-function BirthForm({ onResult, ta = false, onCancel }) {
+function BirthForm({ onResult, ta = false, onCancel, submit }) {
   const [form] = Form.useForm();
   const [error, setError] = useState(null);
   const watched = useBirthWatch(form);
@@ -2096,16 +2734,15 @@ function BirthForm({ onResult, ta = false, onCancel }) {
       <${TimeBlock} ta=${ta} timeMode=${watched.timeMode} />
 
       <div className="fl-row" style=${{ marginTop: 4, marginBottom: 20 }}>
-        <span className="fl">${ta ? "TA 的性别" : "性别"}<small>用来定大运的方向</small></span>
+        <span className="fl">${ta ? "TA 的性别" : "性别"}</span>
         <${Form.Item} name="sex" noStyle><${SexField} /><//>
       </div>
 
       <${PlaceBlock} ta=${ta} abroad=${watched.abroad} timeMode=${watched.timeMode} dst=${dst} />
 
       <div className="submit-row">
-        <${Button} color="primary" variant="filled" htmlType="submit" size="large" block=${!ta}>${ta ? "看我们的合盘" : "排出我的命盘"}<//>
+        <${Button} color="primary" variant="filled" htmlType="submit" size="large" block=${!ta}>${submit || (ta ? "看我们的合盘" : "排出我的命盘")}<//>
         ${ta && onCancel && html`<${Button} size="large" onClick=${onCancel}>取消<//>`}
-        <span className="cap">${ta ? "TA 的出生信息只在你的浏览器里计算，不上传；会记在这台设备上，下次打开还在。" : "排盘只在你的浏览器里计算，不上传你的出生信息。排过的命盘存在这台设备上，下次打开直接显示。"}</span>
       </div>
       ${error && html`<${Alert} type="error" message=${error} showIcon style=${{ marginTop: 16 }} />`}
     <//>
@@ -2115,7 +2752,7 @@ function BirthForm({ onResult, ta = false, onCancel }) {
 // ---------------------------------------------------------------------------
 // 报告各节
 // ---------------------------------------------------------------------------
-const POS_LABEL = { year: "年", month: "月", day: "日 · 你", hour: "时" };
+const POS_LABEL = { year: "年", month: "月", day: "日", hour: "时" };
 const fmtMin = (m) => {
   const r = Math.round(m);
   if (r === 0) return "约 0 分";
@@ -2266,9 +2903,8 @@ function Cover({ data, rep, onShare }) {
 
   return html`
   <section id="cover">
-    <p className="eyebrow">${data.sample ? "示例命盘" : "你的命盘"}</p>
     ${data.sample && html`<div className="sample-note">
-      <p>示例：${INITIAL.date.year} 年 ${INITIAL.date.month} 月 ${INITIAL.date.day} 日出生的人。填好你的出生信息，这里就换成你的命盘。</p>
+      <p>示例</p>
       <${Button} className="sample-go" onClick=${() => {
         document.querySelector(".side")?.scrollIntoView({ behavior: "smooth" });
         document.querySelector(".pick-row")?.focus({ preventScroll: true });
@@ -2288,7 +2924,7 @@ function Cover({ data, rep, onShare }) {
         </div>`;
       })}
     </div>
-    <p className="time-note">带框的“<${Gz} s=${p.day.gan} />”就是你自己，叫<${Term} t="日主" />，属${rep.me}。${c ? html`<${React.Fragment}> 出生时间已换成${c.city}的<${Term} t="真太阳时" />：${c.localText.slice(11)}，${r.shichen}时。<//>` : ""}</p>
+    ${c && html`<p className="time-note">${c.city}太阳时间 ${c.localText.slice(11)}，${r.shichen}时</p>`}
     ${c && html`<${Basis} label="看时间怎么换算">
       <div className="steps">
         <div><span>出生证上的时间</span><b>${c.clockText.slice(11)}</b></div>
@@ -2434,12 +3070,10 @@ function CycleSvg({ me, rep }) {
 function Cycle({ rep }) {
   return html`
   <section id="cycle">
-    <h2>五行怎么互相影响</h2>
-    <p className="lead">五行之间只有两种关系：生是一个养一个，克是一个管住一个，就像堤坝管住水，不是坏事。后面的判断都从这里来。</p>
+    <h2>五行</h2>
     <div className="cycle">
       <${CycleSvg} me=${rep.me} rep=${rep} />
       <${XiYong} rep=${rep} />
-      <p>你是图中的${rep.me}（<${Term} t="日主" />），百分比是每种五行在你命盘里的占比。</p>
       <${Basis} label="看和你有关的 4 种关系">
         <dl className="rels">
           ${rep.relations.map((x) => html`<div key=${x.key}><dt>${x.label}</dt>
@@ -2459,9 +3093,8 @@ function Voices({ data, rep, go, onShare }) {
   const top = v.filter((x) => x.level >= 2).slice(0, 2);
   return html`
   <section id="voices">
-    <h2>你性格里的 10 种倾向</h2>
-    <p className="lead">十神可以看成 10 种性格倾向。命盘里哪种多，你就越习惯用那种方式想事、做事。拿不定主意时，往往是这几种想法同时冒了出来。</p>
-    ${rep.xiyong.hourUnknown && html`<p className="lead">不知道出生时间，少了时柱，下面的分量可能偏少。</p>`}
+    <h2>十神</h2>
+    ${rep.xiyong.hourUnknown && html`<p className="cap">没有时柱，分量可能偏少。</p>`}
     ${top.length > 0 && html`<div className="vc-top">${top.map((x) => html`<div className="vc-card" key=${x.god}>
       <p className="vc-name"><b>${x.god}</b><span>${x.tag}</span><span className="vc-vol">分量${x.volume}</span></p>
       <dl className="vc-two">
@@ -2479,7 +3112,6 @@ function Voices({ data, rep, go, onShare }) {
       </li>`)}
     </ul>
     <//>
-    <p className="cap" style=${{ marginTop: 10 }}>遇到难事时，这几种想法各会怎么看，完整版里有。${!data.sample && html`<${React.Fragment}> 想知道 TA 最重的是哪种？<a href="#pair" onClick=${(e) => { e.preventDefault(); go("pair"); }}>看你们的合盘 ›</a><//>`}</p>
     <${Basis} label="看分量怎么算">
       <p>每种十神在命盘里出现多少：天干上的算 1 份；地支里藏的天干，主要的算 1 份、次要的算半份或三成。你自己（日柱的天干）不算。到 2 份算多，1 到 2 份算适中，不到 1 份算少，没有算无。</p>
       <p style=${{ marginTop: 6 }}>分量多不代表好，少也不代表缺点，只说明你更习惯哪种想法。</p>
@@ -2627,24 +3259,35 @@ function DyMore({ rep, d }) {
   </div>`;
 }
 
-function Stages({ data, rep }) {
+function Shelf({ rows, note }) {
+  return html`<div className="sku-list">
+    ${rows.map((r) => html`<div className="sku-row" key=${r.name}>
+      <span><b>${r.name}</b><span className="cap">${r.what}</span></span>
+      <b className="sku-price">${r.price}</b>
+    </div>`)}
+    ${note && html`<p className="cap">${note}</p>`}
+  </div>`;
+}
+
+function Stages({ data, rep, paid }) {
   const r = data.result;
+  const nowIndex = rep.nowStep?.index;
   const items = rep.dayun.map((d) => {
-    const f = fortune(rep, d.gz, d.shishen);
+    const future = nowIndex != null && d.index > nowIndex;
+    const f = future ? null : fortune(rep, d.gz, d.shishen);
     return {
       key: d.index,
       color: d.isNow ? "var(--copper)" : "var(--ink-3)",
       className: d.isNow ? "now" : "",
       children: html`<h3><span className="age">${d.ages.replace("-", "–").replace("岁", " 岁")}</span><span className="gzs"><${Gz} s=${d.gz} /></span>${d.isNow && html`<${Tag} color="gold" bordered=${false}>现在<//>`}<span className="pro">${d.shishen}</span></h3>
-        <p className="dy-say"><${Weather} f=${f} />${f.text}</p>
-        <${DyMore} rep=${rep} d=${d} />`,
+        ${f && html`<p className="dy-say"><${Weather} f=${f} />${f.text}</p>`}
+        ${d.isNow && html`<${PaidDecade} paid=${paid} />`}
+        ${future && html`<p className="cap">这一段还没走到，只排干支。</p>`}`,
     };
   });
   return html`
   <section id="stages">
-    <p className="eyebrow">人生阶段</p>
-    <h2>每 10 年换一段天气</h2>
-    <p className="lead">八字把人生按 10 年分段，叫<${Term} t="大运" />。这是传统说法里每一段的“天气”，不是写好的剧本。${rep.nowStep ? `你现在在第 ${rep.nowStep.index} 段。` : ""}</p>
+    <h2>大运</h2>
     <${Timeline} className="dayun" items=${items} />
     <${Basis} label="看大运怎么排">
       ${data.input.sex}命，出生年天干“<${Gz} s=${r.pillars.year.gan} />”属${"甲丙戊庚壬".includes(r.pillars.year.gan) ? "阳" : "阴"}，大运${r.forward ? "顺着往后排" : "倒着往前排"}。从出生时刻${r.forward ? "往后数到下一个" : "往前数到上一个"}节气，按每 3 天折算 1 岁，${r.qiyun.text}（约 ${r.qiyun.age} 岁）起运，起运日期是 ${r.qiyun.year} 年 ${r.qiyun.month} 月 ${r.qiyun.day} 日。岁数都按虚岁算，出生那年算 1 岁。每段旁边的小字是这组干支对你来说是哪种十神，天干在前，地支在后。${rep.xiyong.elements.length ? `每段开头的小标签，看的是这一段的天干、地支是不是你的喜用神（${rep.xiyong.elements.join("、")}）：两个都是，助力多，宜进取；一个是，助力和消耗各半，宜稳进；都不是，宜蓄力。宜蓄力不是运气差，是做事要多下些功夫，适合打基础、攒实力。` : ""}
@@ -2653,13 +3296,27 @@ function Stages({ data, rep }) {
   </section>`;
 }
 
-function ThisYear({ data, rep }) {
+function ThisMonth({ rep }) {
+  const months = liuyueOf(rep.year.year);
+  const nowUs = Date.now() * 1000;
+  const m = months.reduce((cur, x) => (x.startUs <= nowUs ? x : cur), months[0]);
+  const day = rep.table.find((t) => t.key === "day");
+  const f = fortune(rep, m.gz, gzGods(day.gan, m.gz).join(" · "));
+  return html`
+  <section id="month">
+    <h2>${m.gz}月</h2>
+    <${Card}>
+      <p className="yr-say"><${Weather} f=${f} />${f.text}</p>
+    <//>
+  </section>`;
+}
+
+function ThisYear({ data, rep, paid }) {
   const y = rep.year;
   const f = fortune(rep, y.gz, y.shishen);
   return html`
   <section id="year">
-    <p className="eyebrow">${y.year} 年</p>
-    <h2>今年的天气</h2>
+    <h2>${y.year}</h2>
     <${Card}>
       <div className="year-head">
         <span className="big"><span className=${"e-" + y.els[0]}>${y.gz[0]}</span><span className=${"e-" + y.els[1]}>${y.gz[1]}</span></span>
@@ -2672,21 +3329,13 @@ function ThisYear({ data, rep }) {
       ${new Date().getFullYear() !== y.year && html`<p className="cap" style=${{ marginTop: 12 }}>按节气，流年从立春换。现在还没到立春，所以仍算 ${y.year} 年（${y.gz}年）。</p>`}
       ${!data.sample && html`<${Feedback} data=${data} part="year" question="今年到现在，和你的经历对得上吗？" />`}
     <//>
+    <${PaidYear} data=${data} paid=${paid} />
   </section>`;
 }
 
 // ---------------------------------------------------------------------------
-// 四个生活主题：免费版每个主题一句倾向 + 命盘依据（engine/themes.js）；
-// 完整版是付费内容，只在服务器上生成（POST /api/content/themes，见 paid/），页面里没有这些文字。
-// 线上没开登录时显示“即将开放”；本机默认有预览按钮，方便检查完整版内容（ACCOUNT=1 启动时走真实流程）。
+// 四主题是写定的单次。会变的（每天一句、12 个月短句）在会员里。购买还没开放，页面只标价格。
 // ---------------------------------------------------------------------------
-const FULL_INCLUDES = ["每天一句：今天适合把力气花在哪，解锁后放在页面最上面",
-  "不顺的时候，每一种难事都能选来看",
-  "事业、财运、感情、人际：你的优势、要留意的地方、具体怎么做",
-  "每一块不顺的时候怎么办",
-  "今年 12 个月：每个月宜什么，哪几个月适合发力",
-  "你命盘里的十神组合：是什么搭配、在哪一柱、怎么用",
-  "哪几段要多花些力气、怎么准备，每 10 年的事业、感情和心态"];
 
 // 发给服务器的命盘：只有四柱、性别、大运和年份，不发生日、出生地
 function chartOf(data, rep) {
@@ -2714,22 +3363,65 @@ function FullTheme({ title, t }) {
   </div>`;
 }
 
-function Themes({ data, rep }) {
-  const free = useMemo(() => themesFree(rep, data.input.sex), [rep, data]);
+function Themes({ paid }) {
+  const full = paid.full;
   return html`
   <section id="themes">
     <h2>事业、财运、感情、人际</h2>
-    ${free.hourUnknown && html`<p className="lead">不知道出生时间，少了时柱，这几条可能不全。</p>`}
-    <div className="th-grid">
-      ${THEMES.map(({ key, title }) => html`<div className="th-card" key=${key}>
-        <h3>${title}</h3>
-        <p>${free[key].line}</p>
-        ${free[key].more.map((x, i) => html`<p key=${i} className="th-more">${x}</p>`)}
-        <p className="cap">命盘依据：${free[key].sign}</p>
+    ${paid.owned("themes")
+      ? (full ? THEMES.map(({ key, title }) => html`<${FullTheme} key=${key} title=${title} t=${full[key]} />`) : html`<p className="cap">正在写</p>`)
+      : html`<${BuyRow} id="themes" />`}
+  </section>`;
+}
+
+function PaidYear({ data, paid }) {
+  const full = paid.full;
+  if (!paid.owned("year")) return html`<${BuyRow} id="year" />`;
+  if (!full?.months) return html`<p className="cap">正在写</p>`;
+  const m = full.months;
+  return html`<div className="full-theme">
+    <ul className="mo-list">${m.list.map((row) => html`<li key=${row.gz} className=${row.now ? "now" : ""}>
+      <span className="mo-date">${row.from}–${row.to}${row.now ? " · 现在" : ""}<b>${row.gz}</b></span>
+      <p>${row.weather && html`<span className=${"wx wx-" + row.hits}>${row.weather}</span>`}${row.note}</p>
+    </li>`)}</ul>
+    ${!data.sample && html`<${Feedback} data=${data} part="months" question="已经过去的几个月，和你的经历对得上吗？" />`}
+  </div>`;
+}
+
+function PaidDecade({ paid }) {
+  const s = paid.full?.stages?.find((x) => x.now) || paid.full?.stages?.[0];
+  if (!paid.owned("decade")) return html`<${BuyRow} id="decade" />`;
+  if (!s) return html`<p className="cap">正在写</p>`;
+  return html`<div className="dy-paid">
+    <p>事业：${s.career}</p>
+    <p>感情：${s.love}</p>
+    ${s.mind && html`<p>心态：${s.mind}</p>`}
+  </div>`;
+}
+
+function PaidBook({ data, paid }) {
+  const full = paid.full;
+  if (!paid.owned("book")) return html`<${BuyRow} id="book" />`;
+  if (!full) return html`<p className="cap">正在写</p>`;
+  return html`<${React.Fragment}>
+    <div className="full-stages">
+      ${full.stages.map((s) => html`<div className=${"st" + (s.now ? " now" : "")} key=${s.ages}>
+        <span className="st-age">${s.ages}${s.now ? " · 现在" : ""}<b>${s.gz}</b></span>
+        <div><p>事业：${s.career}</p><p>感情：${s.love}</p>${s.mind && html`<p>心态：${s.mind}</p>`}</div>
       </div>`)}
     </div>
-    ${!data.sample && html`<${Feedback} data=${data} part="themes" question="这四条，和你对得上吗？" />`}
-  </section>`;
+    ${full.combos?.length > 0 && html`<div className="full-theme">
+      ${full.combos.map((c) => html`<div className="cb" key=${c.name}>
+        <h4>${c.name}</h4>
+        <p>${c.what}</p>
+        <p>${c.life}</p>
+      </div>`)}
+    </div>`}
+    <div className="full-theme">
+      ${full.comfort.letter.map((x, i) => html`<p key=${i}>${x}</p>`)}
+    </div>
+    ${!data.sample && html`<${Feedback} data=${data} part="book" question="这几段，和你对得上吗？" />`}
+  <//>`;
 }
 
 // 完整版（付费）：放在“不顺的时候”后面，先给安慰，再给细讲
@@ -2752,16 +3444,27 @@ function usePaid(data, rep) {
   const acct = useContext(AcctCtx);
   const [full, setFull] = useState(null);
   const [state, setState] = useState("idle"); // idle / loading / 出错时的提示文字
-  useEffect(() => { setFull(null); setState("idle"); }, [rep]);
+  useEffect(() => { setFull(null); setState("idle"); publishPeek(null); }, [rep]);
   // spend：客户点了“解锁”才是 true，服务器这时才扣额度；打开页面自动读已解锁的那张不扣
   const load = async (spend = false) => {
     setState("loading");
     try {
-      setFull(await fetchContent("themes", { ...chartOf(data, rep), spend }, "完整版"));
+      const chart = chartOf(data, rep);
+      const body = { ...chart, spend };
+      const local = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+      if (!local) {
+        const key = await chartKeyInBrowser(chart);
+        const open = ["today", "year", "themes", "decade", "book"].some((id) => covers(ownRead(), key, id));
+        if (open) body.holder = payHolder();
+        else body.peek = true;
+      }
+      const content = await fetchContent("themes", body, "完整版");
+      setFull(content);
+      publishPeek(content);
       setState("idle");
       if (spend) acct.refresh();
     } catch (e) {
-      if (e.need === "login") { setState("idle"); acct.askLogin(e.message); return; }
+      if (e.need === "login") { setState("idle"); return; }
       if (e.need === "credits") { setState("idle"); acct.refresh(); acct.openCredits(); return; }
       setState(e.message || "完整版没有加载出来。刷新页面再试一次");
     }
@@ -2776,13 +3479,23 @@ function usePaid(data, rep) {
     });
     return () => { stale = true; };
   }, [rep, unlocks?.length]);
-  return { full, state, load };
+  const tick = useOwnTick();
+  const [chartKey, setChartKey] = useState(null);
+  const chart = chartOf(data, rep);
+  useEffect(() => { paidReg = { chart, load }; return () => { if (paidReg?.load === load) paidReg = null; }; }, [rep]);
+  useEffect(() => { let stale = false; chartKeyInBrowser(chart).then((k) => { if (!stale) setChartKey(k); }); return () => { stale = true; }; }, [rep]);
+  const owned = (id) => covers(ownRead(), chartKey, id);
+  useEffect(() => {
+    if (!chartKey) return;
+    load(false);
+  }, [chartKey, tick]);
+  return { full, state, load, owned };
 }
 
 // 页面最上面的“今天”：买了完整版以后才有，每天打开都不一样
 function Today({ paid }) {
   const t = paid.full?.today;
-  if (!t) return null;
+  if (!paid.owned?.("today") || !t) return null;
   return html`<section id="today" className="today">
     <p className="today-head"><b>今天</b><span>${t.date} · <${Gz} s=${t.gz} />日</span>${t.weather && html`<span className=${"wx wx-" + t.hits}>${t.weather}</span>`}</p>
     <p className="today-say">${t.note}</p>
@@ -2791,95 +3504,12 @@ function Today({ paid }) {
 }
 
 // 完整版还没解锁时，这块按账号状态说下一步该做什么
-function UnlockAction({ data, paid }) {
-  const acct = useContext(AcctCtx);
-  if (acct.preview) return html`<${React.Fragment}>
-    <${Button} color="primary" variant="filled" onClick=${() => paid.load()}>预览完整版<//>
-    <p className="cap" style=${{ marginTop: 8 }}>这个按钮只在本机出现，用来检查内容。</p>
-  <//>`;
-  if (!acct.open) return html`<p className="cap">即将开放</p>`;
-  if (!acct.user) return html`<${Button} color="primary" variant="filled" onClick=${() => acct.askLogin("登录后，才能解锁完整版")}>登录后解锁<//>`;
-  if (data.sample) return html`<p className="cap">这是示例命盘。排出你自己的命盘后，就能解锁。</p>`;
-  const pts = acct.user.member?.active?.pointsLeft ?? 0, need = acct.costs?.themes.points ?? 20;
-  const byPoints = pts >= need;
-  if (!byPoints && acct.user.credits < 1) return html`<${React.Fragment}>
-    <${Button} color="primary" variant="filled" onClick=${acct.openCredits}>开会员或买额度<//>
-    <p className="cap" style=${{ marginTop: 8 }}>解锁一张命盘用 ${need} 积分或 1 次额度，解锁后一直能看。</p>
-  <//>`;
-  return html`<${React.Fragment}>
-    <${Button} color="primary" variant="filled" onClick=${() => paid.load(true)}>${byPoints ? `用 ${need} 积分解锁这张命盘` : "用 1 次额度解锁这张命盘"}<//>
-    <p className="cap" style=${{ marginTop: 8 }}>${byPoints ? `会员积分还剩 ${pts}。` : `还剩 ${acct.user.credits} 次。`}解锁和查看时，会把四柱、性别和大运发到服务器生成文字，不保存这些内容，只记下由它们算出的摘要，用来认出这张命盘。</p>
-  <//>`;
+function UnlockAction() {
+  return null;
 }
 
-function FullVersion({ data, rep, paid }) {
-  const { full, state } = paid;
-  return html`
-  <section id="full">
-    <p className="eyebrow">完整版</p>
-    <h2>按你的命盘，每一块细讲</h2>
-    ${state === "loading"
-      // 等服务器生成完整版时：四个主题各一块骨架屏（Ant Design Skeleton），内容到了再替换
-      ? html`<div className="full-loading" aria-busy="true" aria-label="正在生成完整版">
-          ${THEMES.map(({ key }) => html`<div className="full-theme" key=${key}><${Skeleton} active title=${{ width: "20%" }} paragraph=${{ rows: 4 }} /></div>`)}
-        </div>`
-      : full
-      ? html`<${React.Fragment}>
-          ${THEMES.map(({ key, title }) => html`<${FullTheme} key=${key} title=${title} t=${full[key]} />`)}
-          <div className="full-theme">
-            <h3>今年 12 个月</h3>
-            <p className="ft-deep">按节气分月，${full.months.year} 年（${full.months.gz}年）从 2 月立春算起，到明年立春前为止。每个月只说适合把力气花在哪，具体会发生什么，没法提前说准。</p>
-            ${full.months.best.length > 0 && html`<p className="ft-deep">最适合发力的：${full.months.best.join("、")}。</p>`}
-            ${full.months.slow.length > 0 && html`<p className="ft-deep">宜缓一缓、打基础的：${full.months.slow.join("、")}。</p>`}
-            <ul className="mo-list">${full.months.list.map((m) => html`<li key=${m.gz} className=${m.now ? "now" : ""}>
-              <span className="mo-date">${m.from}–${m.to}${m.now ? " · 现在" : ""}<b>${m.gz}</b></span>
-              <p>${m.weather && html`<span className=${"wx wx-" + m.hits}>${m.weather}</span>`}${m.note}</p>
-            </li>`)}</ul>
-            ${!data.sample && html`<${Feedback} data=${data} part="months" question="已经过去的几个月，和你的经历对得上吗？" />`}
-          </div>
-          <div className="full-stages">
-            <h3>每 10 年里的事业和感情</h3>
-            ${full.stages.map((s) => html`<div className=${"st" + (s.now ? " now" : "")} key=${s.ages}>
-              <span className="st-age">${s.ages}${s.now ? " · 现在" : ""}<b>${s.gz}</b></span>
-              <div><p>${s.labels ? s.labels[0] : "事业"}：${s.career}</p><p>${s.labels ? s.labels[1] : "感情"}：${s.love}</p>${s.mind && html`<p>心态：${s.mind}</p>`}</div>
-            </div>`)}
-          </div>
-          <div className="full-theme">
-            <h3>你命盘里的十神组合</h3>
-            ${full.combos.length
-              ? html`<${React.Fragment}>
-                  <p className="ft-deep">十神不只看多少，还看怎么搭配。下面是你命盘里最明显的${full.combos.length > 1 ? ` ${full.combos.length} 种` : "一种"}搭配，每条都写了在哪一柱。</p>
-                  ${full.combos.map((c) => html`<div className="cb" key=${c.name}>
-                    <h4>${c.name}</h4>
-                    <p className="cb-where">${c.where}</p>
-                    <p>${c.what}</p>
-                    <p>${c.life}</p>
-                    <p><b>可以这样用</b>：${c.use}</p>
-                  </div>`)}
-                <//>`
-              : html`<p className="ft-deep">你命盘里的十神分得比较散，没有特别突出的搭配。好处是不容易被某一种习惯带着走，更看你自己选的方向。</p>`}
-            ${!data.sample && html`<${Feedback} data=${data} part="combos" question="这几种搭配，和你对得上吗？" />`}
-          </div>
-          <div className="full-theme">
-            <h3>不顺的时候</h3>
-            <h4>哪几段要多花些力气</h4>
-            ${full.comfort.lows.length > 0 && html`<p className="cap">这几段宜蓄力，或者变动多。提前知道，就能提前准备。</p>`}
-            ${full.comfort.lows.length
-              ? html`<ul className="periods">${full.comfort.lows.map((p) => html`<li key=${p.ages}>${p.ages}<b>${p.gz}</b>${p.now ? "（现在）" : ""}${p.note}</li>`)}</ul>`
-              : html`<p>从现在往后，没有哪一段特别费力。不顺多半是一阵子的事，不是一整段。</p>`}
-            ${full.comfort.less && html`<${React.Fragment}><h4>不顺时少做的事</h4><p>${full.comfort.less}</p><//>`}
-            <h4>写给你的话</h4>
-            ${full.comfort.letter.map((x, i) => html`<p key=${i} className="ft-deep">${x}</p>`)}
-          </div>
-        <//>`
-      : html`<div className="lock">
-          <h3>完整版会细讲</h3>
-          <ul>${FULL_INCLUDES.map((x) => html`<li key=${x}>${x}</li>`)}</ul>
-          <${UnlockAction} data=${data} paid=${paid} />
-          ${state !== "idle" && state !== "loading" && html`<p className="cap" style=${{ marginTop: 8 }}>${state}。</p>`}
-          <${ShanShui} className="lock-ss" />
-        </div>`}
-  </section>`;
+function FullVersion() {
+  return null;
 }
 
 // 选一种难事：按你的命盘，你最常用的几种想法会怎么看。
@@ -2888,51 +3518,8 @@ function FullVersion({ data, rep, paid }) {
 const SCENE_KEY = "bazi-scene";
 const sceneLoad = (id) => { try { return JSON.parse(sessionStorage.getItem(SCENE_KEY) || "{}")[id] || null; } catch { return null; } };
 const sceneSave = (id, key) => { try { const all = JSON.parse(sessionStorage.getItem(SCENE_KEY) || "{}"); all[id] = key; sessionStorage.setItem(SCENE_KEY, JSON.stringify(all)); } catch {} };
-function ScenePicker({ data, rep, paid }) {
-  const acct = useContext(AcctCtx);
-  const band = ageBand(data.result.solarDate.year, data.result.currentYear);
-  const keys = SCENE_KEYS[band];
-  const id = JSON.stringify(data.input);
-  const [picked, setPicked] = useState(() => sceneLoad(id));
-  const [free, setFree] = useState(null); // 免费拿到的那一种
-  const [err, setErr] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const full = paid.full;
-  const get = async (key) => {
-    setBusy(true); setErr(null);
-    try { setFree(await fetchContent("scene", { ...chartOf(data, rep), scene: key }, "这一段")); }
-    catch (e) { setErr(e.message); }
-    setBusy(false);
-  };
-  useEffect(() => { const k = sceneLoad(id); setPicked(k); setFree(null); setErr(null); if (k && !full) get(k); }, [id]);
-  const choose = (key) => {
-    if (acct.open && !acct.user) { acct.askLogin("登录后，才能选一种难事来看"); return; }
-    if (busy || (!full && picked && picked !== key)) return;
-    setPicked(key); sceneSave(id, key);
-    if (!full) get(key);
-  };
-  const shown = full ? full.council.scenes.find((x) => x.key === picked) : free?.scene;
-  const loudest = full ? full.council.loudest : free?.loudest;
-  const locked = !full && picked;
-  return html`<div className="cf-block">
-    <h3>你现在遇到的是哪种难事？</h3>
-    <p className="cap">选一种，看看按你的命盘，你最常用的几种想法会怎么看。${full ? "" : "免费版能选一种，完整版能看全部。"}</p>
-    <div className="cf-chips" role="group" aria-label="选一种难事">
-      ${keys.map((k) => html`<button type="button" key=${k} className="cf-chip" aria-pressed=${picked === k}
-        disabled=${locked && picked !== k} onClick=${() => choose(k)}>${SCENE_ASK[k]}</button>`)}
-    </div>
-    ${busy && html`<${Skeleton} active title=${false} paragraph=${{ rows: 3 }} />`}
-    ${err && html`<p className="cap" style=${{ marginTop: 8 }}>${err}。</p>`}
-    ${!busy && shown && html`<${React.Fragment}>
-      <p className="ft-deep" style=${{ marginTop: 10 }}>你命盘里分量最重的是${loudest.join("、")}。遇到这种事，你最先冒出来的多半是这几种想法。最后一句来自你平时少用的那种倾向，换个角度供你参考。</p>
-      <ul className="cc-list">${shown.voices.map((x) => html`<li key=${x.god} className=${x.quiet ? "cc-quiet" : ""}>
-        <span className="cc-god">${x.god}<small>${x.tag}</small>${x.quiet && html`<small>平时少用</small>`}</span>
-        <span>${x.line}</span>
-      </li>`)}</ul>
-      <p className="cap" style=${{ marginTop: 8 }}>不用每句都照做。看清自己是从哪个角度在想，心里就不那么乱。${locked ? "其他几种难事，完整版里都能看。" : ""}</p>
-      ${!data.sample && html`<${Feedback} data=${data} part="council" question="这几句，像你平时会想的吗？" />`}
-    <//>`}
-  </div>`;
+function ScenePicker() {
+  return null;
 }
 
 // 难的时候：很多人是在不顺时来看命盘的。按格局说容易被什么卡住、先做什么；按喜用神说怎么回血；再看现在这段大运（engine/themes.js 的 comfortFree）
@@ -2940,8 +3527,7 @@ function Comfort({ data, rep, paid }) {
   const c = useMemo(() => comfortFree(rep), [rep]);
   return html`
   <section id="comfort">
-    <h2>不顺的时候，看看这里</h2>
-    <p className="lead">每个人都有卡住的时候。命盘说不准事情哪天转好，但能看出你通常卡在哪、做什么能缓过来。</p>
+    <h2>不顺的时候</h2>
     <div className="cf">
       <div className="cf-block">
         <h3>你通常卡在哪</h3>
@@ -2951,7 +3537,6 @@ function Comfort({ data, rep, paid }) {
         <h3>卡住时，先做这一件</h3>
         <p>${c.ease}</p>
       </div>
-      <${ScenePicker} data=${data} rep=${rep} paid=${paid} />
       <div className="cf-block">
         <h3>做这些事能缓过来</h3>
         <p className="cap">${c.fromXiyong ? `按你的喜用神（${c.restore.map((r) => r.element).join("、")}）挑的，都是马上能做的小事：` : `你的命盘五行很集中，喜用神说法不一，先按你日主的${rep.me}来挑：`}</p>
@@ -2967,6 +3552,7 @@ function Comfort({ data, rep, paid }) {
       </div>`}
     </div>
     ${!data.sample && html`<${Feedback} data=${data} part="comfort" question="你卡住时的样子，这里说得对吗？" />`}
+    <${PaidBook} data=${data} paid=${paid} />
   </section>`;
 }
 
@@ -2991,7 +3577,27 @@ const taLoad = () => {
     return { input: j.input, result: paiPan(j.input), name: j.name, relation: j.relation };
   } catch { return null; }
 };
-const taSave = (ta, relation) => { try { if (ta) localStorage.setItem(TA_KEY, JSON.stringify({ v: 1, input: ta.input, name: ta.name, relation })); else localStorage.removeItem(TA_KEY); } catch {} };
+const taSave = (ta, relation) => {
+  try {
+    const next = ta ? JSON.stringify({ v: 1, input: ta.input, name: ta.name, relation }) : "";
+    const prev = localStorage.getItem(TA_KEY) || "";
+    if (prev === next) return;
+    if (next) localStorage.setItem(TA_KEY, next); else localStorage.removeItem(TA_KEY);
+  } catch { return; }
+  dispatchEvent(new Event("bazi-ta"));
+};
+function usePairTa() {
+  const [ta, setTa] = useState(taLoad);
+  const [relation, setRelation] = useState(() => taLoad()?.relation || "lover");
+  useEffect(() => {
+    const f = () => { const n = taLoad(); setTa(n); if (n?.relation) setRelation(n.relation); };
+    addEventListener("bazi-ta", f);
+    return () => removeEventListener("bazi-ta", f);
+  }, []);
+  const saveTa = (next) => { setTa(next); taSave(next, relation); };
+  const saveRel = (rel) => { setRelation(rel); if (ta) taSave(ta, rel); };
+  return { ta, relation, saveTa, saveRel };
+}
 const pairRemember =(rec) => pairSave([rec, ...pairLoad().filter((x) => x.id !== rec.id)]);
 const pairForget = (id) => pairSave(pairLoad().filter((x) => x.id !== id));
 const pairApi = async (path, body) => {
@@ -3071,7 +3677,7 @@ function usePairFull({ req, keyOf, relation, reset }) {
       setState("idle");
       if (spend) acct.refresh();
     } catch (e) {
-      if (e.need === "login") { setState("idle"); acct.askLogin(e.message); return; }
+      if (e.need === "login") { setState("合盘还没开放"); return; }
       if (e.need === "credits") { setState("idle"); acct.refresh(); acct.openCredits(); return; }
       setState(e.message || "详细合盘没有加载出来，刷新页面再试一次");
     }
@@ -3085,36 +3691,58 @@ function usePairFull({ req, keyOf, relation, reset }) {
     keyOf().then((keys) => { if (!stale && unlocks.some((u) => [].concat(keys).includes(u.chartKey) && u.module === "pair")) load(false, relation); });
     return () => { stale = true; };
   }, [reset, relation, unlocks?.length]);
+  useEffect(() => {
+    let stale = false;
+    keyOf().then((keys) => {
+      const ids = [].concat(keys);
+      if (!stale && ids.some((k) => covers(ownRead(), k, "pair"))) load(false, relation);
+    }).catch(() => {});
+    return () => { stale = true; };
+  }, [reset]);
   return { d, state, load };
 }
 
-// 没解锁时看到的：里面有什么、近期关系三周（内容锁着）、解锁按钮
-function PairLocked({ full }) {
-  const acct = useContext(AcctCtx);
-  const cost = acct.costs?.pair || { points: 10, credits: 1 };
-  const pts = acct.user?.member?.active?.pointsLeft ?? 0, byPoints = pts >= cost.points, left = acct.user?.pairCredits ?? 0;
-  let action;
-  if (acct.preview) action = html`<${Button} color="primary" variant="filled" onClick=${() => full.load()}>预览详细合盘<//>`;
-  else if (!acct.open) action = html`<p className="cap">即将开放</p>`;
-  else if (!acct.user) action = html`<${Button} color="primary" variant="filled" onClick=${() => acct.askLogin("登录后，才能解锁详细合盘")}>登录后解锁<//>`;
-  else if (!byPoints && left < 1) action = html`<${React.Fragment}><${Button} color="primary" variant="filled" onClick=${acct.openCredits}>开会员或买合盘次数<//>
-    <p className="cap" style=${{ marginTop: 8 }}>解锁一对合盘用 ${cost.points} 积分或 1 段合盘次数，解锁后一直能看。</p><//>`;
-  else action = html`<${React.Fragment}><${Button} color="primary" variant="filled" loading=${full.state === "loading"} onClick=${() => full.load(true)}>${byPoints ? `用 ${cost.points} 积分解锁详细合盘` : "用 1 段合盘次数解锁详细合盘"}<//>
-    <p className="cap" style=${{ marginTop: 8 }}>${byPoints ? `会员积分还剩 ${pts}。` : `合盘次数还剩 ${left} 段。`}解锁时会把两个人的四柱、性别和大运发到服务器生成解读，不发生日和出生地。</p><//>`;
-  return html`<div className="pm-sec pm-locked">
-    <h3>详细合盘</h3>
-    <ul className="pm-incl">
-      <li>谁是谁、谁照顾谁、谁拿主意</li>
-      <li>综合对比、四柱对比、五行对比、十神对比</li>
-      <li>日柱、年柱、月柱、时柱各自的相处解读</li>
-      <li>命里的缘分记号（神煞）落在对方哪一柱</li>
-      <li>近期关系：上周、本周、下周怎么相处</li>
-      <li>两个人的大运对照</li>
-    </ul>
-    <div className="pm-wk-list" aria-hidden="true">
-      ${["上周", "本周", "下周"].map((x) => html`<div className="pm-week locked" key=${x}><p className="pm-wk">${x}<span className="pm-lock">已锁定</span></p><p className="pm-blur">这一周两个人怎么相处，哪几天适合谈事</p></div>`)}
+// 没解锁时看到的：四柱、五行、大运，下面是合盘长文的购买。近期关系在单独的标签里
+function PairOpen({ me, ta, tn }) {
+  const els = ["木", "火", "土", "金", "水"];
+  const pct = (rep, e) => Math.round((rep.wuxing.find((x) => x.element === e)?.share || 0) * 100);
+  const rows = els.map((e) => ({ key: e, a: pct(me.rep, e), b: pct(ta.rep, e), color: `var(--${EL_VAR[e]})`, mid: html`<${El} e=${e} />` }));
+  const cell = (t, part) => (!t || t.unknown ? "—" : html`<${Gz} s=${t[part]} />`);
+  return html`<${React.Fragment}>
+    <div className="pm-sec">
+      <h3>四柱</h3>
+      <div className="pm-table pm-pillars">
+        <div className="pm-tr pm-th"><span></span>${["年", "月", "日", "时"].map((x) => html`<span key=${x}>${x}</span>`)}</div>
+        ${["gan", "zhi"].map((part) => html`<div className="pm-tr" key=${part}>
+          <span className="pm-k">${part === "gan" ? "天干" : "地支"}</span>
+          ${["year", "month", "day", "hour"].map((k) => {
+            const a = me.rep.table.find((t) => t.key === k), b = ta.rep.table.find((t) => t.key === k);
+            return html`<span key=${k} className="pm-pair">${cell(a, part)}<span className="cap">/</span>${cell(b, part)}</span>`;
+          })}
+        </div>`)}
+      </div>
     </div>
-    <div style=${{ marginTop: 16 }}>${action}</div>
+    <div className="pm-sec">
+      <h3>五行</h3>
+      <${PairBars} tn=${tn} rows=${rows} />
+    </div>
+    <div className="pm-sec">
+      <h3>大运</h3>
+      <div className="pm-luck">
+        ${[[me, "你"], [ta, tn]].map(([p, label]) => html`<div className="pm-lrow" key=${label}>
+          <span className="pm-lk">${label}</span>
+          ${p.rep.dayun.map((l) => html`<span key=${l.gz + l.startAge} className=${"pm-ls" + (l.isNow ? " now" : "")}>
+            <small>${l.startAge} 岁</small><b className="pm-gz"><${Gz} s=${l.gz} /></b>
+          </span>`)}
+        </div>`)}
+      </div>
+    </div>
+  <//>`;
+}
+
+function PairLocked({ full, onBuy }) {
+  return html`<div className="pm-sec">
+    <${BuyRow} id="pair" extra=${{ onPaid: onBuy }} />
     ${typeof full.state === "string" && full.state !== "idle" && full.state !== "loading" && html`<${Alert} type="error" message=${full.state} showIcon style=${{ marginTop: 14 }} />`}
   </div>`;
 }
@@ -3242,19 +3870,41 @@ function PairLuck({ d, tn, nm }) {
   </div>`;
 }
 
-function PairWeeks({ d, nm }) {
-  return html`<div className="pm-sec">
-    <h3>近期关系</h3>
-    <p className="cap">按每一天的流日干支，和你们两个人日柱的合、冲、刑、害、破来看，只说相处上的节奏，不说会发生什么事。</p>
-    <div className="pm-wk-list">
-      ${d.weeks.map((w) => html`<div className=${"pm-week " + w.mood} key=${w.label}>
-        <p className="pm-wk">${w.label}<small>${w.range}</small></p>
-        <p className="pm-wh">${w.head}</p>
-        ${w.notes.map((x) => html`<p key=${x} className="pm-wn"><${Rich} s=${nm(x)} /></p>`)}
-        <p className="pm-wt">${w.tip}</p>
-      </div>`)}
-    </div>
+function NearWeeks({ weeks, nm }) {
+  return html`<div className="pm-wk-list">
+    ${weeks.map((w) => html`<div className=${"pm-week " + w.mood} key=${w.label}>
+      <p className="pm-wk">${w.label}<small>${w.range}</small></p>
+      <p className="pm-wh">${w.head}</p>
+      <p><${Rich} s=${nm(w.read)} /></p>
+      <ul className="near-days">
+        ${w.days.map((d) => html`<li key=${d.date} className=${d.tone}><b>${d.w}</b><span><${Rich} s=${nm(`${d.date}，${d.gz}日。${d.line}`)} /></span></li>`)}
+      </ul>
+      <div className="near-two">
+        <div><h4>可以做</h4><ul>${w.do.map((x) => html`<li key=${x}>${x}</li>`)}</ul></div>
+        <div><h4>先别做</h4><ul>${w.skip.map((x) => html`<li key=${x}>${x}</li>`)}</ul></div>
+      </div>
+    </div>`)}
   </div>`;
+}
+
+function NearBody({ charts, relation, tn = "TA", reset = "" }) {
+  const tick = useOwnTick();
+  const on = memberOn(ownRead());
+  const [weeks, setWeeks] = useState(null);
+  const [err, setErr] = useState(null);
+  useEffect(() => {
+    if (!on || !charts) { setWeeks(null); setErr(null); return; }
+    let stop = false;
+    setErr(null);
+    pairApi("/weeks", { relation, a: charts.a, b: charts.b })
+      .then((j) => { if (!stop) setWeeks(j.weeks); })
+      .catch((e) => { if (!stop) { setWeeks(null); setErr(e.message || "近三周没有加载出来"); } });
+    return () => { stop = true; };
+  }, [on, tick, relation, reset]);
+  if (!on) return html`<${BuyRow} id="month" />`;
+  if (err) return html`<${Alert} type="error" message=${err} showIcon />`;
+  if (!weeks) return html`<p className="cap">正在写</p>`;
+  return html`<${NearWeeks} weeks=${weeks} nm=${pairNamer(tn)} />`;
 }
 
 // 付费内容解锁后的全部章节
@@ -3269,12 +3919,11 @@ function PairFull({ me, ta, d, tn, nm }) {
     <${PairReading} d=${d} nm=${nm} />
     <${PairGoodRub} d=${d} nm=${nm} />
     <${PairLuck} d=${d} tn=${tn} nm=${nm} />
-    <${PairWeeks} d=${d} nm=${nm} />
     <${Basis} label="看全部依据"><ul className="pm-basis">${d.basis.map((s) => html`<li key=${s}>${nm(s)}</li>`)}</ul><//>
   <//>`;
 }
 
-function PairResult({ me, ta, relation, onRelation, feedbackInput, req, keyOf, top, children }) {
+function PairResult({ me, ta, relation, onRelation, feedbackInput, req, keyOf, charts, top, children }) {
   // 这一对是谁：用四柱拼成的字符串认，邀请页每次渲染都会新建 me、ta 对象，不能直接拿它们当“变了没有”的依据
   const sig = [me, ta].map((x) => x.rep.table.map((t) => (t.unknown ? "-" : t.gan + t.zhi)).join("")).join("|");
   const base = useMemo(() => pairMatch(me.rep, ta.rep, relation), [sig, relation]);
@@ -3294,8 +3943,15 @@ function PairResult({ me, ta, relation, onRelation, feedbackInput, req, keyOf, t
       <h3>两个人的命盘</h3>
       <${PairCharts} me=${me} ta=${ta} tn=${tn} />
     </div>
-    ${full.d ? html`<${PairFull} me=${me} ta=${ta} d=${full.d} tn=${tn} nm=${nm} />` : html`<${PairLocked} full=${full} />`}
-    <p className="cap" style=${{ marginTop: 10 }}>八字只说两个人习惯上的差别，不决定你们合不合适。</p>
+    ${charts && html`<div className="pm-sec">
+      <h3>近三周</h3>
+      <${NearBody} charts=${charts} relation=${relation} tn=${tn} reset=${sig} />
+    </div>`}
+    ${full.d ? html`<${PairFull} me=${me} ta=${ta} d=${full.d} tn=${tn} nm=${nm} />` : html`<${React.Fragment}><${PairOpen} me=${me} ta=${ta} tn=${tn} /><${PairLocked} full=${full} onBuy=${async () => {
+      const keys = [].concat(await keyOf());
+      keys.forEach((k) => grantOwn("pair", k));
+      await full.load(false);
+    }} /><//>`}
     ${feedbackInput && html`<${Feedback} data=${{ input: feedbackInput }} part="pair" question="这份合盘，像你们俩吗？" />`}
     ${children}
   </div>`;
@@ -3308,7 +3964,6 @@ function InviteCreate({ data, rep, relation, open }) {
   const [busy, setBusy] = useState(false), [err, setErr] = useState(null), [made, setMade] = useState(null), [again, setAgain] = useState(false);
   const create = async () => {
     setErr(null);
-    if (acct.open && !acct.user) { setAgain(true); return acct.askLogin("登录后，才能发合盘邀请"); }
     setBusy(true);
     try {
       try { localStorage.setItem("bazi-pair-name", name.trim()); } catch {}
@@ -3327,7 +3982,7 @@ function InviteCreate({ data, rep, relation, open }) {
       <label className="pm-label">你的称呼（对方会看到，可不填）
         <${Input} maxLength=${10} placeholder="比如 小林" value=${name} onChange=${(e) => setName(e.target.value)} />
       </label>
-      <p className="cap" style=${{ margin: "10px 0 14px" }}>对方打开链接，登录、填好自己的出生信息，点“加入”，就能直接看到你们俩的合盘，不用再填你的信息。加入后，你们两个人都能看到对方的四柱和合盘结果，看不到生日和出生地。链接 30 天有效，你随时可以删除。</p>
+      <p className="cap" style=${{ margin: "10px 0 14px" }}>对方看不到你的生日。</p>
       <${Button} color="primary" variant="filled" size="large" loading=${busy} onClick=${create}>生成邀请链接<//>
       ${err && html`<${Alert} type="error" message=${err} showIcon style=${{ marginTop: 14 }} />`}
     <//>` : html`<${React.Fragment}>
@@ -3367,7 +4022,6 @@ function PairInvite({ id, data, rep, open }) {
   useEffect(() => { setSt({ phase: "loading" }); load(); }, [id]);
   const join = async () => {
     setErr(null);
-    if (acct.open && !acct.user) { setAgain(true); return acct.askLogin("登录后，才能加入合盘"); }
     setBusy(true);
     try {
       const j = await pairApi(`/${id}/join`, { chart: chartOf(data, rep), name: name.trim() });
@@ -3393,8 +4047,7 @@ function PairInvite({ id, data, rep, open }) {
     const j = st.j;
     return html`<div className="pm-invite">
       <p className="pm-name">${j.name}邀请你看合盘</p>
-      <p className="pm-line">你们的关系：${PAIR_REL_LABEL[j.relation]}</p>
-      <p className="cap" style=${{ margin: "12px 0 16px" }}>填好你自己的出生信息，点“加入”，就能直接看到你们俩的合盘，不用再填${j.name}的信息。加入后，你们两个人都能看到对方的四柱和合盘结果，看不到生日和出生地。</p>
+      <p className="pm-line">${PAIR_REL_LABEL[j.relation]}</p>
       ${data.sample ? html`<${Button} color="primary" variant="filled" size="large" onClick=${toSide}>先填我的出生信息<//>`
         : html`<label className="pm-label">你的称呼（对方会看到，可不填）
             <${Input} maxLength=${10} placeholder="比如 阿霖" value=${name} onChange=${(e) => setName(e.target.value)} />
@@ -3427,6 +4080,7 @@ function PairInvite({ id, data, rep, open }) {
   const alias = st.rec.alias || "";
   const saveAlias = (v) => { const rec = { ...st.rec, alias: v.trim().slice(0, 10) }; pairRemember(rec); setSt({ ...st, rec }); };
   return html`<${PairResult} me=${personOfChart(mineSide.chart, "你")} ta=${personOfChart(other.chart, alias || other.name)} relation=${j.relation}
+      charts=${{ a: mineSide.chart, b: other.chart }}
       req=${(spend, rel) => pairApi(`/${id}/full`, { token: st.rec.token, relation: rel, spend })}
       keyOf=${async () => [await pairKey(mineSide.chart, other.chart), await sha256Hex("pair|invite|" + id)]}
       top=${html`<${React.Fragment}>    <label className="pm-label" style=${{ margin: "0 0 14px" }}>给 TA 起个称呼（只存在这台设备上）
@@ -3443,29 +4097,27 @@ function PairInvite({ id, data, rep, open }) {
 
 // 没有邀请编号时的合盘首页：选关系，选“TA 在身边”还是“TA 不在身边”
 function PairHere({ data, rep, open }) {
-  const [saved] = useState(taLoad);
-  const [relation, setRelation] = useState(saved?.relation || "lover");
+  const { ta, relation, saveTa, saveRel } = usePairTa();
   const [mode, setMode] = useState(null); // here：TA 在身边，直接填；link：发链接
-  const [ta, setTa] = useState(saved); // { input, result, name }
-  useEffect(() => { taSave(ta, relation); }, [ta, relation]);
   const mine = pairLoad();
   const toSide = () => document.querySelector(".side")?.scrollIntoView({ behavior: "smooth" });
   if (data.sample) return html`<div className="sample-note" style=${{ marginTop: 16 }}>
-    <p>先排出你自己的命盘，才能和 TA 放在一起看。</p>
+    <p>先排出你自己的命盘。</p>
     <${Button} onClick=${toSide}>填我的出生信息<//>
     ${mine.length > 0 && html`<${PairList} list=${mine} open=${open} />`}
   </div>`;
   if (ta) {
     const taRep = buildReport(ta.result, ta.result.solarDate.year, ta.result.currentYear);
     const chartA = chartOf(data, rep), chartB = chartOf(ta, taRep);
-    return html`<${React.Fragment}><a className="back-link" href="#pair" onClick=${(e) => { e.preventDefault(); setTa(null); scrollTo({ top: 0 }); }}>‹ 返回合盘首页</a>
-      <${PairResult} me=${personOfData(data, rep, "你")} ta=${personOfData(ta, taRep, ta.name?.trim() || "TA")} relation=${relation} onRelation=${setRelation}
+    return html`<${React.Fragment}><a className="back-link" href="#pair" onClick=${(e) => { e.preventDefault(); saveTa(null); scrollTo({ top: 0 }); }}>‹ 返回合盘首页</a>
+      <${PairResult} me=${personOfData(data, rep, "你")} ta=${personOfData(ta, taRep, ta.name?.trim() || "TA")} relation=${relation} onRelation=${saveRel}
+        charts=${{ a: chartA, b: chartB }}
         req=${(spend, rel) => pairApi("/full", { relation: rel, a: chartA, b: chartB, spend })}
         keyOf=${() => pairKey(chartA, chartB)}
         feedbackInput=${{ me: data.input, ta: ta.input, relation }}>
       <div className="pm-actions">
-        <${Button} onClick=${() => { setTa(null); scrollTo({ top: 0, behavior: "smooth" }); }}>再看一个人<//>
-        <${Button} onClick=${() => { setTa(null); setMode("link"); scrollTo({ top: 0, behavior: "smooth" }); }}>改用链接发给对方<//>
+        <${Button} onClick=${() => { saveTa(null); scrollTo({ top: 0, behavior: "smooth" }); }}>再看一个人<//>
+        <${Button} onClick=${() => { saveTa(null); setMode("link"); scrollTo({ top: 0, behavior: "smooth" }); }}>改用链接发给对方<//>
       </div>
       <//>
     <//>`;
@@ -3474,13 +4126,12 @@ function PairHere({ data, rep, open }) {
     <span className="pm-mode-t">${title}</span><span className="cap">${sub}</span>
   </button>`;
   return html`<${React.Fragment}>
-    <p className="lead">把两个人的四柱放在一起，一项一项对比，看谁照顾谁、合得来在哪、容易卡在哪。</p>
-    <${PairRelation} relation=${relation} onChange=${setRelation} />
+    <${PairRelation} relation=${relation} onChange=${saveRel} />
     <div className="pm-modes">
-      ${card("here", "TA 在身边", "我来填 TA 的出生信息，马上看")}
-      ${card("link", "TA 不在身边", "发一个链接给 TA，TA 自己填")}
+    ${card("here", "TA 在身边", "现在填")}
+      ${card("link", "TA 不在身边", "发链接")}
     </div>
-    ${mode === "here" && html`<${BirthForm} ta onResult=${setTa} onCancel=${() => setMode(null)} />`}
+    ${mode === "here" && html`<${BirthForm} ta onResult=${saveTa} onCancel=${() => setMode(null)} />`}
     ${mode === "link" && html`<${InviteCreate} data=${data} rep=${rep} relation=${relation} open=${open} />`}
     ${mine.length > 0 && html`<${PairList} list=${mine} open=${open} />`}
   <//>`;
@@ -3495,6 +4146,29 @@ function PairList({ list, open }) {
   </div>`;
 }
 
+function NearPage({ data, rep }) {
+  const { ta, relation, saveTa, saveRel } = usePairTa();
+  const toSide = () => document.querySelector(".side")?.scrollIntoView({ behavior: "smooth" });
+  if (data.sample) return html`<section id="near">
+    <h2>近期关系</h2>
+    <div className="sample-note" style=${{ marginTop: 16 }}>
+      <p>先排出你自己的命盘。</p>
+      <${Button} onClick=${toSide}>填我的出生信息<//>
+    </div>
+  </section>`;
+  const taRep = ta && buildReport(ta.result, ta.result.solarDate.year, ta.result.currentYear);
+  const charts = taRep && { a: chartOf(data, rep), b: chartOf(ta, taRep) };
+  const who = ta && [relation, ta.input.year, ta.input.month, ta.input.day, ta.input.sex, ta.input.time && ta.input.time.hour, ta.name].join("|");
+  return html`<section id="near">
+    <h2>近期关系</h2>
+    <${PairRelation} relation=${relation} onChange=${saveRel} label="按这种关系来读" />
+    ${charts ? html`<${React.Fragment}>
+      <${NearBody} charts=${charts} relation=${relation} tn=${ta.name?.trim() || "TA"} reset=${who} />
+      <div className="pm-actions"><${Button} onClick=${() => saveTa(null)}>再看一个人<//></div>
+    <//>` : html`<${BirthForm} ta submit="看近期关系" onResult=${saveTa} />`}
+  </section>`;
+}
+
 function PairPage({ data, rep, go }) {
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
@@ -3505,7 +4179,7 @@ function PairPage({ data, rep, go }) {
   const id = (hash.match(/^#pair\/([\w-]{16,40})$/) || [])[1] || null;
   const open = (to) => { history.pushState(null, "", to ? "#pair/" + to : "#pair"); setHash(location.hash); scrollTo({ top: 0 }); };
   return html`<section id="pair">
-    <h2>你和 TA 的合盘</h2>
+    <h2>合盘</h2>
     ${id && html`<a className="back-link" href="#pair" onClick=${(e) => { e.preventDefault(); open(null); }}>‹ 返回合盘首页</a>`}
     ${id ? html`<${PairInvite} key=${id} id=${id} data=${data} rep=${rep} open=${open} />` : html`<${PairHere} data=${data} rep=${rep} open=${open} />`}
   </section>`;
@@ -3702,7 +4376,7 @@ function InviteSheet({ text, url, onClose }) {
       <${Button} color="primary" variant="filled" size="large" block onClick=${copy}>${jump ? "复制，去微信粘贴" : "复制邀请"}<//>
       ${!IN_WECHAT && navigator.share && html`<${Button} size="large" block onClick=${other}>用其他方式发送<//>`}
     </div>
-    <p className="sheet-note">${note || "对方打开链接，登录、填好自己的出生信息，点“加入”，就能直接看到你们俩的合盘。链接里没有任何人的生日。"}</p>
+    <p className="sheet-note">${note || "对方打开链接，填好自己的出生信息，点“加入”。链接里没有生日。"}</p>
   <//>`;
 }
 
@@ -3728,11 +4402,9 @@ function ChartPage({ data, rep }) {
   // 完整命盘是单独的第二页（顶部面包屑切换），直接展开，不再折叠
   return html`
   <section id="chart">
-    <p className="eyebrow">${data.sample ? "示例命盘" : "你的命盘"}</p>
     <h2>完整命盘</h2>
     <${Who} data=${data} />
     <${Table} className="chart" size="small" bordered columns=${cols} dataSource=${rows} pagination=${false} tableLayout="fixed" />
-    <p className="cap" style=${{ marginTop: 8 }}>神煞只收了最常见的 14 个，各派查法不完全一样。</p>
     <${PillarReading} rep=${rep} />
     <${ShenshaList} rep=${rep} />
     <${GanzhiRelations} rep=${rep} />
@@ -3998,14 +4670,13 @@ function LuckPage({ data, rep }) {
   const [mG, mZ] = godsOf(m.gz);
   const mF = fortune(rep, m.gz, `${mG} · ${mZ}`);
   const mRel = luckRelations(m.gz, [...natal, { key: "liunian", gan: lyGz[0], zhi: lyGz[1] }], monthZhi);
-  const nx = months[mi + 1] || liuyueOf(year + 1)[0];
+  const nowDi = steps.findIndex((s) => s.isNow);
+  const futureDy = nowDi >= 0 && di > nowDi;
 
   return html`
   <section id="luck">
-    <p className="eyebrow">${data.sample ? "示例命盘" : "你的命盘"}</p>
     <h2>大运流年</h2>
     <${Who} data=${data} />
-    <p className="lead">大运是每 10 年一段的大环境，流年是每一年，流月是每一个月。点一段大运，下面出这 10 年；点一年，再出这一年的 12 个月。每一层选中的那一格，下面都有解析。</p>
 
     <div className="lk-block">
       <h3 className="lk-h">大运<span className="cap">${qiyunLine(data.result.qiyun)}</span></h3>
@@ -4027,19 +4698,19 @@ function LuckPage({ data, rep }) {
       </div>
     </div>
 
-    <${LkRead} title=${html`这步大运：<${Gz} s=${d.gz} />运 · ${age(d.startYear)}–${age(d.startYear) + 9} 岁`}
-      cap=${`${d.startYear} 年 ${d.startMonth} 月 ${d.startDay} 日起，到 ${d.startYear + 10} 年换运 · 天干${dG}，地支${dZ}${d.isNow ? " · 现在走的就是这一步" : ""}`}
-      f=${dyF} lines=${dyLines(rep, d)} relTitle="和你命盘的关系" rel=${dyRel} sub=${d.gz + "运"} />
-    <${LkRead} title=${html`${year} 年：<${Gz} s=${lyGz} />年 · ${age(year)} 岁`}
-      cap=${`天干${lyG}，地支${lyZ} · 从 ${year} 年立春到下一个立春${year === nowYear ? " · 就是今年" : ""}`}
-      f=${lyF} lines=${[
-        html`<b>天干</b>：${gzHalf(rep, lyGz[0], ganEl(lyGz[0]), lyG)}。`,
-        html`<b>地支</b>：${gzHalf(rep, lyGz[1], zhiEl(lyGz[1]), lyZ)}。`,
-        html`<b>建议</b>：${age(year) < 18 ? "以学业为主，多试试感兴趣的事。" : lkAdvice(rep, lyG, lyZ, lyGz)}`,
-      ]} relTitle="和命盘、这步大运的关系" rel=${lyRel} sub=${lyGz + "年"} />
-    <${LkRead} title=${html`${m.term}月：<${Gz} s=${m.gz} />月`}
-      cap=${`${m.month} 月 ${m.day} 日${m.term}，到 ${nx.month} 月 ${nx.day} 日${nx.term}前 · 天干${mG}，地支${mZ}${mi === nowMonth ? " · 就是这个月" : ""}`}
-      f=${mF} lines=${[]} relTitle="和命盘、这一年的关系" rel=${mRel} sub=${m.gz + "月"} />
+    ${futureDy
+      ? html`<p className="cap">这一段还没走到。</p>`
+      : html`<${React.Fragment}>
+          <${LkRead} title=${html`这步大运：<${Gz} s=${d.gz} />运 · ${age(d.startYear)}–${age(d.startYear) + 9} 岁`}
+            cap=${`${d.startYear} 年 ${d.startMonth} 月 ${d.startDay} 日起 · 天干${dG}，地支${dZ}`}
+            f=${dyF} lines=${[]} relTitle="和你命盘的关系" rel=${dyRel} sub=${d.gz + "运"} />
+          ${year === nowYear && html`<${LkRead} title=${html`${year} 年：<${Gz} s=${lyGz} />年 · ${age(year)} 岁`}
+            cap=${`天干${lyG}，地支${lyZ}`}
+            f=${lyF} lines=${[]} relTitle="和命盘、这步大运的关系" rel=${lyRel} sub=${lyGz + "年"} />`}
+          ${year === nowYear && mi === nowMonth && html`<${LkRead} title=${html`${m.term}月：<${Gz} s=${m.gz} />月`}
+            cap=${`${m.month} 月 ${m.day} 日${m.term}起 · 天干${mG}，地支${mZ}`}
+            f=${mF} lines=${[]} relTitle="和命盘、这一年的关系" rel=${mRel} sub=${m.gz + "月"} />`}
+        <//>`}
 
     <${Basis} label="怎么看大运、流年、流月">
       大运：${data.input.sex}命，大运${data.result.forward ? "顺着往后排" : "倒着往前排"}，${data.result.qiyun.text}（约 ${data.result.qiyun.age} 岁）起运（${data.result.qiyun.year} 年 ${data.result.qiyun.month} 月 ${data.result.qiyun.day} 日），之后每 10 年换一步。年龄按虚岁，出生那年算 1 岁。流年按立春换年，所以每年 2 月初以前还算上一年。流月按“节”换月（立春、惊蛰、清明……），不按农历初一。
@@ -4077,13 +4748,15 @@ function Report({ data, page, go }) {
       <${Cover} data=${data} rep=${rep} onShare=${onShare} />
       <${Cycle} rep=${rep} />
       <${Voices} data=${data} rep=${rep} go=${go} onShare=${onShare} />
-      <${Stages} data=${data} rep=${rep} />
-      <${ThisYear} data=${data} rep=${rep} />
-      <${Themes} data=${data} rep=${rep} />
+      <${Stages} data=${data} rep=${rep} paid=${paid} />
+      <${ThisYear} data=${data} rep=${rep} paid=${paid} />
+      <${ThisMonth} rep=${rep} />
+      <${Themes} paid=${paid} />
       <${Comfort} data=${data} rep=${rep} paid=${paid} />
       <${FullVersion} data=${data} rep=${rep} paid=${paid} />
     </div>
     <div className="page" hidden=${page !== "pair"}><${PairPage} data=${data} rep=${rep} go=${go} /></div>
+    <div className="page" hidden=${page !== "near"}><${NearPage} data=${data} rep=${rep} /></div>
     ${chartBuilt && html`<div className="page" hidden=${page !== "chart"}><${ChartPage} data=${data} rep=${rep} /></div>`}
     ${luckBuilt && html`<div className="page" hidden=${page !== "luck"}><${LuckPage} data=${data} rep=${rep} /></div>`}
     ${share && html`<${ShareSheet} cards=${shareCards(data, rep)} start=${share.start} onClose=${() => setShare(null)} />`}
@@ -4096,8 +4769,8 @@ function Report({ data, page, go }) {
 // 在这一页时，八字测算的标签亮着，点它回去
 // 出生信息不进网址，转发链接不会带出别人的生日。浏览器的返回键能回到上一页
 // ---------------------------------------------------------------------------
-const PAGES = [{ key: "main", title: "八字测算" }, { key: "chart", title: "完整命盘" }, { key: "luck", title: "大运流年" }, { key: "pair", title: "合盘" }];
-const pageOfUrl = () => (location.hash === "#chart" ? "chart" : location.hash === "#luck" ? "luck" : /^#pair(\/|$)/.test(location.hash) ? "pair" : "main");
+const PAGES = [{ key: "main", title: "八字测算" }, { key: "chart", title: "完整命盘" }, { key: "luck", title: "大运流年" }, { key: "pair", title: "合盘" }, { key: "near", title: "近期关系" }];
+const pageOfUrl = () => (location.hash === "#chart" ? "chart" : location.hash === "#luck" ? "luck" : location.hash === "#near" ? "near" : /^#pair(\/|$)/.test(location.hash) ? "pair" : "main");
 
 // 报告哪一块显示出错时，只把报告换成一句提示，顶部栏和表单照常能用；不然 React 会把整页清空，只剩底色
 // 换了一张命盘（reset 变了）就再试一次
@@ -4167,14 +4840,8 @@ function App() {
     setData(d);
     if (!first) requestAnimationFrame(() => document.querySelector("main .page:not([hidden]) section")?.scrollIntoView({ behavior: "smooth" }));
   };
-  // 示例命盘谁都能看；排自己的命盘要先登录。填好的信息先留在这里，登录完接着显示，不用再填一遍
-  const [waiting, setWaiting] = useState(null);
-  const onResult = (d) => { if (d.sample || d.restored) show(d); else setWaiting(d); };
-  useEffect(() => {
-    if (!waiting || !acct.ready) return;
-    if (acct.open && !acct.user) { acct.askLogin("登录后，才能排出你的命盘"); return; }
-    show(waiting); setWaiting(null);
-  }, [waiting, acct.ready, acct.open, !!acct.user]);
+  // 排盘不登录。填好就出结果，不等账号
+  const onResult = (d) => show(d);
   // 手机上：第一页还是示例时，示例总结在表单前面；完整命盘页、双人匹配页，内容在表单前面
   const intro = !data && !busy; // 还没有命盘：页面上只有填写出生信息的表单
   const order = intro ? " intro" : page !== "main" ? " chart-first" : data?.sample ? " sample-first" : "";
@@ -4184,20 +4851,19 @@ function App() {
   <${AcctCtx.Provider} value=${acct}>
     <${AccountLayer} />
     <header className="bar">
-      <div className="bar-in"><${BackHome} /><span className="brand">白话命书</span><${Tag} color="gold" bordered=${false}>试算<//><${AccountChip} /></div>
+      <div className="bar-in"><${BackHome} /><span className="brand">白话命书</span><${BarBuys} /><${AccountChip} /></div>
       ${!intro && html`<${PageTabs} page=${page} go=${go} />`}
     </header>
     ${intro && html`<div className="intro-ss" aria-hidden="true"><${ShanShui} /></div>`}
     <div className="wrap"><div className=${"layout" + order}>
       <aside className="side" aria-label="出生信息">
-        <p className="eyebrow">八字试算</p>
-        <h1>排出你的八字</h1>
-        <p className="lead" style=${{ marginTop: 8 }}>${intro && inviteId ? "有人邀请你合盘。先填好你自己的出生信息，排完就直接进入合盘。" : "填好出生信息，看你的命盘、五行和每 10 年的大运。"}</p>
+        <h1 style=${{ marginBottom: 16 }}>${intro && inviteId ? "先填你的出生信息" : "出生信息"}</h1>
         <${BirthForm} onResult=${onResult} />
       </aside>
       <main>
       ${busy && html`<${ReportSkeleton} />`}
       ${data && html`<${Guard} reset=${data}><${Report} data=${data} page=${page} go=${go} /><//>`}
+      ${data && html`<${WallPick} />`}
       <div className="foot">
         <p>这份报告按传统八字理论解读，是了解自己的一个角度，不是对未来的保证。健康、投资、婚姻这类大事，以现实情况和专业意见为准。</p>
         <p>命理只能陪你想一想，代替不了身边的人。心里难受、一个人扛不住时，找信任的人说说，或拨打心理援助热线 <a href="tel:12356">12356</a>。</p>

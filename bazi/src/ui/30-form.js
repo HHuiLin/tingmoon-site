@@ -343,9 +343,7 @@ function useDstHint({ calendar, date, leap, clock, tz }) {
   }, [calendar, date, leap]);
   const suggest = tz === 8 && clock && solarDate
     ? removeChinaDst({ ...solarDate, hour: clock.hour(), minute: clock.minute() }).dst : false;
-  const hint = tz === 8
-    ? (suggest ? "这一天中国在实行夏令时（1986–1991 年夏天），已帮你选好，核对一下" : "这一天中国没有实行夏令时，保持“没有拨快”就行")
-    : "当地那天是否在夏令时，出生证或当地历史记录可以查到。不确定就保持“没有拨快”。";
+  const hint = suggest ? "1986–1991 年夏令时，已选上" : "";
   return { suggest, hint };
 }
 
@@ -384,18 +382,13 @@ function useShowMine(form, ta, run) {
     form.setFieldsValue(mine); run(mine, false, true);
   }, []);
   useEffect(() => {
-    if (ta || !acct.ready) return;
-    if (started.current === "mine") {
-      if (acct.open && !acct.preview && !acct.user) { mineClear(); location.reload(); }
-      return;
-    }
-    if (started.current) return;
+    if (ta || !acct.ready || started.current) return;
     started.current = "sample";
-  }, [acct.ready, acct.open, acct.preview, !!acct.user]);
+  }, [acct.ready]);
 }
 
 const DstItem = ({ hint, suggest }) => html`
-  <${Form.Item} label="夏令时" extra=${hint}>
+  <${Form.Item} label="夏令时" extra=${hint || undefined}>
     <${Form.Item} name="dst" noStyle><${DstField} suggest=${suggest} /><//>
   <//>`;
 
@@ -425,27 +418,26 @@ function TimeBlock({ ta, timeMode }) {
       <//>
     <//>
     ${timeMode === "clock" && html`
-      <${Form.Item} name="clock" rules=${requireMsg("还没选出生时间。不记得几点几分，就选“只知道时辰”")} extra="按出生证上的时间填，精确到秒；不知道几秒就留 00">
+      <${Form.Item} name="clock" rules=${requireMsg("还没选出生时间。不记得几点几分，就选“只知道时辰”")}>
         <${TimeField} />
       <//>`}
     ${timeMode === "shichen" && html`
-      <${Form.Item} name="shichen" extra="只知道时辰，就没法按出生地校正时间">
+      <${Form.Item} name="shichen">
         <${Select} options=${SHICHEN_OPTIONS} style=${{ width: 200 }} />
       <//>`}
-    ${timeMode === "none" && html`<p className="cap" style=${{ marginBottom: 18 }}>不知道出生时间，只排年、月、日三柱</p>`}
   <//>`;
 }
 
 function PlaceBlock({ ta, abroad, timeMode, dst }) {
   return html`<${React.Fragment}>
-    <${Form.Item} name="city" label=${ta ? "TA 的出生地" : "出生地"} extra="用来把钟表时间换成当地的太阳时间。列表里找不到，可以手动填经度。">
+    <${Form.Item} name="city" label=${ta ? "TA 的出生地" : "出生地"}>
       <${PlaceField} />
     <//>
     <${Form.Item} name="abroad" valuePropName="checked" style=${{ marginTop: -8 }}>
-      <${Checkbox}>海外出生<span className="cap">（勾上后选当地时区）</span><//>
+      <${Checkbox}>海外出生<//>
     <//>
     ${abroad && html`<div className="abroad">
-      <${Form.Item} name="tz" label="出生地时区" extra="按出生那天当地的法定时间选">
+      <${Form.Item} name="tz" label="出生地时区">
         <${TzField} />
       <//>
       ${timeMode === "clock" && html`<${DstItem} ...${dst} />`}
@@ -454,7 +446,7 @@ function PlaceBlock({ ta, abroad, timeMode, dst }) {
   <//>`;
 }
 
-function BirthForm({ onResult, ta = false, onCancel }) {
+function BirthForm({ onResult, ta = false, onCancel, submit }) {
   const [form] = Form.useForm();
   const [error, setError] = useState(null);
   const watched = useBirthWatch(form);
@@ -482,16 +474,15 @@ function BirthForm({ onResult, ta = false, onCancel }) {
       <${TimeBlock} ta=${ta} timeMode=${watched.timeMode} />
 
       <div className="fl-row" style=${{ marginTop: 4, marginBottom: 20 }}>
-        <span className="fl">${ta ? "TA 的性别" : "性别"}<small>用来定大运的方向</small></span>
+        <span className="fl">${ta ? "TA 的性别" : "性别"}</span>
         <${Form.Item} name="sex" noStyle><${SexField} /><//>
       </div>
 
       <${PlaceBlock} ta=${ta} abroad=${watched.abroad} timeMode=${watched.timeMode} dst=${dst} />
 
       <div className="submit-row">
-        <${Button} color="primary" variant="filled" htmlType="submit" size="large" block=${!ta}>${ta ? "看我们的合盘" : "排出我的命盘"}<//>
+        <${Button} color="primary" variant="filled" htmlType="submit" size="large" block=${!ta}>${submit || (ta ? "看我们的合盘" : "排出我的命盘")}<//>
         ${ta && onCancel && html`<${Button} size="large" onClick=${onCancel}>取消<//>`}
-        <span className="cap">${ta ? "TA 的出生信息只在你的浏览器里计算，不上传；会记在这台设备上，下次打开还在。" : "排盘只在你的浏览器里计算，不上传你的出生信息。排过的命盘存在这台设备上，下次打开直接显示。"}</span>
       </div>
       ${error && html`<${Alert} type="error" message=${error} showIcon style=${{ marginTop: 16 }} />`}
     <//>

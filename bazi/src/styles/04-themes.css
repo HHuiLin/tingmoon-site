@@ -1,4 +1,77 @@
 /* 四个生活主题：免费卡片两列，手机一列；完整版在下面 */
+.sku-list { margin-top: 14px; }
+/* 没开通：正文先轻轻糊开，上面再罩一层纸色磨砂。边框保持清楚。按钮和定价弹窗的主按钮同一套。 */
+.pay-cover { position: relative; margin-top: 14px; }
+.pay-ghost { display: grid; gap: 8px; pointer-events: none; user-select: none; }
+.pay-block, .pay-cards b, .pay-rows span { position: relative; display: block; padding: 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+.pay-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pay-rows { gap: 8px; }
+.pay-rows span { padding: 12px 16px; }
+.pay-rows .pay-ink i:nth-child(2), .pay-rows .pay-ink-cut i:nth-child(2) { width: 58%; }
+.pay-ink, .pay-ink-cut { display: grid; gap: 11px; }
+.pay-ink { filter: blur(5px); -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.pay-ink-cut { margin-top: 11px; filter: blur(8px); }
+.pay-ink i, .pay-ink-cut i { display: block; height: 7px; border-radius: 1px; background: color-mix(in srgb, var(--ink) 70%, transparent); }
+.pay-ink i:nth-child(2), .pay-ink-cut i:nth-child(2) { width: 94%; }
+.pay-ink i:nth-child(3), .pay-ink-cut i:nth-child(3) { width: 97%; }
+.pay-ink i:nth-child(4), .pay-ink-cut i:nth-child(4) { width: 84%; }
+.pay-ink i:nth-child(5), .pay-ink-cut i:nth-child(5) { width: 62%; }
+.pay-glass { position: absolute; inset: 0; background: color-mix(in srgb, var(--surface) 22%, transparent); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.pay-open { position: absolute; left: 50%; top: 50%; z-index: 1; width: max-content; max-width: calc(100% - 32px); min-height: 36px; padding: 6px 16px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--copper) 35%, transparent); background: var(--copper-soft); color: var(--copper); font: inherit; font-size: .94rem; font-weight: 600; letter-spacing: .08em; font-variant-numeric: tabular-nums; line-height: 1.35; text-align: center; white-space: nowrap; cursor: pointer; transform: translate(-50%, -50%); transition: background-color .15s ease, transform .42s cubic-bezier(.4, 0, .2, 1); }
+.pay-open:hover { background: color-mix(in srgb, var(--copper-soft) 70%, var(--copper) 18%); }
+.pay-open:active { transform: translate(-50%, -50%) scale(.98); transition-duration: .15s; }
+.pay-open:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+@media (max-width: 599px) { .pay-open { font-size: .88rem; letter-spacing: .04em; } }
+@media (prefers-reduced-motion: reduce) { .pay-open { transition: none; } .pay-open:active { transform: translate(-50%, -50%); } }
+@media (prefers-reduced-transparency: reduce) { .pay-glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--surface) 86%, var(--paper)); } }
+/* 三套预览。上清楚：上半截字还在，下半截一次糊住。越往下越糊：一层比一层重。化进纸色：末尾收进笺色。 */
+.pay-cover[data-wall="gate"] .pay-ink,
+.pay-cover[data-wall="band"] .pay-ink,
+.pay-cover[data-wall="fog"] .pay-ink { filter: none; -webkit-mask-image: none; mask-image: none; }
+.pay-cover[data-wall="gate"] .pay-ink i:nth-child(n + 2) { filter: blur(4px); }
+.pay-copy { color: var(--ink); font-size: .95rem; line-height: 1.8; text-align: left; }
+.pay-lead { margin: 0; }
+.pay-rest { margin-top: 8px; max-height: 5.4em; overflow: hidden; filter: blur(4px); }
+.pay-rest p { margin: 0 0 8px; }
+.pay-cards .pay-rest { max-height: 3.6em; }
+.pay-veil, .pay-bands, .pay-wash { position: absolute; inset: 0; pointer-events: none; }
+.pay-veil { top: 34%; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 46%); mask-image: linear-gradient(to bottom, transparent, #000 46%); }
+.pay-bands i { position: absolute; inset: 0; }
+.pay-wash { background: linear-gradient(to bottom, transparent 10%, color-mix(in srgb, var(--surface) 72%, transparent) 46%, var(--surface) 78%); }
+.wall-pick { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 30; display: flex; gap: 4px; padding: 4px; border-radius: 18px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 92%, transparent); transform: translateX(-50%); }
+.wall-pick button { min-height: 32px; padding: 4px 12px; border: 0; border-radius: 14px; background: transparent; color: var(--ink); font: inherit; font-size: .84rem; letter-spacing: .04em; cursor: pointer; }
+.wall-pick button[aria-checked="true"] { background: var(--copper-soft); color: var(--copper); }
+.wall-pick button:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+@media (max-width: 599px) {
+  .pay-cards { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .pay-cover[data-wall="gate"] .pay-block,
+  .pay-cover[data-wall="gate"] .pay-cards b { padding: 14px 16px 16px; }
+  .pay-cover[data-wall="gate"] .pay-rest { margin-top: 10px; min-height: 4.6em; }
+  .pay-cover[data-wall="gate"] .pay-open { top: auto; bottom: 16px; transform: translateX(-50%); }
+  .pay-cover[data-wall="gate"] .pay-open:active { transform: translateX(-50%) scale(.98); }
+  .wall-pick button { white-space: nowrap; flex: 0 0 auto; padding: 4px 10px; }
+}
+@media (max-width: 599px) and (prefers-reduced-motion: reduce) {
+  .pay-cover[data-wall="gate"] .pay-open:active { transform: translateX(-50%); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .pay-veil, .pay-bands { display: none; }
+  .pay-cover[data-wall="gate"] .pay-ink i:nth-child(n + 3),
+  .pay-cover[data-wall="band"] .pay-ink,
+  .pay-cover[data-wall="fog"] .pay-ink { opacity: .28; }
+}
+.sku-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sku-row > span { min-width: 0; display: grid; gap: 2px; }
+.sku-row > span b { font-size: 1rem; }
+.sku-price { color: var(--copper); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 599px) {
+  .sku-row { align-items: flex-start; gap: 8px; }
+  .sku-price { padding-top: 2px; font-size: .92rem; }
+  .vc-list li { grid-template-columns: 2.4em minmax(0, 4.6em) minmax(0, 1fr) 2.2em; gap: 6px; font-size: .84rem; }
+  .pillar { padding: 10px 2px 8px; gap: 4px; }
+  .pillar .lab { letter-spacing: 0; }
+}
 .th-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
 @media (max-width: 599px) { .th-grid { grid-template-columns: minmax(0, 1fr); } }
 .th-card { padding: 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 6px; align-content: start; }

@@ -1,15 +1,6 @@
 // ---------------------------------------------------------------------------
-// 四个生活主题：免费版每个主题一句倾向 + 命盘依据（engine/themes.js）；
-// 完整版是付费内容，只在服务器上生成（POST /api/content/themes，见 paid/），页面里没有这些文字。
-// 线上没开登录时显示“即将开放”；本机默认有预览按钮，方便检查完整版内容（ACCOUNT=1 启动时走真实流程）。
+// 四主题是写定的单次。会变的（每天一句、12 个月短句）在会员里。购买还没开放，页面只标价格。
 // ---------------------------------------------------------------------------
-const FULL_INCLUDES = ["每天一句：今天适合把力气花在哪，解锁后放在页面最上面",
-  "不顺的时候，每一种难事都能选来看",
-  "事业、财运、感情、人际：你的优势、要留意的地方、具体怎么做",
-  "每一块不顺的时候怎么办",
-  "今年 12 个月：每个月宜什么，哪几个月适合发力",
-  "你命盘里的十神组合：是什么搭配、在哪一柱、怎么用",
-  "哪几段要多花些力气、怎么准备，每 10 年的事业、感情和心态"];
 
 // 发给服务器的命盘：只有四柱、性别、大运和年份，不发生日、出生地
 function chartOf(data, rep) {
@@ -37,22 +28,65 @@ function FullTheme({ title, t }) {
   </div>`;
 }
 
-function Themes({ data, rep }) {
-  const free = useMemo(() => themesFree(rep, data.input.sex), [rep, data]);
+function Themes({ paid }) {
+  const full = paid.full;
   return html`
   <section id="themes">
     <h2>事业、财运、感情、人际</h2>
-    ${free.hourUnknown && html`<p className="lead">不知道出生时间，少了时柱，这几条可能不全。</p>`}
-    <div className="th-grid">
-      ${THEMES.map(({ key, title }) => html`<div className="th-card" key=${key}>
-        <h3>${title}</h3>
-        <p>${free[key].line}</p>
-        ${free[key].more.map((x, i) => html`<p key=${i} className="th-more">${x}</p>`)}
-        <p className="cap">命盘依据：${free[key].sign}</p>
+    ${paid.owned("themes")
+      ? (full ? THEMES.map(({ key, title }) => html`<${FullTheme} key=${key} title=${title} t=${full[key]} />`) : html`<p className="cap">正在写</p>`)
+      : html`<${BuyRow} id="themes" />`}
+  </section>`;
+}
+
+function PaidYear({ data, paid }) {
+  const full = paid.full;
+  if (!paid.owned("year")) return html`<${BuyRow} id="year" />`;
+  if (!full?.months) return html`<p className="cap">正在写</p>`;
+  const m = full.months;
+  return html`<div className="full-theme">
+    <ul className="mo-list">${m.list.map((row) => html`<li key=${row.gz} className=${row.now ? "now" : ""}>
+      <span className="mo-date">${row.from}–${row.to}${row.now ? " · 现在" : ""}<b>${row.gz}</b></span>
+      <p>${row.weather && html`<span className=${"wx wx-" + row.hits}>${row.weather}</span>`}${row.note}</p>
+    </li>`)}</ul>
+    ${!data.sample && html`<${Feedback} data=${data} part="months" question="已经过去的几个月，和你的经历对得上吗？" />`}
+  </div>`;
+}
+
+function PaidDecade({ paid }) {
+  const s = paid.full?.stages?.find((x) => x.now) || paid.full?.stages?.[0];
+  if (!paid.owned("decade")) return html`<${BuyRow} id="decade" />`;
+  if (!s) return html`<p className="cap">正在写</p>`;
+  return html`<div className="dy-paid">
+    <p>事业：${s.career}</p>
+    <p>感情：${s.love}</p>
+    ${s.mind && html`<p>心态：${s.mind}</p>`}
+  </div>`;
+}
+
+function PaidBook({ data, paid }) {
+  const full = paid.full;
+  if (!paid.owned("book")) return html`<${BuyRow} id="book" />`;
+  if (!full) return html`<p className="cap">正在写</p>`;
+  return html`<${React.Fragment}>
+    <div className="full-stages">
+      ${full.stages.map((s) => html`<div className=${"st" + (s.now ? " now" : "")} key=${s.ages}>
+        <span className="st-age">${s.ages}${s.now ? " · 现在" : ""}<b>${s.gz}</b></span>
+        <div><p>事业：${s.career}</p><p>感情：${s.love}</p>${s.mind && html`<p>心态：${s.mind}</p>`}</div>
       </div>`)}
     </div>
-    ${!data.sample && html`<${Feedback} data=${data} part="themes" question="这四条，和你对得上吗？" />`}
-  </section>`;
+    ${full.combos?.length > 0 && html`<div className="full-theme">
+      ${full.combos.map((c) => html`<div className="cb" key=${c.name}>
+        <h4>${c.name}</h4>
+        <p>${c.what}</p>
+        <p>${c.life}</p>
+      </div>`)}
+    </div>`}
+    <div className="full-theme">
+      ${full.comfort.letter.map((x, i) => html`<p key=${i}>${x}</p>`)}
+    </div>
+    ${!data.sample && html`<${Feedback} data=${data} part="book" question="这几段，和你对得上吗？" />`}
+  <//>`;
 }
 
 // 完整版（付费）：放在“不顺的时候”后面，先给安慰，再给细讲
@@ -75,16 +109,27 @@ function usePaid(data, rep) {
   const acct = useContext(AcctCtx);
   const [full, setFull] = useState(null);
   const [state, setState] = useState("idle"); // idle / loading / 出错时的提示文字
-  useEffect(() => { setFull(null); setState("idle"); }, [rep]);
+  useEffect(() => { setFull(null); setState("idle"); publishPeek(null); }, [rep]);
   // spend：客户点了“解锁”才是 true，服务器这时才扣额度；打开页面自动读已解锁的那张不扣
   const load = async (spend = false) => {
     setState("loading");
     try {
-      setFull(await fetchContent("themes", { ...chartOf(data, rep), spend }, "完整版"));
+      const chart = chartOf(data, rep);
+      const body = { ...chart, spend };
+      const local = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+      if (!local) {
+        const key = await chartKeyInBrowser(chart);
+        const open = ["today", "year", "themes", "decade", "book"].some((id) => covers(ownRead(), key, id));
+        if (open) body.holder = payHolder();
+        else body.peek = true;
+      }
+      const content = await fetchContent("themes", body, "完整版");
+      setFull(content);
+      publishPeek(content);
       setState("idle");
       if (spend) acct.refresh();
     } catch (e) {
-      if (e.need === "login") { setState("idle"); acct.askLogin(e.message); return; }
+      if (e.need === "login") { setState("idle"); return; }
       if (e.need === "credits") { setState("idle"); acct.refresh(); acct.openCredits(); return; }
       setState(e.message || "完整版没有加载出来。刷新页面再试一次");
     }
@@ -99,13 +144,23 @@ function usePaid(data, rep) {
     });
     return () => { stale = true; };
   }, [rep, unlocks?.length]);
-  return { full, state, load };
+  const tick = useOwnTick();
+  const [chartKey, setChartKey] = useState(null);
+  const chart = chartOf(data, rep);
+  useEffect(() => { paidReg = { chart, load }; return () => { if (paidReg?.load === load) paidReg = null; }; }, [rep]);
+  useEffect(() => { let stale = false; chartKeyInBrowser(chart).then((k) => { if (!stale) setChartKey(k); }); return () => { stale = true; }; }, [rep]);
+  const owned = (id) => covers(ownRead(), chartKey, id);
+  useEffect(() => {
+    if (!chartKey) return;
+    load(false);
+  }, [chartKey, tick]);
+  return { full, state, load, owned };
 }
 
 // 页面最上面的“今天”：买了完整版以后才有，每天打开都不一样
 function Today({ paid }) {
   const t = paid.full?.today;
-  if (!t) return null;
+  if (!paid.owned?.("today") || !t) return null;
   return html`<section id="today" className="today">
     <p className="today-head"><b>今天</b><span>${t.date} · <${Gz} s=${t.gz} />日</span>${t.weather && html`<span className=${"wx wx-" + t.hits}>${t.weather}</span>`}</p>
     <p className="today-say">${t.note}</p>
@@ -114,95 +169,12 @@ function Today({ paid }) {
 }
 
 // 完整版还没解锁时，这块按账号状态说下一步该做什么
-function UnlockAction({ data, paid }) {
-  const acct = useContext(AcctCtx);
-  if (acct.preview) return html`<${React.Fragment}>
-    <${Button} color="primary" variant="filled" onClick=${() => paid.load()}>预览完整版<//>
-    <p className="cap" style=${{ marginTop: 8 }}>这个按钮只在本机出现，用来检查内容。</p>
-  <//>`;
-  if (!acct.open) return html`<p className="cap">即将开放</p>`;
-  if (!acct.user) return html`<${Button} color="primary" variant="filled" onClick=${() => acct.askLogin("登录后，才能解锁完整版")}>登录后解锁<//>`;
-  if (data.sample) return html`<p className="cap">这是示例命盘。排出你自己的命盘后，就能解锁。</p>`;
-  const pts = acct.user.member?.active?.pointsLeft ?? 0, need = acct.costs?.themes.points ?? 20;
-  const byPoints = pts >= need;
-  if (!byPoints && acct.user.credits < 1) return html`<${React.Fragment}>
-    <${Button} color="primary" variant="filled" onClick=${acct.openCredits}>开会员或买额度<//>
-    <p className="cap" style=${{ marginTop: 8 }}>解锁一张命盘用 ${need} 积分或 1 次额度，解锁后一直能看。</p>
-  <//>`;
-  return html`<${React.Fragment}>
-    <${Button} color="primary" variant="filled" onClick=${() => paid.load(true)}>${byPoints ? `用 ${need} 积分解锁这张命盘` : "用 1 次额度解锁这张命盘"}<//>
-    <p className="cap" style=${{ marginTop: 8 }}>${byPoints ? `会员积分还剩 ${pts}。` : `还剩 ${acct.user.credits} 次。`}解锁和查看时，会把四柱、性别和大运发到服务器生成文字，不保存这些内容，只记下由它们算出的摘要，用来认出这张命盘。</p>
-  <//>`;
+function UnlockAction() {
+  return null;
 }
 
-function FullVersion({ data, rep, paid }) {
-  const { full, state } = paid;
-  return html`
-  <section id="full">
-    <p className="eyebrow">完整版</p>
-    <h2>按你的命盘，每一块细讲</h2>
-    ${state === "loading"
-      // 等服务器生成完整版时：四个主题各一块骨架屏（Ant Design Skeleton），内容到了再替换
-      ? html`<div className="full-loading" aria-busy="true" aria-label="正在生成完整版">
-          ${THEMES.map(({ key }) => html`<div className="full-theme" key=${key}><${Skeleton} active title=${{ width: "20%" }} paragraph=${{ rows: 4 }} /></div>`)}
-        </div>`
-      : full
-      ? html`<${React.Fragment}>
-          ${THEMES.map(({ key, title }) => html`<${FullTheme} key=${key} title=${title} t=${full[key]} />`)}
-          <div className="full-theme">
-            <h3>今年 12 个月</h3>
-            <p className="ft-deep">按节气分月，${full.months.year} 年（${full.months.gz}年）从 2 月立春算起，到明年立春前为止。每个月只说适合把力气花在哪，具体会发生什么，没法提前说准。</p>
-            ${full.months.best.length > 0 && html`<p className="ft-deep">最适合发力的：${full.months.best.join("、")}。</p>`}
-            ${full.months.slow.length > 0 && html`<p className="ft-deep">宜缓一缓、打基础的：${full.months.slow.join("、")}。</p>`}
-            <ul className="mo-list">${full.months.list.map((m) => html`<li key=${m.gz} className=${m.now ? "now" : ""}>
-              <span className="mo-date">${m.from}–${m.to}${m.now ? " · 现在" : ""}<b>${m.gz}</b></span>
-              <p>${m.weather && html`<span className=${"wx wx-" + m.hits}>${m.weather}</span>`}${m.note}</p>
-            </li>`)}</ul>
-            ${!data.sample && html`<${Feedback} data=${data} part="months" question="已经过去的几个月，和你的经历对得上吗？" />`}
-          </div>
-          <div className="full-stages">
-            <h3>每 10 年里的事业和感情</h3>
-            ${full.stages.map((s) => html`<div className=${"st" + (s.now ? " now" : "")} key=${s.ages}>
-              <span className="st-age">${s.ages}${s.now ? " · 现在" : ""}<b>${s.gz}</b></span>
-              <div><p>${s.labels ? s.labels[0] : "事业"}：${s.career}</p><p>${s.labels ? s.labels[1] : "感情"}：${s.love}</p>${s.mind && html`<p>心态：${s.mind}</p>`}</div>
-            </div>`)}
-          </div>
-          <div className="full-theme">
-            <h3>你命盘里的十神组合</h3>
-            ${full.combos.length
-              ? html`<${React.Fragment}>
-                  <p className="ft-deep">十神不只看多少，还看怎么搭配。下面是你命盘里最明显的${full.combos.length > 1 ? ` ${full.combos.length} 种` : "一种"}搭配，每条都写了在哪一柱。</p>
-                  ${full.combos.map((c) => html`<div className="cb" key=${c.name}>
-                    <h4>${c.name}</h4>
-                    <p className="cb-where">${c.where}</p>
-                    <p>${c.what}</p>
-                    <p>${c.life}</p>
-                    <p><b>可以这样用</b>：${c.use}</p>
-                  </div>`)}
-                <//>`
-              : html`<p className="ft-deep">你命盘里的十神分得比较散，没有特别突出的搭配。好处是不容易被某一种习惯带着走，更看你自己选的方向。</p>`}
-            ${!data.sample && html`<${Feedback} data=${data} part="combos" question="这几种搭配，和你对得上吗？" />`}
-          </div>
-          <div className="full-theme">
-            <h3>不顺的时候</h3>
-            <h4>哪几段要多花些力气</h4>
-            ${full.comfort.lows.length > 0 && html`<p className="cap">这几段宜蓄力，或者变动多。提前知道，就能提前准备。</p>`}
-            ${full.comfort.lows.length
-              ? html`<ul className="periods">${full.comfort.lows.map((p) => html`<li key=${p.ages}>${p.ages}<b>${p.gz}</b>${p.now ? "（现在）" : ""}${p.note}</li>`)}</ul>`
-              : html`<p>从现在往后，没有哪一段特别费力。不顺多半是一阵子的事，不是一整段。</p>`}
-            ${full.comfort.less && html`<${React.Fragment}><h4>不顺时少做的事</h4><p>${full.comfort.less}</p><//>`}
-            <h4>写给你的话</h4>
-            ${full.comfort.letter.map((x, i) => html`<p key=${i} className="ft-deep">${x}</p>`)}
-          </div>
-        <//>`
-      : html`<div className="lock">
-          <h3>完整版会细讲</h3>
-          <ul>${FULL_INCLUDES.map((x) => html`<li key=${x}>${x}</li>`)}</ul>
-          <${UnlockAction} data=${data} paid=${paid} />
-          ${state !== "idle" && state !== "loading" && html`<p className="cap" style=${{ marginTop: 8 }}>${state}。</p>`}
-          <${ShanShui} className="lock-ss" />
-        </div>`}
-  </section>`;
+function FullVersion() {
+  return null;
 }
 
 // 选一种难事：按你的命盘，你最常用的几种想法会怎么看。
@@ -211,51 +183,8 @@ function FullVersion({ data, rep, paid }) {
 const SCENE_KEY = "bazi-scene";
 const sceneLoad = (id) => { try { return JSON.parse(sessionStorage.getItem(SCENE_KEY) || "{}")[id] || null; } catch { return null; } };
 const sceneSave = (id, key) => { try { const all = JSON.parse(sessionStorage.getItem(SCENE_KEY) || "{}"); all[id] = key; sessionStorage.setItem(SCENE_KEY, JSON.stringify(all)); } catch {} };
-function ScenePicker({ data, rep, paid }) {
-  const acct = useContext(AcctCtx);
-  const band = ageBand(data.result.solarDate.year, data.result.currentYear);
-  const keys = SCENE_KEYS[band];
-  const id = JSON.stringify(data.input);
-  const [picked, setPicked] = useState(() => sceneLoad(id));
-  const [free, setFree] = useState(null); // 免费拿到的那一种
-  const [err, setErr] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const full = paid.full;
-  const get = async (key) => {
-    setBusy(true); setErr(null);
-    try { setFree(await fetchContent("scene", { ...chartOf(data, rep), scene: key }, "这一段")); }
-    catch (e) { setErr(e.message); }
-    setBusy(false);
-  };
-  useEffect(() => { const k = sceneLoad(id); setPicked(k); setFree(null); setErr(null); if (k && !full) get(k); }, [id]);
-  const choose = (key) => {
-    if (acct.open && !acct.user) { acct.askLogin("登录后，才能选一种难事来看"); return; }
-    if (busy || (!full && picked && picked !== key)) return;
-    setPicked(key); sceneSave(id, key);
-    if (!full) get(key);
-  };
-  const shown = full ? full.council.scenes.find((x) => x.key === picked) : free?.scene;
-  const loudest = full ? full.council.loudest : free?.loudest;
-  const locked = !full && picked;
-  return html`<div className="cf-block">
-    <h3>你现在遇到的是哪种难事？</h3>
-    <p className="cap">选一种，看看按你的命盘，你最常用的几种想法会怎么看。${full ? "" : "免费版能选一种，完整版能看全部。"}</p>
-    <div className="cf-chips" role="group" aria-label="选一种难事">
-      ${keys.map((k) => html`<button type="button" key=${k} className="cf-chip" aria-pressed=${picked === k}
-        disabled=${locked && picked !== k} onClick=${() => choose(k)}>${SCENE_ASK[k]}</button>`)}
-    </div>
-    ${busy && html`<${Skeleton} active title=${false} paragraph=${{ rows: 3 }} />`}
-    ${err && html`<p className="cap" style=${{ marginTop: 8 }}>${err}。</p>`}
-    ${!busy && shown && html`<${React.Fragment}>
-      <p className="ft-deep" style=${{ marginTop: 10 }}>你命盘里分量最重的是${loudest.join("、")}。遇到这种事，你最先冒出来的多半是这几种想法。最后一句来自你平时少用的那种倾向，换个角度供你参考。</p>
-      <ul className="cc-list">${shown.voices.map((x) => html`<li key=${x.god} className=${x.quiet ? "cc-quiet" : ""}>
-        <span className="cc-god">${x.god}<small>${x.tag}</small>${x.quiet && html`<small>平时少用</small>`}</span>
-        <span>${x.line}</span>
-      </li>`)}</ul>
-      <p className="cap" style=${{ marginTop: 8 }}>不用每句都照做。看清自己是从哪个角度在想，心里就不那么乱。${locked ? "其他几种难事，完整版里都能看。" : ""}</p>
-      ${!data.sample && html`<${Feedback} data=${data} part="council" question="这几句，像你平时会想的吗？" />`}
-    <//>`}
-  </div>`;
+function ScenePicker() {
+  return null;
 }
 
 // 难的时候：很多人是在不顺时来看命盘的。按格局说容易被什么卡住、先做什么；按喜用神说怎么回血；再看现在这段大运（engine/themes.js 的 comfortFree）
@@ -263,8 +192,7 @@ function Comfort({ data, rep, paid }) {
   const c = useMemo(() => comfortFree(rep), [rep]);
   return html`
   <section id="comfort">
-    <h2>不顺的时候，看看这里</h2>
-    <p className="lead">每个人都有卡住的时候。命盘说不准事情哪天转好，但能看出你通常卡在哪、做什么能缓过来。</p>
+    <h2>不顺的时候</h2>
     <div className="cf">
       <div className="cf-block">
         <h3>你通常卡在哪</h3>
@@ -274,7 +202,6 @@ function Comfort({ data, rep, paid }) {
         <h3>卡住时，先做这一件</h3>
         <p>${c.ease}</p>
       </div>
-      <${ScenePicker} data=${data} rep=${rep} paid=${paid} />
       <div className="cf-block">
         <h3>做这些事能缓过来</h3>
         <p className="cap">${c.fromXiyong ? `按你的喜用神（${c.restore.map((r) => r.element).join("、")}）挑的，都是马上能做的小事：` : `你的命盘五行很集中，喜用神说法不一，先按你日主的${rep.me}来挑：`}</p>
@@ -290,6 +217,7 @@ function Comfort({ data, rep, paid }) {
       </div>`}
     </div>
     ${!data.sample && html`<${Feedback} data=${data} part="comfort" question="你卡住时的样子，这里说得对吗？" />`}
+    <${PaidBook} data=${data} paid=${paid} />
   </section>`;
 }
 

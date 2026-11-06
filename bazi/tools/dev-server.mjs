@@ -33,7 +33,7 @@ for (const stmt of readdirSync(join(root, "migrations")).filter((f) => f.endsWit
 const ACCOUNT = process.env.ACCOUNT === "1";
 const ENV = ACCOUNT
   ? { DB, ACCOUNT_OPEN: "1", MAIL_DEV: "1", PAY_DEV: "1", ADMIN_TOKEN: process.env.ADMIN_TOKEN || "", ALIPAY_QR: process.env.ALIPAY_QR || "", SUPPORT_WECHAT: process.env.SUPPORT_WECHAT || "", SUPPORT_EMAIL: process.env.SUPPORT_EMAIL || "" }
-  : { DB, PAID_PREVIEW: "1" };
+  : { DB, PAID_PREVIEW: "1", ADMIN_TOKEN: process.env.ADMIN_TOKEN || "local-dev" };
 
 createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);

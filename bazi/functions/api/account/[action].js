@@ -5,6 +5,7 @@ import {
   PACKS, COSTS, SUPPORT_URL, giftOn, giveWelcome, accountOpen, normEmail, passBad, newPass, passOk, loginLocked, noteLogin, loginBlocked, noteLoginFail, clearLoginFails, sendNotice, endOtherSessions, startSession, endSession, currentUser,
   sendCode, useCode, createOrder, grantOrder, revokeOrder, claimOrder, cancelOrder, pendingOrders, findOrder, clientIp, overLimit, accountView, sameSecret, recordInvite, redeemInvite,
 } from "../../../paid/account.js";
+import { createSkuOrder, claimSkuOrder, cancelSkuOrder, skuStatus, pendingSkuOrders, findSkuOrder, grantSkuOrder, closeSkuOrder, normSkuId } from "../../../paid/sku-pay.js";
 import { originOkFor, corsHeaders } from "../../../server/origin.js";
 
 const MAX_BODY = 2048;
@@ -144,7 +145,7 @@ const ACTIONS = {
     if (!user) return reply(401, { error: "先登录，才能买额度" });
     if (!Object.hasOwn(PACKS, body.pack ?? "")) return reply(400, { error: "没有这个选项" });
     const r = await createOrder(env, user.id, body.pack);
-    return r.error ? reply(429, { error: r.error }) : reply(200, r);
+    return r.error ? reply(r.status || 429, { error: r.error }) : reply(200, r);
   },
   async "order-paid"({ env, request, body }) {
     const user = await currentUser(env, request);
@@ -201,14 +202,35 @@ async function handle({ request, env, params }) {
     if (!env.DB) return reply(403, { error: "口令不对" });
     if (await overLimit(env, "admin", clientIp(request), 120)) return reply(429, { error: SLOW });
     if (!(await sameSecret(token, env.ADMIN_TOKEN))) return reply(403, { error: "口令不对" });
-    if (action === "admin-orders") return reply(200, { orders: await pendingOrders(env) });
-    if (action === "admin-order") return reply(200, { order: await findOrder(env, body.orderId) });
-    if (typeof body.orderId !== "string") return reply(400, { error: "缺订单号" });
+    if (action === "admin-orders") {
+      const orders = [...await pendingSkuOrders(env), ...await pendingOrders(env)];
+      orders.sort((a, b) => (a.claimedAt ? 0 : 1) - (b.claimedAt ? 0 : 1) || String(b.claimedAt || b.createdAt).localeCompare(String(a.claimedAt || a.createdAt)));
+      return reply(200, { orders });
+    }
+    const id = normSkuId(body.orderId);
+    if (action === "admin-order") return reply(200, { order: (id && await findSkuOrder(env, id)) || await findOrder(env, body.orderId) });
+    if (!body.orderId) return reply(400, { error: "缺订单号" });
+    if (!id) return reply(404, { error: "没有这张订单" });
+    if (await findSkuOrder(env, id)) {
+      if (action === "revoke") {
+        const r = await closeSkuOrder(env, id);
+        return r ? reply(200, r) : reply(404, { error: "没有这张订单" });
+      }
+      return reply(200, { granted: await grantSkuOrder(env, id) });
+    }
     if (action === "revoke") {
-      const r = await revokeOrder(env, body.orderId, body.note);
+      const r = await revokeOrder(env, id, body.note);
       return r ? reply(200, r) : reply(404, { error: "没有这张已开通的订单" });
     }
-    return reply(200, { granted: await grantOrder(env, body.orderId) });
+    return reply(200, { granted: await grantOrder(env, id) });
+  }
+  if (action === "sku-order" || action === "sku-paid" || action === "sku-cancel" || action === "sku-status") {
+    if (!originOkFor(request, env)) return reply(403, { error: "来源不对" });
+    if (!env.DB) return reply(503, { error: "暂时下不了单" });
+    if (await overLimit(env, action, clientIp(request) || "local", action === "sku-status" ? 120 : 20)) return reply(429, { error: SLOW });
+    const run = action === "sku-order" ? createSkuOrder : action === "sku-paid" ? claimSkuOrder : action === "sku-cancel" ? cancelSkuOrder : skuStatus;
+    const r = await run(env, body);
+    return r.error ? reply(r.status || 400, { error: r.error }) : reply(200, r);
   }
   if (!originOkFor(request, env)) return reply(403, { error: "来源不对" });
   if (!accountOpen(env)) return reply(403, { error: "登录还没开放" });

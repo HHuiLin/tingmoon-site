@@ -106,14 +106,13 @@ function LuckPage({ data, rep }) {
   const [mG, mZ] = godsOf(m.gz);
   const mF = fortune(rep, m.gz, `${mG} · ${mZ}`);
   const mRel = luckRelations(m.gz, [...natal, { key: "liunian", gan: lyGz[0], zhi: lyGz[1] }], monthZhi);
-  const nx = months[mi + 1] || liuyueOf(year + 1)[0];
+  const nowDi = steps.findIndex((s) => s.isNow);
+  const futureDy = nowDi >= 0 && di > nowDi;
 
   return html`
   <section id="luck">
-    <p className="eyebrow">${data.sample ? "示例命盘" : "你的命盘"}</p>
     <h2>大运流年</h2>
     <${Who} data=${data} />
-    <p className="lead">大运是每 10 年一段的大环境，流年是每一年，流月是每一个月。点一段大运，下面出这 10 年；点一年，再出这一年的 12 个月。每一层选中的那一格，下面都有解析。</p>
 
     <div className="lk-block">
       <h3 className="lk-h">大运<span className="cap">${qiyunLine(data.result.qiyun)}</span></h3>
@@ -135,19 +134,19 @@ function LuckPage({ data, rep }) {
       </div>
     </div>
 
-    <${LkRead} title=${html`这步大运：<${Gz} s=${d.gz} />运 · ${age(d.startYear)}–${age(d.startYear) + 9} 岁`}
-      cap=${`${d.startYear} 年 ${d.startMonth} 月 ${d.startDay} 日起，到 ${d.startYear + 10} 年换运 · 天干${dG}，地支${dZ}${d.isNow ? " · 现在走的就是这一步" : ""}`}
-      f=${dyF} lines=${dyLines(rep, d)} relTitle="和你命盘的关系" rel=${dyRel} sub=${d.gz + "运"} />
-    <${LkRead} title=${html`${year} 年：<${Gz} s=${lyGz} />年 · ${age(year)} 岁`}
-      cap=${`天干${lyG}，地支${lyZ} · 从 ${year} 年立春到下一个立春${year === nowYear ? " · 就是今年" : ""}`}
-      f=${lyF} lines=${[
-        html`<b>天干</b>：${gzHalf(rep, lyGz[0], ganEl(lyGz[0]), lyG)}。`,
-        html`<b>地支</b>：${gzHalf(rep, lyGz[1], zhiEl(lyGz[1]), lyZ)}。`,
-        html`<b>建议</b>：${age(year) < 18 ? "以学业为主，多试试感兴趣的事。" : lkAdvice(rep, lyG, lyZ, lyGz)}`,
-      ]} relTitle="和命盘、这步大运的关系" rel=${lyRel} sub=${lyGz + "年"} />
-    <${LkRead} title=${html`${m.term}月：<${Gz} s=${m.gz} />月`}
-      cap=${`${m.month} 月 ${m.day} 日${m.term}，到 ${nx.month} 月 ${nx.day} 日${nx.term}前 · 天干${mG}，地支${mZ}${mi === nowMonth ? " · 就是这个月" : ""}`}
-      f=${mF} lines=${[]} relTitle="和命盘、这一年的关系" rel=${mRel} sub=${m.gz + "月"} />
+    ${futureDy
+      ? html`<p className="cap">这一段还没走到。</p>`
+      : html`<${React.Fragment}>
+          <${LkRead} title=${html`这步大运：<${Gz} s=${d.gz} />运 · ${age(d.startYear)}–${age(d.startYear) + 9} 岁`}
+            cap=${`${d.startYear} 年 ${d.startMonth} 月 ${d.startDay} 日起 · 天干${dG}，地支${dZ}`}
+            f=${dyF} lines=${[]} relTitle="和你命盘的关系" rel=${dyRel} sub=${d.gz + "运"} />
+          ${year === nowYear && html`<${LkRead} title=${html`${year} 年：<${Gz} s=${lyGz} />年 · ${age(year)} 岁`}
+            cap=${`天干${lyG}，地支${lyZ}`}
+            f=${lyF} lines=${[]} relTitle="和命盘、这步大运的关系" rel=${lyRel} sub=${lyGz + "年"} />`}
+          ${year === nowYear && mi === nowMonth && html`<${LkRead} title=${html`${m.term}月：<${Gz} s=${m.gz} />月`}
+            cap=${`${m.month} 月 ${m.day} 日${m.term}起 · 天干${mG}，地支${mZ}`}
+            f=${mF} lines=${[]} relTitle="和命盘、这一年的关系" rel=${mRel} sub=${m.gz + "月"} />`}
+        <//>`}
 
     <${Basis} label="怎么看大运、流年、流月">
       大运：${data.input.sex}命，大运${data.result.forward ? "顺着往后排" : "倒着往前排"}，${data.result.qiyun.text}（约 ${data.result.qiyun.age} 岁）起运（${data.result.qiyun.year} 年 ${data.result.qiyun.month} 月 ${data.result.qiyun.day} 日），之后每 10 年换一步。年龄按虚岁，出生那年算 1 岁。流年按立春换年，所以每年 2 月初以前还算上一年。流月按“节”换月（立春、惊蛰、清明……），不按农历初一。

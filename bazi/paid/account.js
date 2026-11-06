@@ -1,3 +1,5 @@
+import { allocOrderId, normOrderId } from "./order-id.js";
+
 // 账号和额度：登录状态、密码、邮箱验证码、订单、加减额度。只在服务器上运行。
 // 开关都在环境变量里，线上没设时一律关闭，页面和现在一样，不用登录、完整版显示“即将开放”：
 //   ACCOUNT_OPEN=1      开放注册、登录、买额度，同时所有功能都要先登录
@@ -264,10 +266,18 @@ export async function createOrder(env, userId, packKey) {
     await env.DB.prepare(`DELETE FROM orders WHERE user_id = ? AND status = 'pending' AND pack IN (${inList(MEMBER_KEYS)})
       AND NOT EXISTS (SELECT 1 FROM order_claims c WHERE c.order_id = orders.id)`).bind(userId, ...MEMBER_KEYS).run();
   }
-  const id = "TM" + Date.now().toString(36).toUpperCase() + randomHex(2).toUpperCase();
-  await env.DB.prepare("INSERT INTO orders (id, user_id, pack, credits, amount_fen, status, created_at) VALUES (?, ?, ?, ?, ?, 'pending', ?)")
-    .bind(id, userId, packKey, pack.credits, fen, iso()).run();
-  return { order: { id, pack: packKey, title: pack.title, credits: pack.credits, fen } };
+  for (let i = 0; i < 5; i++) {
+    const id = await allocOrderId(env);
+    if (!id) return { status: 500, error: "没生成订单号，再试一次" };
+    try {
+      await env.DB.prepare("INSERT INTO orders (id, user_id, pack, credits, amount_fen, status, created_at) VALUES (?, ?, ?, ?, ?, 'pending', ?)")
+        .bind(id, userId, packKey, pack.credits, fen, iso()).run();
+      return { order: { id, pack: packKey, title: pack.title, credits: pack.credits, fen } };
+    } catch (e) {
+      if (!/UNIQUE|constraint/i.test(String(e))) throw e;
+    }
+  }
+  return { status: 500, error: "没生成订单号，再试一次" };
 }
 // 用户说付好了：记一笔，第一次时发信提醒人工核对。不加额度
 export async function claimOrder(env, userId, orderId) {
@@ -313,8 +323,8 @@ export async function pendingOrders(env) {
 }
 // 按订单号查一张单，不管有没有开通、过了多久。粘贴时多了空格、大小写不对也能查到
 export async function findOrder(env, orderId) {
-  const id = typeof orderId === "string" ? orderId.trim().toUpperCase() : "";
-  if (!/^TM[0-9A-Z]{6,30}$/.test(id)) return null;
+  const id = normOrderId(orderId);
+  if (!id) return null;
   return env.DB.prepare(`SELECT o.id, o.pack, o.status, o.credits, o.amount_fen AS fen, o.created_at AS createdAt, o.paid_at AS paidAt, u.email, c.claimed_at AS claimedAt, v.revoked_at AS revokedAt, v.deducted AS revokedDeducted, v.shortfall AS revokedShortfall
     FROM orders o JOIN users u ON u.id = o.user_id LEFT JOIN order_claims c ON c.order_id = o.id LEFT JOIN order_revokes v ON v.order_id = o.id WHERE o.id = ?`).bind(id).first().then((r) => r && withTitle(r));
 }
@@ -346,8 +356,8 @@ export async function grantOrder(env, orderId) {
 // 否则 { revoked: true, kind, credits, deducted, shortfall, email }。额度已被用掉一部分时只扣剩下的（不会扣成负数），shortfall 是没法扣回的数量；
 // 已经用额度解锁的命盘不撤销。会员单直接删掉那个周期（剩下的积分作废）。同一张订单只能撤回一次，放在一个事务里，连点也只扣一次
 export async function revokeOrder(env, orderId, note = "") {
-  const id = typeof orderId === "string" ? orderId.trim().toUpperCase() : "";
-  if (!/^TM[0-9A-Z]{6,30}$/.test(id)) return null;
+  const id = normOrderId(orderId);
+  if (!id) return null;
   const order = await env.DB.prepare("SELECT o.id, o.user_id AS userId, o.pack, o.credits, u.email FROM orders o JOIN users u ON u.id = o.user_id WHERE o.id = ? AND o.status = 'paid'").bind(id).first();
   if (!order) return null;
   if (await env.DB.prepare("SELECT 1 FROM order_revokes WHERE order_id = ?").bind(id).first()) return { already: true };

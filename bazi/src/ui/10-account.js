@@ -3,7 +3,7 @@ const ShanShui = ({ className = "" }) => html`<div className=${"shanshui " + cla
 
 // ---------------------------------------------------------------------------
 // 账号和额度。账号状态从 /api/account/me 来；接口没开（线上没设 ACCOUNT_OPEN）或读不到时 open 是 false，
-// 这时页面和以前一样：不用登录，完整版显示“即将开放”。开了以后所有功能都要先登录。
+// 排盘不登录。顶栏不放登录。写定的长文和会变的那一层标价格，购买还没开放。
 // 这是页面上的门：排盘和双人匹配在浏览器里计算，懂技术的人绕得过去；付费内容和选难事的文字在服务器上，绕不过去。
 // ---------------------------------------------------------------------------
 const AcctCtx = React.createContext(null);
@@ -52,6 +52,7 @@ const accountApi = async (action, body) => {
 function useAccountState() {
   const [st, setSt] = useState({ ready: false, open: false, preview: false, payDev: false, user: null, packs: null, support: null });
   const [modal, setModal] = useState(null); // { kind: "auth", reason } 或 { kind: "credits" }
+  const [offer, setOffer] = useState(null); // { id, onPaid? } 点某一行价钱，或「会员」「定价」
   const refresh = async () => {
     try {
       const res = await fetch("/api/account/me");
@@ -73,20 +74,19 @@ function useAccountState() {
     TmId.onBuy = () => setModal({ kind: "credits" });
     return () => { window.removeEventListener("tm-id", onId); TmId.onBuy = null; };
   }, []);
-  // 从主站“买额度”跳过来（?mai=1）：登录了就直接打开买额度，没登录先登录
+  // 买额度先不做。地址上带着 ?mai=1 时只把参数去掉，不弹登录
   useEffect(() => {
-    if (!st.ready || !st.open) return;
+    if (!st.ready) return;
     const u = new URL(location.href);
     if (u.searchParams.get("mai") !== "1") return;
     u.searchParams.delete("mai"); history.replaceState(null, "", u.pathname + u.search + u.hash);
-    st.user ? setModal({ kind: "credits" }) : TmId.login("登录后，才能买额度");
   }, [st.ready]);
   useEffect(() => {
     if (!note) return;
     const t = setTimeout(() => setNote(null), 2600);
     return () => clearTimeout(t);
   }, [note]);
-  return { ...st, refresh, modal, setModal, note, setNote, askLogin: (reason) => TmId.login(reason), openPanel: () => TmId.panel(), openCredits: () => setModal({ kind: "credits" }) };
+  return { ...st, refresh, modal, setModal, note, setNote, offer, askLogin: (reason) => TmId.login(reason), openPanel: () => TmId.panel(), openCredits: () => setModal({ kind: "credits" }), openBuy: (id, extra) => setOffer({ id, ...(extra || {}) }), closeBuy: () => setOffer(null) };
 }
 const yuan = (fen) => "¥" + (fen / 100).toFixed(fen % 100 ? (fen % 10 ? 2 : 1) : 0);
 // 和服务器 paid/entitlement.js 的 chartKeyOf 算法一样：只用来判断这张命盘解锁过没有
@@ -117,22 +117,7 @@ function BackHome() {
 }
 
 function AccountChip() {
-  const acct = useContext(AcctCtx);
-  // 账号状态还没读回来：按上次记下的登录状态先占着位置（共用组件 vendor/zhanghao.js 记的），读回来再换成真的，免得顶部一片空
-  if (!acct.ready) {
-    let h = null; try { h = localStorage.getItem("tm-id-hint"); } catch {}
-    return html`<div className="acct-chip"><${Button} size="small">${h === "1" ? "我的" : "登录"}<//></div>`;
-  }
-  if (!acct.open) return null;
-  const u = acct.user;
-  const low = u && !u.member?.active && u.credits <= 0;
-  // 登录后统一叫“我的”（和主站一样），额度跟在后面；点开是账号面板（邮箱、额度、买额度、退出）
-  return html`<div className="acct-chip">
-    ${u
-      ? html`<${Button} size="small" className=${low ? "acct-low" : ""} onClick=${acct.openPanel} aria-label=${`我的账号 ${u.email}，${u.member?.active ? `会员积分 ${u.member.active.pointsLeft}` : `剩余额度 ${u.credits} 次`}`}>我的<span className="acct-chip-n"> · ${u.member?.active ? html`积分 <b>${u.member.active.pointsLeft}</b>` : low ? html`<b>去充值</b>` : html`额度 <b>${u.credits}</b> 次`}</span><//>`
-      : html`<${Button} size="small" onClick=${() => acct.askLogin()}>登录<//>`}
-    ${acct.note && html`<span className="acct-note" role="status">${acct.note}</span>`}
-  </div>`;
+  return null;
 }
 
 // 两个弹窗共用的外壳：一直挂着、只切换 open，关闭时才播得了反向动画；关掉后里面的内容销毁，下次打开是干净的
@@ -170,13 +155,13 @@ function Bu({ variant = "secondary", size = "medium", icon, after, loading, chil
 }
 
 // 两步：1 选套餐 → 2 付款。第 1 步永远能点回去；第 2 步有订单时才能点进去。
-function Steps({ step, canPay, go }) {
+function Steps({ step, canPay, go, settled, a = "选套餐" }) {
   return html`<ol className="bu-steps" aria-label="付款步骤">
     <li><button type="button" className="bu-step" data-state=${step === 1 ? "now" : "done"} aria-current=${step === 1 ? "step" : undefined} onClick=${() => go(1)}>
-      <b>${step === 2 ? html`<${Ico} d=${ICON.check} />` : "1"}</b><span>选套餐</span></button></li>
+      <b>${step === 2 ? html`<${Ico} d=${ICON.check} />` : "1"}</b><span>${a}</span></button></li>
     <li className="bu-line" data-on=${step === 2} aria-hidden="true"></li>
-    <li><button type="button" className="bu-step" data-state=${step === 2 ? "now" : "todo"} aria-current=${step === 2 ? "step" : undefined} disabled=${!canPay} onClick=${() => go(2)}>
-      <b>2</b><span>付款</span></button></li>
+    <li><button type="button" className="bu-step" data-state=${settled ? "done" : step === 2 ? "now" : "todo"} aria-current=${step === 2 && !settled ? "step" : undefined} disabled=${!canPay} onClick=${() => go(2)}>
+      <b>${settled ? html`<${Ico} d=${ICON.check} />` : "2"}</b><span>付款</span></button></li>
   </ol>`;
 }
 
@@ -277,7 +262,7 @@ function PayStep({ acct, c }) {
           <ol className="acct-how">
             <li>用支付宝扫码，或截图后到支付宝里识别。</li>
             <li>金额填 ${yuan(shown.fen)}，备注填订单号：<code>${shown.id}</code> <${Bu} variant="ghost" size="xs" onClick=${c.copy}>复制<//></li>
-            <li>付完点下面的“我已付款”，我核对后手动开通，不是马上到账。服务时间：每天早 8 点到晚 10 点。</li>
+            <li>付完点下面的“我已付款”。每天 8:00–22:00，机器人自动复核。核对到账后才开通。</li>
           </ol>
         <//>`
       : html`<${React.Fragment}>
@@ -392,6 +377,7 @@ function AccountLayer() {
   const close = () => acct.setModal(null);
   return html`<${React.Fragment}>
     <${AcctDialog} open=${acct.modal?.kind === "credits"} width=${460} onClose=${close}><${CreditsBody} /><//>
+    <${AcctDialog} open=${!!acct.offer} width=${460} onClose=${acct.closeBuy}><${BuyDialog} /><//>
   <//>`;
 }
 

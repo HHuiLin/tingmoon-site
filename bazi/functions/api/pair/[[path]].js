@@ -3,12 +3,12 @@
 // /api/pair：合盘邀请。A 发起（POST /api/pair），B 打开链接看称呼（GET /api/pair/<id>）、填完加入（POST /api/pair/<id>/join），
 // 两个人凭各自的凭证看结果（POST /api/pair/<id>/result），A 可以删除（POST /api/pair/<id>/delete）。
 // 服务器只存四柱、性别、大运、称呼；不存生日、出生地。凭证只存摘要。30 天过期。
-// 开放登录后，发起和加入都要先登录（和排盘一样）；看结果凭证就行，不用再登录。
+// 测算不登录。发起和加入直接可用；看结果凭证就行。
 
 import { checkChart } from "../content/[module].js";
-import { loggedIn, entitled, chartKeyOf } from "../../../paid/entitlement.js";
+import { entitled, chartKeyOf } from "../../../paid/entitlement.js";
 import { clientIp, overLimit, COSTS, currentUser, hasUnlock } from "../../../paid/account.js";
-import { pairDetail } from "../../../paid/pair-full.js";
+import { pairDetail, pairWeeks } from "../../../paid/pair-full.js";
 import { repOfChart } from "../../../engine/pair.js";
 import { originOk } from "../../../server/origin.js";
 
@@ -69,6 +69,17 @@ const ACTIONS = {
     const keys = [await chartKeyOf(body.a), await chartKeyOf(body.b)].sort();
     return full({ env, request, a: body.a, b: body.b, relation: body.relation, key: await sha256("pair|" + keys.join("|")), spend: body.spend });
   },
+  // 近期关系：会变，归会员。线上会员还没接上，只有本机预览返回内容；页面上再按会员是否开通决定显示
+  async weeksLocal({ env, request }) {
+    const { body, err } = await readJson(request);
+    if (err) return err;
+    if (!RELATIONS.includes(body.relation)) return reply(400, { error: "关系不对" });
+    const bad = checkChart(body.a) || checkChart(body.b);
+    if (bad) return reply(400, { error: bad });
+    if (env.PAID_PREVIEW !== "1") return reply(402, { error: "近期关系还没开放", need: "closed" });
+    if (await overLimit(env, "pair-weeks", clientIp(request), 120)) return reply(429, { error: SLOW });
+    return reply(200, { weeks: pairWeeks(repOfChart(body.a), repOfChart(body.b), body.relation) });
+  },
   // 邀请里的两个人：凭各自的凭证
   async fullInvite({ env, request, id }) {
     const { body, err } = await readJson(request);
@@ -92,10 +103,9 @@ const ACTIONS = {
     if (!RELATIONS.includes(body.relation)) return reply(400, { error: "关系不对" });
     const bad = checkChart(body.chart);
     if (bad) return reply(400, { error: bad });
-    const ok = await loggedIn({ env, request });
-    if (!ok.ok) return reply(402, { error: ok.reason, need: ok.need });
-    // 同一个来源每天最多发 10 个邀请，登录的账号也一样；防刷库
-    if (await overLimit(env, "pair-create", clientIp(request), 10, DAY) || (ok.user && await overLimit(env, "pair-create-user", ok.user.id, 10, DAY))) return reply(429, { error: SLOW });
+    // 测算不登录。有账号就按账号再限一次，没有账号只按来源限
+    const user = await currentUser(env, request);
+    if (await overLimit(env, "pair-create", clientIp(request), 10, DAY) || (user && await overLimit(env, "pair-create-user", user.id, 10, DAY))) return reply(429, { error: SLOW });
     const id = random(18), token = random(24), now = Date.now();
     await env.DB.prepare("INSERT INTO pair_invites (id, a_hash, relation, a_name, a_chart, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
       .bind(id, await sha256(token), body.relation, cleanName(body.name, "你的朋友"), JSON.stringify(body.chart), new Date(now).toISOString(), new Date(now + KEEP).toISOString()).run();
@@ -116,8 +126,6 @@ const ACTIONS = {
     if (err) return err;
     const bad = checkChart(body.chart);
     if (bad) return reply(400, { error: bad });
-    const ok = await loggedIn({ env, request });
-    if (!ok.ok) return reply(402, { error: ok.reason, need: ok.need });
     if (await overLimit(env, "pair-join", clientIp(request), 30)) return reply(429, { error: SLOW });
     const row = await find(env, id);
     if (!row) return reply(404, { error: "这个邀请不存在，或已经过期" });
@@ -166,6 +174,7 @@ export async function onRequest({ request, env, params }) {
   const method = request.method;
   if (!path.length) return method === "POST" ? ACTIONS.create({ env, request }) : reply(405, { error: "不支持这种请求" });
   if (path.length === 1 && path[0] === "full") return method === "POST" ? ACTIONS.fullLocal({ env, request }) : reply(405, { error: "不支持这种请求" });
+  if (path.length === 1 && path[0] === "weeks") return method === "POST" ? ACTIONS.weeksLocal({ env, request }) : reply(405, { error: "不支持这种请求" });
   const [id, action] = path;
   if (path.length === 1) return method === "GET" ? ACTIONS.info({ env, request, id }) : reply(405, { error: "不支持这种请求" });
   if (path.length === 2 && ["join", "result", "delete", "full"].includes(action)) return method === "POST" ? ACTIONS[action === "full" ? "fullInvite" : action]({ env, request, id }) : reply(405, { error: "不支持这种请求" });

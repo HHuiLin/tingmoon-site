@@ -104,15 +104,6 @@ const CAREER_CAUTION = {
   比肩: "什么都自己扛会累，学会分给别人", 劫财: "冲之前先停一秒，劲会用得更准",
 };
 
-// 展开细讲用：每类十神多、适中、少时，在生活里大致是什么样
-const LEVEL_SAY = {
-  官杀: { 多: "约束你的力量多：你对责任、考核和别人的眼光很敏感，在有压力的位置上反而容易被看见", 适中: "约束你的力量适中：规矩对你是助力，不是枷锁", 少: "约束你的力量不多：你不太适应层层管控，自由度高的地方更能发挥" },
-  食伤: { 多: "你的产出多：想法和手艺都不缺，要紧的是挑一条路做深", 适中: "你的产出适中：有自己的想法，也能配合别人", 少: "你的产出不多：你不靠花样取胜，靠积累和可靠" },
-  印: { 多: "照顾你的力量多：学历、资质、平台背书对你很重要，也要留意别想得多、做得少", 适中: "照顾你的力量适中：有人教，你也肯自己学", 少: "照顾你的力量少：很多路要自己摸，好处是练出来的本事都是你自己的" },
-  比劫: { 多: "同类多：朋友、同辈、伙伴不缺，竞争也不少", 适中: "同类适中：有朋友帮衬，也有自己的主见", 少: "同类少：很多事习惯自己扛，身边的人贵精不贵多" },
-  财: { 多: "财星多：机会和诱惑都多，要紧的是挑得住", 适中: "财星适中：钱上不缺机会，也不至于被钱牵着走", 少: "财星少：钱不是你最先追的东西，收入跟着本事走" },
-};
-const say = (fam, level) => LEVEL_SAY[fam][level === "无" ? "少" : level];
 // 眼下这段大运里，这个主题多出来的事
 function nowLine(rep, by) {
   const d = rep.nowStep;
@@ -156,7 +147,6 @@ function career(rep, s) {
   return {
     tendency: free.line,
     deep: [
-      `再细一点看，${say("官杀", f.官杀.level)}；${say("食伤", f.食伤.level)}；${say("印", f.印.level)}。`,
       nowLine(rep, (x) => CAREER_BY[x]),
     ].filter(Boolean),
     hard: CAREER_HARD[god],
@@ -187,7 +177,6 @@ function wealth(rep, s) {
   return {
     tendency: free.line,
     deep: [
-      `再细一点看，${say("财", c.level)}；你的日主算${v}，${strong ? "担得起钱上的起伏，机会来了可以接" : "钱上的事宜量力，先把自己的根基养厚"}；${say("比劫", f.比劫.level)}${f.比劫.level === "多" ? "，钱上的人情往来要有边界" : ""}。`,
       nowLine(rep, (x) => WEALTH_BY[x]),
     ].filter(Boolean),
     hard: WEALTH_HARD[c.level === "无" ? "无" : c.zheng >= c.pian ? "正" : "偏"],
@@ -222,7 +211,6 @@ function love(rep, s) {
   return {
     tendency: free.line,
     deep: [
-      `再细一点看，${s.sex}命传统上看${star}，你的命盘里${st.level}。${STAR_LEVEL[st.level]}。${st.fav ? "它又是你的喜用，好的关系会让你整个人更稳。" : "它不是你的喜用，关系里保留一点自己的天地，你会更自在。"}`,
       nowLine(rep, (x) => loveBy(x, s)),
     ].filter(Boolean),
     hard: LOVE_HARD[s.palace.god],
@@ -250,7 +238,6 @@ function people(rep, s) {
   return {
     tendency: free.line,
     deep: [
-      `再细一点看，${say("比劫", f.比劫.level)}；${say("印", f.印.level)}；${say("官杀", f.官杀.level)}。`,
       nowLine(rep, (x) => PEOPLE_BY[x]),
     ].filter(Boolean),
     hard: PEOPLE_HARD[top],
@@ -687,6 +674,58 @@ export function themesFull(rep, sex, chart) {
     out.career.year = "现在以学业为主，先把感兴趣的方向多试一试。";
     out.wealth.year = "现在还在求学阶段，学会管好零用钱就是最好的理财。";
     out.love.year = "现在还在求学阶段，感情不急，先把自己过好。";
+  }
+  return out;
+}
+
+// 没付款时页面只漏出开头。这里只留遮挡要用的几句，不带建议、长信、每天一句。
+function peekTheme(t) {
+  return { deep: (t?.deep || []).slice(0, 1), year: t?.year || "" };
+}
+function peekStage(s) {
+  return { ages: s.ages, gz: s.gz, now: !!s.now, career: s.career || "", love: s.love || "", mind: s.mind || "" };
+}
+export function themesPeek(full) {
+  const stages = [];
+  for (const s of full.stages || []) {
+    if (!s?.career) continue;
+    if (s.now) stages.unshift(peekStage(s));
+    else stages.push(peekStage(s));
+  }
+  return {
+    career: peekTheme(full.career),
+    wealth: peekTheme(full.wealth),
+    love: peekTheme(full.love),
+    people: peekTheme(full.people),
+    months: { list: (full.months?.list || []).slice(0, 5).map((row) => ({ gz: row.gz, from: row.from, to: row.to, now: !!row.now, note: row.note || "" })) },
+    stages: stages.slice(0, 4),
+  };
+}
+
+// 按已经开通的项目给正文。高档含低档，和页面上的 covers 一致。没买的部分仍只留开头。
+export function themesFor(full, skus) {
+  const set = new Set(skus);
+  const book = set.has("book");
+  const decade = book || set.has("decade");
+  const themes = decade || set.has("themes");
+  const year = themes || set.has("year") || set.has("month") || set.has("yearMember");
+  const member = set.has("month") || set.has("yearMember");
+  const out = themesPeek(full);
+  if (year && full.months) out.months = full.months;
+  if (member && full.today) out.today = full.today;
+  if (themes) {
+    out.career = full.career;
+    out.wealth = full.wealth;
+    out.love = full.love;
+    out.people = full.people;
+  }
+  if (book) {
+    out.stages = full.stages;
+    out.combos = full.combos;
+    out.comfort = full.comfort;
+  } else if (decade) {
+    const s = full.stages?.find((x) => x.now) || full.stages?.[0];
+    out.stages = s ? [s] : [];
   }
   return out;
 }

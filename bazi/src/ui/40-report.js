@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // 报告各节
 // ---------------------------------------------------------------------------
-const POS_LABEL = { year: "年", month: "月", day: "日 · 你", hour: "时" };
+const POS_LABEL = { year: "年", month: "月", day: "日", hour: "时" };
 const fmtMin = (m) => {
   const r = Math.round(m);
   if (r === 0) return "约 0 分";
@@ -152,9 +152,8 @@ function Cover({ data, rep, onShare }) {
 
   return html`
   <section id="cover">
-    <p className="eyebrow">${data.sample ? "示例命盘" : "你的命盘"}</p>
     ${data.sample && html`<div className="sample-note">
-      <p>示例：${INITIAL.date.year} 年 ${INITIAL.date.month} 月 ${INITIAL.date.day} 日出生的人。填好你的出生信息，这里就换成你的命盘。</p>
+      <p>示例</p>
       <${Button} className="sample-go" onClick=${() => {
         document.querySelector(".side")?.scrollIntoView({ behavior: "smooth" });
         document.querySelector(".pick-row")?.focus({ preventScroll: true });
@@ -174,7 +173,7 @@ function Cover({ data, rep, onShare }) {
         </div>`;
       })}
     </div>
-    <p className="time-note">带框的“<${Gz} s=${p.day.gan} />”就是你自己，叫<${Term} t="日主" />，属${rep.me}。${c ? html`<${React.Fragment}> 出生时间已换成${c.city}的<${Term} t="真太阳时" />：${c.localText.slice(11)}，${r.shichen}时。<//>` : ""}</p>
+    ${c && html`<p className="time-note">${c.city}太阳时间 ${c.localText.slice(11)}，${r.shichen}时</p>`}
     ${c && html`<${Basis} label="看时间怎么换算">
       <div className="steps">
         <div><span>出生证上的时间</span><b>${c.clockText.slice(11)}</b></div>
@@ -320,12 +319,10 @@ function CycleSvg({ me, rep }) {
 function Cycle({ rep }) {
   return html`
   <section id="cycle">
-    <h2>五行怎么互相影响</h2>
-    <p className="lead">五行之间只有两种关系：生是一个养一个，克是一个管住一个，就像堤坝管住水，不是坏事。后面的判断都从这里来。</p>
+    <h2>五行</h2>
     <div className="cycle">
       <${CycleSvg} me=${rep.me} rep=${rep} />
       <${XiYong} rep=${rep} />
-      <p>你是图中的${rep.me}（<${Term} t="日主" />），百分比是每种五行在你命盘里的占比。</p>
       <${Basis} label="看和你有关的 4 种关系">
         <dl className="rels">
           ${rep.relations.map((x) => html`<div key=${x.key}><dt>${x.label}</dt>
@@ -345,9 +342,8 @@ function Voices({ data, rep, go, onShare }) {
   const top = v.filter((x) => x.level >= 2).slice(0, 2);
   return html`
   <section id="voices">
-    <h2>你性格里的 10 种倾向</h2>
-    <p className="lead">十神可以看成 10 种性格倾向。命盘里哪种多，你就越习惯用那种方式想事、做事。拿不定主意时，往往是这几种想法同时冒了出来。</p>
-    ${rep.xiyong.hourUnknown && html`<p className="lead">不知道出生时间，少了时柱，下面的分量可能偏少。</p>`}
+    <h2>十神</h2>
+    ${rep.xiyong.hourUnknown && html`<p className="cap">没有时柱，分量可能偏少。</p>`}
     ${top.length > 0 && html`<div className="vc-top">${top.map((x) => html`<div className="vc-card" key=${x.god}>
       <p className="vc-name"><b>${x.god}</b><span>${x.tag}</span><span className="vc-vol">分量${x.volume}</span></p>
       <dl className="vc-two">
@@ -365,7 +361,6 @@ function Voices({ data, rep, go, onShare }) {
       </li>`)}
     </ul>
     <//>
-    <p className="cap" style=${{ marginTop: 10 }}>遇到难事时，这几种想法各会怎么看，完整版里有。${!data.sample && html`<${React.Fragment}> 想知道 TA 最重的是哪种？<a href="#pair" onClick=${(e) => { e.preventDefault(); go("pair"); }}>看你们的合盘 ›</a><//>`}</p>
     <${Basis} label="看分量怎么算">
       <p>每种十神在命盘里出现多少：天干上的算 1 份；地支里藏的天干，主要的算 1 份、次要的算半份或三成。你自己（日柱的天干）不算。到 2 份算多，1 到 2 份算适中，不到 1 份算少，没有算无。</p>
       <p style=${{ marginTop: 6 }}>分量多不代表好，少也不代表缺点，只说明你更习惯哪种想法。</p>
@@ -513,24 +508,35 @@ function DyMore({ rep, d }) {
   </div>`;
 }
 
-function Stages({ data, rep }) {
+function Shelf({ rows, note }) {
+  return html`<div className="sku-list">
+    ${rows.map((r) => html`<div className="sku-row" key=${r.name}>
+      <span><b>${r.name}</b><span className="cap">${r.what}</span></span>
+      <b className="sku-price">${r.price}</b>
+    </div>`)}
+    ${note && html`<p className="cap">${note}</p>`}
+  </div>`;
+}
+
+function Stages({ data, rep, paid }) {
   const r = data.result;
+  const nowIndex = rep.nowStep?.index;
   const items = rep.dayun.map((d) => {
-    const f = fortune(rep, d.gz, d.shishen);
+    const future = nowIndex != null && d.index > nowIndex;
+    const f = future ? null : fortune(rep, d.gz, d.shishen);
     return {
       key: d.index,
       color: d.isNow ? "var(--copper)" : "var(--ink-3)",
       className: d.isNow ? "now" : "",
       children: html`<h3><span className="age">${d.ages.replace("-", "–").replace("岁", " 岁")}</span><span className="gzs"><${Gz} s=${d.gz} /></span>${d.isNow && html`<${Tag} color="gold" bordered=${false}>现在<//>`}<span className="pro">${d.shishen}</span></h3>
-        <p className="dy-say"><${Weather} f=${f} />${f.text}</p>
-        <${DyMore} rep=${rep} d=${d} />`,
+        ${f && html`<p className="dy-say"><${Weather} f=${f} />${f.text}</p>`}
+        ${d.isNow && html`<${PaidDecade} paid=${paid} />`}
+        ${future && html`<p className="cap">这一段还没走到，只排干支。</p>`}`,
     };
   });
   return html`
   <section id="stages">
-    <p className="eyebrow">人生阶段</p>
-    <h2>每 10 年换一段天气</h2>
-    <p className="lead">八字把人生按 10 年分段，叫<${Term} t="大运" />。这是传统说法里每一段的“天气”，不是写好的剧本。${rep.nowStep ? `你现在在第 ${rep.nowStep.index} 段。` : ""}</p>
+    <h2>大运</h2>
     <${Timeline} className="dayun" items=${items} />
     <${Basis} label="看大运怎么排">
       ${data.input.sex}命，出生年天干“<${Gz} s=${r.pillars.year.gan} />”属${"甲丙戊庚壬".includes(r.pillars.year.gan) ? "阳" : "阴"}，大运${r.forward ? "顺着往后排" : "倒着往前排"}。从出生时刻${r.forward ? "往后数到下一个" : "往前数到上一个"}节气，按每 3 天折算 1 岁，${r.qiyun.text}（约 ${r.qiyun.age} 岁）起运，起运日期是 ${r.qiyun.year} 年 ${r.qiyun.month} 月 ${r.qiyun.day} 日。岁数都按虚岁算，出生那年算 1 岁。每段旁边的小字是这组干支对你来说是哪种十神，天干在前，地支在后。${rep.xiyong.elements.length ? `每段开头的小标签，看的是这一段的天干、地支是不是你的喜用神（${rep.xiyong.elements.join("、")}）：两个都是，助力多，宜进取；一个是，助力和消耗各半，宜稳进；都不是，宜蓄力。宜蓄力不是运气差，是做事要多下些功夫，适合打基础、攒实力。` : ""}
@@ -539,13 +545,27 @@ function Stages({ data, rep }) {
   </section>`;
 }
 
-function ThisYear({ data, rep }) {
+function ThisMonth({ rep }) {
+  const months = liuyueOf(rep.year.year);
+  const nowUs = Date.now() * 1000;
+  const m = months.reduce((cur, x) => (x.startUs <= nowUs ? x : cur), months[0]);
+  const day = rep.table.find((t) => t.key === "day");
+  const f = fortune(rep, m.gz, gzGods(day.gan, m.gz).join(" · "));
+  return html`
+  <section id="month">
+    <h2>${m.gz}月</h2>
+    <${Card}>
+      <p className="yr-say"><${Weather} f=${f} />${f.text}</p>
+    <//>
+  </section>`;
+}
+
+function ThisYear({ data, rep, paid }) {
   const y = rep.year;
   const f = fortune(rep, y.gz, y.shishen);
   return html`
   <section id="year">
-    <p className="eyebrow">${y.year} 年</p>
-    <h2>今年的天气</h2>
+    <h2>${y.year}</h2>
     <${Card}>
       <div className="year-head">
         <span className="big"><span className=${"e-" + y.els[0]}>${y.gz[0]}</span><span className=${"e-" + y.els[1]}>${y.gz[1]}</span></span>
@@ -558,6 +578,7 @@ function ThisYear({ data, rep }) {
       ${new Date().getFullYear() !== y.year && html`<p className="cap" style=${{ marginTop: 12 }}>按节气，流年从立春换。现在还没到立春，所以仍算 ${y.year} 年（${y.gz}年）。</p>`}
       ${!data.sample && html`<${Feedback} data=${data} part="year" question="今年到现在，和你的经历对得上吗？" />`}
     <//>
+    <${PaidYear} data=${data} paid=${paid} />
   </section>`;
 }
 
