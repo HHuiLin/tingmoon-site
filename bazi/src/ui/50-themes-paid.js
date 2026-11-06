@@ -109,9 +109,11 @@ function usePaid(data, rep) {
   const acct = useContext(AcctCtx);
   const [full, setFull] = useState(null);
   const [state, setState] = useState("idle"); // idle / loading / 出错时的提示文字
-  useEffect(() => { setFull(null); setState("idle"); publishPeek(null); }, [rep]);
+  const loadGen = useRef(0);
   // spend：客户点了“解锁”才是 true，服务器这时才扣额度；打开页面自动读已解锁的那张不扣
+  // 再排一次先留着上一句。清掉的话，同一张盘不会重新取，遮挡会闪成假横线。
   const load = async (spend = false) => {
+    const gen = ++loadGen.current;
     setState("loading");
     try {
       const chart = chartOf(data, rep);
@@ -124,11 +126,13 @@ function usePaid(data, rep) {
         else body.peek = true;
       }
       const content = await fetchContent("themes", body, "完整版");
+      if (gen !== loadGen.current) return;
       setFull(content);
       publishPeek(content);
       setState("idle");
       if (spend) acct.refresh();
     } catch (e) {
+      if (gen !== loadGen.current) return;
       if (e.need === "login") { setState("idle"); return; }
       if (e.need === "credits") { setState("idle"); acct.refresh(); acct.openCredits(); return; }
       setState(e.message || "完整版没有加载出来。刷新页面再试一次");
@@ -150,10 +154,7 @@ function usePaid(data, rep) {
   useEffect(() => { paidReg = { chart, load }; return () => { if (paidReg?.load === load) paidReg = null; }; }, [rep]);
   useEffect(() => { let stale = false; chartKeyInBrowser(chart).then((k) => { if (!stale) setChartKey(k); }); return () => { stale = true; }; }, [rep]);
   const owned = (id) => covers(ownRead(), chartKey, id);
-  useEffect(() => {
-    if (!chartKey) return;
-    load(false);
-  }, [chartKey, tick]);
+  useEffect(() => { load(false); }, [rep, tick]);
   return { full, state, load, owned };
 }
 
