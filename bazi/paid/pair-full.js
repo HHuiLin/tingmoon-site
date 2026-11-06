@@ -89,16 +89,16 @@ const tagsOf = (map) => {
 // “TA 是你的某某”时，TA 带给你的感觉。说的是相处里的体会，不是性格好坏
 // 写成“在 X 身边，Y 容易……”的后半句，两个方向都能用
 const GOD_FEEL = {
-  比肩: "觉得对方像并肩的同伴，谁也不压谁，相处很平等",
-  劫财: "想和对方较劲，也愿意和对方一起闯，有竞争，也有义气",
-  食神: "放松下来，愿意把心里话说出口",
-  伤官: "忍不住说真话，也会直接挑对方的毛病",
-  正财: "想把对方放在心上，愿意为对方打算",
-  偏财: "想大方一点，愿意带对方见见世面",
-  正官: "不自觉端正起来，想在对方面前做得更好",
-  七杀: "感到压力，也被激起干劲，对方一开口就想认真对待",
-  正印: "觉得被照顾，有依靠",
-  偏印: "静下来，愿意陪对方想很深的事，有时觉得对方不太好猜",
+  比肩: "把对方当成并肩的同伴",
+  劫财: "想和对方一起闯，也会较劲",
+  食神: "把心里话说出来",
+  伤官: "把真话说出来，也会挑毛病",
+  正财: "把对方放在心上",
+  偏财: "想带对方出去看看",
+  正官: "想在对方面前做好",
+  七杀: "紧张，也想认真做",
+  正印: "觉得被照顾",
+  偏印: "想得很深，有时猜不透对方",
 };
 const isStrong = (rep) => /强/.test(rep.xiyong.verdict), isWeak = (rep) => /弱/.test(rep.xiyong.verdict);
 
@@ -114,44 +114,259 @@ const DAYZHI_TEXT = {
   生: "你们的日支之间是互相养着的关系，没有明显的合与冲，日常相处平稳，感觉主要看性格。",
   管: "你们的日支之间没有明显的合与冲，日常相处平稳，感觉主要看性格；偶尔有一方更想定规矩。",
 };
-const AREA = { year: ["年柱", "早年的家庭环境和成长背景"], month: ["月柱", "做事方式、工作和对钱的看法"], hour: ["时柱", "对未来的打算、晚辈和中年以后的生活"] };
+const PILLAR_NAME = { year: "年柱", month: "月柱", hour: "时柱" };
 const KIND_PHRASE = {
-  合: "容易相通，愿意靠近", 冲: "想法和做法容易顶着来", 半合: "有共同的方向", 刑: "相处久了容易磨人", 害: "容易暗暗在意对方的小地方",
-  破: "安排容易被打乱", 同: "很像，不用多解释",
+  合: "容易靠近", 冲: "容易顶着来", 半合: "方向相近", 刑: "容易磨人", 害: "小事容易闷着不说",
+  破: "安排容易被打乱", 同: "很像",
 };
 function phrase(r) {
-  if (r.kind === "生") return r.dir === "ab" ? "是你这边在滋养 TA 那边" : "是 TA 这边在滋养你这边";
-  if (r.kind === "管") return r.dir === "ab" ? "是你这边更常给 TA 定方向" : "是 TA 这边更常给你定方向";
+  if (r.kind === "生") return r.dir === "ab" ? "你更容易托着 TA" : "TA 更容易托着你";
+  if (r.kind === "管") return r.dir === "ab" ? "你更常定方向" : "TA 更常定方向";
   return KIND_PHRASE[r.kind];
+}
+const OPEN_HEAD = { year: "家里的做法", month: "做事和花钱", hour: "以后怎么过" };
+const OPEN_ACT = {
+  year: {
+    冲: "你说你家的习惯，再听 TA 的。", 刑: "话重了先停。你一句，再听 TA 一句。", 害: "你先说出在意的那一件。", 破: "安排变了，当天说。",
+    合: "你说一件家里带来的习惯，再问 TA 的。", 半合: "你说一件家里带来的习惯，再问 TA 的。", 同: "硬的地方也像。这回你先让，下回 TA 先让。",
+  },
+  month: {
+    冲: "你先写下你的做法，再看 TA 的。", 刑: "你先停一下，再问 TA 卡在哪。", 害: "你把没说的那一件说出来。", 破: "计划变了，当天改。",
+    合: "你说你的做法，再确认 TA 的。", 半合: "你说你的做法，再确认 TA 的。", 同: "看法像的时候，你再找一个不同的人看一遍。",
+  },
+  hour: {
+    冲: "你说出你的打算，再听 TA 的。先不定死。", 刑: "你先说以后想怎么过，留时间让 TA 回。", 害: "你把没说的打算说出来。", 破: "打算变了，当天说。",
+    合: "你说出你的打算，再问 TA 的打算。", 半合: "你说出你的打算，再问 TA 的打算。", 同: "打算很像。你再问一个外面的人。",
+  },
+};
+function openLine(key, rel) {
+  let act = OPEN_ACT[key][rel.kind];
+  if (rel.kind === "生") act = rel.dir === "ab"
+    ? (key === "hour" ? "你说你愿意托到哪一步，再问 TA 想自己定哪一步。" : key === "month" ? "你说清托到哪一步。超出了就说。" : "你做了就说，再问 TA 要不要。")
+    : (key === "hour" ? "你对 TA 说出想自己定的那一件。" : key === "month" ? "你用上之后，问 TA 累不累。" : "你收下，这周反过来做一件。");
+  if (rel.kind === "管") act = rel.dir === "ab"
+    ? (key === "month" ? "你定方向前，先听 TA 的做法。" : "你定之前，先问 TA 一句。")
+    : "你想要的，直接对 TA 说。";
+  return `${OPEN_HEAD[key]}，${phrase(rel)}。${act}`;
+}
+
+// 合得来、容易卡住：免费版是一句事实。后面这一句只写两边各自做什么，不把事实再说一遍。
+const GOOD_MORE = {
+  lover: [
+    ["日主相合", "你先说想靠近的那句，再听 TA 接不接。"],
+    ["日支相合", "小事谁顺手谁做。你说你的习惯，再问 TA 哪一件想自己来。"],
+    ["两个人都容易觉得被补上了", "你缺的交给 TA，TA 缺的你来。别抢同一件事。"],
+    ["你容易觉得踏实", "你把谢谢说出来，再问 TA 需不需要你。"],
+    ["容易觉得踏实", "TA 需要的，你来做。你累了也要说。"],
+    ["你容易安心", "这周问一句 TA 累不累。"],
+    ["TA 容易安心", "留一件具体的事，让 TA 来照顾你。"],
+    ["推你一把", "你想慢，就直接说。"],
+    ["推 TA 一把", "你推之前，先问 TA 要不要。"],
+    ["日主同是", "定下来之前，你和 TA 各问一个想法不同的人。"],
+    ["想到一块去", "你发现两个人都钻进去时，先说出来。"],
+    ["互相提醒", "你先说你的角度，再问 TA 会怎么做。"],
+    ["", "你做一步，也给 TA 留一步。"],
+  ],
+  friend: [
+    ["日主相合", "见面时你先起话头，下半句留给 TA。"],
+    ["日支相合", "你说你的空档，再问 TA 的空档。"],
+    ["两个人都容易觉得被补上了", "你先问 TA 会怎么做。TA 也可以问你。"],
+    ["你容易觉得踏实", "你用上了就说一声，再问 TA 需不需要你。"],
+    ["容易觉得踏实", "TA 来找你时你在。你自己的事也要说。"],
+    ["你容易安心", "你问一句 TA 最近怎么样。"],
+    ["TA 容易安心", "TA 说完，你也说一件你自己的事。"],
+    ["推你一把", "你想慢，就说想慢。"],
+    ["推 TA 一把", "你催之前，先问 TA 卡在哪。"],
+    ["日主同是", "重要的决定，你和 TA 各问一个想法不同的朋友。"],
+    ["想到一块去", "你发现两个人在钻同一件事，就拉 TA 换个地方。"],
+    ["互相提醒", "你说你的看法，再问 TA 的看法。"],
+    ["", "你先做一点，位置留给 TA。"],
+  ],
+  family: [
+    ["日主相合", "有不同意见，你先说，再问 TA。别猜。"],
+    ["日支相合", "你说你的节奏，留一块按 TA 的习惯来。"],
+    ["两个人都容易觉得被补上了", "你做你擅长的，TA 做 TA 擅长的。"],
+    ["你容易觉得踏实", "你收下，再做一件 TA 需要的事。"],
+    ["容易觉得踏实", "你做的时候说出来。累了也说。"],
+    ["你容易安心", "这周问 TA 要不要歇一下。"],
+    ["TA 容易安心", "你说一件自己想被接住的事。"],
+    ["推你一把", "你觉得紧，当时就说。"],
+    ["推 TA 一把", "你提要求前，先问 TA 的想法。"],
+    ["日主同是", "你去说给一个人听，也让 TA 去说给另一个人听。"],
+    ["想到一块去", "你先说累了，也让 TA 可以说。"],
+    ["互相提醒", "你说你的看法，再听 TA 的。"],
+    ["", "你做的和 TA 做的，都算数。"],
+  ],
+  work: [
+    ["日主相合", "你写下你负责的，问 TA 哪一句要改。"],
+    ["日支相合", "你说你的做法，再确认 TA 的做法。"],
+    ["两个人都容易觉得被补上了", "你做不好的交给 TA，TA 做不好的你接。"],
+    ["你容易觉得踏实", "你用上之后，问 TA 要不要你补回去。"],
+    ["容易觉得踏实", "你先说清补到哪一步。超出了就说。"],
+    ["你容易安心", "你往下做之前，看一眼 TA 还卡不卡。"],
+    ["TA 容易安心", "你留一步，让 TA 自己定。"],
+    ["推你一把", "你要慢，就说这次先到这里。"],
+    ["推 TA 一把", "你定方向前，先听 TA 的做法。"],
+    ["日主同是", "重要决定，你和 TA 各问一个不同岗位的人。"],
+    ["想到一块去", "你先写你的方案，再让 TA 写一个不同的。"],
+    ["互相提醒", "你说完，点名让 TA 说。"],
+    ["", "你写下你负责的，TA 写下 TA 负责的。"],
+  ],
+};
+const RUB_MORE = {
+  lover: [
+    ["日支相冲", "你说清让的是哪一件。TA 也说 TA 让的是哪一件。"],
+    ["日支相同", "这周你先开口，下周 TA 先开口。"],
+    ["你会觉得喘不过气", "你觉得紧，当时就对 TA 说。"],
+    ["TA 会觉得喘不过气", "TA 觉得紧时，你先问要不要停。"],
+    ["TA 照顾得多", "TA 累了要说。你这周反过来做一件事。"],
+    ["你照顾得多", "你累了要说。让 TA 这周反过来做一件事。"],
+    ["盲点也一样", "你去问一个人，也让 TA 去问另一个人。"],
+    ["一起这样", "你说出自己用过头了，再问 TA 是不是也到了。"],
+    ["不习惯说开", "你当天说出不同的那句，再问 TA 卡在哪。"],
+    ["", "你觉得不对劲就说，再问 TA 是不是也觉得不对劲。"],
+  ],
+  friend: [
+    ["日支相冲", "你说你的看法，TA 说 TA 的。不用分胜负。"],
+    ["日支相同", "这次你先改一点，下次 TA 先改一点。"],
+    ["你会觉得喘不过气", "你对 TA 说“我想慢一点”。TA 听到就停。"],
+    ["TA 会觉得喘不过气", "TA 说想慢，你就停。"],
+    ["TA 照顾得多", "你这周先问一句 TA 最近怎么样。"],
+    ["你照顾得多", "你累了要说。也问 TA 要不要你继续。"],
+    ["盲点也一样", "你拉 TA 换个地方，或者让 TA 拉你。"],
+    ["一起这样", "你说出“我们都这样了”，再听 TA 认不认。"],
+    ["不习惯说开", "你先说不同意见，留时间让 TA 回。"],
+    ["", "你先说卡在哪，再问 TA 卡在哪。"],
+  ],
+  family: [
+    ["日支相冲", "你定你那一块，TA 定 TA 那一块。"],
+    ["日支相同", "这回你先让，下回 TA 先让。"],
+    ["你会觉得喘不过气", "你觉得紧，当时就对 TA 说。"],
+    ["TA 会觉得喘不过气", "TA 觉得紧时，你先问 TA 的想法。"],
+    ["TA 照顾得多", "TA 累了要说。你这周做一件 TA 在做的事。"],
+    ["你照顾得多", "你累了要说。让 TA 这周做一件你在做的事。"],
+    ["盲点也一样", "你说给一个人听，TA 说给另一个人听。"],
+    ["一起这样", "你先说出自己用过头了，也让 TA 可以说。"],
+    ["不习惯说开", "你说一句，再听 TA 一句。别猜。"],
+    ["", "你说你的感受，再问 TA 的感受。"],
+  ],
+  work: [
+    ["日支相冲", "你写你的做法，TA 写 TA 的。会后再定用哪一版。"],
+    ["日支相同", "这一版你先调，下一版 TA 先调。"],
+    ["你会觉得喘不过气", "你对 TA 说“这次先到这里”。"],
+    ["TA 会觉得喘不过气", "让 TA 说“这次先到这里”。你把下一步改到明天。"],
+    ["TA 照顾得多", "让 TA 放手一件事，你自己定。"],
+    ["你照顾得多", "你放手一件事，让 TA 自己定。"],
+    ["盲点也一样", "你问一个别人，也让 TA 问另一个人。"],
+    ["一起这样", "你标出你看到的风险，再让 TA 标 TA 的。"],
+    ["不习惯说开", "你写一条不同意见，TA 也写一条。"],
+    ["", "你说你的难处，再问 TA 的难处。"],
+  ],
+};
+const TIP_MORE = {
+  he: {
+    lover: "你当天说出不同的那句，也听 TA 的。",
+    friend: "你约一件具体的事，问 TA 去不去。",
+    family: "你直接说不同的那句，再问 TA。",
+    work: "你写下各自负责的，问 TA 要不要改。",
+  },
+  spark: {
+    lover: "你先说好这次不翻旧账，再问 TA 认不认。",
+    friend: "你说你的看法，TA 说 TA 的。",
+    family: "你划出你说了算的那一块，留一块给 TA。",
+    work: "你只争这一件事，争完问 TA 用哪一版。",
+  },
+  mutual: {
+    lover: "你把谢谢说出来，再问 TA 需要你补哪一件。",
+    friend: "你先问 TA 会怎么做。TA 也可以问你。",
+    family: "你做你擅长的，TA 做 TA 擅长的。",
+    work: "你做不好的交给 TA，TA 做不好的你接。",
+  },
+  care: {
+    lover: "你这周反过来做一件，做了告诉 TA。",
+    friend: "你先问一句 TA 最近怎么样。",
+    family: "你累了就说，也问 TA 累不累。",
+    work: "你放手一件事，让 TA 自己定。",
+  },
+  push: {
+    lover: "你先听完，再问 TA 想要什么。",
+    friend: "你想慢，就直接对 TA 说。",
+    family: "你问完 TA 的想法，再说你自己的那一句。",
+    work: "你定方向时，留一步让 TA 改。",
+  },
+  same: {
+    lover: "你去问一个人，也让 TA 去问另一个人。",
+    friend: "你发现一起钻进去，就拉 TA 换个地方。",
+    family: "你去说给一个人听，也让 TA 去说。",
+    work: "你问一个别人，也让 TA 问一个别人。",
+  },
+};
+function withMore(line, relation, book) {
+  const rows = book[relation] || book.friend;
+  const hit = rows.find(([k]) => !k || line.includes(k));
+  return line + (hit ? hit[1] : "");
+}
+function tipMore(type, relation) {
+  const row = TIP_MORE[type] || TIP_MORE.same;
+  return row[relation] || row.friend;
 }
 
 
 // ---------------------------------------------------------------------------
-// 神煞里的缘分：一个人命里的神煞，正好落在对方的哪一柱。只挑几条说，不整份列出
+// 神煞里的缘分：你的记号落在 TA 身上，TA 的记号也要落回来看你。两边各留几条，不整份列出
 // ---------------------------------------------------------------------------
-const CROSS = {
-  天乙贵人: "{B}容易成为{A}的贵人，遇到难处肯搭把手", 太极贵人: "{A}和{B}聊得深，容易谈到心里去", 文昌贵人: "{B}能带动{A}学习和表达",
-  禄神: "{B}能让{A}的日子过得有底", 金舆: "{B}给{A}带来安稳体面的感觉", 国印: "{A}容易信任{B}，也愿意把事托付给{B}", 福星贵人: "{B}常给{A}带来好心情和小福气",
-  红艳: "{B}对{A}有天然的吸引力", 桃花: "{B}对{A}有天然的吸引力，容易投缘", 驿马: "{B}常带着{A}出门、换环境", 华盖: "{B}能陪{A}安静独处、聊精神上的事",
-  将星: "{B}能让{A}有底气，愿意跟着走", 红鸾: "{A}和{B}之间有婚恋的缘分记号", 天喜: "{B}容易给{A}带来喜事", 学堂: "{A}和{B}能一起学东西、互相长见识",
-  流霞: "{A}和{B}相处里有些小波折，不伤感情", 劫煞: "{A}和{B}之间容易有争抢或催逼的时刻", 亡神: "{B}有时会让{A}心里不太踏实", 灾煞: "{A}和{B}相处时，留意突发的小状况",
+// 先说相处里发生的事，再说这是谁的哪个记号、落在谁身上。on 是记号落上去的人，owner 是记号的主人。
+const MARK = {
+  天乙贵人: (owner, on) => `${on}遇到难处，容易帮${owner}一把`,
+  太极贵人: (owner, on) => `${on}能把${owner}的话听到心里`,
+  文昌贵人: (owner, on) => `${on}能带着${owner}把想说的话说清楚`,
+  禄神: (owner, on) => `${on}能让${owner}的日子更有底`,
+  金舆: (owner, on) => `${on}让${owner}觉得安稳`,
+  国印: (owner, on) => `${owner}容易把事情交给${on}`,
+  福星贵人: (owner, on) => `${on}容易让${owner}心情变好`,
+  红艳: (owner, on) => `${on}对${owner}有吸引力`,
+  桃花: (owner, on) => `${on}和${owner}容易投缘`,
+  驿马: (owner, on) => `${on}常带着${owner}换环境`,
+  华盖: (owner, on) => `${on}能陪${owner}安静地待着`,
+  将星: (owner, on) => `${on}能让${owner}更有底气`,
+  红鸾: () => "你们之间有婚恋的记号",
+  天喜: (owner, on) => `${on}容易给${owner}带来喜事`,
+  学堂: (owner, on) => `${on}能和${owner}一起学东西`,
+  流霞: (owner, on) => `${owner}和${on}相处会有小波折，不伤感情`,
+  劫煞: (owner, on) => `${owner}和${on}容易抢，或觉得被催`,
+  亡神: (owner, on) => `${on}有时让${owner}心里不踏实`,
+  灾煞: (owner, on) => `${owner}和${on}在一起时，留意突然的小状况`,
 };
 const POSN = { day: "日柱", month: "月柱", year: "年柱", hour: "时柱" };
+const gap = (s) => s.replace(/([A-Za-z])(?=[\u4e00-\u9fff])/g, "$1 ").replace(/(?<=[\u4e00-\u9fff])(?=[A-Za-z])/g, " ");
 const pillarsOf = (rep) => Object.fromEntries(rep.table.map((t) => [t.key, t.unknown ? null : { gan: t.gan, zhi: t.zhi }]));
 function crossShensha(me, ta, sexMe, sexTa) {
-  const hits = (from, to, sex, A, B) => {
-    const pa = pillarsOf(from), out = [];
+  const hits = (from, to, sex, owner, on) => {
+    const pa = pillarsOf(from), out = [], seen = new Set();
     for (const k of ["day", "month", "year", "hour"]) {
       const t = to.table.find((x) => x.key === k);
       if (!t || t.unknown) continue;
-      const names = shenshaAll({ ...pa, hour: { gan: "甲", zhi: t.zhi } }, sex).hour.filter((n) => CROSS[n]);
-      for (const n of names) out.push(`${A}命里的${n}落在${B}的${POSN[k]}：${CROSS[n].replaceAll("{A}", A).replaceAll("{B}", B)}。`);
+      const names = shenshaAll({ ...pa, hour: { gan: "甲", zhi: t.zhi } }, sex).hour.filter((n) => MARK[n]);
+      for (const n of names) {
+        if (seen.has(n)) continue;
+        seen.add(n);
+        out.push(gap(`${MARK[n](owner, on)}。这是${owner}的${n}，落在${on}的${POSN[k]}。`));
+      }
     }
     return out;
   };
-  const all = [...hits(me, ta, sexMe, "你", "TA "), ...hits(ta, me, sexTa, "TA ", "你")];
+  const mine = hits(me, ta, sexMe, "你", "TA");
+  const theirs = hits(ta, me, sexTa, "TA", "你");
   const bad = (s) => /劫煞|亡神|灾煞|流霞/.test(s);
-  return [...all.filter((s) => !bad(s)).slice(0, 5), ...all.filter(bad).slice(0, 1)];
+  // 两边分开留，不把 TA 看你的那几条切掉。同一个记号只留最先对上的那一柱。
+  const take = (list, empty) => {
+    const picked = [...list.filter((s) => !bad(s)).slice(0, 3), ...list.filter(bad).slice(0, 1)];
+    return picked.length ? picked : [empty];
+  };
+  return [
+    ...take(mine, gap("你的常见记号没有正好落在TA身上。看上面的相处就够了。")),
+    ...take(theirs, gap("TA的常见记号没有正好落在你身上。看上面的相处就够了。")),
+  ];
 }
 
 // ---------------------------------------------------------------------------
@@ -241,6 +456,11 @@ function recentWeeks(me, ta, now, relation) {
 export function pairWeeks(me, ta, relation = "friend", now) {
   const n = now || (() => { const t = new Date(Date.now() + 8 * 3600e3); return { year: t.getUTCFullYear(), month: t.getUTCMonth() + 1, day: t.getUTCDate() }; })();
   return recentWeeks(me, ta, n, relation);
+}
+
+// 没开通时只留每周一句，不带每一天、可以做、先别做。
+export function weeksPeek(weeks) {
+  return (weeks || []).slice(0, 3).map((w) => ({ label: w.label, read: typeof w.read === "string" ? w.read : "" }));
 }
 
 /**
@@ -363,47 +583,62 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
   ], basis: [`日主：你${dm.gan}，TA ${dt.gan}。`, `两个日主的关系：${dayGanRel.name}。`] });
 
   const dayParas = [DAYZHI_TEXT[dayZhiRel.kind], ...roles.daily];
+  const dayBasis = [`日支：你${dm.zhi}，TA ${dt.zhi}，${dayZhiRel.name}。`, "日支看的是日常相处。"];
   const sexMe = meta.a && meta.a.sex, sexTa = meta.b && meta.b.sex;
-  // 伴侣：按传统，男命看财星、女命看官杀，对方的日主正好是这颗星，叫“伴侣星”落在对方身上
+  // 伴侣星：正文只说落没落上。男命看财、女命看官，写在依据里。
   if (relation === "lover" && sexMe && sexTa && sexMe !== sexTa) {
     const star = (sex) => (sex === "男" ? ["正财", "偏财"] : ["正官", "七杀"]);
-    if (star(sexMe).includes(tGod)) dayParas.push(`按传统说法，男命看财星、女命看官杀代表伴侣；TA 的日主正是你命盘里的${tGod}，落在了这颗“伴侣星”上。`);
-    if (star(sexTa).includes(iGod)) dayParas.push(`你的日主正是 TA 命盘里的${iGod}，落在了 TA 的“伴侣星”上。`);
+    const bits = [];
+    if (star(sexMe).includes(tGod)) { dayParas.push("TA 落在你的伴侣星上。"); bits.push(`你的伴侣星是${tGod}`); }
+    if (star(sexTa).includes(iGod)) { dayParas.push("你落在 TA 的伴侣星上。"); bits.push(`TA 的伴侣星是${iGod}`); }
+    if (bits.length) dayBasis.push(`男命看财星、女命看官杀。${bits.join("，")}。`);
   }
-  sections.push({ key: "day", title: "日常相处（日柱）", paras: dayParas, basis: [`日支：你${dm.zhi}，TA ${dt.zhi}，${dayZhiRel.name}。`, "日支传统上对应“自己和身边最近的人”，看的是日常里的相处。"] });
+  sections.push({ key: "day", title: "日常相处（日柱）", paras: dayParas, basis: dayBasis });
 
   const TITLE = { year: "早年的背景", month: "做事和想法", hour: "对未来的打算" };
+  const HABIT = { year: "家里的习惯", month: "做事的习惯", hour: "以后的安排" };
   for (const p of pillars.filter((x) => x.key !== "day")) {
-    const [nm, area] = AREA[p.key];
+    const nm = PILLAR_NAME[p.key];
     if (p.skipped) {
-      if (p.key === "hour") sections.push({ key: p.key, title: `${TITLE.hour}（${nm}）`, paras: ["有一方没填出生时间，没有时柱，这一项没法比。"], basis: [] });
+      if (p.key === "hour") sections.push({ key: p.key, title: `${TITLE.hour}（${nm}）`, paras: ["有一方没填出生时间，对未来的打算先空着。填上时间，这里会补上你们各自的安排。"], basis: [] });
       continue;
     }
+    const gYou = showShishen(shishenOf(GAN.indexOf(dm.gan), GAN.indexOf(p.b.gan)));
+    const gTa = showShishen(shishenOf(GAN.indexOf(dt.gan), GAN.indexOf(p.a.gan)));
+    const zYou = zhiGodOf(me, p.b.zhi);
+    const zTa = zhiGodOf(ta, p.a.zhi);
     sections.push({
       key: p.key, title: `${TITLE[p.key]}（${nm}）`,
-      paras: [`${nm}看的是${area}。天干上：${phrase(p.ganRel)}；地支上：${phrase(p.zhiRel)}。`],
-      basis: [`${nm}：你${p.a.gan}${p.a.zhi}，TA ${p.b.gan}${p.b.zhi}。`, `天干：${p.ganRel.name}；地支：${p.zhiRel.name}。`],
+      paras: [
+        openLine(p.key, p.ganRel),
+        `TA 的${p.b.gan}对你是${gYou}：你容易${GOD_FEEL[gYou]}。`,
+        `你的${p.a.gan}对 TA 是${gTa}：TA 容易${GOD_FEEL[gTa]}。`,
+        `${HABIT[p.key]}，${phrase(p.zhiRel)}。TA 的${p.b.zhi}对你是${zYou}：你容易${GOD_FEEL[zYou]}。`,
+        `你的${p.a.zhi}对 TA 是${zTa}：TA 容易${GOD_FEEL[zTa]}。`,
+      ],
+      basis: [`${nm}：你${p.a.gan}${p.a.zhi}，TA ${p.b.gan}${p.b.zhi}。`, `天干：${p.ganRel.name}；地支：${p.zhiRel.name}。`, `天干对你是${gYou}，对 TA 是${gTa}。地支对你是${zYou}，对 TA 是${zTa}。`],
     });
   }
-
-  sections.push({
-    key: "wuxing", title: "五行：谁补谁",
-    paras: wuxingNotes.length ? wuxingNotes : ["你们的五行多少相近，没有谁特别缺什么、谁特别多什么，彼此补得不多，但也不容易偏到一边去。"],
-    basis: [me.xiyong.elements.length ? `你的喜用神是${me.xiyong.elements.join("、")}。` : "你的命盘五行很集中，喜用神说法不一，这一项没算。", ta.xiyong.elements.length ? `TA 的喜用神是${ta.xiyong.elements.join("、")}。` : "TA 的命盘五行很集中，喜用神说法不一，这一项没算。"],
-  });
 
   const shaLines = crossShensha(me, ta, meta.a && meta.a.sex, meta.b && meta.b.sex);
   sections.push({
     key: "sha", title: "命里的缘分记号（神煞）",
-    paras: shaLines.length ? shaLines : ["你们命里的神煞没有正好落在对方身上的，缘分主要看上面的日主、日支和五行。"],
-    basis: ["神煞只取最常见的查法，当作提示看；说的是一个人命里的记号，正好落在对方的哪一柱。"],
+    paras: shaLines,
+    basis: ["只取最常见的查法，当作提示。先看你的记号落在 TA 身上，再看 TA 的记号落在你身上。"],
   });
   const tMe = vA.slice(0, 2), tTa = vB.slice(0, 2);
+  const asWho = (who, text) => gap(String(who).trim() === "TA" ? text.replaceAll("你", "TA") : text);
+  const voice = (who, v, rank) => `${who}${rank}是${v.god}（${v.tag}）。用得好，${asWho(who, v.good)}。用过头，${asWho(who, v.over)}。`;
+  const next = (who, v) => v && v.score > 0 ? voice(who, v, "其次") : null;
   sections.push({ key: "mind", title: "性格倾向放一起看", paras: [
-    `你最重的两种倾向是${tMe.map((v) => `${v.god}（${v.tag}）`).join("、")}，用得好时${tMe[0].good}。`,
-    `TA 最重的两种倾向是${tTa.map((v) => `${v.god}（${v.tag}）`).join("、")}，用得好时${tTa[0].good}。`,
-    tMe[0].god === tTa[0].god ? `你们最重的倾向相同，都是${tMe[0].god}：想到一块去很容易，用过头时（${tMe[0].over}），两个人会一起这样。` : "你们最重的倾向不同，遇事看的角度不一样，正好能互相提醒。",
-  ], basis: ["倾向的分量按天干 1 份、地支藏干本气 1 份、中气半份、余气三成算。"] });
+    voice("你", tMe[0], "最重的"),
+    next("你", tMe[1]),
+    voice("TA ", tTa[0], "最重的"),
+    next("TA ", tTa[1]),
+    tMe[0].god === tTa[0].god
+      ? `你们最重的都是${tMe[0].tag}。用过头时是同一件事。你先说出来，也可以等 TA 先说。`
+      : `你习惯${tMe[0].tag}，TA 习惯${tTa[0].tag}。你看见自己用过头时说出来，再问 TA 是不是也过头了。`,
+  ].filter(Boolean), basis: ["你的两种和 TA 的两种分开看。"] });
 
   // ---------- 大运、流年 ----------
   const stepText = (rep, who) => {
@@ -428,9 +663,26 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
   const now = meta.now || (() => { const t = new Date(Date.now() + 8 * 3600e3); return { year: t.getUTCFullYear(), month: t.getUTCMonth() + 1, day: t.getUTCDate() }; })();
   const weeks = recentWeeks(me, ta, now, relation);
   return {
-    ...base, roles, overview, pillars, wuxing, wuxingNotes, gods, sections, luck, weeks,
+    ...base,
+    good: base.good.map((s) => withMore(s, relation, GOOD_MORE)),
+    rub: base.rub.map((s) => withMore(s, relation, RUB_MORE)),
+    tip: base.tip + tipMore(base.type, relation),
+    roles, overview, pillars, wuxing, wuxingNotes, gods, sections, luck, weeks,
     me: { gan: dm.gan, zhi: dm.zhi, el: elMe, picture: STEM_PICTURE[dm.gan], geju: me.geju.name },
     ta: { gan: dt.gan, zhi: dt.zhi, el: elTa, picture: STEM_PICTURE[dt.gan], geju: ta.geju.name },
     hourOk,
   };
+}
+
+// 没付款时只留长文开头几句，不带谁是谁、依据、大运和每一节的后文。
+export function pairPeek(detail) {
+  const lines = [];
+  for (const s of detail?.sections || []) {
+    for (const p of s.paras || []) {
+      if (typeof p !== "string" || !p.trim()) continue;
+      lines.push(p.trim());
+      if (lines.length >= 5) return { lines };
+    }
+  }
+  return { lines };
 }

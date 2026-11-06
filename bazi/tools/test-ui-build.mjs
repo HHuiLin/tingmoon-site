@@ -28,4 +28,7 @@ ok("定价弹窗的小图只挂在弹窗那一块上", /maskStyle\("shanshui-car
 const app = readFileSync(join(root, "src/ui/90-app.js"), "utf8");
 const form = readFileSync(join(root, "src/ui/30-form.js"), "utf8");
 ok("这台设备已有命盘时，第一眼就用它，不先挂首页山水", /useState\(restoredChart\)/.test(app) && /function restoredChart\(/.test(form) && !/useShowMine/.test(form));
+const pair = readFileSync(join(root, "src/ui/60-pair.js"), "utf8");
+ok("合盘和近期关系的遮挡用自己的开头", /id === "pair"/.test(buy) && /id === "month"/.test(buy) && /publishPeek\("pair"/.test(pair) && /publishPeek\("month"/.test(pair) && /publishPeek\("chart"/.test(readFileSync(join(root, "src/ui/50-themes-paid.js"), "utf8")));
+ok("换一对人时不先把开头清成假横线", !/publishPeek\("pair", null\)/.test(pair) && !/publishPeek\("month", null\)/.test(pair));
 process.exit(failed ? 1 : 0);

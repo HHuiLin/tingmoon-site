@@ -108,15 +108,18 @@ function PairBars({ rows, tn }) {
 
 // 合盘的详细解读是付费内容，在服务器上生成（paid/pair-full.js）。页面里直接算的只有：搭配类型、一句话、两个人的命盘。
 // req(spend, relation)：向服务器要详细解读（本机填的两个人发两张命盘；邀请里的两个人发凭证）；keyOf()：这一对的摘要，用来认出解锁过的
-function usePairFull({ req, keyOf, relation, reset }) {
+function usePairFull({ req, keyOf, relation, reset, tn }) {
   const acct = useContext(AcctCtx);
   const [d, setD] = useState(null);
   const [state, setState] = useState("idle");
+  const peekGen = useRef(0);
   useEffect(() => { setD(null); setState("idle"); }, [reset]);
   const load = async (spend = false, rel = relation) => {
     setState("loading");
     try {
-      setD((await req(spend, rel)).detail);
+      const j = await req(spend, rel);
+      if (j?.peek) { setState("idle"); return; }
+      setD(j.detail);
       setState("idle");
       if (spend) acct.refresh();
     } catch (e) {
@@ -125,6 +128,17 @@ function usePairFull({ req, keyOf, relation, reset }) {
       setState(e.message || "详细合盘没有加载出来，刷新页面再试一次");
     }
   };
+  // 没解锁也先要开头几句。新的一句到了再换，不要先清掉，不然会闪成假横线。
+  useEffect(() => {
+    const gen = ++peekGen.current;
+    let stop = false;
+    req(false, relation, true).then((j) => {
+      if (stop || gen !== peekGen.current || j?.peek !== true) return;
+      const lines = (j.detail?.lines || []).map(pairNamer(tn || "TA")).filter(Boolean);
+      if (lines.length) publishPeek("pair", { lines });
+    }).catch(() => {});
+    return () => { stop = true; };
+  }, [reset, relation, tn]);
   // 解锁过的：打开就显示（不扣额度）；换了关系只重新生成，也不扣
   const unlocks = acct.user?.unlocks;
   useEffect(() => {
@@ -344,6 +358,19 @@ function NearBody({ charts, relation, tn = "TA", reset = "" }) {
       .catch((e) => { if (!stop) { setWeeks(null); setErr(e.message || "近三周没有加载出来"); } });
     return () => { stop = true; };
   }, [on, tick, relation, reset]);
+  useEffect(() => {
+    if (on || !charts) return;
+    let stop = false;
+    pairApi("/weeks", { relation, a: charts.a, b: charts.b, peek: true })
+      .then((j) => {
+        if (stop || j.peek !== true) return;
+        const nm = pairNamer(tn);
+        const weeks = (j.weeks || []).map((w) => ({ label: w.label, read: nm(w.read || "") })).filter((w) => w.read);
+        if (weeks.length) publishPeek("month", { weeks });
+      })
+      .catch(() => {});
+    return () => { stop = true; };
+  }, [on, relation, reset, tn]);
   if (!on) return html`<${BuyRow} id="month" />`;
   if (err) return html`<${Alert} type="error" message=${err} showIcon />`;
   if (!weeks) return html`<p className="cap">正在写</p>`;
@@ -370,9 +397,9 @@ function PairResult({ me, ta, relation, onRelation, feedbackInput, req, keyOf, c
   // 这一对是谁：用四柱拼成的字符串认，邀请页每次渲染都会新建 me、ta 对象，不能直接拿它们当“变了没有”的依据
   const sig = [me, ta].map((x) => x.rep.table.map((t) => (t.unknown ? "-" : t.gan + t.zhi)).join("")).join("|");
   const base = useMemo(() => pairMatch(me.rep, ta.rep, relation), [sig, relation]);
-  const full = usePairFull({ req, keyOf, relation, reset: sig });
   const tn = ta.name || "TA";
   const nm = pairNamer(tn);
+  const full = usePairFull({ req, keyOf, relation, reset: sig, tn });
   return html`<div className="pm-result">
     ${top}
     <div className="pm-head">
@@ -524,7 +551,7 @@ function PairInvite({ id, data, rep, open }) {
   const saveAlias = (v) => { const rec = { ...st.rec, alias: v.trim().slice(0, 10) }; pairRemember(rec); setSt({ ...st, rec }); };
   return html`<${PairResult} me=${personOfChart(mineSide.chart, "你")} ta=${personOfChart(other.chart, alias || other.name)} relation=${j.relation}
       charts=${{ a: mineSide.chart, b: other.chart }}
-      req=${(spend, rel) => pairApi(`/${id}/full`, { token: st.rec.token, relation: rel, spend })}
+      req=${(spend, rel, peek) => pairApi(`/${id}/full`, { token: st.rec.token, relation: rel, spend, ...(peek ? { peek: true } : {}) })}
       keyOf=${async () => [await pairKey(mineSide.chart, other.chart), await sha256Hex("pair|invite|" + id)]}
       top=${html`<${React.Fragment}>    <label className="pm-label" style=${{ margin: "0 0 14px" }}>给 TA 起个称呼（只存在这台设备上）
       <${Input} maxLength=${10} placeholder=${other.name} defaultValue=${alias} onBlur=${(e) => e.target.value.trim() !== alias && saveAlias(e.target.value)} onPressEnter=${(e) => e.target.blur()} />
@@ -555,7 +582,7 @@ function PairHere({ data, rep, open }) {
     return html`<${React.Fragment}><a className="back-link" href="#pair" onClick=${(e) => { e.preventDefault(); saveTa(null); scrollTo({ top: 0 }); }}>‹ 返回合盘首页</a>
       <${PairResult} me=${personOfData(data, rep, "你")} ta=${personOfData(ta, taRep, ta.name?.trim() || "TA")} relation=${relation} onRelation=${saveRel}
         charts=${{ a: chartA, b: chartB }}
-        req=${(spend, rel) => pairApi("/full", { relation: rel, a: chartA, b: chartB, spend })}
+        req=${(spend, rel, peek) => pairApi("/full", { relation: rel, a: chartA, b: chartB, spend, ...(peek ? { peek: true } : {}) })}
         keyOf=${() => pairKey(chartA, chartB)}
         feedbackInput=${{ me: data.input, ta: ta.input, relation }}>
       <div className="pm-actions">

@@ -98,6 +98,12 @@ ok("没填称呼用默认", (await hit([(await hit([], { relation: "friend", cha
   const weeks = await hit(["weeks"], { relation: "lover", a: A, b: B }, preview);
   ok("近期关系单独接口能看三周，每天都有", weeks.status === 200 && weeks.json.weeks.length === 3 && weeks.json.weeks[0].days.length === 7 && !weeks.json.detail);
   ok("近期关系线上还没开放", (await hit(["weeks"], { relation: "lover", a: A, b: B }, open)).status === 402);
+  const peek = await full(["full"], { relation: "lover", a: A, b: B, peek: true }, open);
+  ok("没登录也能看到合盘遮挡开头，看不到长文", peek.status === 200 && peek.json.peek === true && peek.json.detail.lines?.length >= 1 && peek.json.detail.lines.length <= 5 && !peek.json.detail.sections && !peek.json.detail.roles && !peek.json.detail.weeks);
+  const invitePeek = await full([m.json.id, "full"], { token: m.json.token, relation: "lover", peek: true }, open);
+  ok("邀请里没登录也能看到开头，看不到长文", invitePeek.status === 200 && invitePeek.json.peek === true && invitePeek.json.detail.lines?.length >= 1 && !invitePeek.json.detail.sections);
+  const weekPeek = await hit(["weeks"], { relation: "lover", a: A, b: B, peek: true }, open);
+  ok("没开通也能看到近期关系的开头，看不到每一天", weekPeek.status === 200 && weekPeek.json.peek === true && weekPeek.json.weeks.length === 3 && weekPeek.json.weeks[0].read && !weekPeek.json.weeks[0].days && !weekPeek.json.weeks[0].do);
 }
 
 await mf.dispose();

@@ -59,7 +59,7 @@ test("不知道时辰也能比，并标出来", () => {
 // ---------------------------------------------------------------------------
 // 详细合盘（pairDetail）
 // ---------------------------------------------------------------------------
-import { pairDetail, nayinOf, ganRel, zhiRel } from "../paid/pair-full.js";
+import { pairDetail, pairPeek, pairWeeks, weeksPeek, nayinOf, ganRel, zhiRel } from "../paid/pair-full.js";
 import { repOfChart } from "../engine/pair.js";
 
 test("纳音：和常见对照表一致", () => {
@@ -120,12 +120,44 @@ test("详细合盘：谁照顾谁、谁是谁都有答案，文字里没有分�
       assert.ok(r.roles.care.text && r.roles.lead.text && r.roles.feel.length === 2 && r.roles.daily.length === 2);
       assert.ok(r.overview.length === 6 && r.pillars.length === 4 && r.wuxing.length === 5 && r.gods.length === 10);
       assert.ok(r.sections.length >= 5 && r.luck.now.length >= 3);
-      const all = [r.roles.care.text, r.roles.lead.text, ...r.roles.feel, ...r.roles.daily, ...r.sections.flatMap((s) => s.paras), ...r.luck.now];
+      assert.equal(r.sections.some((s) => s.key === "wuxing"), false, "五行谁补谁不在长文里再写一遍");
+      const sha = r.sections.find((s) => s.key === "sha");
+      const shaText = sha.paras.join("");
+      assert.match(shaText, /你的.+落在 TA /);
+      assert.match(shaText, /TA 的.+落在你/);
+      for (const key of ["year", "month", "hour"]) {
+        const s = r.sections.find((x) => x.key === key);
+        if (!s || /没填出生时间/.test(s.paras[0])) continue;
+        assert.ok(s.paras.length >= 3, key);
+        assert.match(s.paras.join(""), /对你是.+对 TA 是/);
+      }
+      const mind = r.sections.find((s) => s.key === "mind");
+      assert.ok(mind.paras.length >= 3 && /用过头/.test(mind.paras.join("")));
+      assert.ok(r.good.length >= 1 && r.rub.length >= 1);
+      assert.match(r.tip, /你/);
+      assert.match(r.tip, /TA/);
+      const all = [r.roles.care.text, r.roles.lead.text, ...r.roles.feel, ...r.roles.daily, ...r.sections.flatMap((s) => s.paras), ...r.good, ...r.rub, r.tip, ...r.luck.now];
       for (const s of all) assert.doesNotMatch(s, /\d+\s*分|不合适|离婚|分手|克夫|克妻|相克|大凶|undefined|null|NaN/, s);
       n++;
     }
   }
   assert.ok(n > 100);
+});
+
+test("遮挡只留开头几句，不带后文和每一天", () => {
+  const r = pairDetail(people[0], people[1], "lover", { a: { sex: "男", birthYear: 1990 }, b: { sex: "女", birthYear: 1995 } });
+  const p = pairPeek(r);
+  const all = r.sections.flatMap((s) => s.paras);
+  assert.deepEqual(Object.keys(p), ["lines"]);
+  assert.ok(p.lines.length >= 1 && p.lines.length <= 5);
+  assert.equal(p.lines[0], all[0]);
+  assert.ok(all.length > p.lines.length);
+  assert.equal(p.lines.includes(all.at(-1)), false);
+  const w = weeksPeek(pairWeeks(people[0], people[1], "lover", { year: 2026, month: 11, day: 4 }));
+  assert.equal(w.length, 3);
+  assert.deepEqual(Object.keys(w[0]).sort(), ["label", "read"]);
+  assert.equal(typeof w[0].days, "undefined");
+  assert.ok(w[0].read.length > 8);
 });
 
 test("你和 TA 对调：照顾和拿主意的方向跟着对调", () => {

@@ -178,12 +178,13 @@ function PayBands({ layers }) {
   }}></i>`)}</span>`;
 }
 const peekBus = new Set();
-let peekNow = null;
-function publishPeek(full) { peekNow = full; peekBus.forEach((fn) => fn()); }
-function usePeek() {
+// 八字、合盘、近期关系各留各的开头。合成一份的话，后到的会把前一个盖成假横线。
+const peekNow = { chart: null, pair: null, month: null };
+function publishPeek(slot, full) { peekNow[slot] = full; peekBus.forEach((fn) => fn()); }
+function usePeek(slot) {
   const [n, setN] = useState(0);
   useEffect(() => { const fn = () => setN((x) => x + 1); peekBus.add(fn); return () => peekBus.delete(fn); }, []);
-  return n >= 0 ? peekNow : null;
+  return n >= 0 ? peekNow[slot] : null;
 }
 function splitLead(text) {
   const s = String(text || "").trim();
@@ -218,6 +219,16 @@ function gateBlocks(id, full) {
   }
   if (id === "book") {
     const lines = (full.stages || []).filter((s) => s.career).slice(0, 4).map((s) => `${s.ages}　${s.career}`);
+    if (!lines.length) return null;
+    return [{ lead: lines[0], rest: lines.slice(1) }];
+  }
+  if (id === "pair") {
+    const lines = (full.lines || []).filter((x) => typeof x === "string" && x);
+    if (!lines.length) return null;
+    return [{ lead: lines[0], rest: lines.slice(1, 5) }];
+  }
+  if (id === "month") {
+    const lines = (full.weeks || []).map((w) => [w.label, w.read].filter(Boolean).join("　")).filter(Boolean);
     if (!lines.length) return null;
     return [{ lead: lines[0], rest: lines.slice(1) }];
   }
@@ -275,7 +286,7 @@ function WallPick() {
 function BuyRow({ id, owned, extra }) {
   const acct = useContext(AcctCtx);
   const picked = useWall();
-  const peek = usePeek();
+  const peek = usePeek(id === "pair" ? "pair" : id === "month" ? "month" : "chart");
   if (owned) return null;
   const sku = SKUS[id];
   const wall = wallHost() ? picked : "gate";

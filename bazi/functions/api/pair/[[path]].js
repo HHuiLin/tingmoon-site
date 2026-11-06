@@ -9,7 +9,7 @@ import { checkChart } from "../content/[module].js";
 import { entitled, chartKeyOf } from "../../../paid/entitlement.js";
 import { holderHasPaid } from "../../../paid/sku-pay.js";
 import { clientIp, overLimit, COSTS, currentUser, hasUnlock } from "../../../paid/account.js";
-import { pairDetail, pairWeeks } from "../../../paid/pair-full.js";
+import { pairDetail, pairPeek, pairWeeks, weeksPeek } from "../../../paid/pair-full.js";
 import { repOfChart } from "../../../engine/pair.js";
 import { originOk } from "../../../server/origin.js";
 
@@ -47,7 +47,10 @@ async function find(env, id) {
 
 const metaOf = (c) => ({ sex: c.sex, birthYear: c.birthYear });
 // 检查权限，通过了就生成详细解读。key 是“这一对”的摘要，解锁绑在它上面
-async function full({ env, request, a, b, relation, key, oldKey, spend }) {
+async function full({ env, request, a, b, relation, key, oldKey, spend, peek }) {
+  const built = () => pairDetail(repOfChart(a), repOfChart(b), relation, { a: metaOf(a), b: metaOf(b) });
+  // 没付款只给遮挡用的开头。这一支不扣额度，也不把长文交出去。
+  if (peek === true) return reply(200, { detail: pairPeek(built()), peek: true });
   // 旧版邀请的解锁绑在“邀请编号”上；现在统一绑在“这一对的命盘”上，旧的解锁照样认
   if (oldKey) {
     const user = await currentUser(env, request);
@@ -68,6 +71,7 @@ const ACTIONS = {
     if (bad) return reply(400, { error: bad });
     if (await overLimit(env, "pair-full", clientIp(request), 120)) return reply(429, { error: SLOW });
     const keys = [await chartKeyOf(body.a), await chartKeyOf(body.b)].sort();
+    if (body.peek === true) return full({ env, request, a: body.a, b: body.b, relation: body.relation, peek: true });
     if (await holderHasPaid(env, body.holder, ["pair"], keys)) return reply(200, { detail: pairDetail(repOfChart(body.a), repOfChart(body.b), body.relation, { a: metaOf(body.a), b: metaOf(body.b) }) });
     return full({ env, request, a: body.a, b: body.b, relation: body.relation, key: await sha256("pair|" + keys.join("|")), spend: body.spend });
   },
@@ -78,8 +82,9 @@ const ACTIONS = {
     if (!RELATIONS.includes(body.relation)) return reply(400, { error: "关系不对" });
     const bad = checkChart(body.a) || checkChart(body.b);
     if (bad) return reply(400, { error: bad });
-    if (env.PAID_PREVIEW !== "1" && !(await holderHasPaid(env, body.holder, ["month", "yearMember"]))) return reply(402, { error: "近期关系还没开放", need: "closed" });
     if (await overLimit(env, "pair-weeks", clientIp(request), 120)) return reply(429, { error: SLOW });
+    if (body.peek === true) return reply(200, { weeks: weeksPeek(pairWeeks(repOfChart(body.a), repOfChart(body.b), body.relation)), peek: true });
+    if (env.PAID_PREVIEW !== "1" && !(await holderHasPaid(env, body.holder, ["month", "yearMember"]))) return reply(402, { error: "近期关系还没开放", need: "closed" });
     return reply(200, { weeks: pairWeeks(repOfChart(body.a), repOfChart(body.b), body.relation) });
   },
   // 邀请里的两个人：凭各自的凭证
@@ -96,6 +101,7 @@ const ACTIONS = {
     if (row.b_hash === h) [a, b] = [b, a];
     const keys = [await chartKeyOf(a), await chartKeyOf(b)].sort();
     const relation = body.relation || row.relation;
+    if (body.peek === true) return full({ env, request, a, b, relation, peek: true });
     if (await holderHasPaid(env, body.holder, ["pair"], keys)) return reply(200, { detail: pairDetail(repOfChart(a), repOfChart(b), relation, { a: metaOf(a), b: metaOf(b) }) });
     return full({ env, request, a, b, relation, key: await sha256("pair|" + keys.join("|")), oldKey: await sha256("pair|invite|" + id), spend: body.spend });
   },

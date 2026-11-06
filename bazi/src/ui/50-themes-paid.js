@@ -133,7 +133,7 @@ function usePaid(data, rep) {
       if (gen !== loadGen.current) return;
       if (body.peek) content.preview = true;
       setFull(content);
-      publishPeek(content);
+      publishPeek("chart", content);
       setState("idle");
       if (spend) acct.refresh();
     } catch (e) {
