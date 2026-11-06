@@ -84,8 +84,7 @@
 .sum-seal { position: absolute; right: -6px; top: -26px; font-family: var(--serif); font-weight: 900; font-size: 9.5rem;
   line-height: 1; color: var(--copper); opacity: .3; pointer-events: none; user-select: none; } /* 铜色：山水是灰墨，字靠颜色分开，不用去动山水 */
 /* 卡片背景的山水：和解锁块那幅不同，靠右下，左边淡出；压得很淡，字都在它上面 */
-.sum-ss { position: absolute; right: 0; bottom: 0; width: 74%; height: 100%; background: var(--ink-2); opacity: .2; pointer-events: none;
-  -webkit-mask: url("share/shanshui-card.webp") right bottom / cover no-repeat; mask: url("share/shanshui-card.webp") right bottom / cover no-repeat; }
+.sum-ss { position: absolute; right: 0; bottom: 0; width: 74%; height: 100%; background: var(--ink-2); opacity: .2; pointer-events: none; }
 @media (max-width: 639px) {
   .sum-ss { width: 100%; opacity: .16; }
   .summary { padding: 16px 14px 14px; }

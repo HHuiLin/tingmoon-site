@@ -82,7 +82,6 @@
 .lock h3 { font-size: 1.05rem; margin-bottom: 8px; }
 .lock ul { margin: 0 0 12px; padding-left: 1.2em; color: var(--ink-2); line-height: 1.9; }
 /* 山水：图只当遮罩，墨色用现有的中墨，底色就是页面自己的；不接鼠标 */
-.shanshui { width: 100%; background: var(--ink-2); pointer-events: none;
-  -webkit-mask: url("share/shanshui.webp") center bottom / cover no-repeat; mask: url("share/shanshui.webp") center bottom / cover no-repeat; }
+.shanshui { width: 100%; background: var(--ink-2); pointer-events: none; }
 .lock { position: relative; overflow: hidden; padding-bottom: 148px; }
 .lock-ss { position: absolute; left: 0; right: 0; bottom: 0; height: 140px; opacity: .75; }

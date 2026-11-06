@@ -133,8 +133,7 @@
   }
 }
 .buy-dlg { --card: max(4px, calc(var(--shell) - var(--inset) - var(--edge))); position: relative; }
-.buy-ss { position: absolute; right: 0; top: 0; width: 58%; height: 132px; background: var(--ink-2); opacity: .14; pointer-events: none;
-  -webkit-mask: url("share/shanshui-card.webp") right top / cover no-repeat; mask: url("share/shanshui-card.webp") right top / cover no-repeat; }
+.buy-ss { position: absolute; right: 0; top: 0; width: 58%; height: 132px; background: var(--ink-2); opacity: .14; pointer-events: none; }
 .buy-dlg .acct-title, .buy-dlg .bu-steps, .buy-dlg .bu-panel { position: relative; }
 .buy-dlg .acct-title { margin: 0; }
 .buy-dlg .bu-steps { margin-top: 16px; gap: 8px; }

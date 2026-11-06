@@ -401,7 +401,7 @@ function BuyDialog() {
   const waiting = phase === "wait";
   const fen = slip?.fen ?? sku.fen;
   return html`<div className=${"buy-dlg" + (done ? " is-done" : "")}>
-    <div className="buy-ss" aria-hidden="true"></div>
+    <div className="buy-ss" style=${maskStyle("shanshui-card.webp", "right top")} aria-hidden="true"></div>
     <h2 className="acct-title">${step === 1 ? "定价" : done ? "已开通" : "付款"}</h2>
     <${Steps} step=${step} canPay=${step === 2} settled=${done} go=${go} a="选择" />
     <div className=${"bu-panel bu-" + dir} key=${step}>

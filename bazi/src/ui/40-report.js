@@ -112,7 +112,7 @@ function Summary({ data, rep, onShare }) {
   const g = rep.geju;
   const t = GEJU_TEXT[g.god];
   return html`<div className=${"summary e-" + rep.me}>
-    <div className="sum-ss" aria-hidden="true"></div>
+    <div className="sum-ss" style=${maskStyle("shanshui-card.webp", "right bottom")} aria-hidden="true"></div>
     <span className="sum-seal" aria-hidden="true">${day.gan}</span>
     ${onShare && html`<${ShareMark} onClick=${() => onShare("summary")} />`}
     <p className="sum-me">日主是<b className=${"e-" + rep.me}>${day.gan}</b>，属${g.yang ? "阳" : "阴"}${rep.me}，像${STEM_IMAGE[day.gan]}</p>

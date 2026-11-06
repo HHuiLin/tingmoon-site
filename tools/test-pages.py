@@ -9,9 +9,9 @@ import sys
 from html.parser import HTMLParser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PAGES = ["index.html", "shufang.html", "yiyang.html", "404.html"]
+PAGES = ["index.html", "shufang.html", "yiyang.html", "404.html", "legal.html"]
 # 这些页面要有的基础信息（404 不需要被搜到，所以只查语言和 viewport）
-NEED_META = {"index.html": ["description", "canonical"], "shufang.html": ["description", "canonical"], "yiyang.html": ["description", "canonical"], "404.html": []}
+NEED_META = {"index.html": ["description", "canonical"], "shufang.html": ["description", "canonical"], "yiyang.html": ["description", "canonical"], "404.html": [], "legal.html": ["description", "canonical"]}
 # 按钮没有文字，但名字是脚本运行后设置的（aria-label），所以不算错
 EMPTY_BUTTON_OK = {"shiling"}
 VOID = {"meta", "link", "img", "br", "hr", "input", "source", "area", "base", "col", "embed", "track", "wbr"}

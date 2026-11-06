@@ -14,8 +14,24 @@ function makePlace(prov, city, dist) {
   const name = (city.name === prov.name ? "" : city.name) + (d ? (city.name === prov.name ? "" : " ") + d.name : "");
   return { province: prov.name, city: city.name, dist: d ? d.name : null, name: name || prov.name, lon: d ? d.lon : city.lon };
 }
-const PLACES = GEO.flatMap((p) => p.cities.flatMap((c) => [makePlace(p, c, null), ...c.d.map(([n, lon]) => makePlace(p, c, { name: n, lon }))]))
-  .filter((x, i, a) => a.findIndex((y) => y.province === x.province && y.name === x.name) === i);
+// 搜索用的出生地。全国区县有三千多条，而且旧写法每加一条都要回头把整表再扫一遍。
+// 打开页面时先不算，第一次在出生地里打字再整理，免得表单还没出来就卡住
+let placeIndex = null;
+function allPlaces() {
+  if (placeIndex) return placeIndex;
+  const seen = new Set();
+  const out = [];
+  for (const p of GEO) for (const c of p.cities) {
+    for (const x of [makePlace(p, c, null), ...c.d.map(([n, lon]) => makePlace(p, c, { name: n, lon }))]) {
+      const k = x.province + "\0" + x.name;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(x);
+    }
+  }
+  placeIndex = out;
+  return out;
+}
 const defaultPlace = () => {
   const p = GEO.find((g) => g.name === "浙江省"), c = p.cities.find((x) => x.name === "杭州市"), d = c.d.find((x) => x[0] === "西湖区");
   return makePlace(p, c, { name: d[0], lon: d[1] });
@@ -255,7 +271,7 @@ function PlaceField({ value, onChange }) {
   const [custom, setCustom] = useState({ name: "", lon: null });
   const hits = useMemo(() => {
     const s = q.trim();
-    return s ? PLACES.filter((x) => x.name.includes(s) || x.province.includes(s)).slice(0, 60) : [];
+    return s ? allPlaces().filter((x) => x.name.includes(s) || x.province.includes(s)).slice(0, 60) : [];
   }, [q]);
   const isCustom = value && value.province === "自定义";
   const show = () => {
@@ -369,22 +385,16 @@ function checkBirth(v, ta) {
   if (v.timeMode === "clock" && !v.city) throw new Error(`还没选${who}出生地。不知道出生地，可以改选“只知道时辰”`);
 }
 
-// 打开页面：排过自己的命盘就直接显示自己的（要等账号状态读出来，免得先闪一下示例）；从没排过才排一个示例，让人知道会得到什么
-function useShowMine(form, ta, run) {
-  const acct = useContext(AcctCtx);
-  const started = useRef(null);
-  // 本机记着命盘就马上显示（退出登录时会清掉它），不等账号状态读回来；读回来后发现登录已失效，再收回
-  useEffect(() => {
-    if (ta || started.current) return;
-    const mine = mineLoad();
-    if (!mine) return;
-    started.current = "mine";
-    form.setFieldsValue(mine); run(mine, false, true);
-  }, []);
-  useEffect(() => {
-    if (ta || !acct.ready || started.current) return;
-    started.current = "sample";
-  }, [acct.ready]);
+// 这台设备上排过自己的命盘，打开的第一眼就用它。不要先画出空白表单再补上：
+// 空白那一帧会把首页山水挂出来，浏览器跟着把整张大图下载下来，结果马上又拆掉。
+function restoredChart() {
+  const raw = mineLoad();
+  if (!raw) return null;
+  try {
+    checkBirth(raw, false);
+    const input = toInput({ ...raw, dst: raw.dst === undefined ? null : raw.dst });
+    return { input, raw, result: paiPan(input), sample: false, restored: true, name: raw.name };
+  } catch { return null; }
 }
 
 const DstItem = ({ hint, suggest }) => html`
@@ -446,9 +456,10 @@ function PlaceBlock({ ta, abroad, timeMode, dst }) {
   <//>`;
 }
 
-function BirthForm({ onResult, ta = false, onCancel, submit }) {
+const BirthForm = React.memo(function BirthForm({ onResult, ta = false, onCancel, submit }) {
   const [form] = Form.useForm();
   const [error, setError] = useState(null);
+  const [initial] = useState(() => (ta ? TA_INITIAL : mineLoad() || TA_INITIAL));
   const watched = useBirthWatch(form);
   const dst = useDstHint(watched);
 
@@ -462,11 +473,9 @@ function BirthForm({ onResult, ta = false, onCancel, submit }) {
       setError(e.message);
     }
   };
-  useShowMine(form, ta, run);
-
   return html`
   <${Card} className="form-card">
-    <${Form} form=${form} layout="vertical" initialValues=${TA_INITIAL} onFinish=${(v) => run(v)} onValuesChange=${(ch) => syncDependents(form, ch)} requiredMark=${false}>
+    <${Form} form=${form} layout="vertical" initialValues=${initial} onFinish=${(v) => run(v)} onValuesChange=${(ch) => syncDependents(form, ch)} requiredMark=${false}>
       ${ta && html`<${Form.Item} name="name" label="TA 的称呼（可不填）">
         <${Input} maxLength=${10} placeholder="比如 小林，结果里会用这个称呼" />
       <//>`}
@@ -487,5 +496,5 @@ function BirthForm({ onResult, ta = false, onCancel, submit }) {
       ${error && html`<${Alert} type="error" message=${error} showIcon style=${{ marginTop: 16 }} />`}
     <//>
   <//>`;
-}
+});
 

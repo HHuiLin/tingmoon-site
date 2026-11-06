@@ -1,10 +1,8 @@
 function Report({ data, page, go }) {
   const rep = useMemo(() => buildReport(data.result, data.result.solarDate.year, data.result.currentYear), [data]);
-  // 两页都留在页面里，切换只是显示 / 隐藏，不用每次重新搭；完整命盘第一次打开时才搭，之后一直留着
-  const [chartBuilt, setChartBuilt] = useState(page === "chart");
-  if (page === "chart" && !chartBuilt) setChartBuilt(true);
-  const [luckBuilt, setLuckBuilt] = useState(page === "luck");
-  if (page === "luck" && !luckBuilt) setLuckBuilt(true);
+  // 当前这一页马上搭。去过的页留着，切回来不用重画。没打开过的合盘、命盘、大运先不搭，免得第一次出结果时把用不到的页也算一遍
+  const [seen, setSeen] = useState(() => new Set([page]));
+  if (!seen.has(page)) setSeen(new Set(seen).add(page));
   // 改了出生信息再排一次：内容是原地换的，用户常看不出变了没有。让正在看的这页各节再淡入一次（第一次显示时 CSS 已经淡入过）
   const shown = useRef(false);
   useEffect(() => {
@@ -20,7 +18,7 @@ function Report({ data, page, go }) {
   const [share, setShare] = useState(null);
   const onShare = data.sample ? null : (start) => setShare({ start });
   return html`<div className="report">
-    <div className="page" hidden=${page !== "main"}>
+    ${seen.has("main") && html`<div className="page" hidden=${page !== "main"}>
       <${Today} paid=${paid} />
       <${Cover} data=${data} rep=${rep} onShare=${onShare} />
       <${Cycle} rep=${rep} />
@@ -31,11 +29,11 @@ function Report({ data, page, go }) {
       <${Themes} paid=${paid} />
       <${Comfort} data=${data} rep=${rep} paid=${paid} />
       <${FullVersion} data=${data} rep=${rep} paid=${paid} />
-    </div>
-    <div className="page" hidden=${page !== "pair"}><${PairPage} data=${data} rep=${rep} go=${go} /></div>
-    <div className="page" hidden=${page !== "near"}><${NearPage} data=${data} rep=${rep} /></div>
-    ${chartBuilt && html`<div className="page" hidden=${page !== "chart"}><${ChartPage} data=${data} rep=${rep} /></div>`}
-    ${luckBuilt && html`<div className="page" hidden=${page !== "luck"}><${LuckPage} data=${data} rep=${rep} /></div>`}
+    </div>`}
+    ${seen.has("pair") && html`<div className="page" hidden=${page !== "pair"}><${PairPage} data=${data} rep=${rep} go=${go} /></div>`}
+    ${seen.has("near") && html`<div className="page" hidden=${page !== "near"}><${NearPage} data=${data} rep=${rep} /></div>`}
+    ${seen.has("chart") && html`<div className="page" hidden=${page !== "chart"}><${ChartPage} data=${data} rep=${rep} /></div>`}
+    ${seen.has("luck") && html`<div className="page" hidden=${page !== "luck"}><${LuckPage} data=${data} rep=${rep} /></div>`}
     ${share && html`<${ShareSheet} cards=${shareCards(data, rep)} start=${share.start} onClose=${() => setShare(null)} />`}
   </div>`;
 }
@@ -70,20 +68,10 @@ function PageTabs({ page, go }) {
   </div>`;
 }
 
-// 排盘时右边先出的骨架屏：形状和报告的几大块对得上，淡淡地闪
-function ReportSkeleton() {
-  return html`<div className="skel" role="status" aria-label="正在排盘">
-    <div className="skel-b skel-h" /><div className="skel-b skel-t" /><div className="skel-b skel-p" /><div className="skel-b skel-p short" />
-    <div className="skel-row"><div className="skel-b skel-c" /><div className="skel-b skel-c" /><div className="skel-b skel-c" /><div className="skel-b skel-c" /></div>
-    <div className="skel-b skel-t" /><div className="skel-b skel-big" />
-    <div className="skel-b skel-t" /><div className="skel-b skel-p" /><div className="skel-b skel-p" /><div className="skel-b skel-p short" />
-    <p className="cap skel-say">正在排盘，校正出生地的太阳时间…</p>
-  </div>`;
-}
-
 function App() {
   const dark = useDark();
-  const [data, setData] = useState(null);
+  const uiTheme = useMemo(() => themeFor(dark), [dark]);
+  const [data, setData] = useState(restoredChart);
   const [page, setPage] = useState(pageOfUrl);
   useEffect(() => {
     const back = () => setPage((cur) => { scrollOf.current[cur] = scrollY; return pageOfUrl(); });
@@ -100,31 +88,25 @@ function App() {
   };
   useLayoutEffect(() => { scrollTo({ top: scrollOf.current[page] || 0 }); }, [page]);
   const acct = useAccountState();
-  // 第一次出结果：先换成两栏、右边是骨架屏，停一小会儿（让人觉得在排盘），再淡入报告；之后改了信息重排就直接原地换
-  const [busy, setBusy] = useState(false);
-  const show = (d) => {
+  // 算完就显示。以前会故意再等 1 秒多，只为了让人看见“正在排盘”，结果已经出来了还在空等
+  const onResult = useCallback((d) => {
     const first = !data;
     if (!d.sample) mineSave(d);
     scrollOf.current = {};
     if (first && !d.sample && !d.restored) {
       // 网址停在“合盘首页”“完整命盘”这些页上时，第一次排完盘还是先看自己的八字；只有点邀请链接（#pair/编号）进来的，才直接进合盘
       if (page !== "main" && !/^#pair\/[\w-]{16,40}$/.test(location.hash)) { history.replaceState(null, "", location.pathname + location.search); setPage("main"); }
-      setBusy(true);
       scrollTo({ top: 0 });
-      setTimeout(() => { setData(d); setBusy(false); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1100);
-      return;
     }
     setData(d);
     if (!first) requestAnimationFrame(() => document.querySelector("main .page:not([hidden]) section")?.scrollIntoView({ behavior: "smooth" }));
-  };
-  // 排盘不登录。填好就出结果，不等账号
-  const onResult = (d) => show(d);
-  // 手机上：第一页还是示例时，示例总结在表单前面；完整命盘页、双人匹配页，内容在表单前面
-  const intro = !data && !busy; // 还没有命盘：页面上只有填写出生信息的表单
+  }, [data, page]);
+  // 还没有命盘：页面上只有填写出生信息的表单
+  const intro = !data;
   const order = intro ? " intro" : page !== "main" ? " chart-first" : data?.sample ? " sample-first" : "";
   const inviteId = (location.hash.match(/^#pair\/([\w-]{16,40})$/) || [])[1];
   return html`
-  <${ConfigProvider} theme=${themeFor(dark)}>
+  <${ConfigProvider} theme=${uiTheme}>
   <${AcctCtx.Provider} value=${acct}>
     <${AccountLayer} />
     <header className="bar">
@@ -138,11 +120,10 @@ function App() {
         <${BirthForm} onResult=${onResult} />
       </aside>
       <main>
-      ${busy && html`<${ReportSkeleton} />`}
       ${data && html`<${Guard} reset=${data}><${Report} data=${data} page=${page} go=${go} /><//>`}
       ${data && html`<${WallPick} />`}
       <div className="foot">
-        <p>这份报告按传统八字理论解读，是了解自己的一个角度，不是对未来的保证。健康、投资、婚姻这类大事，以现实情况和专业意见为准。</p>
+        <p>这是认识自己的工具，按传统八字写成，不是对未来的保证，也不作为医疗、投资、婚姻或重大决定的依据。<a href="/legal">服务条款和隐私说明</a></p>
         <p>命理只能陪你想一想，代替不了身边的人。心里难受、一个人扛不住时，找信任的人说说，或拨打心理援助热线 <a href="tel:12356">12356</a>。</p>
       </div>
     </main></div></div>

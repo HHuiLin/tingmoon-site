@@ -20,7 +20,7 @@ const {
   pairMatch, repOfChart, VOICES, PAIR_RELATIONS, shishenOf, CANGGAN, liuyueOf, monthIndexAt, luckRelations, liunianGz,
 } = await loadEngine();
 
-const { useState, useEffect, useLayoutEffect, useMemo, useRef, useContext } = React;
+const { useState, useEffect, useLayoutEffect, useMemo, useRef, useContext, useCallback } = React;
 const {
   ConfigProvider, theme, Form, Segmented, InputNumber, Checkbox, Select, Input,
   Button, Card, Tag, Alert, Collapse, Popover, Timeline, Table, Space, Tabs, Skeleton,

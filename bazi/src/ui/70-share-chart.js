@@ -56,12 +56,27 @@ const imgCache = {};
 function loadImg(src) {
   return (imgCache[src] ||= new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; }));
 }
+// 二维码脚本大约 58KB，只有画分享图才用。不放进打开页面时要等的那一批
+let qrLib = null;
+function loadQrLib() {
+  if (window.qrcode) return Promise.resolve();
+  if (!qrLib) {
+    qrLib = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "vendor/qrcode-generator-1.4.4.js";
+      s.onload = () => (window.qrcode ? resolve() : reject());
+      s.onerror = () => reject();
+      document.head.appendChild(s);
+    });
+  }
+  return qrLib;
+}
 
 // 画一张 3:4 的图（1080×1440）
 async function drawCard(card) {
   const W = 1080, H = 1440, M = 96;
   const A = SHARE_ART[card.me] || SHARE_ART.土, [sf, sw, sh, srot] = SHARE_SEAL[card.gan];
-  const [bg, seal] = await Promise.all([loadImg(A.src), loadImg(`share/seal-${sf}.png`)]);
+  const [bg, seal] = await Promise.all([loadImg(A.src), loadImg(`share/seal-${sf}.png`), loadQrLib().catch(() => {})]);
   const cv = document.createElement("canvas");
   cv.width = W; cv.height = H;
   const x = cv.getContext("2d");

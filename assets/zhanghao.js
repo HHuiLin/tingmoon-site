@@ -225,7 +225,7 @@
           el("label", { class: "zh-chk" }, remember, "记住我"),
           el("button", { class: "zh-lk", type: "button", onclick: () => { mode = "reset"; sent = false; paint(); } }, "忘记密码？")));
         if (mode === "register") form.append(el("label", { class: "zh-chk" }, agree,
-          el("span", {}, "我已阅读并同意", el("a", { href: LEGAL, target: "_blank", rel: "noopener" }, "服务条款和隐私说明"), "。内容是了解自己的一个角度，不是保证。")));
+          el("span", {}, "我已阅读并同意", el("a", { href: LEGAL, target: "_blank", rel: "noopener" }, "服务条款和隐私说明"), "。这是认识自己的工具，不作为医疗、投资、婚姻或重大决定的依据。")));
         form.append(err);
         const go = el("button", { class: "zh-b main", type: "submit" }, mode === "login" ? "登录" : mode === "register" ? "注册并登录" : "重设并登录");
         form.append(go);

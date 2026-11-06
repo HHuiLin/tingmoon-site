@@ -1,5 +1,11 @@
 // ---------------------------------------------------------------------------
-const ShanShui = ({ className = "" }) => html`<div className=${"shanshui " + className} aria-hidden="true"></div>`;
+// 山水图不写进样式表。写进去的话，浏览器一解析样式就会把整张图下载下来，不管这块有没有画出来。
+// 图只挂在真正出现的那一块上：没排过盘才下大图，出了结果才下卡片上的小图，打开定价才用同一张小图。
+const maskStyle = (file, pos) => {
+  const v = `url("share/${file}") ${pos} / cover no-repeat`;
+  return { WebkitMask: v, mask: v };
+};
+const ShanShui = ({ className = "" }) => html`<div className=${"shanshui " + className} style=${maskStyle("shanshui.webp", "center bottom")} aria-hidden="true"></div>`;
 
 // ---------------------------------------------------------------------------
 // 账号和额度。账号状态从 /api/account/me 来；接口没开（线上没设 ACCOUNT_OPEN）或读不到时 open 是 false，

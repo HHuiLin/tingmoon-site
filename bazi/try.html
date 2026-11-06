@@ -233,8 +233,7 @@ h3 { font-size: 1.1rem; }
 .sum-seal { position: absolute; right: -6px; top: -26px; font-family: var(--serif); font-weight: 900; font-size: 9.5rem;
   line-height: 1; color: var(--copper); opacity: .3; pointer-events: none; user-select: none; } /* 铜色：山水是灰墨，字靠颜色分开，不用去动山水 */
 /* 卡片背景的山水：和解锁块那幅不同，靠右下，左边淡出；压得很淡，字都在它上面 */
-.sum-ss { position: absolute; right: 0; bottom: 0; width: 74%; height: 100%; background: var(--ink-2); opacity: .2; pointer-events: none;
-  -webkit-mask: url("share/shanshui-card.webp") right bottom / cover no-repeat; mask: url("share/shanshui-card.webp") right bottom / cover no-repeat; }
+.sum-ss { position: absolute; right: 0; bottom: 0; width: 74%; height: 100%; background: var(--ink-2); opacity: .2; pointer-events: none; }
 @media (max-width: 639px) {
   .sum-ss { width: 100%; opacity: .16; }
   .summary { padding: 16px 14px 14px; }
@@ -714,8 +713,7 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .lock h3 { font-size: 1.05rem; margin-bottom: 8px; }
 .lock ul { margin: 0 0 12px; padding-left: 1.2em; color: var(--ink-2); line-height: 1.9; }
 /* 山水：图只当遮罩，墨色用现有的中墨，底色就是页面自己的；不接鼠标 */
-.shanshui { width: 100%; background: var(--ink-2); pointer-events: none;
-  -webkit-mask: url("share/shanshui.webp") center bottom / cover no-repeat; mask: url("share/shanshui.webp") center bottom / cover no-repeat; }
+.shanshui { width: 100%; background: var(--ink-2); pointer-events: none; }
 .lock { position: relative; overflow: hidden; padding-bottom: 148px; }
 .lock-ss { position: absolute; left: 0; right: 0; bottom: 0; height: 140px; opacity: .75; }
 /* 账号和额度 */
@@ -853,8 +851,7 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
   }
 }
 .buy-dlg { --card: max(4px, calc(var(--shell) - var(--inset) - var(--edge))); position: relative; }
-.buy-ss { position: absolute; right: 0; top: 0; width: 58%; height: 132px; background: var(--ink-2); opacity: .14; pointer-events: none;
-  -webkit-mask: url("share/shanshui-card.webp") right top / cover no-repeat; mask: url("share/shanshui-card.webp") right top / cover no-repeat; }
+.buy-ss { position: absolute; right: 0; top: 0; width: 58%; height: 132px; background: var(--ink-2); opacity: .14; pointer-events: none; }
 .buy-dlg .acct-title, .buy-dlg .bu-steps, .buy-dlg .bu-panel { position: relative; }
 .buy-dlg .acct-title { margin: 0; }
 .buy-dlg .bu-steps { margin-top: 16px; gap: 8px; }
@@ -1134,6 +1131,7 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 @keyframes boot-shine { from { background-position: 100% 50%; } to { background-position: 0 50%; } }
 @media (prefers-reduced-motion: reduce) { .boot-col i { animation: none; } }
 .loading { margin-top: 6px; font-size: .82rem; color: var(--ink-3); }
+.loading a { color: var(--copper); }
 .boot.failed .boot-col i { animation: none; }
 /* 表格统一成全站的样子：只有细横线分行，没有竖线、没有格子、没有色块、没有阴影。
    命盘卡本身就是表格，不再套一层边框。 */
@@ -1177,7 +1175,7 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
     <div class="boot-wrap">
       <div class="boot-col boot-side"><i class="t"></i><i class="h"></i><i></i><i class="s"></i><i class="card"></i></div>
       <div class="boot-col"><i class="t"></i><i class="card"></i><i class="h"></i><i></i><i></i><i class="s"></i>
-        <p class="loading">正在加载…</p></div>
+        <p class="loading">正在加载…<br><a href="/legal">服务条款和隐私说明</a></p></div>
     </div>
   </div>
 </div>
@@ -1190,7 +1188,7 @@ if (location.hostname.endsWith(".pages.dev")) location.replace("https://bazi.tin
 setTimeout(function () {
   var p = document.querySelector("#root .loading");
   if (!p) return;
-  p.innerHTML = "页面没有加载出来，可能是网络连不上<br>检查网络后刷新一下";
+  p.innerHTML = "页面没有加载出来，可能是网络连不上<br>检查网络后刷新一下<br><a href=\"/legal\">服务条款和隐私说明</a>";
   document.querySelector("#root .boot").classList.add("failed");
 }, 15000);
 </script>
@@ -1203,9 +1201,9 @@ setTimeout(function () {
 <script defer src="vendor/dayjs-1.11.13.min.js"></script>
 <script defer src="vendor/antd-slim-5.24.9.min.js"></script>
 <script defer src="vendor/htm-3.1.1.umd.js"></script>
-<script defer src="vendor/qrcode-generator-1.4.4.js"></script>
+<!-- 二维码在画分享图时再加载（src/ui/70-share-chart.js），不挡打开页面 -->
 
-<script src="vendor/fangfuzhi.js"></script>
+<script defer src="vendor/fangfuzhi.js"></script>
 <script defer src="vendor/zhanghao.js" data-mount="manual"></script>
 <script type="module">
 // 界面脚本打包：开始（由 tools/build-ui.mjs 生成，不要手改；界面脚本在 src/ui/ 里改）
@@ -1231,7 +1229,7 @@ const {
   pairMatch, repOfChart, VOICES, PAIR_RELATIONS, shishenOf, CANGGAN, liuyueOf, monthIndexAt, luckRelations, liunianGz,
 } = await loadEngine();
 
-const { useState, useEffect, useLayoutEffect, useMemo, useRef, useContext } = React;
+const { useState, useEffect, useLayoutEffect, useMemo, useRef, useContext, useCallback } = React;
 const {
   ConfigProvider, theme, Form, Segmented, InputNumber, Checkbox, Select, Input,
   Button, Card, Tag, Alert, Collapse, Popover, Timeline, Table, Space, Tabs, Skeleton,
@@ -1288,7 +1286,13 @@ function themeFor(dark) {
 // 山水：share/shanshui.webp 是 LingDong- 的 {Shan, Shui}*（github.com/LingDong-/shan-shui-inf，MIT，Copyright (c) 2018 Lingdong Huang）
 // 画出来的，tools/make-shanshui.py 去掉了纸色。它只当遮罩用，墨色走 CSS 变量，所以融得进白天和夜间的底色
 // ---------------------------------------------------------------------------
-const ShanShui = ({ className = "" }) => html`<div className=${"shanshui " + className} aria-hidden="true"></div>`;
+// 山水图不写进样式表。写进去的话，浏览器一解析样式就会把整张图下载下来，不管这块有没有画出来。
+// 图只挂在真正出现的那一块上：没排过盘才下大图，出了结果才下卡片上的小图，打开定价才用同一张小图。
+const maskStyle = (file, pos) => {
+  const v = `url("share/${file}") ${pos} / cover no-repeat`;
+  return { WebkitMask: v, mask: v };
+};
+const ShanShui = ({ className = "" }) => html`<div className=${"shanshui " + className} style=${maskStyle("shanshui.webp", "center bottom")} aria-hidden="true"></div>`;
 
 // ---------------------------------------------------------------------------
 // 账号和额度。账号状态从 /api/account/me 来；接口没开（线上没设 ACCOUNT_OPEN）或读不到时 open 是 false，
@@ -2073,7 +2077,7 @@ function BuyDialog() {
   const waiting = phase === "wait";
   const fen = slip?.fen ?? sku.fen;
   return html`<div className=${"buy-dlg" + (done ? " is-done" : "")}>
-    <div className="buy-ss" aria-hidden="true"></div>
+    <div className="buy-ss" style=${maskStyle("shanshui-card.webp", "right top")} aria-hidden="true"></div>
     <h2 className="acct-title">${step === 1 ? "定价" : done ? "已开通" : "付款"}</h2>
     <${Steps} step=${step} canPay=${step === 2} settled=${done} go=${go} a="选择" />
     <div className=${"bu-panel bu-" + dir} key=${step}>
@@ -2274,8 +2278,24 @@ function makePlace(prov, city, dist) {
   const name = (city.name === prov.name ? "" : city.name) + (d ? (city.name === prov.name ? "" : " ") + d.name : "");
   return { province: prov.name, city: city.name, dist: d ? d.name : null, name: name || prov.name, lon: d ? d.lon : city.lon };
 }
-const PLACES = GEO.flatMap((p) => p.cities.flatMap((c) => [makePlace(p, c, null), ...c.d.map(([n, lon]) => makePlace(p, c, { name: n, lon }))]))
-  .filter((x, i, a) => a.findIndex((y) => y.province === x.province && y.name === x.name) === i);
+// 搜索用的出生地。全国区县有三千多条，而且旧写法每加一条都要回头把整表再扫一遍。
+// 打开页面时先不算，第一次在出生地里打字再整理，免得表单还没出来就卡住
+let placeIndex = null;
+function allPlaces() {
+  if (placeIndex) return placeIndex;
+  const seen = new Set();
+  const out = [];
+  for (const p of GEO) for (const c of p.cities) {
+    for (const x of [makePlace(p, c, null), ...c.d.map(([n, lon]) => makePlace(p, c, { name: n, lon }))]) {
+      const k = x.province + "\0" + x.name;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(x);
+    }
+  }
+  placeIndex = out;
+  return out;
+}
 const defaultPlace = () => {
   const p = GEO.find((g) => g.name === "浙江省"), c = p.cities.find((x) => x.name === "杭州市"), d = c.d.find((x) => x[0] === "西湖区");
   return makePlace(p, c, { name: d[0], lon: d[1] });
@@ -2515,7 +2535,7 @@ function PlaceField({ value, onChange }) {
   const [custom, setCustom] = useState({ name: "", lon: null });
   const hits = useMemo(() => {
     const s = q.trim();
-    return s ? PLACES.filter((x) => x.name.includes(s) || x.province.includes(s)).slice(0, 60) : [];
+    return s ? allPlaces().filter((x) => x.name.includes(s) || x.province.includes(s)).slice(0, 60) : [];
   }, [q]);
   const isCustom = value && value.province === "自定义";
   const show = () => {
@@ -2629,22 +2649,16 @@ function checkBirth(v, ta) {
   if (v.timeMode === "clock" && !v.city) throw new Error(`还没选${who}出生地。不知道出生地，可以改选“只知道时辰”`);
 }
 
-// 打开页面：排过自己的命盘就直接显示自己的（要等账号状态读出来，免得先闪一下示例）；从没排过才排一个示例，让人知道会得到什么
-function useShowMine(form, ta, run) {
-  const acct = useContext(AcctCtx);
-  const started = useRef(null);
-  // 本机记着命盘就马上显示（退出登录时会清掉它），不等账号状态读回来；读回来后发现登录已失效，再收回
-  useEffect(() => {
-    if (ta || started.current) return;
-    const mine = mineLoad();
-    if (!mine) return;
-    started.current = "mine";
-    form.setFieldsValue(mine); run(mine, false, true);
-  }, []);
-  useEffect(() => {
-    if (ta || !acct.ready || started.current) return;
-    started.current = "sample";
-  }, [acct.ready]);
+// 这台设备上排过自己的命盘，打开的第一眼就用它。不要先画出空白表单再补上：
+// 空白那一帧会把首页山水挂出来，浏览器跟着把整张大图下载下来，结果马上又拆掉。
+function restoredChart() {
+  const raw = mineLoad();
+  if (!raw) return null;
+  try {
+    checkBirth(raw, false);
+    const input = toInput({ ...raw, dst: raw.dst === undefined ? null : raw.dst });
+    return { input, raw, result: paiPan(input), sample: false, restored: true, name: raw.name };
+  } catch { return null; }
 }
 
 const DstItem = ({ hint, suggest }) => html`
@@ -2706,9 +2720,10 @@ function PlaceBlock({ ta, abroad, timeMode, dst }) {
   <//>`;
 }
 
-function BirthForm({ onResult, ta = false, onCancel, submit }) {
+const BirthForm = React.memo(function BirthForm({ onResult, ta = false, onCancel, submit }) {
   const [form] = Form.useForm();
   const [error, setError] = useState(null);
+  const [initial] = useState(() => (ta ? TA_INITIAL : mineLoad() || TA_INITIAL));
   const watched = useBirthWatch(form);
   const dst = useDstHint(watched);
 
@@ -2722,11 +2737,9 @@ function BirthForm({ onResult, ta = false, onCancel, submit }) {
       setError(e.message);
     }
   };
-  useShowMine(form, ta, run);
-
   return html`
   <${Card} className="form-card">
-    <${Form} form=${form} layout="vertical" initialValues=${TA_INITIAL} onFinish=${(v) => run(v)} onValuesChange=${(ch) => syncDependents(form, ch)} requiredMark=${false}>
+    <${Form} form=${form} layout="vertical" initialValues=${initial} onFinish=${(v) => run(v)} onValuesChange=${(ch) => syncDependents(form, ch)} requiredMark=${false}>
       ${ta && html`<${Form.Item} name="name" label="TA 的称呼（可不填）">
         <${Input} maxLength=${10} placeholder="比如 小林，结果里会用这个称呼" />
       <//>`}
@@ -2747,7 +2760,7 @@ function BirthForm({ onResult, ta = false, onCancel, submit }) {
       ${error && html`<${Alert} type="error" message=${error} showIcon style=${{ marginTop: 16 }} />`}
     <//>
   <//>`;
-}
+});
 
 // ---------------------------------------------------------------------------
 // 报告各节
@@ -2863,7 +2876,7 @@ function Summary({ data, rep, onShare }) {
   const g = rep.geju;
   const t = GEJU_TEXT[g.god];
   return html`<div className=${"summary e-" + rep.me}>
-    <div className="sum-ss" aria-hidden="true"></div>
+    <div className="sum-ss" style=${maskStyle("shanshui-card.webp", "right bottom")} aria-hidden="true"></div>
     <span className="sum-seal" aria-hidden="true">${day.gan}</span>
     ${onShare && html`<${ShareMark} onClick=${() => onShare("summary")} />`}
     <p className="sum-me">日主是<b className=${"e-" + rep.me}>${day.gan}</b>，属${g.yang ? "阳" : "阴"}${rep.me}，像${STEM_IMAGE[day.gan]}</p>
@@ -4250,12 +4263,27 @@ const imgCache = {};
 function loadImg(src) {
   return (imgCache[src] ||= new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; }));
 }
+// 二维码脚本大约 58KB，只有画分享图才用。不放进打开页面时要等的那一批
+let qrLib = null;
+function loadQrLib() {
+  if (window.qrcode) return Promise.resolve();
+  if (!qrLib) {
+    qrLib = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "vendor/qrcode-generator-1.4.4.js";
+      s.onload = () => (window.qrcode ? resolve() : reject());
+      s.onerror = () => reject();
+      document.head.appendChild(s);
+    });
+  }
+  return qrLib;
+}
 
 // 画一张 3:4 的图（1080×1440）
 async function drawCard(card) {
   const W = 1080, H = 1440, M = 96;
   const A = SHARE_ART[card.me] || SHARE_ART.土, [sf, sw, sh, srot] = SHARE_SEAL[card.gan];
-  const [bg, seal] = await Promise.all([loadImg(A.src), loadImg(`share/seal-${sf}.png`)]);
+  const [bg, seal] = await Promise.all([loadImg(A.src), loadImg(`share/seal-${sf}.png`), loadQrLib().catch(() => {})]);
   const cv = document.createElement("canvas");
   cv.width = W; cv.height = H;
   const x = cv.getContext("2d");
@@ -4730,11 +4758,9 @@ function LuckPage({ data, rep }) {
 
 function Report({ data, page, go }) {
   const rep = useMemo(() => buildReport(data.result, data.result.solarDate.year, data.result.currentYear), [data]);
-  // 两页都留在页面里，切换只是显示 / 隐藏，不用每次重新搭；完整命盘第一次打开时才搭，之后一直留着
-  const [chartBuilt, setChartBuilt] = useState(page === "chart");
-  if (page === "chart" && !chartBuilt) setChartBuilt(true);
-  const [luckBuilt, setLuckBuilt] = useState(page === "luck");
-  if (page === "luck" && !luckBuilt) setLuckBuilt(true);
+  // 当前这一页马上搭。去过的页留着，切回来不用重画。没打开过的合盘、命盘、大运先不搭，免得第一次出结果时把用不到的页也算一遍
+  const [seen, setSeen] = useState(() => new Set([page]));
+  if (!seen.has(page)) setSeen(new Set(seen).add(page));
   // 改了出生信息再排一次：内容是原地换的，用户常看不出变了没有。让正在看的这页各节再淡入一次（第一次显示时 CSS 已经淡入过）
   const shown = useRef(false);
   useEffect(() => {
@@ -4750,7 +4776,7 @@ function Report({ data, page, go }) {
   const [share, setShare] = useState(null);
   const onShare = data.sample ? null : (start) => setShare({ start });
   return html`<div className="report">
-    <div className="page" hidden=${page !== "main"}>
+    ${seen.has("main") && html`<div className="page" hidden=${page !== "main"}>
       <${Today} paid=${paid} />
       <${Cover} data=${data} rep=${rep} onShare=${onShare} />
       <${Cycle} rep=${rep} />
@@ -4761,11 +4787,11 @@ function Report({ data, page, go }) {
       <${Themes} paid=${paid} />
       <${Comfort} data=${data} rep=${rep} paid=${paid} />
       <${FullVersion} data=${data} rep=${rep} paid=${paid} />
-    </div>
-    <div className="page" hidden=${page !== "pair"}><${PairPage} data=${data} rep=${rep} go=${go} /></div>
-    <div className="page" hidden=${page !== "near"}><${NearPage} data=${data} rep=${rep} /></div>
-    ${chartBuilt && html`<div className="page" hidden=${page !== "chart"}><${ChartPage} data=${data} rep=${rep} /></div>`}
-    ${luckBuilt && html`<div className="page" hidden=${page !== "luck"}><${LuckPage} data=${data} rep=${rep} /></div>`}
+    </div>`}
+    ${seen.has("pair") && html`<div className="page" hidden=${page !== "pair"}><${PairPage} data=${data} rep=${rep} go=${go} /></div>`}
+    ${seen.has("near") && html`<div className="page" hidden=${page !== "near"}><${NearPage} data=${data} rep=${rep} /></div>`}
+    ${seen.has("chart") && html`<div className="page" hidden=${page !== "chart"}><${ChartPage} data=${data} rep=${rep} /></div>`}
+    ${seen.has("luck") && html`<div className="page" hidden=${page !== "luck"}><${LuckPage} data=${data} rep=${rep} /></div>`}
     ${share && html`<${ShareSheet} cards=${shareCards(data, rep)} start=${share.start} onClose=${() => setShare(null)} />`}
   </div>`;
 }
@@ -4800,20 +4826,10 @@ function PageTabs({ page, go }) {
   </div>`;
 }
 
-// 排盘时右边先出的骨架屏：形状和报告的几大块对得上，淡淡地闪
-function ReportSkeleton() {
-  return html`<div className="skel" role="status" aria-label="正在排盘">
-    <div className="skel-b skel-h" /><div className="skel-b skel-t" /><div className="skel-b skel-p" /><div className="skel-b skel-p short" />
-    <div className="skel-row"><div className="skel-b skel-c" /><div className="skel-b skel-c" /><div className="skel-b skel-c" /><div className="skel-b skel-c" /></div>
-    <div className="skel-b skel-t" /><div className="skel-b skel-big" />
-    <div className="skel-b skel-t" /><div className="skel-b skel-p" /><div className="skel-b skel-p" /><div className="skel-b skel-p short" />
-    <p className="cap skel-say">正在排盘，校正出生地的太阳时间…</p>
-  </div>`;
-}
-
 function App() {
   const dark = useDark();
-  const [data, setData] = useState(null);
+  const uiTheme = useMemo(() => themeFor(dark), [dark]);
+  const [data, setData] = useState(restoredChart);
   const [page, setPage] = useState(pageOfUrl);
   useEffect(() => {
     const back = () => setPage((cur) => { scrollOf.current[cur] = scrollY; return pageOfUrl(); });
@@ -4830,31 +4846,25 @@ function App() {
   };
   useLayoutEffect(() => { scrollTo({ top: scrollOf.current[page] || 0 }); }, [page]);
   const acct = useAccountState();
-  // 第一次出结果：先换成两栏、右边是骨架屏，停一小会儿（让人觉得在排盘），再淡入报告；之后改了信息重排就直接原地换
-  const [busy, setBusy] = useState(false);
-  const show = (d) => {
+  // 算完就显示。以前会故意再等 1 秒多，只为了让人看见“正在排盘”，结果已经出来了还在空等
+  const onResult = useCallback((d) => {
     const first = !data;
     if (!d.sample) mineSave(d);
     scrollOf.current = {};
     if (first && !d.sample && !d.restored) {
       // 网址停在“合盘首页”“完整命盘”这些页上时，第一次排完盘还是先看自己的八字；只有点邀请链接（#pair/编号）进来的，才直接进合盘
       if (page !== "main" && !/^#pair\/[\w-]{16,40}$/.test(location.hash)) { history.replaceState(null, "", location.pathname + location.search); setPage("main"); }
-      setBusy(true);
       scrollTo({ top: 0 });
-      setTimeout(() => { setData(d); setBusy(false); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1100);
-      return;
     }
     setData(d);
     if (!first) requestAnimationFrame(() => document.querySelector("main .page:not([hidden]) section")?.scrollIntoView({ behavior: "smooth" }));
-  };
-  // 排盘不登录。填好就出结果，不等账号
-  const onResult = (d) => show(d);
-  // 手机上：第一页还是示例时，示例总结在表单前面；完整命盘页、双人匹配页，内容在表单前面
-  const intro = !data && !busy; // 还没有命盘：页面上只有填写出生信息的表单
+  }, [data, page]);
+  // 还没有命盘：页面上只有填写出生信息的表单
+  const intro = !data;
   const order = intro ? " intro" : page !== "main" ? " chart-first" : data?.sample ? " sample-first" : "";
   const inviteId = (location.hash.match(/^#pair\/([\w-]{16,40})$/) || [])[1];
   return html`
-  <${ConfigProvider} theme=${themeFor(dark)}>
+  <${ConfigProvider} theme=${uiTheme}>
   <${AcctCtx.Provider} value=${acct}>
     <${AccountLayer} />
     <header className="bar">
@@ -4868,11 +4878,10 @@ function App() {
         <${BirthForm} onResult=${onResult} />
       </aside>
       <main>
-      ${busy && html`<${ReportSkeleton} />`}
       ${data && html`<${Guard} reset=${data}><${Report} data=${data} page=${page} go=${go} /><//>`}
       ${data && html`<${WallPick} />`}
       <div className="foot">
-        <p>这份报告按传统八字理论解读，是了解自己的一个角度，不是对未来的保证。健康、投资、婚姻这类大事，以现实情况和专业意见为准。</p>
+        <p>这是认识自己的工具，按传统八字写成，不是对未来的保证，也不作为医疗、投资、婚姻或重大决定的依据。<a href="/legal">服务条款和隐私说明</a></p>
         <p>命理只能陪你想一想，代替不了身边的人。心里难受、一个人扛不住时，找信任的人说说，或拨打心理援助热线 <a href="tel:12356">12356</a>。</p>
       </div>
     </main></div></div>

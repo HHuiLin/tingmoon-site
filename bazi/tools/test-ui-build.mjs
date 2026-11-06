@@ -15,4 +15,17 @@ for (const [dir, ext, what] of [["src/styles", ".css", "样式"], ["src/ui", ".j
   ok(`每个${what}文件都不是空的，且以换行结尾`, files.every((f) => { const t = readFileSync(join(root, dir, f), "utf8"); return t.trim() !== "" && t.endsWith("\n"); }));
 }
 ok("try.html 是最新的（src/ 拼出来和它一样）", !buildUi({ check: true }).changed);
+// 山水图的地址若留在样式表里，浏览器打开页面就会下载，不管那一块有没有画出来。
+// 这条对不上时：样式表里又能搜到 share/shanshui，或真正画出来的那一块不再自己带这张图。
+const css = readdirSync(join(root, "src/styles")).filter((f) => f.endsWith(".css")).map((f) => readFileSync(join(root, "src/styles", f), "utf8")).join("\n");
+ok("样式表里没有山水图地址", !/shanshui(?:-card)?\.webp/.test(css));
+const shan = readFileSync(join(root, "src/ui/10-account.js"), "utf8");
+const summary = readFileSync(join(root, "src/ui/40-report.js"), "utf8");
+const buy = readFileSync(join(root, "src/ui/15-buy.js"), "utf8");
+ok("没排盘时的大图只挂在山水那一块上", /maskStyle\("shanshui\.webp", "center bottom"\)/.test(shan));
+ok("结果页的小图只挂在总结笺上", /maskStyle\("shanshui-card\.webp", "right bottom"\)/.test(summary));
+ok("定价弹窗的小图只挂在弹窗那一块上", /maskStyle\("shanshui-card\.webp", "right top"\)/.test(buy));
+const app = readFileSync(join(root, "src/ui/90-app.js"), "utf8");
+const form = readFileSync(join(root, "src/ui/30-form.js"), "utf8");
+ok("这台设备已有命盘时，第一眼就用它，不先挂首页山水", /useState\(restoredChart\)/.test(app) && /function restoredChart\(/.test(form) && !/useShowMine/.test(form));
 process.exit(failed ? 1 : 0);
