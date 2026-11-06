@@ -15,18 +15,22 @@ function chartOf(data, rep) {
 }
 
 function FullTheme({ title, t }) {
-  const list = (label, items) => items.length > 0 && html`<${React.Fragment}><h4>${label}</h4><ul>${items.map((x, i) => html`<li key=${i}>${x}。</li>`)}</ul><//>`;
+  const list = (label, items) => Array.isArray(items) && items.length > 0 && html`<${React.Fragment}><h4>${label}</h4><ul>${items.map((x, i) => html`<li key=${i}>${x}。</li>`)}</ul><//>`;
+  if (!t) return null;
   return html`<div className="full-theme">
     <h3>${title}</h3>
-    ${t.deep.map((x, i) => html`<p key=${i} className="ft-deep">${x}</p>`)}
+    ${(t.deep || []).map((x, i) => html`<p key=${i} className="ft-deep">${x}</p>`)}
     ${list("不顺的时候", t.hard)}
     ${list("你的优势", t.strengths)}
     ${list("可以留意的地方", t.cautions)}
     ${list("建议", t.advice)}
-    <h4>今年</h4><p>${t.year}</p>
-    <${Basis}>${t.basis}<//>
+    ${t.year && html`<${React.Fragment}><h4>今年</h4><p>${t.year}</p><//>`}
+    ${t.basis && html`<${Basis}>${t.basis}<//>`}
   </div>`;
 }
+
+// 开通的一瞬间，手里还是遮挡用的开头。等全文到了再换，不要拿开头去画全文。
+const ready = (paid, id) => paid.owned(id) && paid.full && !paid.full.preview;
 
 function Themes({ paid }) {
   const full = paid.full;
@@ -34,7 +38,7 @@ function Themes({ paid }) {
   <section id="themes">
     <h2>事业、财运、感情、人际</h2>
     ${paid.owned("themes")
-      ? (full ? THEMES.map(({ key, title }) => html`<${FullTheme} key=${key} title=${title} t=${full[key]} />`) : html`<p className="cap">正在写</p>`)
+      ? (ready(paid, "themes") ? THEMES.map(({ key, title }) => html`<${FullTheme} key=${key} title=${title} t=${full[key]} />`) : html`<p className="cap">正在写</p>`)
       : html`<${BuyRow} id="themes" />`}
   </section>`;
 }
@@ -42,7 +46,7 @@ function Themes({ paid }) {
 function PaidYear({ data, paid }) {
   const full = paid.full;
   if (!paid.owned("year")) return html`<${BuyRow} id="year" />`;
-  if (!full?.months) return html`<p className="cap">正在写</p>`;
+  if (!ready(paid, "year") || !full.months?.list) return html`<p className="cap">正在写</p>`;
   const m = full.months;
   return html`<div className="full-theme">
     <ul className="mo-list">${m.list.map((row) => html`<li key=${row.gz} className=${row.now ? "now" : ""}>
@@ -56,7 +60,7 @@ function PaidYear({ data, paid }) {
 function PaidDecade({ paid }) {
   const s = paid.full?.stages?.find((x) => x.now) || paid.full?.stages?.[0];
   if (!paid.owned("decade")) return html`<${BuyRow} id="decade" />`;
-  if (!s) return html`<p className="cap">正在写</p>`;
+  if (!ready(paid, "decade") || !s?.career) return html`<p className="cap">正在写</p>`;
   return html`<div className="dy-paid">
     <p>事业：${s.career}</p>
     <p>感情：${s.love}</p>
@@ -67,7 +71,7 @@ function PaidDecade({ paid }) {
 function PaidBook({ data, paid }) {
   const full = paid.full;
   if (!paid.owned("book")) return html`<${BuyRow} id="book" />`;
-  if (!full) return html`<p className="cap">正在写</p>`;
+  if (!ready(paid, "book") || !Array.isArray(full.stages) || !full.comfort?.letter) return html`<p className="cap">正在写</p>`;
   return html`<${React.Fragment}>
     <div className="full-stages">
       ${full.stages.map((s) => html`<div className=${"st" + (s.now ? " now" : "")} key=${s.ages}>
@@ -127,6 +131,7 @@ function usePaid(data, rep) {
       }
       const content = await fetchContent("themes", body, "完整版");
       if (gen !== loadGen.current) return;
+      if (body.peek) content.preview = true;
       setFull(content);
       publishPeek(content);
       setState("idle");
@@ -161,7 +166,7 @@ function usePaid(data, rep) {
 // 页面最上面的“今天”：买了完整版以后才有，每天打开都不一样
 function Today({ paid }) {
   const t = paid.full?.today;
-  if (!paid.owned?.("today") || !t) return null;
+  if (!ready(paid, "today") || !t?.note) return null;
   return html`<section id="today" className="today">
     <p className="today-head"><b>今天</b><span>${t.date} · <${Gz} s=${t.gz} />日</span>${t.weather && html`<span className=${"wx wx-" + t.hits}>${t.weather}</span>`}</p>
     <p className="today-say">${t.note}</p>

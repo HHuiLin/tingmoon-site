@@ -44,7 +44,8 @@ const pairRemember =(rec) => pairSave([rec, ...pairLoad().filter((x) => x.id !==
 const pairForget = (id) => pairSave(pairLoad().filter((x) => x.id !== id));
 const pairApi = async (path, body) => {
   // 断网时 fetch 抛出的是英文的 “Failed to fetch”，换成一句人话
-  const res = await fetch("/api/pair" + path, body === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+  const payload = body === undefined ? undefined : { ...body, holder: payHolder() };
+  const res = await fetch("/api/pair" + path, payload === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) })
     .catch(() => { throw new Error("网络不太好，过一会儿再试"); });
   const j = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(j.error || "网络不太好，过一会儿再试"), { status: res.status, need: j.need });

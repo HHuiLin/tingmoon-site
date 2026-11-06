@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { Miniflare } from "miniflare";
 import { onRequest } from "../functions/api/account/[action].js";
 import { onRequestPost as contentPost } from "../functions/api/content/[module].js";
-import { SKU_PACKS } from "../paid/sku-pay.js";
+import { SKU_PACKS, holderHasPaid } from "../paid/sku-pay.js";
 import { ORDER_RE, allocOrderId, randomOrderId } from "../paid/order-id.js";
 import { chartKeyOf } from "../paid/entitlement.js";
 
@@ -105,6 +105,7 @@ const themeId = (await hit("sku-order", { sku: "themes", holder, chartKey: mine 
 await hit("grant", { orderId: themeId }, { auth: env.ADMIN_TOKEN });
 const themeView = (await read({ holder })).json.content;
 ok("买了四主题能看建议，看不到长信", !!themeView.career?.advice && !themeView.comfort);
+ok("买过的项目认得出，没买的认不出", await holderHasPaid({ DB }, holder, ["themes"], [mine]) && !(await holderHasPaid({ DB }, holder, ["pair"], [mine])) && !(await holderHasPaid({ DB }, other, ["themes"], [mine])));
 ok("别人的凭证拿不到正文", (await read({ holder: other })).json.need === "login");
 const preview = await read({}, { DB, PAID_PREVIEW: "1" });
 ok("本机预览仍给完整版", preview.status === 200 && !!preview.json.content?.today && !!preview.json.content?.career?.advice);

@@ -7,6 +7,7 @@
 
 import { checkChart } from "../content/[module].js";
 import { entitled, chartKeyOf } from "../../../paid/entitlement.js";
+import { holderHasPaid } from "../../../paid/sku-pay.js";
 import { clientIp, overLimit, COSTS, currentUser, hasUnlock } from "../../../paid/account.js";
 import { pairDetail, pairWeeks } from "../../../paid/pair-full.js";
 import { repOfChart } from "../../../engine/pair.js";
@@ -67,6 +68,7 @@ const ACTIONS = {
     if (bad) return reply(400, { error: bad });
     if (await overLimit(env, "pair-full", clientIp(request), 120)) return reply(429, { error: SLOW });
     const keys = [await chartKeyOf(body.a), await chartKeyOf(body.b)].sort();
+    if (await holderHasPaid(env, body.holder, ["pair"], keys)) return reply(200, { detail: pairDetail(repOfChart(body.a), repOfChart(body.b), body.relation, { a: metaOf(body.a), b: metaOf(body.b) }) });
     return full({ env, request, a: body.a, b: body.b, relation: body.relation, key: await sha256("pair|" + keys.join("|")), spend: body.spend });
   },
   // 近期关系：会变，归会员。线上会员还没接上，只有本机预览返回内容；页面上再按会员是否开通决定显示
@@ -76,7 +78,7 @@ const ACTIONS = {
     if (!RELATIONS.includes(body.relation)) return reply(400, { error: "关系不对" });
     const bad = checkChart(body.a) || checkChart(body.b);
     if (bad) return reply(400, { error: bad });
-    if (env.PAID_PREVIEW !== "1") return reply(402, { error: "近期关系还没开放", need: "closed" });
+    if (env.PAID_PREVIEW !== "1" && !(await holderHasPaid(env, body.holder, ["month", "yearMember"]))) return reply(402, { error: "近期关系还没开放", need: "closed" });
     if (await overLimit(env, "pair-weeks", clientIp(request), 120)) return reply(429, { error: SLOW });
     return reply(200, { weeks: pairWeeks(repOfChart(body.a), repOfChart(body.b), body.relation) });
   },
@@ -93,7 +95,9 @@ const ACTIONS = {
     let a = JSON.parse(row.a_chart), b = JSON.parse(row.b_chart);
     if (row.b_hash === h) [a, b] = [b, a];
     const keys = [await chartKeyOf(a), await chartKeyOf(b)].sort();
-    return full({ env, request, a, b, relation: body.relation || row.relation, key: await sha256("pair|" + keys.join("|")), oldKey: await sha256("pair|invite|" + id), spend: body.spend });
+    const relation = body.relation || row.relation;
+    if (await holderHasPaid(env, body.holder, ["pair"], keys)) return reply(200, { detail: pairDetail(repOfChart(a), repOfChart(b), relation, { a: metaOf(a), b: metaOf(b) }) });
+    return full({ env, request, a, b, relation, key: await sha256("pair|" + keys.join("|")), oldKey: await sha256("pair|invite|" + id), spend: body.spend });
   },
 
   // A 创建邀请

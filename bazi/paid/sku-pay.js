@@ -120,6 +120,18 @@ export async function paidSkus(env, holder, chartKey) {
   return [...new Set(results.map((r) => r.sku))];
 }
 
+// 这台浏览器有没有买过这些项目里的一个。chartKeys 给出才按命盘对，不给就只认人。
+export async function holderHasPaid(env, holder, skus, chartKeys) {
+  if (!holderOk(holder) || !Array.isArray(skus) || !skus.length) return false;
+  const keys = Array.isArray(chartKeys) ? chartKeys.filter((k) => typeof k === "string" && /^[0-9a-f]{64}$/.test(k)) : null;
+  if (keys && !keys.length) return false;
+  const hash = await sha256(holder);
+  const skuMarks = skus.map(() => "?").join(",");
+  const keySql = keys ? ` AND chart_key IN (${keys.map(() => "?").join(",")})` : "";
+  const row = await env.DB.prepare(`SELECT 1 AS n FROM sku_orders WHERE holder_hash = ? AND status = 'paid' AND sku IN (${skuMarks})${keySql} LIMIT 1`).bind(hash, ...skus, ...(keys || [])).first();
+  return !!row;
+}
+
 export async function findSkuOrder(env, orderId) {
   const id = normSkuId(orderId);
   if (!id) return null;
