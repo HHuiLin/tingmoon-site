@@ -156,7 +156,7 @@ function usePaid(data, rep) {
   const tick = useOwnTick();
   const [chartKey, setChartKey] = useState(null);
   const chart = chartOf(data, rep);
-  useEffect(() => { paidReg = { chart, load }; return () => { if (paidReg?.load === load) paidReg = null; }; }, [rep]);
+  useEffect(() => { paidReg = { chart, load, rep }; return () => { if (paidReg?.load === load) paidReg = null; }; }, [rep]);
   useEffect(() => { let stale = false; chartKeyInBrowser(chart).then((k) => { if (!stale) setChartKey(k); }); return () => { stale = true; }; }, [rep]);
   const owned = (id) => covers(ownRead(), chartKey, id);
   useEffect(() => { load(false); }, [rep, tick]);

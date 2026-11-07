@@ -1928,41 +1928,119 @@ function splitLead(text) {
   }
   return s.length <= 28 ? { lead: s, more: "" } : { lead: s.slice(0, 28), more: s.slice(28) };
 }
+// 免费版已经讲过的意思。同一组里的词换个说法也算重复，遮挡里整句拿掉。
+const ECHO = [
+  ["同辈", "朋友", "伙伴", "合伙", "比拼", "竞争", "拼实力", "合作", "人脉"],
+  ["开销", "花钱", "借贷", "钱包"],
+  ["学习", "充电", "进修", "考证", "照应", "请教"],
+  ["手艺", "作品", "口碑"],
+  ["表达", "突破", "换路", "换赛道", "创意"],
+  ["挣钱", "业绩", "收入", "外快", "机会"],
+  ["职位", "晋升", "责任"],
+  ["压力", "挑战", "扛事", "难做"],
+  ["独处", "钻研"],
+  ["宜蓄力", "宜稳进", "宜进取", "有顺有卡"],
+  ["好胜", "不服输", "想赢", "拼到底"],
+  ["规矩"],
+];
+function freeSaid(rep) {
+  if (!rep) return "";
+  const bits = [];
+  const g = rep.geju;
+  const day = rep.table?.find((t) => t.key === "day");
+  if (day && typeof STEM_IMAGE !== "undefined") bits.push(STEM_IMAGE[day.gan]);
+  if (g && typeof GEJU_TEXT !== "undefined" && GEJU_TEXT[g.god]) {
+    const t = GEJU_TEXT[g.god];
+    bits.push(t.title, t.trait, t.ask);
+    if (g.combo && typeof COMBO_TEXT !== "undefined") bits.push(COMBO_TEXT[g.combo]);
+  }
+  if (typeof godVoices === "function") godVoices(rep).slice(0, 2).forEach((v) => bits.push(v.tag, v.good, v.over));
+  const say = (gz, gods) => { const f = fortune(rep, gz, gods); bits.push(f.text, f.weather); };
+  for (const d of rep.dayun || []) if (d.shishen) say(d.gz, d.shishen);
+  if (rep.year?.shishen) say(rep.year.gz, rep.year.shishen);
+  if (rep.nowStep && typeof gzGods === "function" && typeof dyAdvice === "function") {
+    const [gan, zhi] = gzGods(day.gan, rep.nowStep.gz);
+    bits.push(dyAdvice(rep, rep.nowStep, gan, zhi));
+  }
+  if (typeof liuyueOf === "function" && rep.year && day) {
+    const months = liuyueOf(rep.year.year);
+    const nowUs = Date.now() * 1000;
+    const m = months.reduce((cur, x) => (x.startUs <= nowUs ? x : cur), months[0]);
+    if (m) say(m.gz, gzGods(day.gan, m.gz).join(" · "));
+  }
+  if (typeof comfortFree === "function") {
+    const c = comfortFree(rep);
+    bits.push(c.stuck, c.ease, c.now?.text);
+  }
+  return bits.filter(Boolean).join("\n");
+}
+function similarToFree(clause, said) {
+  if (!said) return false;
+  const body = String(clause)
+    .replace(/^(事业|感情|心态|财运|人际)：/, "")
+    .replace(/^\d+–\d+\s*岁/, "")
+    .replace(/^[^\u4e00-\u9fff]*前\s*5\s*年/, "")
+    .replace(/^[^\u4e00-\u9fff]*后\s*5\s*年/, "")
+    .trim();
+  const han = body.replace(/[^\u4e00-\u9fff]/g, "");
+  if (han.length < 4) return false;
+  for (let i = 0; i <= han.length - 4; i++) if (said.includes(han.slice(i, i + 4))) return true;
+  return ECHO.some((g) => g.some((w) => body.includes(w)) && g.some((w) => said.includes(w)));
+}
+// 一句里和免费版重复或相近的分句去掉。剩下不够一句，就整句不要。
+function unlike(text, said) {
+  const raw = String(text || "");
+  const label = (raw.match(/^(事业|感情|心态|财运|人际)：/) || [])[0] || "";
+  const age = (raw.match(/^\d+–\d+\s*岁[\s　]*/) || [])[0] || "";
+  const kept = raw.split(/(?<=[。；，])/).map((s) => s.trim()).filter((s) => s && !similarToFree(s, said));
+  let body = tidyCut(kept.join(""));
+  if (label && body && !body.startsWith(label)) body = label + body.replace(label, "");
+  if (age && body && !body.startsWith(age.trim()) && !body.includes(age.trim())) body = age + body;
+  return body.replace(/[^\u4e00-\u9fff]/g, "").length >= 8 ? body : "";
+}
+// 删掉半截括号，避免剩下「庚辰）：」这种残句。
+function tidyCut(body) {
+  return body
+    .replace(/[（(][^）)]*$/g, "")
+    .replace(/(^|[。；])[^。；]*[）)]：?/g, "$1")
+    .replace(/^[，；。\s　]+/, "")
+    .replace(/[，；]\s*$/, "");
+}
+function freshLines(lines, said) {
+  return lines.map((s) => unlike(s, said)).filter(Boolean);
+}
 function gateBlocks(id, full) {
   if (!full) return null;
+  const said = full.said || freeSaid(paidReg?.rep);
+  const pack = (lines) => {
+    const kept = freshLines(lines, said).slice(0, 5);
+    return kept.length ? [{ lead: kept[0], rest: kept.slice(1) }] : null;
+  };
   if (id === "decade") {
     const s = full.stages?.find((x) => x.now) || full.stages?.[0];
     if (!s) return null;
-    const bits = [`事业：${s.career}`, `感情：${s.love}`, s.mind && `心态：${s.mind}`].filter(Boolean);
-    return [{ lead: bits[0], rest: bits.slice(1) }];
+    // 事业和上面的免费大运是同一层意思。先用感情、心态，事业只留免费没写过的分句。
+    return pack([s.love && `感情：${s.love}`, s.mind && `心态：${s.mind}`, s.career && `事业：${s.career}`]);
   }
   if (id === "themes") {
-    const bits = ["career", "wealth", "love", "people"].flatMap((k) => {
+    const bits = ["love", "people", "wealth", "career"].flatMap((k) => {
       const t = full[k] || {};
       return [...(t.deep || []), t.year].filter(Boolean);
     });
-    if (!bits.length) return null;
-    return [{ lead: bits[0], rest: bits.slice(1, 5) }];
+    return pack(bits);
   }
   if (id === "year") {
-    const lines = (full.months?.list || []).slice(0, 5).map((row) => `${row.from}–${row.to}　${row.note || ""}`);
-    if (!lines.length) return null;
-    return [{ lead: lines[0], rest: lines.slice(1) }];
+    return pack((full.months?.list || []).slice(0, 5).map((row) => `${row.from}–${row.to}　${row.note || ""}`));
   }
   if (id === "book") {
-    const lines = (full.stages || []).filter((s) => s.career).slice(0, 4).map((s) => `${s.ages}　${s.career}`);
-    if (!lines.length) return null;
-    return [{ lead: lines[0], rest: lines.slice(1) }];
+    // 每一段的事业和免费大运同一句意思。遮挡用感情，免费时间表上没有这层。
+    return pack((full.stages || []).filter((s) => !s.now && (s.love || s.career)).slice(0, 4).map((s) => `${s.ages}　${s.love || s.career}`));
   }
   if (id === "pair" || id === "plate") {
-    const lines = (full.lines || []).filter((x) => typeof x === "string" && x);
-    if (!lines.length) return null;
-    return [{ lead: lines[0], rest: lines.slice(1, 5) }];
+    return pack((full.lines || []).filter((x) => typeof x === "string" && x));
   }
   if (id === "month") {
-    const lines = (full.weeks || []).map((w) => [w.label, w.read].filter(Boolean).join("　")).filter(Boolean);
-    if (!lines.length) return null;
-    return [{ lead: lines[0], rest: lines.slice(1) }];
+    return pack((full.weeks || []).map((w) => [w.label, w.read].filter(Boolean).join("　")));
   }
   return null;
 }
@@ -3607,7 +3685,7 @@ function usePaid(data, rep) {
   const tick = useOwnTick();
   const [chartKey, setChartKey] = useState(null);
   const chart = chartOf(data, rep);
-  useEffect(() => { paidReg = { chart, load }; return () => { if (paidReg?.load === load) paidReg = null; }; }, [rep]);
+  useEffect(() => { paidReg = { chart, load, rep }; return () => { if (paidReg?.load === load) paidReg = null; }; }, [rep]);
   useEffect(() => { let stale = false; chartKeyInBrowser(chart).then((k) => { if (!stale) setChartKey(k); }); return () => { stale = true; }; }, [rep]);
   const owned = (id) => covers(ownRead(), chartKey, id);
   useEffect(() => { load(false); }, [rep, tick]);
@@ -3804,7 +3882,7 @@ function PairBars({ rows, tn }) {
 
 // 合盘的详细解读是付费内容，在服务器上生成（paid/pair-full.js）。页面里直接算的只有：搭配类型、一句话、两个人的命盘。
 // req(spend, relation)：向服务器要详细解读（本机填的两个人发两张命盘；邀请里的两个人发凭证）；keyOf()：这一对的摘要，用来认出解锁过的
-function usePairFull({ req, keyOf, relation, reset, tn }) {
+function usePairFull({ req, keyOf, relation, reset, tn, said }) {
   const acct = useContext(AcctCtx);
   const [d, setD] = useState(null);
   const [state, setState] = useState("idle");
@@ -3832,7 +3910,7 @@ function usePairFull({ req, keyOf, relation, reset, tn }) {
     req(false, relation, true).then((j) => {
       if (stop || gen !== peekGen.current || j?.peek !== true) return;
       const lines = (j.detail?.lines || []).map(pairNamer(tn || "TA")).filter(Boolean);
-      if (lines.length) publishPeek("pair", { lines });
+      if (lines.length) publishPeek("pair", { lines, said });
     }).catch(() => {});
     return () => { stop = true; };
   }, [reset, relation, tn]);
@@ -4096,7 +4174,8 @@ function PairResult({ me, ta, relation, onRelation, feedbackInput, req, keyOf, t
   const base = useMemo(() => pairMatch(me.rep, ta.rep, relation), [sig, relation]);
   const tn = ta.name || "TA";
   const nm = pairNamer(tn);
-  const full = usePairFull({ req, keyOf, relation, reset: sig, tn });
+  const said = [nm(base.line), freeSaid(me.rep), freeSaid(ta.rep)].filter(Boolean).join("\n");
+  const full = usePairFull({ req, keyOf, relation, reset: sig, tn, said });
   return html`<div className="pm-result">
     ${top}
     <div className="pm-head">
@@ -4574,6 +4653,13 @@ function InviteSheet({ text, url, onClose }) {
 
 function plateLines(rep) {
   const lines = [];
+  // 神煞和干支关系先写：免费页已经讲过十神，这两样是另一层。
+  for (const t of rep.table) {
+    if (t.unknown) continue;
+    const n = (t.shensha || []).find((x) => SHA_USE[x]);
+    if (n) { lines.push(`${n}：${SHA_USE[n]}`); break; }
+  }
+  if (rep.ganzhi[0]) lines.push(relText(rep.ganzhi[0]));
   for (const t of rep.table) {
     if (t.unknown || t.key === "day") continue;
     const say = POS_SAY[t.key + "-gan"];
@@ -4584,12 +4670,6 @@ function plateLines(rep) {
     const say = POS_SAY[t.key + "-zhi"], god = t.cangShishen[0];
     if (say && GOD_HERE[god]) { lines.push(`${say}${GOD_HERE[god]}。`); break; }
   }
-  for (const t of rep.table) {
-    if (t.unknown) continue;
-    const n = (t.shensha || []).find((x) => SHA_USE[x]);
-    if (n) { lines.push(`${n}：${SHA_USE[n]}`); break; }
-  }
-  if (rep.ganzhi[0]) lines.push(relText(rep.ganzhi[0]));
   return lines.filter(Boolean);
 }
 
@@ -4605,7 +4685,7 @@ function ChartWords({ data, rep }) {
   useEffect(() => {
     if (on) return;
     const lines = plateLines(rep);
-    if (lines.length) publishPeek("plate", { lines });
+    if (lines.length) publishPeek("plate", { lines, said: freeSaid(rep) });
   }, [on, rep, tick]);
   if (!on) return html`<${BuyRow} id="plate" extra=${{ onPaid: async () => { if (key) grantOwn("plate", key); } }} />`;
   return html`<${React.Fragment}>

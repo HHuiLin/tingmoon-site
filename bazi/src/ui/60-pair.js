@@ -124,7 +124,7 @@ function PairBars({ rows, tn }) {
 
 // 合盘的详细解读是付费内容，在服务器上生成（paid/pair-full.js）。页面里直接算的只有：搭配类型、一句话、两个人的命盘。
 // req(spend, relation)：向服务器要详细解读（本机填的两个人发两张命盘；邀请里的两个人发凭证）；keyOf()：这一对的摘要，用来认出解锁过的
-function usePairFull({ req, keyOf, relation, reset, tn }) {
+function usePairFull({ req, keyOf, relation, reset, tn, said }) {
   const acct = useContext(AcctCtx);
   const [d, setD] = useState(null);
   const [state, setState] = useState("idle");
@@ -152,7 +152,7 @@ function usePairFull({ req, keyOf, relation, reset, tn }) {
     req(false, relation, true).then((j) => {
       if (stop || gen !== peekGen.current || j?.peek !== true) return;
       const lines = (j.detail?.lines || []).map(pairNamer(tn || "TA")).filter(Boolean);
-      if (lines.length) publishPeek("pair", { lines });
+      if (lines.length) publishPeek("pair", { lines, said });
     }).catch(() => {});
     return () => { stop = true; };
   }, [reset, relation, tn]);
@@ -416,7 +416,8 @@ function PairResult({ me, ta, relation, onRelation, feedbackInput, req, keyOf, t
   const base = useMemo(() => pairMatch(me.rep, ta.rep, relation), [sig, relation]);
   const tn = ta.name || "TA";
   const nm = pairNamer(tn);
-  const full = usePairFull({ req, keyOf, relation, reset: sig, tn });
+  const said = [nm(base.line), freeSaid(me.rep), freeSaid(ta.rep)].filter(Boolean).join("\n");
+  const full = usePairFull({ req, keyOf, relation, reset: sig, tn, said });
   return html`<div className="pm-result">
     ${top}
     <div className="pm-head">

@@ -210,6 +210,13 @@ function InviteSheet({ text, url, onClose }) {
 
 function plateLines(rep) {
   const lines = [];
+  // 神煞和干支关系先写：免费页已经讲过十神，这两样是另一层。
+  for (const t of rep.table) {
+    if (t.unknown) continue;
+    const n = (t.shensha || []).find((x) => SHA_USE[x]);
+    if (n) { lines.push(`${n}：${SHA_USE[n]}`); break; }
+  }
+  if (rep.ganzhi[0]) lines.push(relText(rep.ganzhi[0]));
   for (const t of rep.table) {
     if (t.unknown || t.key === "day") continue;
     const say = POS_SAY[t.key + "-gan"];
@@ -220,12 +227,6 @@ function plateLines(rep) {
     const say = POS_SAY[t.key + "-zhi"], god = t.cangShishen[0];
     if (say && GOD_HERE[god]) { lines.push(`${say}${GOD_HERE[god]}。`); break; }
   }
-  for (const t of rep.table) {
-    if (t.unknown) continue;
-    const n = (t.shensha || []).find((x) => SHA_USE[x]);
-    if (n) { lines.push(`${n}：${SHA_USE[n]}`); break; }
-  }
-  if (rep.ganzhi[0]) lines.push(relText(rep.ganzhi[0]));
   return lines.filter(Boolean);
 }
 
@@ -241,7 +242,7 @@ function ChartWords({ data, rep }) {
   useEffect(() => {
     if (on) return;
     const lines = plateLines(rep);
-    if (lines.length) publishPeek("plate", { lines });
+    if (lines.length) publishPeek("plate", { lines, said: freeSaid(rep) });
   }, [on, rep, tick]);
   if (!on) return html`<${BuyRow} id="plate" extra=${{ onPaid: async () => { if (key) grantOwn("plate", key); } }} />`;
   return html`<${React.Fragment}>
