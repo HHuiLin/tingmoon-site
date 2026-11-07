@@ -14,8 +14,106 @@ export const PAIR_RELATIONS = [
 
 const GAN_HE = ["甲己", "乙庚", "丙辛", "丁壬", "戊癸"];
 const ganHe = (a, b) => GAN_HE.includes(a + b) || GAN_HE.includes(b + a);
-// 五行“多”和全站一致：占整张命盘 21% 以上
-const isMany = (rep, el) => rep.wuxing.find((w) => w.element === el).share >= 0.21;
+
+// 一个五行在对方命盘里有多有力。沿用全站占比：28% 很多，21% 多，14% 适中，7% 少。
+// 天干透出这个五行，升一档。返回 3 强、2 中、1 弱、0 无。这个数只参与计算，不写到页面上。
+export function elementPower(rep, el) {
+  const w = rep.wuxing.find((x) => x.element === el);
+  if (!w) return 0;
+  const shown = (w.where || []).some((s) => s.includes("干"));
+  if (w.share >= 0.28 || (w.share >= 0.21 && shown)) return 3;
+  if (w.share >= 0.21 || (w.share >= 0.14 && shown)) return 2;
+  if (w.share >= 0.07) return 1;
+  return 0;
+}
+
+// 喜用是现在这套扶抑已经取好的两个五行。忌是另外两个（生我、同我、我生、我管里没被选中的）。
+// 管我的那个五行（官杀）这一期不算，和单人页的喜用神保持一致。
+export function yongJi(rep) {
+  const x = rep.xiyong;
+  if (!x.elements.length) return null;
+  const pool = [x.shengMe, x.me, SHENG[x.me], KE[x.me]];
+  return { yong: x.elements, ji: pool.filter((e) => !x.elements.includes(e)) };
+}
+
+function powerSum(rep, list) {
+  return list.reduce((sum, el) => sum + elementPower(rep, el), 0);
+}
+
+// 按强弱把五行说成“火很足、土有一些”。没有力量的不提。
+function powerPhrase(rep, list) {
+  const word = { 3: "很足", 2: "有一些", 1: "有一点" };
+  const parts = [];
+  for (const level of [3, 2, 1]) {
+    const hit = list.filter((el) => elementPower(rep, el) === level);
+    if (hit.length) parts.push(`${hit.join("、")}${word[level]}`);
+  }
+  return parts.join("、");
+}
+
+/**
+ * 喜用互补。ab 是 TA 对你的净分（TA 在你喜用上的力量 − TA 在你要少靠的五行上的力量），ba 反过来。
+ * rank 只用来看两边落在哪一档，不写到页面上。极端命盘（喜用神没结论）skip。
+ */
+export function yongshenComplement(me, ta) {
+  const mine = yongJi(me), theirs = yongJi(ta);
+  if (!mine || !theirs) return { skip: true, ab: null, ba: null, rank: null, both: false, helpA: null, helpB: null, strain: null, basis: [] };
+  const ab = powerSum(ta, mine.yong) - powerSum(ta, mine.ji);
+  const ba = powerSum(me, theirs.yong) - powerSum(me, theirs.ji);
+  const helpOf = (net, host, list) => {
+    if (net < 2) return null;
+    const phrase = powerPhrase(host, list);
+    return phrase ? { phrase, weight: net >= 4 ? 2 : 1 } : null;
+  };
+  const helpA = helpOf(ab, ta, mine.yong); // TA 补你
+  const helpB = helpOf(ba, me, theirs.yong); // 你补 TA
+  const strainBits = [];
+  if (ab <= -2) {
+    const phrase = powerPhrase(ta, mine.ji);
+    if (phrase) strainBits.push(`TA 命盘里，${phrase}，你要少靠。靠多了，你容易累。`);
+  }
+  if (ba <= -2) {
+    const phrase = powerPhrase(me, theirs.ji);
+    if (phrase) strainBits.push(`你的命盘里，${phrase}，TA 要少靠。靠多了，TA 容易累。`);
+  }
+  const both = Boolean(helpA && helpB);
+  let rank = 46;
+  if (ab >= 4 && ba >= 4) rank = 90;
+  else if ((ab >= 4 && ba >= 2) || (ba >= 4 && ab >= 2)) rank = 78;
+  else if (ab >= 2 && ba >= 2) rank = 64;
+  else if ((ab >= 2 && ba > -2) || (ba >= 2 && ab > -2)) rank = 52;
+  else if (ab <= -4 && ba <= -4) rank = 16;
+  else if (ab <= -2 || ba <= -2) rank = 32;
+  const basis = [];
+  if (helpA) basis.push(`TA 命盘里，你需要的${helpA.phrase}。`);
+  if (helpB) basis.push(`你的命盘里，TA 需要的${helpB.phrase}。`);
+  if (ab <= -2 && powerPhrase(ta, mine.ji)) basis.push(`TA 命盘里，${powerPhrase(ta, mine.ji)}，你要少靠。`);
+  if (ba <= -2 && powerPhrase(me, theirs.ji)) basis.push(`你的命盘里，${powerPhrase(me, theirs.ji)}，TA 要少靠。`);
+  return { skip: false, ab, ba, rank, both, helpA, helpB, strain: strainBits.join(""), basis };
+}
+
+// 日支相冲时，说清这一支是需要的，还是要少靠的。没冲、或是极端命盘，不另写。
+function dayZhiNote(rep, zhi, self) {
+  const pack = yongJi(rep);
+  if (!pack) return null;
+  const el = zhiEl(zhi);
+  if (pack.yong.includes(el)) {
+    return self
+      ? `你的日支是${zhi}，属${el}，这是你需要的。意见不同时，你容易先不踏实。`
+      : `TA 的日支是${zhi}，属${el}，这是 TA 需要的。意见不同时，TA 容易先不踏实。`;
+  }
+  if (!pack.ji.includes(el)) return null;
+  const mild = rep.xiyong.verdict.startsWith("中和");
+  const strong = rep.xiyong.verdict === "身强";
+  if (self) {
+    if (mild) return `你的日支是${zhi}，属${el}，${el}是你要少靠的。`;
+    if (strong) return `你的日支是${zhi}，属${el}，${el}是你要少靠的。你的力量已经够。意见不同时，你容易抢着做。`;
+    return `你的日支是${zhi}，属${el}，${el}是你要少靠的。${el}会再分走你的力量。意见不同时，你容易先累。`;
+  }
+  if (mild) return `TA 的日支是${zhi}，属${el}，${el}是 TA 要少靠的。`;
+  if (strong) return `TA 的日支是${zhi}，属${el}，${el}是 TA 要少靠的。TA 的力量已经够。意见不同时，TA 容易抢着做。`;
+  return `TA 的日支是${zhi}，属${el}，${el}是 TA 要少靠的。${el}会再分走 TA 的力量。意见不同时，TA 容易先累。`;
+}
 
 // 六种搭配：不分高低。line 是一句话；tip 按关系给“相处时可以做的一件事”
 export const PAIR_TYPES = {
@@ -104,21 +202,20 @@ export function pairMatch(me, ta, relation = "friend") {
   const iGod = showShishen(shishenOf(GAN.indexOf(dt.gan), GAN.indexOf(dm.gan))); // 你对 TA 是哪种十神
   const he = ganHe(dm.gan, dt.gan);
   const zhiHe = heWith(dm.zhi, dt.zhi), zhiChong = chongWith(dm.zhi, dt.zhi), zhiSame = dm.zhi === dt.zhi;
-  // 喜用神：你喜的五行 TA 命盘里多不多，反过来也看。命盘五行太集中、喜用神不下结论的，这一项跳过
-  const iGet = me.xiyong.elements.filter((e) => isMany(ta, e));
-  const tGet = ta.xiyong.elements.filter((e) => isMany(me, e));
+  // 喜用互补看力量，不只看过不过 21%。极端命盘喜用神没结论，这一项跳过。rank 不写到页面上。
+  const comp = yongshenComplement(me, ta);
   const vMe = godVoices(me)[0], vTa = godVoices(ta)[0];
 
-  const type = he ? "he" : zhiChong ? "spark" : iGet.length && tGet.length ? "mutual"
+  const type = he ? "he" : zhiChong ? "spark" : comp.both ? "mutual"
     : rel === "same" ? "same" : rel.endsWith("Care") ? "care" : "push";
 
   // 每条记下它来自哪种搭配，最后把和搭配类型对应的那条排到最前面
   const good = [], rub = [];
   if (he) good.push(["he", "你们的日主相合，见面就容易有亲近感，话也说得到一块。"]);
   if (zhiHe) good.push(["", "你们的日支相合，生活节奏、过日子的习惯容易合拍。"]);
-  if (iGet.length && tGet.length) good.push(["mutual", `你需要的${iGet.join("、")}，TA 命盘里多；TA 需要的${tGet.join("、")}，你命盘里多。在一起，两个人都容易觉得被补上了。`]);
-  else if (iGet.length) good.push(["", `你需要的${iGet.join("、")}，TA 命盘里多。和 TA 在一起，你容易觉得踏实、被补上了。`]);
-  else if (tGet.length) good.push(["", `TA 需要的${tGet.join("、")}，你命盘里多。TA 在你身边，容易觉得踏实、被补上了。`]);
+  if (comp.both) good.push(["mutual", `你需要的${comp.helpA.phrase}，在 TA 命盘里；TA 需要的${comp.helpB.phrase}，在你的命盘里。在一起，两个人都容易觉得被补上了。`]);
+  else if (comp.helpA) good.push(["", `TA 命盘里，你需要的${comp.helpA.phrase}。和 TA 在一起，你容易觉得踏实、被补上了。`]);
+  else if (comp.helpB) good.push(["", `你的命盘里，TA 需要的${comp.helpB.phrase}。TA 在你身边，容易觉得踏实、被补上了。`]);
   if (rel === "tCare") good.push(["care", `TA 的${elTa}生你的${elMe}，TA 在你身边，你容易安心。`]);
   if (rel === "iCare") good.push(["care", `你的${elMe}生 TA 的${elTa}，你在 TA 身边，TA 容易安心。`]);
   if (rel === "tPush") good.push(["push", `TA 的${elTa}管着你的${elMe}，你犹豫时，TA 常能推你一把。`]);
@@ -130,6 +227,12 @@ export function pairMatch(me, ta, relation = "friend") {
   // “TA”后面跟汉字时要空一格，和全站写法一致
   const who = (ta) => (ta ? "TA " : "你");
   if (zhiChong) rub.push("你们的日支相冲，作息、习惯差别大，容易为小事争起来。");
+  if (zhiChong) {
+    const mine = dayZhiNote(me, dm.zhi, true), theirs = dayZhiNote(ta, dt.zhi, false);
+    if (mine) rub.push(mine);
+    if (theirs) rub.push(theirs);
+  }
+  if (comp.strain) rub.push(comp.strain);
   if (zhiSame) rub.push("你们的日支相同，脾气上的硬处也一样，谁都不想先让一步。");
   if (rel === "tPush" || rel === "iPush") rub.push(`${who(rel === "tPush")}管的那一面用多了，${who(rel === "iPush")}会觉得喘不过气。`);
   if (rel === "tCare" || rel === "iCare") rub.push(`${who(rel === "tCare")}照顾得多，容易累；${who(rel === "iCare")}被照顾惯了，容易等对方先动。`);
@@ -144,6 +247,7 @@ export function pairMatch(me, ta, relation = "friend") {
     zhiHe ? `${dm.zhi}和${dt.zhi}是地支六合。` : zhiChong ? `${dm.zhi}和${dt.zhi}是地支六冲。` : zhiSame ? `日支都是${dm.zhi}。` : `${dm.zhi}和${dt.zhi}之间没有合、冲。`,
     me.xiyong.elements.length ? `你的喜用神是${me.xiyong.elements.join("、")}。` : "你的命盘五行很集中，喜用神说法不一，这一项没算。",
     ta.xiyong.elements.length ? `TA 的喜用神是${ta.xiyong.elements.join("、")}。` : "TA 的命盘五行很集中，喜用神说法不一，这一项没算。",
+    ...comp.basis,
   ].filter(Boolean);
 
   const t = PAIR_TYPES[type];

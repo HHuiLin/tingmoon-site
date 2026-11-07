@@ -140,6 +140,14 @@
 .buy-dlg .bu-panel { margin-top: 16px; gap: 16px; }
 .buy-dlg .bu-fade { display: grid; gap: 8px; }
 .buy-dlg .acct-status { margin: 0; font-weight: 400; color: var(--ink-2); }
+.buy-dlg .member-get { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.buy-dlg .member-get li { display: grid; gap: 2px; }
+.buy-dlg .member-get b { font-weight: 600; color: var(--ink); }
+.buy-dlg .member-get span { color: var(--ink-2); line-height: 1.55; }
+.buy-dlg .acct-pack { align-items: start; }
+.buy-dlg .acct-pack i { margin-top: 3px; }
+.buy-dlg .acct-pack em { align-self: start; }
+.buy-dlg .pack-early { grid-column: 2 / 3; color: var(--ink-2); font-weight: 400; line-height: 1.5; }
 .buy-dlg .acct-packs { gap: 8px; margin-bottom: 0; }
 .buy-dlg .acct-pack { border-radius: var(--card); background: var(--surface); padding: 12px; gap: 12px; }
 .buy-dlg .acct-pack b { line-height: 1.4; }
@@ -215,6 +223,14 @@
 .buy-dlg .pay-oid { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 10px 12px; border-radius: var(--card); background: var(--surface); border: 1px dashed color-mix(in srgb, var(--copper) 45%, var(--line)); }
 .buy-dlg .pay-oid span { display: grid; gap: 2px; min-width: 0; }
 .buy-dlg .pay-oid b { font-family: var(--serif); font-size: 1.15rem; letter-spacing: .06em; color: var(--copper); font-weight: 700; user-select: all; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.buy-dlg .pay-keep { display: grid; gap: 8px; }
+.buy-dlg .pay-why-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.buy-dlg .pay-why { margin: 0; color: var(--copper); font-weight: 600; line-height: 1.5; }
+.buy-dlg .pay-why-row .bu-btn { flex: none; }
+.buy-dlg .pay-keep > .cap { margin: 0; }
+.buy-dlg .pay-oid small { color: var(--copper); font-weight: 600; }
+.buy-dlg .pay-find { display: grid; gap: 8px; }
+.buy-dlg .pay-find .ant-input { letter-spacing: .08em; }
 .bar-buy { height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--copper); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
 .bar-buy:hover { background: var(--copper-soft); }
 .bar-buy:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }

@@ -208,34 +208,76 @@ function InviteSheet({ text, url, onClose }) {
   <//>`;
 }
 
+function plateLines(rep) {
+  const lines = [];
+  for (const t of rep.table) {
+    if (t.unknown || t.key === "day") continue;
+    const say = POS_SAY[t.key + "-gan"];
+    if (say && GOD_HERE[t.shishen]) { lines.push(`${say}${GOD_HERE[t.shishen]}。`); break; }
+  }
+  for (const t of rep.table) {
+    if (t.unknown) continue;
+    const say = POS_SAY[t.key + "-zhi"], god = t.cangShishen[0];
+    if (say && GOD_HERE[god]) { lines.push(`${say}${GOD_HERE[god]}。`); break; }
+  }
+  for (const t of rep.table) {
+    if (t.unknown) continue;
+    const n = (t.shensha || []).find((x) => SHA_USE[x]);
+    if (n) { lines.push(`${n}：${SHA_USE[n]}`); break; }
+  }
+  if (rep.ganzhi[0]) lines.push(relText(rep.ganzhi[0]));
+  return lines.filter(Boolean);
+}
+
+function ChartWords({ data, rep }) {
+  const tick = useOwnTick();
+  const [key, setKey] = useState(null);
+  useEffect(() => {
+    let stop = false;
+    chartKeyInBrowser(chartOf(data, rep)).then((k) => { if (!stop) setKey(k); });
+    return () => { stop = true; };
+  }, [rep]);
+  const on = !!(key && covers(ownRead(), key, "plate"));
+  useEffect(() => {
+    if (on) return;
+    const lines = plateLines(rep);
+    if (lines.length) publishPeek("plate", { lines });
+  }, [on, rep, tick]);
+  if (!on) return html`<${BuyRow} id="plate" extra=${{ onPaid: async () => { if (key) grantOwn("plate", key); } }} />`;
+  return html`<${React.Fragment}>
+    <${PillarReading} rep=${rep} />
+    <${ShenshaList} rep=${rep} />
+    <${GanzhiRelations} rep=${rep} />
+  <//>`;
+}
+
 function ChartPage({ data, rep }) {
   const cols = [{ title: "", dataIndex: "row", key: "row", className: "rowhead", width: 80 }];
   const NAME = { year: "年柱", month: "月柱", day: "日柱", hour: "时柱" };
   for (const t of rep.table) {
     cols.push({ title: NAME[t.key], dataIndex: t.key, key: t.key, className: t.key === "day" ? "me-col" : "" });
   }
-  const cell = (fn) => Object.fromEntries(rep.table.map((t) => [t.key, t.unknown ? "未知" : fn(t)]));
-  // 藏干、支神一个字一行，上下两行对得上；藏干按五行上色
-  const stack = (items, cls) => html`<div className="cell-stack">${items.map((x, i) => html`<span key=${i} className=${cls ? cls(i) : ""}>${x}</span>`)}</div>`;
+  const cell = (fn) => Object.fromEntries(rep.table.map((t) => [t.key, fn(t)]));
+  const hidden = (t) => t.unknown ? "—" : html`<div className="cell-stack">${t.canggan.map((g, i) => html`<span key=${i} className="cg-line"><b className=${"e-" + ganEl(g)}>${g}</b><i>${t.cangShishen[i]}</i></span>`)}</div>`;
+  const marks = (t) => {
+    if (t.unknown) return "—";
+    const names = t.shenshaAll?.length ? t.shenshaAll : (t.shensha || []);
+    return names.length ? html`<div className="cell-stack sha">${names.map((n) => TERMS[n] ? html`<${Term} key=${n} t=${n} />` : html`<span key=${n}>${n}</span>`)}</div>` : html`<span className="none">—</span>`;
+  };
   const rows = [
-    { key: "ss", row: html`<${Term} t="干神" />`, ...cell((t) => t.shishen) },
-    { key: "gan", row: "天干", ...cell((t) => html`<span className=${"gzc e-" + t.ganEl}>${t.gan}</span>`) },
-    { key: "zhi", row: "地支", ...cell((t) => html`<span className=${"gzc e-" + t.zhiEl}>${t.zhi}</span>`) },
-    { key: "cg", row: html`<${Term} t="藏干" />`, ...cell((t) => stack(t.canggan, (i) => "cg e-" + ganEl(t.canggan[i]))) },
-    { key: "cgss", row: html`<${Term} t="支神" />`, ...cell((t) => stack(t.cangShishen)) },
-    { key: "sha", row: html`<${Term} t="神煞" />`, ...cell((t) => t.shensha.length
-      ? html`<div className="cell-stack sha">${t.shensha.map((n) => html`<${Term} key=${n} t=${n} />`)}</div>`
-      : html`<span className="none">—</span>`) },
+    { key: "ss", row: html`<${Term} t="干神" />`, ...cell((t) => t.unknown ? "—" : t.shishen) },
+    { key: "gan", row: "天干", ...cell((t) => t.unknown ? "—" : html`<span className=${"gzc e-" + t.ganEl}>${t.gan}</span>`) },
+    { key: "zhi", row: "地支", ...cell((t) => t.unknown ? "—" : html`<span className=${"gzc e-" + t.zhiEl}>${t.zhi}</span>`) },
+    { key: "cg", row: html`<${Term} t="藏干" />`, ...cell(hidden) },
+    { key: "sha", row: html`<${Term} t="神煞" />`, ...cell(marks) },
   ];
-  // 完整命盘是单独的第二页（顶部面包屑切换），直接展开，不再折叠
+  // 表免费。藏干旁边是这一字的支神，神煞按这一柱列全。下面三块字是单次「完整命盘」。
   return html`
   <section id="chart">
     <h2>完整命盘</h2>
     <${Who} data=${data} />
     <${Table} className="chart" size="small" bordered columns=${cols} dataSource=${rows} pagination=${false} tableLayout="fixed" />
-    <${PillarReading} rep=${rep} />
-    <${ShenshaList} rep=${rep} />
-    <${GanzhiRelations} rep=${rep} />
+    <${ChartWords} data=${data} rep=${rep} />
   </section>`;
 }
 

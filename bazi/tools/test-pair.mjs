@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { paiPan } from "../engine/bazi.js";
 import { buildReport } from "../engine/report.js";
-import { pairMatch, PAIR_TYPES, PAIR_RELATIONS } from "../engine/pair.js";
+import { pairMatch, PAIR_TYPES, PAIR_RELATIONS, elementPower, yongshenComplement } from "../engine/pair.js";
 
 const now = { year: 2026 };
 const rep = (y, m, d, shichen = null, sex = "女") => {
@@ -54,6 +54,58 @@ test("具体例子：甲和己日主相合", () => {
 test("不知道时辰也能比，并标出来", () => {
   const r = pairMatch(rep(1990, 5, 1, "午"), rep(1992, 8, 9));
   assert.equal(r.hourUnknown, true);
+});
+
+test("五行力量：天干透出升一档，页面不靠这个数字", () => {
+  const fake = (share, where) => ({ wuxing: [{ element: "水", share, where }] });
+  assert.equal(elementPower(fake(0.22, ["年支「子」"]), "水"), 2);
+  assert.equal(elementPower(fake(0.22, ["年干「壬」"]), "水"), 3);
+  assert.equal(elementPower(fake(0.15, ["年干「壬」"]), "水"), 2);
+  assert.equal(elementPower(fake(0.15, ["年支「子」"]), "水"), 1);
+  assert.equal(elementPower(fake(0.28, ["年支「亥」"]), "水"), 3);
+  assert.equal(elementPower(fake(0.05, []), "水"), 0);
+});
+
+test("喜用互补按力量说人话，对调后方向跟着换", () => {
+  let both = 0, mutual = 0, helpYou = 0, strain = 0, needHit = 0, spareHit = 0;
+  for (const a of people) for (const b of people) {
+    const c = yongshenComplement(a, b);
+    const back = yongshenComplement(b, a);
+    if (c.skip) {
+      assert.equal(c.both, false);
+      assert.equal(pairMatch(a, b).good.some((s) => s.includes("被补上")), false);
+      continue;
+    }
+    assert.equal(c.ab, back.ba);
+    assert.equal(c.ba, back.ab);
+    assert.equal(c.rank == null, false);
+    const r = pairMatch(a, b);
+    const text = [r.line, r.tip, ...r.good, ...r.rub, ...r.basis].join("");
+    assert.doesNotMatch(text, /\d+\s*分|不合适|忌神|相克|大凶/);
+    if (c.both) {
+      both += 1;
+      assert.match(r.good.join(""), /两个人都容易觉得被补上了/);
+      if (r.type === "mutual") mutual += 1;
+    } else if (c.helpA) {
+      helpYou += 1;
+      assert.match(r.good.join(""), /你容易觉得踏实/);
+    } else if (c.helpB) {
+      assert.match(r.good.join(""), /容易觉得踏实/);
+      assert.equal(r.good.some((s) => s.includes("你容易觉得踏实")), false);
+    }
+    if ((c.ab != null && c.ab <= -2) || (c.ba != null && c.ba <= -2)) {
+      strain += 1;
+      assert.match(r.rub.join(""), /要少靠/);
+    }
+    if (r.rub.some((s) => s.includes("先不踏实"))) needHit += 1;
+    if (r.rub.some((s) => s.includes("日支") && (s.includes("抢着做") || s.includes("容易先累") || s.includes("要少靠")))) spareHit += 1;
+  }
+  assert.ok(both > 0, "样本里要有两边都补得上的");
+  assert.ok(mutual > 0, "日柱没有合、冲时，两边都补得上要能成为互相补位型");
+  assert.ok(helpYou > 0, "样本里要有只补一边的");
+  assert.ok(strain > 0, "样本里要有要少靠的");
+  assert.ok(needHit > 0, "日支相冲，冲到需要的那一支时要写出来");
+  assert.ok(spareHit > 0, "日支相冲，冲到要少靠的那一支时要写出来");
 });
 
 // ---------------------------------------------------------------------------

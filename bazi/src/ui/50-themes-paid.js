@@ -170,7 +170,7 @@ function Today({ paid }) {
   return html`<section id="today" className="today">
     <p className="today-head"><b>今天</b><span>${t.date} · <${Gz} s=${t.gz} />日</span>${t.weather && html`<span className=${"wx wx-" + t.hits}>${t.weather}</span>`}</p>
     <p className="today-say">${t.note}</p>
-    <p className="cap">按今天的干支和你的日主算，每天更新。</p>
+    <p className="cap">按你的命盘和今天算。第二天更新。</p>
   </section>`;
 }
 

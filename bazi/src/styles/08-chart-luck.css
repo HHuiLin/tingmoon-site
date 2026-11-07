@@ -33,8 +33,10 @@
 /* 组件库表头自带 text-align: start，写法更具体才能盖过去 */
 .chart .ant-table-thead > tr > th.ant-table-cell { text-align: center; }
 .chart .cell-stack { display: grid; justify-items: center; gap: 2px; line-height: 1.5; }
-.chart .cg { font-family: var(--serif); font-weight: 700; }
-.chart .sha .term { font-size: .8rem; color: var(--ink-2); white-space: nowrap; }
+.chart .cg-line { display: flex; align-items: baseline; justify-content: center; gap: 4px; }
+.chart .cg-line b { font-family: var(--serif); font-weight: 700; }
+.chart .cg-line i { font-style: normal; font-size: .75rem; color: var(--ink-2); }
+.chart .sha .term, .chart .sha span { font-size: .8rem; color: var(--ink-2); white-space: nowrap; }
 /* 手机：左边行名一栏收窄，让四柱多点地方，四个字的神煞名不折行 */
 @media (max-width: 599px) {
   .chart colgroup col:first-child { width: 46px !important; }

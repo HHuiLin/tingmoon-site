@@ -42,6 +42,22 @@ function usePairTa() {
 }
 const pairRemember =(rec) => pairSave([rec, ...pairLoad().filter((x) => x.id !== rec.id)]);
 const pairForget = (id) => pairSave(pairLoad().filter((x) => x.id !== id));
+// 邀请里的那一对：近三周只在「近期关系」里看。合盘页不再放这一段。
+let inviteNear = null;
+const setInviteNear = (next) => { inviteNear = next; dispatchEvent(new Event("bazi-invite-near")); };
+function useInviteNear() {
+  const [v, setV] = useState(inviteNear);
+  useEffect(() => {
+    const f = () => setV(inviteNear);
+    addEventListener("bazi-invite-near", f);
+    return () => removeEventListener("bazi-invite-near", f);
+  }, []);
+  return v;
+}
+const pillarKey = (chart) => ["year", "month", "day", "hour"].map((k) => {
+  const p = chart?.pillars?.[k];
+  return p ? p.gan + p.zhi : "-";
+}).join("");
 const pairApi = async (path, body) => {
   // 断网时 fetch 抛出的是英文的 “Failed to fetch”，换成一句人话
   const payload = body === undefined ? undefined : { ...body, holder: payHolder() };
@@ -113,6 +129,7 @@ function usePairFull({ req, keyOf, relation, reset, tn }) {
   const [d, setD] = useState(null);
   const [state, setState] = useState("idle");
   const peekGen = useRef(0);
+  const ownTick = useOwnTick();
   useEffect(() => { setD(null); setState("idle"); }, [reset]);
   const load = async (spend = false, rel = relation) => {
     setState("loading");
@@ -155,7 +172,7 @@ function usePairFull({ req, keyOf, relation, reset, tn }) {
       if (!stale && ids.some((k) => covers(ownRead(), k, "pair"))) load(false, relation);
     }).catch(() => {});
     return () => { stale = true; };
-  }, [reset]);
+  }, [reset, ownTick]);
   return { d, state, load };
 }
 
@@ -355,7 +372,7 @@ function NearBody({ charts, relation, tn = "TA", reset = "" }) {
     setErr(null);
     pairApi("/weeks", { relation, a: charts.a, b: charts.b })
       .then((j) => { if (!stop) setWeeks(j.weeks); })
-      .catch((e) => { if (!stop) { setWeeks(null); setErr(e.message || "近三周没有加载出来"); } });
+      .catch((e) => { if (!stop) { setWeeks(null); setErr(e.message || "近期关系没有加载出来，刷新页面再试一次"); } });
     return () => { stop = true; };
   }, [on, tick, relation, reset]);
   useEffect(() => {
@@ -393,7 +410,7 @@ function PairFull({ me, ta, d, tn, nm }) {
   <//>`;
 }
 
-function PairResult({ me, ta, relation, onRelation, feedbackInput, req, keyOf, charts, top, children }) {
+function PairResult({ me, ta, relation, onRelation, feedbackInput, req, keyOf, top, children }) {
   // 这一对是谁：用四柱拼成的字符串认，邀请页每次渲染都会新建 me、ta 对象，不能直接拿它们当“变了没有”的依据
   const sig = [me, ta].map((x) => x.rep.table.map((t) => (t.unknown ? "-" : t.gan + t.zhi)).join("")).join("|");
   const base = useMemo(() => pairMatch(me.rep, ta.rep, relation), [sig, relation]);
@@ -413,10 +430,6 @@ function PairResult({ me, ta, relation, onRelation, feedbackInput, req, keyOf, c
       <h3>两个人的命盘</h3>
       <${PairCharts} me=${me} ta=${ta} tn=${tn} />
     </div>
-    ${charts && html`<div className="pm-sec">
-      <h3>近三周</h3>
-      <${NearBody} charts=${charts} relation=${relation} tn=${tn} reset=${sig} />
-    </div>`}
     ${full.d ? html`<${PairFull} me=${me} ta=${ta} d=${full.d} tn=${tn} nm=${nm} />` : html`<${React.Fragment}><${PairOpen} me=${me} ta=${ta} tn=${tn} /><${PairLocked} full=${full} onBuy=${async () => {
       const keys = [].concat(await keyOf());
       keys.forEach((k) => grantOwn("pair", k));
@@ -501,9 +514,15 @@ function PairInvite({ id, data, rep, open }) {
     setBusy(false);
   };
   useEffect(() => { if (again && acct.user) { setAgain(false); join(); } }, [again, !!acct.user]);
+  useEffect(() => {
+    if (st.phase !== "result" || !st.j) return;
+    const j = st.j;
+    const mineSide = j.who === "a" ? j.a : j.b, other = j.who === "a" ? j.b : j.a;
+    setInviteNear({ id, charts: { a: mineSide.chart, b: other.chart }, relation: j.relation, tn: (st.rec && st.rec.alias) || other.name });
+  }, [st.phase, id, st.j, st.rec && st.rec.alias]);
   const remove = async () => {
     if (!confirm("删除这个邀请？对方填的内容也会一起删除，两个人都看不到了。")) return;
-    try { await pairApi(`/${id}/delete`, { token: st.rec.token }); pairForget(id); open(null); } catch (e) { setErr(e.message); }
+    try { await pairApi(`/${id}/delete`, { token: st.rec.token }); pairForget(id); if (inviteNear?.id === id) setInviteNear(null); open(null); } catch (e) { setErr(e.message); }
   };
   const note = (children) => html`<div className="sample-note" style=${{ marginTop: 16 }}>${children}</div>`;
   const toSide = () => document.querySelector(".side")?.scrollIntoView({ behavior: "smooth" });
@@ -550,9 +569,8 @@ function PairInvite({ id, data, rep, open }) {
   const alias = st.rec.alias || "";
   const saveAlias = (v) => { const rec = { ...st.rec, alias: v.trim().slice(0, 10) }; pairRemember(rec); setSt({ ...st, rec }); };
   return html`<${PairResult} me=${personOfChart(mineSide.chart, "你")} ta=${personOfChart(other.chart, alias || other.name)} relation=${j.relation}
-      charts=${{ a: mineSide.chart, b: other.chart }}
       req=${(spend, rel, peek) => pairApi(`/${id}/full`, { token: st.rec.token, relation: rel, spend, ...(peek ? { peek: true } : {}) })}
-      keyOf=${async () => [await pairKey(mineSide.chart, other.chart), await sha256Hex("pair|invite|" + id)]}
+      keyOf=${async () => [await pairKey(mineSide.chart, other.chart), await sha256Hex("pair|invite|" + id), await chartKeyInBrowser(mineSide.chart), await chartKeyInBrowser(other.chart)]}
       top=${html`<${React.Fragment}>    <label className="pm-label" style=${{ margin: "0 0 14px" }}>给 TA 起个称呼（只存在这台设备上）
       <${Input} maxLength=${10} placeholder=${other.name} defaultValue=${alias} onBlur=${(e) => e.target.value.trim() !== alias && saveAlias(e.target.value)} onPressEnter=${(e) => e.target.blur()} />
     </label><//>`} feedbackInput=${{ invite: id, who: j.who }}>
@@ -581,9 +599,8 @@ function PairHere({ data, rep, open }) {
     const chartA = chartOf(data, rep), chartB = chartOf(ta, taRep);
     return html`<${React.Fragment}><a className="back-link" href="#pair" onClick=${(e) => { e.preventDefault(); saveTa(null); scrollTo({ top: 0 }); }}>‹ 返回合盘首页</a>
       <${PairResult} me=${personOfData(data, rep, "你")} ta=${personOfData(ta, taRep, ta.name?.trim() || "TA")} relation=${relation} onRelation=${saveRel}
-        charts=${{ a: chartA, b: chartB }}
         req=${(spend, rel, peek) => pairApi("/full", { relation: rel, a: chartA, b: chartB, spend, ...(peek ? { peek: true } : {}) })}
-        keyOf=${() => pairKey(chartA, chartB)}
+        keyOf=${async () => [await pairKey(chartA, chartB), await chartKeyInBrowser(chartA), await chartKeyInBrowser(chartB)]}
         feedbackInput=${{ me: data.input, ta: ta.input, relation }}>
       <div className="pm-actions">
         <${Button} onClick=${() => { saveTa(null); scrollTo({ top: 0, behavior: "smooth" }); }}>再看一个人<//>
@@ -616,8 +633,16 @@ function PairList({ list, open }) {
   </div>`;
 }
 
+function NearInvite({ invite }) {
+  return html`<${React.Fragment}>
+    <h3>${invite.tn}</h3>
+    <${NearBody} charts=${invite.charts} relation=${invite.relation} tn=${invite.tn} reset=${invite.id + invite.tn} />
+  <//>`;
+}
+
 function NearPage({ data, rep }) {
   const { ta, relation, saveTa, saveRel } = usePairTa();
+  const invite = useInviteNear();
   const toSide = () => document.querySelector(".side")?.scrollIntoView({ behavior: "smooth" });
   if (data.sample) return html`<section id="near">
     <h2>近期关系</h2>
@@ -628,14 +653,16 @@ function NearPage({ data, rep }) {
   </section>`;
   const taRep = ta && buildReport(ta.result, ta.result.solarDate.year, ta.result.currentYear);
   const charts = taRep && { a: chartOf(data, rep), b: chartOf(ta, taRep) };
+  const showInvite = invite && !(charts && pillarKey(charts.b) === pillarKey(invite.charts.b));
   const who = ta && [relation, ta.input.year, ta.input.month, ta.input.day, ta.input.sex, ta.input.time && ta.input.time.hour, ta.name].join("|");
   return html`<section id="near">
     <h2>近期关系</h2>
-    <${PairRelation} relation=${relation} onChange=${saveRel} label="按这种关系来读" />
     ${charts ? html`<${React.Fragment}>
+      <${PairRelation} relation=${relation} onChange=${saveRel} label="按这种关系来读" />
       <${NearBody} charts=${charts} relation=${relation} tn=${ta.name?.trim() || "TA"} reset=${who} />
       <div className="pm-actions"><${Button} onClick=${() => saveTa(null)}>再看一个人<//></div>
-    <//>` : html`<${BirthForm} ta submit="看近期关系" onResult=${saveTa} />`}
+    <//>` : showInvite ? html`<${NearInvite} invite=${invite} />` : html`<${BirthForm} ta submit="看近期关系" onResult=${saveTa} />`}
+    ${charts && showInvite && html`<${NearInvite} invite=${invite} />`}
   </section>`;
 }
 

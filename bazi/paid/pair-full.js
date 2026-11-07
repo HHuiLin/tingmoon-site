@@ -6,7 +6,7 @@ import { GAN, ZHI, CANGGAN, shishenOf, dayNumber } from "../engine/bazi-core.js"
 import { ganEl, zhiEl, SHENG, KE, showShishen } from "../engine/report.js";
 import { godVoices, heWith, chongWith, GOD_ORDER } from "../engine/themes.js";
 import { shenshaAll } from "../engine/shensha.js";
-import { pairMatch, dayRelation } from "../engine/pair.js";
+import { pairMatch, dayRelation, yongshenComplement } from "../engine/pair.js";
 
 // 年柱纳音：六十甲子两两一组，共 30 个名字
 const NAYIN = ["海中金", "炉中火", "大林木", "路旁土", "剑锋金", "山头火", "涧下水", "城头土", "白蜡金", "杨柳木",
@@ -216,6 +216,10 @@ const GOOD_MORE = {
 const RUB_MORE = {
   lover: [
     ["日支相冲", "你说清让的是哪一件。TA 也说 TA 让的是哪一件。"],
+    ["先不踏实", "你说出不踏实的那一件，再问 TA 能不能换个做法。"],
+    ["抢着做", "你先停一下，问 TA 这件谁来做。"],
+    ["容易先累", "你说出累的那一件，这周让 TA 做一次。"],
+    ["要少靠", "你说出要少靠的那一件，问 TA 能不能换一种做法。"],
     ["日支相同", "这周你先开口，下周 TA 先开口。"],
     ["你会觉得喘不过气", "你觉得紧，当时就对 TA 说。"],
     ["TA 会觉得喘不过气", "TA 觉得紧时，你先问要不要停。"],
@@ -228,6 +232,10 @@ const RUB_MORE = {
   ],
   friend: [
     ["日支相冲", "你说你的看法，TA 说 TA 的。不用分胜负。"],
+    ["先不踏实", "你说出不踏实的那一件，问 TA 怎么看。"],
+    ["抢着做", "你先问 TA 想不想做，再决定谁来。"],
+    ["容易先累", "你说出累的那一件，问 TA 能不能接手。"],
+    ["要少靠", "你说出要少靠的那一件，问 TA 能不能换个做法。"],
     ["日支相同", "这次你先改一点，下次 TA 先改一点。"],
     ["你会觉得喘不过气", "你对 TA 说“我想慢一点”。TA 听到就停。"],
     ["TA 会觉得喘不过气", "TA 说想慢，你就停。"],
@@ -240,6 +248,10 @@ const RUB_MORE = {
   ],
   family: [
     ["日支相冲", "你定你那一块，TA 定 TA 那一块。"],
+    ["先不踏实", "你说出不踏实的那一件，这周少做一次。"],
+    ["抢着做", "你问 TA 谁来做，定了就按这个来。"],
+    ["容易先累", "你说出累的那一件，这周换 TA 来。"],
+    ["要少靠", "你说出要少靠的那一件，这周少做一次。"],
     ["日支相同", "这回你先让，下回 TA 先让。"],
     ["你会觉得喘不过气", "你觉得紧，当时就对 TA 说。"],
     ["TA 会觉得喘不过气", "TA 觉得紧时，你先问 TA 的想法。"],
@@ -252,6 +264,10 @@ const RUB_MORE = {
   ],
   work: [
     ["日支相冲", "你写你的做法，TA 写 TA 的。会后再定用哪一版。"],
+    ["先不踏实", "你写下不踏实的那一件，问 TA 要不要改分工。"],
+    ["抢着做", "你问 TA 谁负责，写下来再做。"],
+    ["容易先累", "你说出耗你的那一件，问 TA 能不能换分工。"],
+    ["要少靠", "你说出耗你的那一件，问 TA 能不能换分工。"],
     ["日支相同", "这一版你先调，下一版 TA 先调。"],
     ["你会觉得喘不过气", "你对 TA 说“这次先到这里”。"],
     ["TA 会觉得喘不过气", "让 TA 说“这次先到这里”。你把下一步改到明天。"],
@@ -478,7 +494,6 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
   // 日支（配偶宫）里 TA 对你是哪种十神，反过来也看：日常里被对方哪一面触动
   const zhiGodOf = (rep, zhi) => showShishen(shishenOf(GAN.indexOf(rep.table.find((t) => t.key === "day").gan), GAN.indexOf(CANGGAN[zhi][0])));
   const tZhiGod = zhiGodOf(me, dt.zhi), iZhiGod = zhiGodOf(ta, dm.zhi);
-  const many = (rep, e) => rep.wuxing.find((w) => w.element === e).share >= 0.21;
 
   // ---------- 谁照顾谁、谁拿主意 ----------
   let careA = 0, careB = 0; // careA：你照顾 TA 的依据多少
@@ -488,9 +503,9 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
   if (rel === "tCare") { careB += 2.5; careWhy.push(`TA 的日主${elTa}生你的日主${elMe}（${elTa}养着${elMe}）。`); }
   if (["正印", "偏印"].includes(tZhiGod)) { careB += 1; careWhy.push(`TA 的日支对你来说是${tZhiGod}，日常里 TA 更像照顾你的那一边。`); }
   if (["正印", "偏印"].includes(iZhiGod)) { careA += 1; careWhy.push(`你的日支对 TA 来说是${iZhiGod}，日常里你更像照顾 TA 的那一边。`); }
-  const iGet = me.xiyong.elements.filter((e) => many(ta, e)), tGet = ta.xiyong.elements.filter((e) => many(me, e));
-  if (iGet.length) { careB += 1; careWhy.push(`你需要的${iGet.join("、")}，TA 命盘里多，TA 在补你。`); }
-  if (tGet.length) { careA += 1; careWhy.push(`TA 需要的${tGet.join("、")}，你命盘里多，你在补 TA。`); }
+  const comp = yongshenComplement(me, ta);
+  if (comp.helpA) { careB += comp.helpA.weight; careWhy.push(`TA 命盘里，你需要的${comp.helpA.phrase}，TA 在补你。`); }
+  if (comp.helpB) { careA += comp.helpB.weight; careWhy.push(`你的命盘里，TA 需要的${comp.helpB.phrase}，你在补 TA。`); }
   if (isStrong(me) && isWeak(ta)) { careA += 1; careWhy.push("你的命盘力量足，TA 的力量偏弱，你有余力多照顾一点。"); }
   if (isStrong(ta) && isWeak(me)) { careB += 1; careWhy.push("TA 的命盘力量足，你的力量偏弱，TA 有余力多照顾一点。"); }
   const careWho = careA - careB >= 2 ? "a" : careB - careA >= 2 ? "b" : careA > careB ? "a?" : careB > careA ? "b?" : "both";

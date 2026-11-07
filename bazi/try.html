@@ -858,6 +858,14 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .buy-dlg .bu-panel { margin-top: 16px; gap: 16px; }
 .buy-dlg .bu-fade { display: grid; gap: 8px; }
 .buy-dlg .acct-status { margin: 0; font-weight: 400; color: var(--ink-2); }
+.buy-dlg .member-get { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.buy-dlg .member-get li { display: grid; gap: 2px; }
+.buy-dlg .member-get b { font-weight: 600; color: var(--ink); }
+.buy-dlg .member-get span { color: var(--ink-2); line-height: 1.55; }
+.buy-dlg .acct-pack { align-items: start; }
+.buy-dlg .acct-pack i { margin-top: 3px; }
+.buy-dlg .acct-pack em { align-self: start; }
+.buy-dlg .pack-early { grid-column: 2 / 3; color: var(--ink-2); font-weight: 400; line-height: 1.5; }
 .buy-dlg .acct-packs { gap: 8px; margin-bottom: 0; }
 .buy-dlg .acct-pack { border-radius: var(--card); background: var(--surface); padding: 12px; gap: 12px; }
 .buy-dlg .acct-pack b { line-height: 1.4; }
@@ -933,6 +941,14 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .buy-dlg .pay-oid { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 10px 12px; border-radius: var(--card); background: var(--surface); border: 1px dashed color-mix(in srgb, var(--copper) 45%, var(--line)); }
 .buy-dlg .pay-oid span { display: grid; gap: 2px; min-width: 0; }
 .buy-dlg .pay-oid b { font-family: var(--serif); font-size: 1.15rem; letter-spacing: .06em; color: var(--copper); font-weight: 700; user-select: all; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.buy-dlg .pay-keep { display: grid; gap: 8px; }
+.buy-dlg .pay-why-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.buy-dlg .pay-why { margin: 0; color: var(--copper); font-weight: 600; line-height: 1.5; }
+.buy-dlg .pay-why-row .bu-btn { flex: none; }
+.buy-dlg .pay-keep > .cap { margin: 0; }
+.buy-dlg .pay-oid small { color: var(--copper); font-weight: 600; }
+.buy-dlg .pay-find { display: grid; gap: 8px; }
+.buy-dlg .pay-find .ant-input { letter-spacing: .08em; }
 .bar-buy { height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--copper); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
 .bar-buy:hover { background: var(--copper-soft); }
 .bar-buy:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
@@ -1034,8 +1050,10 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 /* 组件库表头自带 text-align: start，写法更具体才能盖过去 */
 .chart .ant-table-thead > tr > th.ant-table-cell { text-align: center; }
 .chart .cell-stack { display: grid; justify-items: center; gap: 2px; line-height: 1.5; }
-.chart .cg { font-family: var(--serif); font-weight: 700; }
-.chart .sha .term { font-size: .8rem; color: var(--ink-2); white-space: nowrap; }
+.chart .cg-line { display: flex; align-items: baseline; justify-content: center; gap: 4px; }
+.chart .cg-line b { font-family: var(--serif); font-weight: 700; }
+.chart .cg-line i { font-style: normal; font-size: .75rem; color: var(--ink-2); }
+.chart .sha .term, .chart .sha span { font-size: .8rem; color: var(--ink-2); white-space: nowrap; }
 /* 手机：左边行名一栏收窄，让四柱多点地方，四个字的神煞名不折行 */
 @media (max-width: 599px) {
   .chart colgroup col:first-child { width: 46px !important; }
@@ -1675,35 +1693,60 @@ function AccountLayer() {
 }
 
 // 价钱只写在这里。命盘上每一行、顶上的「定价」，都读这一份。
-// 高档含低档：每段大运含四主题、眼下十年和十二个月；十年含四主题和十二个月；四主题含十二个月。
-// 会员看会变的：每天一句、今年十二个月、近三周。不包含四主题、十年、每段大运、合盘长文。
+// 高档含低档：每段大运含四主题、完整命盘、眼下十年和十二个月；十年含四主题、完整命盘和十二个月；四主题含完整命盘和十二个月。
+// 会员看会变的：今天、今年每个月、近期关系。年会员这一段里，新功能先开放。
+// 不包含完整命盘、四主题、十年、每段大运、合盘长文。
 const SKUS = {
+  plate: { name: "完整命盘", fen: 990 },
   year: { name: "今年每个月", fen: 990 },
   themes: { name: "事业、财运、感情、人际", fen: 1990 },
   decade: { name: "现在这段大运", fen: 2990 },
   book: { name: "全部大运", fen: 5990 },
   pair: { name: "合盘", fen: 2990 },
-  month: { name: "月会员", fen: 2990, days: 30 },
-  yearMember: { name: "年会员", fen: 29900, days: 365 },
+  month: { name: "月会员", fen: 3990, days: 30 },
+  yearMember: { name: "年会员", fen: 39900, days: 365 },
 };
 const OWN_KEY = "bazi-own-v1";
-// 预览里的开通只留在这一次打开。刷新页面就回到没解锁，方便从头看付费遮挡。
+// 这里只是缓存。本机预览先清掉，避免上次留下的开通盖住这一次；接着再向服务器对。
 if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
   try { localStorage.removeItem(OWN_KEY); } catch {}
 }
 const ownBus = new Set();
 const ownRead = () => { try { return JSON.parse(localStorage.getItem(OWN_KEY)) || {}; } catch { return {}; } };
-const ownWrite = (s) => { try { localStorage.setItem(OWN_KEY, JSON.stringify(s)); } catch {} ownBus.forEach((fn) => fn()); };
+const memberOn = (s) => (s.memberUntil || 0) > Date.now();
+// 年会员这一段还没过，新功能先开放。月会员没有。页面上用 html[data-early] 认。
+const earlyOn = (s = ownRead()) => memberOn(s) && !!s.early;
+const ownWrite = (s) => {
+  try { localStorage.setItem(OWN_KEY, JSON.stringify(s)); } catch {}
+  document.documentElement.toggleAttribute("data-early", earlyOn(s));
+  ownBus.forEach((fn) => fn());
+};
+let mineGen = 0;
+function applyMine(mine) {
+  if (!mine || typeof mine !== "object") return;
+  const charts = mine.charts && typeof mine.charts === "object" ? mine.charts : {};
+  const pairs = mine.pairs && typeof mine.pairs === "object" ? mine.pairs : {};
+  ownWrite({ memberUntil: Number(mine.memberUntil) || 0, early: !!mine.early, charts, pairs });
+}
+async function syncOwn() {
+  const gen = ++mineGen;
+  try {
+    const j = await accountApi("sku-mine", { holder: payHolder() });
+    if (gen !== mineGen) return false;
+    applyMine(j.mine);
+    return true;
+  } catch { return false; }
+}
 function useOwnTick() {
   const [n, setN] = useState(0);
   useEffect(() => { const fn = () => setN((x) => x + 1); ownBus.add(fn); return () => ownBus.delete(fn); }, []);
   return n;
 }
-const memberOn = (s) => (s.memberUntil || 0) > Date.now();
 function covers(s, key, id) {
   const c = (s.charts || {})[key] || {};
   const member = memberOn(s);
   if (id === "today" || id === "month" || id === "yearMember") return member;
+  if (id === "plate") return !!(c.plate || c.themes || c.decade || c.book);
   if (id === "year") return member || !!(c.year || c.themes || c.decade || c.book);
   if (id === "themes") return !!(c.themes || c.decade || c.book);
   if (id === "decade") return !!(c.decade || c.book);
@@ -1717,6 +1760,7 @@ function grantOwn(id, key) {
   if (sku?.days) {
     const base = Math.max(Date.now(), s.memberUntil || 0);
     s.memberUntil = base + sku.days * 86400000;
+    if (id === "yearMember") s.early = true;
   } else if (id === "pair") {
     s.pairs = { ...(s.pairs || {}), [key]: 1 };
   } else if (key) {
@@ -1736,8 +1780,17 @@ const priceLabel = (id) => {
   return yuan(sku.fen);
 };
 
-const ONCE = ["year", "themes", "decade", "book", "pair"];
-const MEMBER_LINE = "每天一句、今年每个月、近三周";
+const ONCE = ["plate", "year", "themes", "decade", "book", "pair"];
+const MEMBER_GET = [
+  ["今天", "每天更新一句，就是今天适合做的事。"],
+  ["今年每个月", "每个月更新一句，就是这个月适合做的事。一共 12 个月。"],
+  ["近期关系", "每天更新，就是你和另一个人怎么相处。包括上周、这周、下周。"],
+];
+const YEAR_EARLY = ["新功能", "上线前可以先看。"];
+function MemberGet({ early }) {
+  const rows = early ? [...MEMBER_GET, YEAR_EARLY] : MEMBER_GET;
+  return html`<ul className="member-get" aria-label="会员包含">${rows.map(([name, say]) => html`<li key=${name}><b>${name}</b><span>${say}</span></li>`)}</ul>`;
+}
 // 开通时从勾旁边散开的小纸屑。只这一下，颜色只用纸色、铜色、墨色。
 const FLECK = [
   ["-18px", "-42px", "-28deg", "0ms"],
@@ -1752,16 +1805,17 @@ const FLECK = [
   ["92px", "-24px", "-8deg", "25ms"],
 ];
 
-function SkuPack({ id, on, pick, have }) {
+function SkuPack({ id, on, pick, have, note }) {
   const sku = SKUS[id];
   return html`<button type="button" role="radio" aria-checked=${have ? false : on} className="acct-pack" disabled=${have || undefined} onClick=${() => { if (!have) pick(id); }}>
     <i aria-hidden="true"></i>
     <span><b>${sku.name}</b>${sku.days && html`<small className="cap">${sku.days === 30 ? "30 天" : "1 年"}</small>`}</span>
     <em>${have ? "已有" : yuan(sku.fen)}</em>
+    ${note && html`<span className="pack-early">${note}</span>`}
   </button>`;
 }
 
-// 付款不登录。这台浏览器留一串凭证，用来认自己的订单；服务器只存它的摘要。
+// 付款不登录。这台浏览器留一串凭证，服务器只存它的摘要。换设备用订单号认领，见查订单。
 const PAY_HOLD = "bazi-pay-holder";
 const PAY_WAIT = "bazi-pay-wait";
 function payHolder() {
@@ -1780,7 +1834,7 @@ const waitRead = () => { try { return JSON.parse(sessionStorage.getItem(PAY_WAIT
 const waitWrite = (v) => { try { if (v) sessionStorage.setItem(PAY_WAIT, JSON.stringify(v)); else sessionStorage.removeItem(PAY_WAIT); } catch {} };
 function takeBack(id, key) {
   const s = ownRead();
-  if (SKUS[id]?.days) s.memberUntil = 0;
+  if (SKUS[id]?.days) { s.memberUntil = 0; s.early = false; }
   else if (id === "pair") { if (s.pairs && key) delete s.pairs[key]; }
   else if (key && s.charts?.[key]) delete s.charts[key][id];
   ownWrite(s);
@@ -1796,7 +1850,7 @@ async function settleWait() {
     const j = await accountApi("sku-status", { id: w.id, holder: w.holder });
     if (j.order.status === "paid") {
       if (!w.opened) {
-        grantOwn(w.sku, w.chartKey);
+        if (!(await syncOwn())) grantOwn(w.sku, w.chartKey);
         if (payHook?.id === w.id && payHook.fn) { const fn = payHook.fn; payHook = null; await fn(); }
         if (paidReg) await paidReg.load();
         waitWrite({ ...w, opened: true });
@@ -1805,7 +1859,7 @@ async function settleWait() {
     }
     if (j.order.status === "revoked") {
       if (w.opened) {
-        takeBack(w.sku, w.chartKey);
+        if (!(await syncOwn())) takeBack(w.sku, w.chartKey);
         if (paidReg) await paidReg.load();
       }
       waitWrite(null);
@@ -1820,6 +1874,8 @@ async function settleWait() {
   }
 }
 setInterval(settleWait, 4000);
+syncOwn();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncOwn(); });
 
 // 预览里可以对比另外两套。正式页面固定用「上清楚」：第一句清楚，其余糊住。
 const WALLS = [
@@ -1855,7 +1911,7 @@ function PayBands({ layers }) {
 }
 const peekBus = new Set();
 // 八字、合盘、近期关系各留各的开头。合成一份的话，后到的会把前一个盖成假横线。
-const peekNow = { chart: null, pair: null, month: null };
+const peekNow = { chart: null, pair: null, month: null, plate: null };
 function publishPeek(slot, full) { peekNow[slot] = full; peekBus.forEach((fn) => fn()); }
 function usePeek(slot) {
   const [n, setN] = useState(0);
@@ -1898,7 +1954,7 @@ function gateBlocks(id, full) {
     if (!lines.length) return null;
     return [{ lead: lines[0], rest: lines.slice(1) }];
   }
-  if (id === "pair") {
+  if (id === "pair" || id === "plate") {
     const lines = (full.lines || []).filter((x) => typeof x === "string" && x);
     if (!lines.length) return null;
     return [{ lead: lines[0], rest: lines.slice(1, 5) }];
@@ -1962,13 +2018,13 @@ function WallPick() {
 function BuyRow({ id, owned, extra }) {
   const acct = useContext(AcctCtx);
   const picked = useWall();
-  const peek = usePeek(id === "pair" ? "pair" : id === "month" ? "month" : "chart");
+  const peek = usePeek(id === "pair" ? "pair" : id === "month" ? "month" : id === "plate" ? "plate" : "chart");
   if (owned) return null;
   const sku = SKUS[id];
   const wall = wallHost() ? picked : "gate";
   return html`<div className="pay-cover" data-wall=${wall}>
     <${PayGhost} id=${id} wall=${wall} peek=${peek} />
-    <button type="button" className="pay-open" onClick=${() => acct.openBuy(id, extra)}>${({ year: "看每个月", themes: "看全文", decade: "看这一段", book: "看全部", pair: "看长文", month: "开通" })[id] || "打开"} · ${priceLabel(id)}</button>
+    <button type="button" className="pay-open" onClick=${() => acct.openBuy(id, extra)}>${({ plate: "看解析", year: "看今年每个月", themes: "看全文", decade: "看这一段", book: "看全部", pair: "看长文", month: "开通会员" })[id] || "打开"} · ${priceLabel(id)}</button>
   </div>`;
 }
 
@@ -1994,6 +2050,9 @@ function BuyDialog() {
   const [slipTry, setSlipTry] = useState(0);
   const [arm, setArm] = useState(false);
   const [tip, setTip] = useState(null);
+  const [find, setFind] = useState(false);
+  const [q, setQ] = useState("");
+  const [found, setFound] = useState(null);
   const hold = useRef(null);
   const tick = useOwnTick();
   const [chartKey, setChartKey] = useState(null);
@@ -2012,6 +2071,7 @@ function BuyDialog() {
     setTab(!one || SKUS[o.id].days ? "member" : "once");
     setPick(one ? o.id : "month");
     setDir("fwd"); setBusy(false); setPhase("idle"); setErr(null); setSlip(null); setArm(false); setTip(null);
+    setFind(false); setQ(""); setFound(null);
     clearTimeout(hold.current);
   }, [o?.id]);
   useEffect(() => { if (chartKey) setPick((cur) => (have(cur) ? nextOnce() : cur)); }, [chartKey, tick]);
@@ -2039,11 +2099,8 @@ function BuyDialog() {
     const tickWait = async () => {
       const r = await settleWait();
       if (stop) return;
-      if (r === "paid") {
-        setPhase("done");
-        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-        hold.current = setTimeout(() => acct.closeBuy(), reduce ? 700 : 2000);
-      } else if (r === "revoked" || r === "gone") {
+      if (r === "paid") setPhase("done");
+      else if (r === "revoked" || r === "gone") {
         setErr(r === "revoked" ? "这张单已撤回" : "这张单已取消");
         setPhase("idle"); setSlip(null); setStep(1); setDir("back");
       }
@@ -2056,6 +2113,19 @@ function BuyDialog() {
   const go = (n) => { if (busy || phase === "done" || phase === "wait") return; setDir(n > step ? "fwd" : "back"); setStep(n); setErr(null); setArm(false); };
   const switchTab = (t) => { setTab(t); setPick(t === "member" ? "month" : nextOnce()); };
   const finish = () => { clearTimeout(hold.current); acct.closeBuy(); };
+  const orderState = (order) => order.status === "paid" ? "已开通" : order.status === "revoked" ? "已撤回" : order.claimedAt ? "已付款，等核对" : "待付款";
+  const look = async () => {
+    const id = q.trim();
+    if (!id) { setErr("填订单号"); return; }
+    setBusy(true); setErr(null);
+    try {
+      const j = await accountApi("sku-lookup", { id, holder: payHolder() });
+      setFound(j.order);
+      if (j.mine) applyMine(j.mine);
+      if (j.order.status === "paid" && paidReg) await paidReg.load();
+    } catch (e) { setFound(null); setErr(e.message || "没有查到"); }
+    setBusy(false);
+  };
   const pay = async () => {
     if (!slip) return;
     setBusy(true); setErr(null);
@@ -2079,9 +2149,10 @@ function BuyDialog() {
     } catch (e) { setErr(e.message); setArm(false); }
     setBusy(false);
   };
+  const openFind = () => { setFind(true); setErr(null); setFound(null); setTip(null); };
   const copyId = async () => {
-    try { await navigator.clipboard.writeText(slip.id); setTip("已复制，粘贴到支付宝的备注里"); }
-    catch { setTip("没复制上，按住订单号自己复制"); }
+    try { await navigator.clipboard.writeText(slip.id); setTip(done ? "已复制。换设备时用它找回订单" : "已复制。付款备注里也填这个号"); }
+    catch { setTip("没复制上。按住订单号，自己复制留着"); }
   };
   const sku = SKUS[pick];
   const done = phase === "done";
@@ -2089,16 +2160,22 @@ function BuyDialog() {
   const fen = slip?.fen ?? sku.fen;
   return html`<div className=${"buy-dlg" + (done ? " is-done" : "")}>
     <div className="buy-ss" style=${maskStyle("shanshui-card.webp", "right top")} aria-hidden="true"></div>
-    <h2 className="acct-title">${step === 1 ? "定价" : done ? "已开通" : "付款"}</h2>
-    <${Steps} step=${step} canPay=${step === 2} settled=${done} go=${go} a="选择" />
-    <div className=${"bu-panel bu-" + dir} key=${step}>
-      ${step === 1 ? html`<${React.Fragment}>
+    <h2 className="acct-title">${find ? "找回订单" : step === 1 ? "定价" : done ? "已开通" : "付款"}</h2>
+    ${find ? null : html`<${Steps} step=${step} canPay=${step === 2} settled=${done} go=${go} a="选择" />`}
+    <div className=${"bu-panel bu-" + dir} key=${find ? "find" : step}>
+      ${find ? html`<div className="pay-find">
+        <${Input} autoFocus value=${q} placeholder="订单号" aria-label="订单号" maxLength=${32} onChange=${(e) => setQ(e.target.value)} onPressEnter=${() => { if (!busy) look(); }} />
+        ${found && html`<div className="bu-sum" role="status">
+          <span><b>${found.name}</b><span className="cap">${orderState(found)}</span></span>
+          <b className="acct-amount">${yuan(found.fen)}</b>
+        </div>`}
+      </div>` : step === 1 ? html`<${React.Fragment}>
         <${Segmented} block value=${tab} onChange=${switchTab} options=${[{ label: "会员", value: "member" }, { label: "单次", value: "once" }]} />
         <div className="bu-fade" key=${tab}>
           ${tab === "member" ? html`<${React.Fragment}>
-            <p className="acct-status">${MEMBER_LINE}</p>
+            <${MemberGet} />
             <div className="acct-packs" role="radiogroup" aria-label="会员">
-              ${["month", "yearMember"].map((id) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} />`)}
+              ${["month", "yearMember"].map((id) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} note=${id === "yearMember" ? YEAR_EARLY.join("") : ""} />`)}
             </div>
           <//>` : html`<div className="acct-packs" role="radiogroup" aria-label="单次">
             ${ONCE.map((id) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} have=${have(id)} />`)}
@@ -2111,12 +2188,19 @@ function BuyDialog() {
           <path d="M8 14.5l4 4 8-9"></path>
         </svg>`}
         ${done && html`<span className="buy-fleck" aria-hidden="true">${FLECK.map(([x, y, r, d], i) => html`<i key=${i} style=${{ "--x": x, "--y": y, "--r": r, "--d": d }}></i>`)}</span>`}
-        <span><b>${done ? "已开通" : sku.name}</b>${(done || sku.days) && html`<span className="cap">${done ? sku.name : MEMBER_LINE}</span>`}</span>
+        <span><b>${done ? "已开通" : sku.name}</b>${done && html`<span className="cap">${sku.name}</span>`}</span>
         <b className="acct-amount">${yuan(fen)}</b>
       </div>
-        ${!done && slip && html`<div className="pay-oid">
-          <span><small className="cap">备注填</small><b>${slip.id}</b></span>
-          <${Bu} variant="ghost" size="xs" onClick=${copyId}>复制<//>
+      ${sku.days && html`<${MemberGet} early=${pick === "yearMember"} />`}
+        ${slip && html`<div className="pay-keep">
+          <div className="pay-why-row">
+            <p className="pay-why">保存订单号，换设备时，用它找回订单。</p>
+            <${Bu} variant="ghost" size="xs" onClick=${openFind}>找回订单<//>
+          </div>
+          <div className="pay-oid">
+            <b>${slip.id}</b>
+            <${Bu} variant="ghost" size="xs" onClick=${copyId}>复制<//>
+          </div>
         </div>`}
         ${!done && !slip && html`<p className="cap">${err ? "订单号没出来" : "正在生成订单号"}</p>`}
         ${tip && html`<p className="cap" role="status">${tip}</p>`}
@@ -2132,13 +2216,21 @@ function BuyDialog() {
       <//>`}
       ${err && html`<${Alert} type="error" message=${err} showIcon />`}
       <div className="bu-bar">
-        ${step === 2 && slip && !done && !waiting
-          ? html`<${Bu} variant="ghost" disabled=${busy} onClick=${cancel}>${arm ? "再点一次，确认取消" : "取消订单"}<//>`
-          : !slip && step === 2 && !busy && err
-            ? html`<${Bu} variant="ghost" onClick=${() => setSlipTry((n) => n + 1)}>再试一次<//>`
-            : html`<span></span>`}
+        ${find
+          ? html`<${Bu} variant="ghost" disabled=${busy} onClick=${() => { setFind(false); setErr(null); }}>返回<//>`
+          : step === 2 && slip && !done && !waiting
+            ? html`<${Bu} variant="ghost" disabled=${busy} onClick=${cancel}>${arm ? "再点一次，确认取消" : "取消订单"}<//>`
+            : !slip && step === 2 && !busy && err
+              ? html`<${Bu} variant="ghost" onClick=${() => setSlipTry((n) => n + 1)}>再试一次<//>`
+              : step === 1
+                ? html`<${Bu} variant="ghost" size="small" onClick=${openFind}>找回订单<//>`
+                : html`<span></span>`}
         <span className="bu-bar-gap"></span>
-        ${step === 1
+        ${find
+          ? found?.status === "paid"
+            ? html`<${Bu} variant="primary" onClick=${finish}>好<//>`
+            : html`<${Bu} variant="primary" loading=${busy} disabled=${!q.trim()} onClick=${look}>找回<//>`
+          : step === 1
           ? html`<${Bu} variant="primary" after=${have(pick) ? undefined : "right"} disabled=${have(pick)} onClick=${() => { if (!have(pick)) go(2); }}>${have(pick) ? "已有" : `下单 · ${yuan(sku.fen)}`}<//>`
           : done
             ? html`<${Bu} variant="primary" icon="check" onClick=${finish}>好<//>`
@@ -3529,7 +3621,7 @@ function Today({ paid }) {
   return html`<section id="today" className="today">
     <p className="today-head"><b>今天</b><span>${t.date} · <${Gz} s=${t.gz} />日</span>${t.weather && html`<span className=${"wx wx-" + t.hits}>${t.weather}</span>`}</p>
     <p className="today-say">${t.note}</p>
-    <p className="cap">按今天的干支和你的日主算，每天更新。</p>
+    <p className="cap">按你的命盘和今天算。第二天更新。</p>
   </section>`;
 }
 
@@ -3630,6 +3722,22 @@ function usePairTa() {
 }
 const pairRemember =(rec) => pairSave([rec, ...pairLoad().filter((x) => x.id !== rec.id)]);
 const pairForget = (id) => pairSave(pairLoad().filter((x) => x.id !== id));
+// 邀请里的那一对：近三周只在「近期关系」里看。合盘页不再放这一段。
+let inviteNear = null;
+const setInviteNear = (next) => { inviteNear = next; dispatchEvent(new Event("bazi-invite-near")); };
+function useInviteNear() {
+  const [v, setV] = useState(inviteNear);
+  useEffect(() => {
+    const f = () => setV(inviteNear);
+    addEventListener("bazi-invite-near", f);
+    return () => removeEventListener("bazi-invite-near", f);
+  }, []);
+  return v;
+}
+const pillarKey = (chart) => ["year", "month", "day", "hour"].map((k) => {
+  const p = chart?.pillars?.[k];
+  return p ? p.gan + p.zhi : "-";
+}).join("");
 const pairApi = async (path, body) => {
   // 断网时 fetch 抛出的是英文的 “Failed to fetch”，换成一句人话
   const payload = body === undefined ? undefined : { ...body, holder: payHolder() };
@@ -3701,6 +3809,7 @@ function usePairFull({ req, keyOf, relation, reset, tn }) {
   const [d, setD] = useState(null);
   const [state, setState] = useState("idle");
   const peekGen = useRef(0);
+  const ownTick = useOwnTick();
   useEffect(() => { setD(null); setState("idle"); }, [reset]);
   const load = async (spend = false, rel = relation) => {
     setState("loading");
@@ -3743,7 +3852,7 @@ function usePairFull({ req, keyOf, relation, reset, tn }) {
       if (!stale && ids.some((k) => covers(ownRead(), k, "pair"))) load(false, relation);
     }).catch(() => {});
     return () => { stale = true; };
-  }, [reset]);
+  }, [reset, ownTick]);
   return { d, state, load };
 }
 
@@ -3943,7 +4052,7 @@ function NearBody({ charts, relation, tn = "TA", reset = "" }) {
     setErr(null);
     pairApi("/weeks", { relation, a: charts.a, b: charts.b })
       .then((j) => { if (!stop) setWeeks(j.weeks); })
-      .catch((e) => { if (!stop) { setWeeks(null); setErr(e.message || "近三周没有加载出来"); } });
+      .catch((e) => { if (!stop) { setWeeks(null); setErr(e.message || "近期关系没有加载出来，刷新页面再试一次"); } });
     return () => { stop = true; };
   }, [on, tick, relation, reset]);
   useEffect(() => {
@@ -3981,7 +4090,7 @@ function PairFull({ me, ta, d, tn, nm }) {
   <//>`;
 }
 
-function PairResult({ me, ta, relation, onRelation, feedbackInput, req, keyOf, charts, top, children }) {
+function PairResult({ me, ta, relation, onRelation, feedbackInput, req, keyOf, top, children }) {
   // 这一对是谁：用四柱拼成的字符串认，邀请页每次渲染都会新建 me、ta 对象，不能直接拿它们当“变了没有”的依据
   const sig = [me, ta].map((x) => x.rep.table.map((t) => (t.unknown ? "-" : t.gan + t.zhi)).join("")).join("|");
   const base = useMemo(() => pairMatch(me.rep, ta.rep, relation), [sig, relation]);
@@ -4001,10 +4110,6 @@ function PairResult({ me, ta, relation, onRelation, feedbackInput, req, keyOf, c
       <h3>两个人的命盘</h3>
       <${PairCharts} me=${me} ta=${ta} tn=${tn} />
     </div>
-    ${charts && html`<div className="pm-sec">
-      <h3>近三周</h3>
-      <${NearBody} charts=${charts} relation=${relation} tn=${tn} reset=${sig} />
-    </div>`}
     ${full.d ? html`<${PairFull} me=${me} ta=${ta} d=${full.d} tn=${tn} nm=${nm} />` : html`<${React.Fragment}><${PairOpen} me=${me} ta=${ta} tn=${tn} /><${PairLocked} full=${full} onBuy=${async () => {
       const keys = [].concat(await keyOf());
       keys.forEach((k) => grantOwn("pair", k));
@@ -4089,9 +4194,15 @@ function PairInvite({ id, data, rep, open }) {
     setBusy(false);
   };
   useEffect(() => { if (again && acct.user) { setAgain(false); join(); } }, [again, !!acct.user]);
+  useEffect(() => {
+    if (st.phase !== "result" || !st.j) return;
+    const j = st.j;
+    const mineSide = j.who === "a" ? j.a : j.b, other = j.who === "a" ? j.b : j.a;
+    setInviteNear({ id, charts: { a: mineSide.chart, b: other.chart }, relation: j.relation, tn: (st.rec && st.rec.alias) || other.name });
+  }, [st.phase, id, st.j, st.rec && st.rec.alias]);
   const remove = async () => {
     if (!confirm("删除这个邀请？对方填的内容也会一起删除，两个人都看不到了。")) return;
-    try { await pairApi(`/${id}/delete`, { token: st.rec.token }); pairForget(id); open(null); } catch (e) { setErr(e.message); }
+    try { await pairApi(`/${id}/delete`, { token: st.rec.token }); pairForget(id); if (inviteNear?.id === id) setInviteNear(null); open(null); } catch (e) { setErr(e.message); }
   };
   const note = (children) => html`<div className="sample-note" style=${{ marginTop: 16 }}>${children}</div>`;
   const toSide = () => document.querySelector(".side")?.scrollIntoView({ behavior: "smooth" });
@@ -4138,9 +4249,8 @@ function PairInvite({ id, data, rep, open }) {
   const alias = st.rec.alias || "";
   const saveAlias = (v) => { const rec = { ...st.rec, alias: v.trim().slice(0, 10) }; pairRemember(rec); setSt({ ...st, rec }); };
   return html`<${PairResult} me=${personOfChart(mineSide.chart, "你")} ta=${personOfChart(other.chart, alias || other.name)} relation=${j.relation}
-      charts=${{ a: mineSide.chart, b: other.chart }}
       req=${(spend, rel, peek) => pairApi(`/${id}/full`, { token: st.rec.token, relation: rel, spend, ...(peek ? { peek: true } : {}) })}
-      keyOf=${async () => [await pairKey(mineSide.chart, other.chart), await sha256Hex("pair|invite|" + id)]}
+      keyOf=${async () => [await pairKey(mineSide.chart, other.chart), await sha256Hex("pair|invite|" + id), await chartKeyInBrowser(mineSide.chart), await chartKeyInBrowser(other.chart)]}
       top=${html`<${React.Fragment}>    <label className="pm-label" style=${{ margin: "0 0 14px" }}>给 TA 起个称呼（只存在这台设备上）
       <${Input} maxLength=${10} placeholder=${other.name} defaultValue=${alias} onBlur=${(e) => e.target.value.trim() !== alias && saveAlias(e.target.value)} onPressEnter=${(e) => e.target.blur()} />
     </label><//>`} feedbackInput=${{ invite: id, who: j.who }}>
@@ -4169,9 +4279,8 @@ function PairHere({ data, rep, open }) {
     const chartA = chartOf(data, rep), chartB = chartOf(ta, taRep);
     return html`<${React.Fragment}><a className="back-link" href="#pair" onClick=${(e) => { e.preventDefault(); saveTa(null); scrollTo({ top: 0 }); }}>‹ 返回合盘首页</a>
       <${PairResult} me=${personOfData(data, rep, "你")} ta=${personOfData(ta, taRep, ta.name?.trim() || "TA")} relation=${relation} onRelation=${saveRel}
-        charts=${{ a: chartA, b: chartB }}
         req=${(spend, rel, peek) => pairApi("/full", { relation: rel, a: chartA, b: chartB, spend, ...(peek ? { peek: true } : {}) })}
-        keyOf=${() => pairKey(chartA, chartB)}
+        keyOf=${async () => [await pairKey(chartA, chartB), await chartKeyInBrowser(chartA), await chartKeyInBrowser(chartB)]}
         feedbackInput=${{ me: data.input, ta: ta.input, relation }}>
       <div className="pm-actions">
         <${Button} onClick=${() => { saveTa(null); scrollTo({ top: 0, behavior: "smooth" }); }}>再看一个人<//>
@@ -4204,8 +4313,16 @@ function PairList({ list, open }) {
   </div>`;
 }
 
+function NearInvite({ invite }) {
+  return html`<${React.Fragment}>
+    <h3>${invite.tn}</h3>
+    <${NearBody} charts=${invite.charts} relation=${invite.relation} tn=${invite.tn} reset=${invite.id + invite.tn} />
+  <//>`;
+}
+
 function NearPage({ data, rep }) {
   const { ta, relation, saveTa, saveRel } = usePairTa();
+  const invite = useInviteNear();
   const toSide = () => document.querySelector(".side")?.scrollIntoView({ behavior: "smooth" });
   if (data.sample) return html`<section id="near">
     <h2>近期关系</h2>
@@ -4216,14 +4333,16 @@ function NearPage({ data, rep }) {
   </section>`;
   const taRep = ta && buildReport(ta.result, ta.result.solarDate.year, ta.result.currentYear);
   const charts = taRep && { a: chartOf(data, rep), b: chartOf(ta, taRep) };
+  const showInvite = invite && !(charts && pillarKey(charts.b) === pillarKey(invite.charts.b));
   const who = ta && [relation, ta.input.year, ta.input.month, ta.input.day, ta.input.sex, ta.input.time && ta.input.time.hour, ta.name].join("|");
   return html`<section id="near">
     <h2>近期关系</h2>
-    <${PairRelation} relation=${relation} onChange=${saveRel} label="按这种关系来读" />
     ${charts ? html`<${React.Fragment}>
+      <${PairRelation} relation=${relation} onChange=${saveRel} label="按这种关系来读" />
       <${NearBody} charts=${charts} relation=${relation} tn=${ta.name?.trim() || "TA"} reset=${who} />
       <div className="pm-actions"><${Button} onClick=${() => saveTa(null)}>再看一个人<//></div>
-    <//>` : html`<${BirthForm} ta submit="看近期关系" onResult=${saveTa} />`}
+    <//>` : showInvite ? html`<${NearInvite} invite=${invite} />` : html`<${BirthForm} ta submit="看近期关系" onResult=${saveTa} />`}
+    ${charts && showInvite && html`<${NearInvite} invite=${invite} />`}
   </section>`;
 }
 
@@ -4453,34 +4572,76 @@ function InviteSheet({ text, url, onClose }) {
   <//>`;
 }
 
+function plateLines(rep) {
+  const lines = [];
+  for (const t of rep.table) {
+    if (t.unknown || t.key === "day") continue;
+    const say = POS_SAY[t.key + "-gan"];
+    if (say && GOD_HERE[t.shishen]) { lines.push(`${say}${GOD_HERE[t.shishen]}。`); break; }
+  }
+  for (const t of rep.table) {
+    if (t.unknown) continue;
+    const say = POS_SAY[t.key + "-zhi"], god = t.cangShishen[0];
+    if (say && GOD_HERE[god]) { lines.push(`${say}${GOD_HERE[god]}。`); break; }
+  }
+  for (const t of rep.table) {
+    if (t.unknown) continue;
+    const n = (t.shensha || []).find((x) => SHA_USE[x]);
+    if (n) { lines.push(`${n}：${SHA_USE[n]}`); break; }
+  }
+  if (rep.ganzhi[0]) lines.push(relText(rep.ganzhi[0]));
+  return lines.filter(Boolean);
+}
+
+function ChartWords({ data, rep }) {
+  const tick = useOwnTick();
+  const [key, setKey] = useState(null);
+  useEffect(() => {
+    let stop = false;
+    chartKeyInBrowser(chartOf(data, rep)).then((k) => { if (!stop) setKey(k); });
+    return () => { stop = true; };
+  }, [rep]);
+  const on = !!(key && covers(ownRead(), key, "plate"));
+  useEffect(() => {
+    if (on) return;
+    const lines = plateLines(rep);
+    if (lines.length) publishPeek("plate", { lines });
+  }, [on, rep, tick]);
+  if (!on) return html`<${BuyRow} id="plate" extra=${{ onPaid: async () => { if (key) grantOwn("plate", key); } }} />`;
+  return html`<${React.Fragment}>
+    <${PillarReading} rep=${rep} />
+    <${ShenshaList} rep=${rep} />
+    <${GanzhiRelations} rep=${rep} />
+  <//>`;
+}
+
 function ChartPage({ data, rep }) {
   const cols = [{ title: "", dataIndex: "row", key: "row", className: "rowhead", width: 80 }];
   const NAME = { year: "年柱", month: "月柱", day: "日柱", hour: "时柱" };
   for (const t of rep.table) {
     cols.push({ title: NAME[t.key], dataIndex: t.key, key: t.key, className: t.key === "day" ? "me-col" : "" });
   }
-  const cell = (fn) => Object.fromEntries(rep.table.map((t) => [t.key, t.unknown ? "未知" : fn(t)]));
-  // 藏干、支神一个字一行，上下两行对得上；藏干按五行上色
-  const stack = (items, cls) => html`<div className="cell-stack">${items.map((x, i) => html`<span key=${i} className=${cls ? cls(i) : ""}>${x}</span>`)}</div>`;
+  const cell = (fn) => Object.fromEntries(rep.table.map((t) => [t.key, fn(t)]));
+  const hidden = (t) => t.unknown ? "—" : html`<div className="cell-stack">${t.canggan.map((g, i) => html`<span key=${i} className="cg-line"><b className=${"e-" + ganEl(g)}>${g}</b><i>${t.cangShishen[i]}</i></span>`)}</div>`;
+  const marks = (t) => {
+    if (t.unknown) return "—";
+    const names = t.shenshaAll?.length ? t.shenshaAll : (t.shensha || []);
+    return names.length ? html`<div className="cell-stack sha">${names.map((n) => TERMS[n] ? html`<${Term} key=${n} t=${n} />` : html`<span key=${n}>${n}</span>`)}</div>` : html`<span className="none">—</span>`;
+  };
   const rows = [
-    { key: "ss", row: html`<${Term} t="干神" />`, ...cell((t) => t.shishen) },
-    { key: "gan", row: "天干", ...cell((t) => html`<span className=${"gzc e-" + t.ganEl}>${t.gan}</span>`) },
-    { key: "zhi", row: "地支", ...cell((t) => html`<span className=${"gzc e-" + t.zhiEl}>${t.zhi}</span>`) },
-    { key: "cg", row: html`<${Term} t="藏干" />`, ...cell((t) => stack(t.canggan, (i) => "cg e-" + ganEl(t.canggan[i]))) },
-    { key: "cgss", row: html`<${Term} t="支神" />`, ...cell((t) => stack(t.cangShishen)) },
-    { key: "sha", row: html`<${Term} t="神煞" />`, ...cell((t) => t.shensha.length
-      ? html`<div className="cell-stack sha">${t.shensha.map((n) => html`<${Term} key=${n} t=${n} />`)}</div>`
-      : html`<span className="none">—</span>`) },
+    { key: "ss", row: html`<${Term} t="干神" />`, ...cell((t) => t.unknown ? "—" : t.shishen) },
+    { key: "gan", row: "天干", ...cell((t) => t.unknown ? "—" : html`<span className=${"gzc e-" + t.ganEl}>${t.gan}</span>`) },
+    { key: "zhi", row: "地支", ...cell((t) => t.unknown ? "—" : html`<span className=${"gzc e-" + t.zhiEl}>${t.zhi}</span>`) },
+    { key: "cg", row: html`<${Term} t="藏干" />`, ...cell(hidden) },
+    { key: "sha", row: html`<${Term} t="神煞" />`, ...cell(marks) },
   ];
-  // 完整命盘是单独的第二页（顶部面包屑切换），直接展开，不再折叠
+  // 表免费。藏干旁边是这一字的支神，神煞按这一柱列全。下面三块字是单次「完整命盘」。
   return html`
   <section id="chart">
     <h2>完整命盘</h2>
     <${Who} data=${data} />
     <${Table} className="chart" size="small" bordered columns=${cols} dataSource=${rows} pagination=${false} tableLayout="fixed" />
-    <${PillarReading} rep=${rep} />
-    <${ShenshaList} rep=${rep} />
-    <${GanzhiRelations} rep=${rep} />
+    <${ChartWords} data=${data} rep=${rep} />
   </section>`;
 }
 
@@ -14278,8 +14439,106 @@ const PAIR_RELATIONS = [
 
 const GAN_HE = ["甲己", "乙庚", "丙辛", "丁壬", "戊癸"];
 const ganHe = (a, b) => GAN_HE.includes(a + b) || GAN_HE.includes(b + a);
-// 五行“多”和全站一致：占整张命盘 21% 以上
-const isMany = (rep, el) => rep.wuxing.find((w) => w.element === el).share >= 0.21;
+
+// 一个五行在对方命盘里有多有力。沿用全站占比：28% 很多，21% 多，14% 适中，7% 少。
+// 天干透出这个五行，升一档。返回 3 强、2 中、1 弱、0 无。这个数只参与计算，不写到页面上。
+function elementPower(rep, el) {
+  const w = rep.wuxing.find((x) => x.element === el);
+  if (!w) return 0;
+  const shown = (w.where || []).some((s) => s.includes("干"));
+  if (w.share >= 0.28 || (w.share >= 0.21 && shown)) return 3;
+  if (w.share >= 0.21 || (w.share >= 0.14 && shown)) return 2;
+  if (w.share >= 0.07) return 1;
+  return 0;
+}
+
+// 喜用是现在这套扶抑已经取好的两个五行。忌是另外两个（生我、同我、我生、我管里没被选中的）。
+// 管我的那个五行（官杀）这一期不算，和单人页的喜用神保持一致。
+function yongJi(rep) {
+  const x = rep.xiyong;
+  if (!x.elements.length) return null;
+  const pool = [x.shengMe, x.me, SHENG[x.me], KE[x.me]];
+  return { yong: x.elements, ji: pool.filter((e) => !x.elements.includes(e)) };
+}
+
+function powerSum(rep, list) {
+  return list.reduce((sum, el) => sum + elementPower(rep, el), 0);
+}
+
+// 按强弱把五行说成“火很足、土有一些”。没有力量的不提。
+function powerPhrase(rep, list) {
+  const word = { 3: "很足", 2: "有一些", 1: "有一点" };
+  const parts = [];
+  for (const level of [3, 2, 1]) {
+    const hit = list.filter((el) => elementPower(rep, el) === level);
+    if (hit.length) parts.push(`${hit.join("、")}${word[level]}`);
+  }
+  return parts.join("、");
+}
+
+/**
+ * 喜用互补。ab 是 TA 对你的净分（TA 在你喜用上的力量 − TA 在你要少靠的五行上的力量），ba 反过来。
+ * rank 只用来看两边落在哪一档，不写到页面上。极端命盘（喜用神没结论）skip。
+ */
+function yongshenComplement(me, ta) {
+  const mine = yongJi(me), theirs = yongJi(ta);
+  if (!mine || !theirs) return { skip: true, ab: null, ba: null, rank: null, both: false, helpA: null, helpB: null, strain: null, basis: [] };
+  const ab = powerSum(ta, mine.yong) - powerSum(ta, mine.ji);
+  const ba = powerSum(me, theirs.yong) - powerSum(me, theirs.ji);
+  const helpOf = (net, host, list) => {
+    if (net < 2) return null;
+    const phrase = powerPhrase(host, list);
+    return phrase ? { phrase, weight: net >= 4 ? 2 : 1 } : null;
+  };
+  const helpA = helpOf(ab, ta, mine.yong); // TA 补你
+  const helpB = helpOf(ba, me, theirs.yong); // 你补 TA
+  const strainBits = [];
+  if (ab <= -2) {
+    const phrase = powerPhrase(ta, mine.ji);
+    if (phrase) strainBits.push(`TA 命盘里，${phrase}，你要少靠。靠多了，你容易累。`);
+  }
+  if (ba <= -2) {
+    const phrase = powerPhrase(me, theirs.ji);
+    if (phrase) strainBits.push(`你的命盘里，${phrase}，TA 要少靠。靠多了，TA 容易累。`);
+  }
+  const both = Boolean(helpA && helpB);
+  let rank = 46;
+  if (ab >= 4 && ba >= 4) rank = 90;
+  else if ((ab >= 4 && ba >= 2) || (ba >= 4 && ab >= 2)) rank = 78;
+  else if (ab >= 2 && ba >= 2) rank = 64;
+  else if ((ab >= 2 && ba > -2) || (ba >= 2 && ab > -2)) rank = 52;
+  else if (ab <= -4 && ba <= -4) rank = 16;
+  else if (ab <= -2 || ba <= -2) rank = 32;
+  const basis = [];
+  if (helpA) basis.push(`TA 命盘里，你需要的${helpA.phrase}。`);
+  if (helpB) basis.push(`你的命盘里，TA 需要的${helpB.phrase}。`);
+  if (ab <= -2 && powerPhrase(ta, mine.ji)) basis.push(`TA 命盘里，${powerPhrase(ta, mine.ji)}，你要少靠。`);
+  if (ba <= -2 && powerPhrase(me, theirs.ji)) basis.push(`你的命盘里，${powerPhrase(me, theirs.ji)}，TA 要少靠。`);
+  return { skip: false, ab, ba, rank, both, helpA, helpB, strain: strainBits.join(""), basis };
+}
+
+// 日支相冲时，说清这一支是需要的，还是要少靠的。没冲、或是极端命盘，不另写。
+function dayZhiNote(rep, zhi, self) {
+  const pack = yongJi(rep);
+  if (!pack) return null;
+  const el = zhiEl(zhi);
+  if (pack.yong.includes(el)) {
+    return self
+      ? `你的日支是${zhi}，属${el}，这是你需要的。意见不同时，你容易先不踏实。`
+      : `TA 的日支是${zhi}，属${el}，这是 TA 需要的。意见不同时，TA 容易先不踏实。`;
+  }
+  if (!pack.ji.includes(el)) return null;
+  const mild = rep.xiyong.verdict.startsWith("中和");
+  const strong = rep.xiyong.verdict === "身强";
+  if (self) {
+    if (mild) return `你的日支是${zhi}，属${el}，${el}是你要少靠的。`;
+    if (strong) return `你的日支是${zhi}，属${el}，${el}是你要少靠的。你的力量已经够。意见不同时，你容易抢着做。`;
+    return `你的日支是${zhi}，属${el}，${el}是你要少靠的。${el}会再分走你的力量。意见不同时，你容易先累。`;
+  }
+  if (mild) return `TA 的日支是${zhi}，属${el}，${el}是 TA 要少靠的。`;
+  if (strong) return `TA 的日支是${zhi}，属${el}，${el}是 TA 要少靠的。TA 的力量已经够。意见不同时，TA 容易抢着做。`;
+  return `TA 的日支是${zhi}，属${el}，${el}是 TA 要少靠的。${el}会再分走 TA 的力量。意见不同时，TA 容易先累。`;
+}
 
 // 六种搭配：不分高低。line 是一句话；tip 按关系给“相处时可以做的一件事”
 const PAIR_TYPES = {
@@ -14368,21 +14627,20 @@ function pairMatch(me, ta, relation = "friend") {
   const iGod = showShishen(shishenOf(GAN.indexOf(dt.gan), GAN.indexOf(dm.gan))); // 你对 TA 是哪种十神
   const he = ganHe(dm.gan, dt.gan);
   const zhiHe = heWith(dm.zhi, dt.zhi), zhiChong = chongWith(dm.zhi, dt.zhi), zhiSame = dm.zhi === dt.zhi;
-  // 喜用神：你喜的五行 TA 命盘里多不多，反过来也看。命盘五行太集中、喜用神不下结论的，这一项跳过
-  const iGet = me.xiyong.elements.filter((e) => isMany(ta, e));
-  const tGet = ta.xiyong.elements.filter((e) => isMany(me, e));
+  // 喜用互补看力量，不只看过不过 21%。极端命盘喜用神没结论，这一项跳过。rank 不写到页面上。
+  const comp = yongshenComplement(me, ta);
   const vMe = godVoices(me)[0], vTa = godVoices(ta)[0];
 
-  const type = he ? "he" : zhiChong ? "spark" : iGet.length && tGet.length ? "mutual"
+  const type = he ? "he" : zhiChong ? "spark" : comp.both ? "mutual"
     : rel === "same" ? "same" : rel.endsWith("Care") ? "care" : "push";
 
   // 每条记下它来自哪种搭配，最后把和搭配类型对应的那条排到最前面
   const good = [], rub = [];
   if (he) good.push(["he", "你们的日主相合，见面就容易有亲近感，话也说得到一块。"]);
   if (zhiHe) good.push(["", "你们的日支相合，生活节奏、过日子的习惯容易合拍。"]);
-  if (iGet.length && tGet.length) good.push(["mutual", `你需要的${iGet.join("、")}，TA 命盘里多；TA 需要的${tGet.join("、")}，你命盘里多。在一起，两个人都容易觉得被补上了。`]);
-  else if (iGet.length) good.push(["", `你需要的${iGet.join("、")}，TA 命盘里多。和 TA 在一起，你容易觉得踏实、被补上了。`]);
-  else if (tGet.length) good.push(["", `TA 需要的${tGet.join("、")}，你命盘里多。TA 在你身边，容易觉得踏实、被补上了。`]);
+  if (comp.both) good.push(["mutual", `你需要的${comp.helpA.phrase}，在 TA 命盘里；TA 需要的${comp.helpB.phrase}，在你的命盘里。在一起，两个人都容易觉得被补上了。`]);
+  else if (comp.helpA) good.push(["", `TA 命盘里，你需要的${comp.helpA.phrase}。和 TA 在一起，你容易觉得踏实、被补上了。`]);
+  else if (comp.helpB) good.push(["", `你的命盘里，TA 需要的${comp.helpB.phrase}。TA 在你身边，容易觉得踏实、被补上了。`]);
   if (rel === "tCare") good.push(["care", `TA 的${elTa}生你的${elMe}，TA 在你身边，你容易安心。`]);
   if (rel === "iCare") good.push(["care", `你的${elMe}生 TA 的${elTa}，你在 TA 身边，TA 容易安心。`]);
   if (rel === "tPush") good.push(["push", `TA 的${elTa}管着你的${elMe}，你犹豫时，TA 常能推你一把。`]);
@@ -14394,6 +14652,12 @@ function pairMatch(me, ta, relation = "friend") {
   // “TA”后面跟汉字时要空一格，和全站写法一致
   const who = (ta) => (ta ? "TA " : "你");
   if (zhiChong) rub.push("你们的日支相冲，作息、习惯差别大，容易为小事争起来。");
+  if (zhiChong) {
+    const mine = dayZhiNote(me, dm.zhi, true), theirs = dayZhiNote(ta, dt.zhi, false);
+    if (mine) rub.push(mine);
+    if (theirs) rub.push(theirs);
+  }
+  if (comp.strain) rub.push(comp.strain);
   if (zhiSame) rub.push("你们的日支相同，脾气上的硬处也一样，谁都不想先让一步。");
   if (rel === "tPush" || rel === "iPush") rub.push(`${who(rel === "tPush")}管的那一面用多了，${who(rel === "iPush")}会觉得喘不过气。`);
   if (rel === "tCare" || rel === "iCare") rub.push(`${who(rel === "tCare")}照顾得多，容易累；${who(rel === "iCare")}被照顾惯了，容易等对方先动。`);
@@ -14408,6 +14672,7 @@ function pairMatch(me, ta, relation = "friend") {
     zhiHe ? `${dm.zhi}和${dt.zhi}是地支六合。` : zhiChong ? `${dm.zhi}和${dt.zhi}是地支六冲。` : zhiSame ? `日支都是${dm.zhi}。` : `${dm.zhi}和${dt.zhi}之间没有合、冲。`,
     me.xiyong.elements.length ? `你的喜用神是${me.xiyong.elements.join("、")}。` : "你的命盘五行很集中，喜用神说法不一，这一项没算。",
     ta.xiyong.elements.length ? `TA 的喜用神是${ta.xiyong.elements.join("、")}。` : "TA 的命盘五行很集中，喜用神说法不一，这一项没算。",
+    ...comp.basis,
   ].filter(Boolean);
 
   const t = PAIR_TYPES[type];
@@ -14441,7 +14706,7 @@ function repOfChart(c) {
 }
 
 
-return { PAIR_RELATIONS, PAIR_TYPES, dayRelation, pairMatch, resultOfChart, repOfChart };
+return { PAIR_RELATIONS, elementPower, yongJi, yongshenComplement, PAIR_TYPES, dayRelation, pairMatch, resultOfChart, repOfChart };
 })();
 return M;
 })();
