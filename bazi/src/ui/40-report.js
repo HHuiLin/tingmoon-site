@@ -538,6 +538,7 @@ function Stages({ data, rep, paid }) {
   <section id="stages">
     <h2>大运</h2>
     <${Timeline} className="dayun" items=${items} />
+    ${paid.owned("book") ? html`<${PaidBook} data=${data} paid=${paid} />` : html`<${BuyRow} id="book" />`}
     <${Basis} label="看大运怎么排">
       ${data.input.sex}命，出生年天干“<${Gz} s=${r.pillars.year.gan} />”属${"甲丙戊庚壬".includes(r.pillars.year.gan) ? "阳" : "阴"}，大运${r.forward ? "顺着往后排" : "倒着往前排"}。从出生时刻${r.forward ? "往后数到下一个" : "往前数到上一个"}节气，按每 3 天折算 1 岁，${r.qiyun.text}（约 ${r.qiyun.age} 岁）起运，起运日期是 ${r.qiyun.year} 年 ${r.qiyun.month} 月 ${r.qiyun.day} 日。岁数都按虚岁算，出生那年算 1 岁。每段旁边的小字是这组干支对你来说是哪种十神，天干在前，地支在后。${rep.xiyong.elements.length ? `每段开头的小标签，看的是这一段的天干、地支是不是你的喜用神（${rep.xiyong.elements.join("、")}）：两个都是，助力多，宜进取；一个是，助力和消耗各半，宜稳进；都不是，宜蓄力。宜蓄力不是运气差，是做事要多下些功夫，适合打基础、攒实力。` : ""}
     <//>

@@ -148,6 +148,7 @@
 .buy-dlg .acct-pack i { margin-top: 3px; }
 .buy-dlg .acct-pack em { align-self: start; }
 .buy-dlg .pack-early { grid-column: 2 / 3; color: var(--ink-2); font-weight: 400; line-height: 1.5; }
+.buy-dlg .acct-pack.pack-apart { margin-top: 14px; }
 .buy-dlg .acct-packs { gap: 8px; margin-bottom: 0; }
 .buy-dlg .acct-pack { border-radius: var(--card); background: var(--surface); padding: 12px; gap: 12px; }
 .buy-dlg .acct-pack b { line-height: 1.4; }

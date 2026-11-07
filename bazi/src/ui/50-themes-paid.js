@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// 四主题是写定的单次。会变的（每天一句、12 个月短句）在会员里。购买还没开放，页面只标价格。
+// 四主题和十二个月跟着「现在这段大运」。没买之前这两节不单独出现。
 // ---------------------------------------------------------------------------
 
 // 发给服务器的命盘：只有四柱、性别、大运和年份，不发生日、出生地
@@ -33,19 +33,18 @@ function FullTheme({ title, t }) {
 const ready = (paid, id) => paid.owned(id) && paid.full && !paid.full.preview;
 
 function Themes({ paid }) {
+  if (!paid.owned("themes")) return null;
   const full = paid.full;
   return html`
   <section id="themes">
     <h2>事业、财运、感情、人际</h2>
-    ${paid.owned("themes")
-      ? (ready(paid, "themes") ? THEMES.map(({ key, title }) => html`<${FullTheme} key=${key} title=${title} t=${full[key]} />`) : html`<p className="cap">正在写</p>`)
-      : html`<${BuyRow} id="themes" />`}
+    ${ready(paid, "themes") ? THEMES.map(({ key, title }) => html`<${FullTheme} key=${key} title=${title} t=${full[key]} />`) : html`<p className="cap">正在写</p>`}
   </section>`;
 }
 
 function PaidYear({ data, paid }) {
   const full = paid.full;
-  if (!paid.owned("year")) return html`<${BuyRow} id="year" />`;
+  if (!paid.owned("year")) return null;
   if (!ready(paid, "year") || !full.months?.list) return html`<p className="cap">正在写</p>`;
   const m = full.months;
   return html`<div className="full-theme">
@@ -70,7 +69,7 @@ function PaidDecade({ paid }) {
 
 function PaidBook({ data, paid }) {
   const full = paid.full;
-  if (!paid.owned("book")) return html`<${BuyRow} id="book" />`;
+  if (!paid.owned("book")) return null;
   if (!ready(paid, "book") || !Array.isArray(full.stages) || !full.comfort?.letter) return html`<p className="cap">正在写</p>`;
   return html`<${React.Fragment}>
     <div className="full-stages">
@@ -166,6 +165,7 @@ function usePaid(data, rep) {
 // 页面最上面的“今天”：买了完整版以后才有，每天打开都不一样
 function Today({ paid }) {
   const t = paid.full?.today;
+  if (!paid.owned("today")) return html`<section id="today" className="today"><h2>今天</h2><${BuyRow} id="today" /></section>`;
   if (!ready(paid, "today") || !t?.note) return null;
   return html`<section id="today" className="today">
     <p className="today-head"><b>今天</b><span>${t.date} · <${Gz} s=${t.gz} />日</span>${t.weather && html`<span className=${"wx wx-" + t.hits}>${t.weather}</span>`}</p>
@@ -194,7 +194,7 @@ function ScenePicker() {
 }
 
 // 难的时候：很多人是在不顺时来看命盘的。按格局说容易被什么卡住、先做什么；按喜用神说怎么回血；再看现在这段大运（engine/themes.js 的 comfortFree）
-function Comfort({ data, rep, paid }) {
+function Comfort({ data, rep }) {
   const c = useMemo(() => comfortFree(rep), [rep]);
   return html`
   <section id="comfort">
@@ -223,7 +223,6 @@ function Comfort({ data, rep, paid }) {
       </div>`}
     </div>
     ${!data.sample && html`<${Feedback} data=${data} part="comfort" question="你卡住时的样子，这里说得对吗？" />`}
-    <${PaidBook} data=${data} paid=${paid} />
   </section>`;
 }
 

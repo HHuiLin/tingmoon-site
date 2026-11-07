@@ -1,5 +1,6 @@
-// 价钱只写在这里。命盘上每一行、顶上的「定价」，都读这一份。
-// 高档含低档：每段大运含四主题、完整命盘、眼下十年和十二个月；十年含四主题、完整命盘和十二个月；四主题含完整命盘和十二个月。
+// 价钱只写在这里。命盘上的按钮、顶上的「定价」，都读这一份。
+// 高档含低档：每段大运含四主题、完整命盘、眼下十年和十二个月；十年含四主题、完整命盘和十二个月。
+// 今年每个月、四主题不再单独卖。已经买过的，还能看。
 // 会员看会变的：今天、今年每个月、近期关系。年会员这一段里，新功能先开放。
 // 不包含完整命盘、四主题、十年、每段大运、合盘长文。
 const SKUS = {
@@ -87,16 +88,16 @@ const priceLabel = (id) => {
 };
 
 const ONCE = ["plate", "year", "themes", "decade", "book", "pair"];
-const MEMBER_GET = [
-  ["今天", "每天更新一句，就是今天适合做的事。"],
-  ["今年每个月", "每个月更新一句，就是这个月适合做的事。一共 12 个月。"],
-  ["近期关系", "每天更新，就是你和另一个人怎么相处。包括上周、这周、下周。"],
-];
-const YEAR_EARLY = ["新功能", "上线前可以先看。"];
-function MemberGet({ early }) {
-  const rows = early ? [...MEMBER_GET, YEAR_EARLY] : MEMBER_GET;
-  return html`<ul className="member-get" aria-label="会员包含">${rows.map(([name, say]) => html`<li key=${name}><b>${name}</b><span>${say}</span></li>`)}</ul>`;
-}
+// 价目里卖的单次。今年每个月、四主题买「现在这段大运」就有。
+const SELL = ["plate", "decade", "book"];
+const WITH = {
+  decade: "完整命盘、今年每个月、事业、财运、感情、人际",
+  book: "现在这段大运",
+};
+const OPEN_WORD = {
+  plate: "看这张盘", decade: "看这一段", book: "看每一段", pair: "看合盘", month: "30 天", today: "30 天",
+};
+const PAY_TITLE = { plate: "这张盘", decade: "这一段", book: "每一段", pair: "合盘", month: "30 天" };
 // 开通时从勾旁边散开的小纸屑。只这一下，颜色只用纸色、铜色、墨色。
 const FLECK = [
   ["-18px", "-42px", "-28deg", "0ms"],
@@ -111,9 +112,9 @@ const FLECK = [
   ["92px", "-24px", "-8deg", "25ms"],
 ];
 
-function SkuPack({ id, on, pick, have, note }) {
+function SkuPack({ id, on, pick, have, note, apart }) {
   const sku = SKUS[id];
-  return html`<button type="button" role="radio" aria-checked=${have ? false : on} className="acct-pack" disabled=${have || undefined} onClick=${() => { if (!have) pick(id); }}>
+  return html`<button type="button" role="radio" aria-checked=${have ? false : on} className=${"acct-pack" + (apart ? " pack-apart" : "")} disabled=${have || undefined} onClick=${() => { if (!have) pick(id); }}>
     <i aria-hidden="true"></i>
     <span><b>${sku.name}</b>${sku.days && html`<small className="cap">${sku.days === 30 ? "30 天" : "1 年"}</small>`}</span>
     <em>${have ? "已有" : yuan(sku.fen)}</em>
@@ -348,6 +349,7 @@ function gateBlocks(id, full) {
   if (id === "month") {
     return pack((full.weeks || []).map((w) => [w.label, w.read].filter(Boolean).join("　")));
   }
+  if (id === "today") return pack([full.today?.note].filter(Boolean));
   return null;
 }
 function PayInk({ n, from = 0, cut = false }) {
@@ -404,11 +406,13 @@ function BuyRow({ id, owned, extra }) {
   const picked = useWall();
   const peek = usePeek(id === "pair" ? "pair" : id === "month" ? "month" : id === "plate" ? "plate" : "chart");
   if (owned) return null;
-  const sku = SKUS[id];
+  const skuId = id === "today" ? "month" : id;
+  const sku = SKUS[skuId];
   const wall = wallHost() ? picked : "gate";
+  const price = sku.days === 30 ? yuan(sku.fen) : priceLabel(skuId);
   return html`<div className="pay-cover" data-wall=${wall}>
     <${PayGhost} id=${id} wall=${wall} peek=${peek} />
-    <button type="button" className="pay-open" onClick=${() => acct.openBuy(id, extra)}>${({ plate: "看解析", year: "看今年每个月", themes: "看全文", decade: "看这一段", book: "看全部", pair: "看长文", month: "开通会员" })[id] || "打开"} · ${priceLabel(id)}</button>
+    <button type="button" className="pay-open" onClick=${() => acct.openBuy(skuId, extra)}>${OPEN_WORD[id] || sku.name} · ${price}</button>
   </div>`;
 }
 
@@ -448,17 +452,17 @@ function BuyDialog() {
     return () => { stop = true; };
   }, [o?.id, tick]);
   const have = (id) => !!(chartKey && id !== "pair" && ONCE.includes(id) && covers(ownRead(), chartKey, id));
-  const nextOnce = () => ONCE.find((id) => !have(id)) || "year";
+  const onceOpen = () => ["decade", "book", "plate", "pair"].find((id) => id === "pair" || !have(id)) || "decade";
   useEffect(() => {
     const one = o && SKUS[o.id];
     setStep(one ? 2 : 1);
     setTab(!one || SKUS[o.id].days ? "member" : "once");
-    setPick(one ? o.id : "month");
+    setPick(one ? o.id : "month"); // 定价打开时停在月会员。单次另算，停在现在这段大运。
     setDir("fwd"); setBusy(false); setPhase("idle"); setErr(null); setSlip(null); setArm(false); setTip(null);
     setFind(false); setQ(""); setFound(null);
     clearTimeout(hold.current);
   }, [o?.id]);
-  useEffect(() => { if (chartKey) setPick((cur) => (have(cur) ? nextOnce() : cur)); }, [chartKey, tick]);
+  useEffect(() => { if (chartKey) setPick((cur) => (have(cur) ? onceOpen() : cur)); }, [chartKey, tick]);
   useEffect(() => {
     if (step !== 2 || phase === "done") return;
     if (paidReg?.chart && !chartKey) return;
@@ -495,7 +499,7 @@ function BuyDialog() {
   }, [phase]);
   if (!o) return null;
   const go = (n) => { if (busy || phase === "done" || phase === "wait") return; setDir(n > step ? "fwd" : "back"); setStep(n); setErr(null); setArm(false); };
-  const switchTab = (t) => { setTab(t); setPick(t === "member" ? "month" : nextOnce()); };
+  const switchTab = (t) => { setTab(t); setPick(t === "member" ? "month" : onceOpen()); };
   const finish = () => { clearTimeout(hold.current); acct.closeBuy(); };
   const orderState = (order) => order.status === "paid" ? "已开通" : order.status === "revoked" ? "已撤回" : order.claimedAt ? "已付款，等核对" : "待付款";
   const look = async () => {
@@ -544,7 +548,7 @@ function BuyDialog() {
   const fen = slip?.fen ?? sku.fen;
   return html`<div className=${"buy-dlg" + (done ? " is-done" : "")}>
     <div className="buy-ss" style=${maskStyle("shanshui-card.webp", "right top")} aria-hidden="true"></div>
-    <h2 className="acct-title">${find ? "找回订单" : step === 1 ? "定价" : done ? "已开通" : "付款"}</h2>
+    <h2 className="acct-title">${find ? "找回订单" : step === 1 ? "定价" : done ? "已开通" : (direct ? (PAY_TITLE[o.id] || "付款") : "付款")}</h2>
     ${find ? null : html`<${Steps} step=${step} canPay=${step === 2} settled=${done} go=${go} a="选择" />`}
     <div className=${"bu-panel bu-" + dir} key=${find ? "find" : step}>
       ${find ? html`<div className="pay-find">
@@ -556,13 +560,11 @@ function BuyDialog() {
       </div>` : step === 1 ? html`<${React.Fragment}>
         <${Segmented} block value=${tab} onChange=${switchTab} options=${[{ label: "会员", value: "member" }, { label: "单次", value: "once" }]} />
         <div className="bu-fade" key=${tab}>
-          ${tab === "member" ? html`<${React.Fragment}>
-            <${MemberGet} />
-            <div className="acct-packs" role="radiogroup" aria-label="会员">
-              ${["month", "yearMember"].map((id) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} note=${id === "yearMember" ? YEAR_EARLY.join("") : ""} />`)}
-            </div>
-          <//>` : html`<div className="acct-packs" role="radiogroup" aria-label="单次">
-            ${ONCE.map((id) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} have=${have(id)} />`)}
+          ${tab === "member" ? html`<div className="acct-packs" role="radiogroup" aria-label="会员">
+              ${["month", "yearMember"].map((id) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} note=${id === "month" ? "今天、今年每个月、近期关系" : ""} />`)}
+            </div>` : html`<div className="acct-packs" role="radiogroup" aria-label="单次">
+            ${SELL.map((id) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} have=${have(id)} note=${WITH[id] || ""} />`)}
+            <${SkuPack} key="pair" id="pair" apart=${true} on=${pick === "pair"} pick=${setPick} />
           </div>`}
         </div>
       <//>` : html`<${React.Fragment}>
@@ -575,7 +577,6 @@ function BuyDialog() {
         <span><b>${done ? "已开通" : sku.name}</b>${done && html`<span className="cap">${sku.name}</span>`}</span>
         <b className="acct-amount">${yuan(fen)}</b>
       </div>
-      ${sku.days && html`<${MemberGet} early=${pick === "yearMember"} />`}
         ${slip && html`<div className="pay-keep">
           <div className="pay-why-row">
             <p className="pay-why">保存订单号，换设备时，用它找回订单。</p>
@@ -615,7 +616,7 @@ function BuyDialog() {
             ? html`<${Bu} variant="primary" onClick=${finish}>好<//>`
             : html`<${Bu} variant="primary" loading=${busy} disabled=${!q.trim()} onClick=${look}>找回<//>`
           : step === 1
-          ? html`<${Bu} variant="primary" after=${have(pick) ? undefined : "right"} disabled=${have(pick)} onClick=${() => { if (!have(pick)) go(2); }}>${have(pick) ? "已有" : `下单 · ${yuan(sku.fen)}`}<//>`
+          ? html`<${Bu} variant="primary" after=${have(pick) ? undefined : "right"} disabled=${have(pick)} onClick=${() => { if (!have(pick)) go(2); }}>${have(pick) ? "已有" : `${sku.name} · ${yuan(sku.fen)}`}<//>`
           : done
             ? html`<${Bu} variant="primary" icon="check" onClick=${finish}>好<//>`
             : waiting

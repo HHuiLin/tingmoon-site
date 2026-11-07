@@ -678,12 +678,18 @@ export function themesFull(rep, sex, chart) {
   return out;
 }
 
-// 没付款时页面只漏出开头。这里只留遮挡要用的几句，不带建议、长信、每天一句。
+// 没付款时页面只漏出开头。不带建议、长信。今天只留第一句。
 function peekTheme(t) {
   return { deep: (t?.deep || []).slice(0, 1), year: t?.year || "" };
 }
 function peekStage(s) {
   return { ages: s.ages, gz: s.gz, now: !!s.now, career: s.career || "", love: s.love || "", mind: s.mind || "" };
+}
+function peekToday(t) {
+  const note = String(t?.note || "");
+  const i = note.indexOf("。");
+  const one = i < 0 ? note : note.slice(0, i + 1);
+  return one ? { note: one } : null;
 }
 export function themesPeek(full) {
   const stages = [];
@@ -692,6 +698,7 @@ export function themesPeek(full) {
     if (s.now) stages.unshift(peekStage(s));
     else stages.push(peekStage(s));
   }
+  const today = peekToday(full.today);
   return {
     career: peekTheme(full.career),
     wealth: peekTheme(full.wealth),
@@ -699,6 +706,7 @@ export function themesPeek(full) {
     people: peekTheme(full.people),
     months: { list: (full.months?.list || []).slice(0, 5).map((row) => ({ gz: row.gz, from: row.from, to: row.to, now: !!row.now, note: row.note || "" })) },
     stages: stages.slice(0, 4),
+    ...(today ? { today } : {}),
   };
 }
 

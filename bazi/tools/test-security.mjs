@@ -111,7 +111,7 @@ log("\n== 三、抓取付费内容 ==");
 ok("没登录抓不到完整版", (await read("themes", {})).json.need === "login");
 const peeked = await read("themes", { peek: true }, { ip: ipOf() });
 const peekBody = peeked.json.content || {};
-ok("没登录只能看到遮挡用的开头", peeked.status === 200 && peeked.json.peek === true && !peekBody.career?.advice && !peekBody.today && !peekBody.comfort && !peekBody.combos && (peekBody.months?.list || []).length <= 5);
+ok("没登录只能看到遮挡用的开头", peeked.status === 200 && peeked.json.peek === true && !peekBody.career?.advice && peekBody.today?.note && !peekBody.today.date && peekBody.today.note.split("。").filter(Boolean).length === 1 && !peekBody.comfort && !peekBody.combos && (peekBody.months?.list || []).length <= 5);
 ok("没登录抓不到难事", (await read("scene", { scene: "work" })).json.need === "login");
 const scraper = await signup("scraper@example.test");
 const opts = { cookie: scraper.cookie };

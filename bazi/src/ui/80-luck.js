@@ -70,7 +70,7 @@ function LkRead({ title, cap, f, lines, relTitle, rel, sub }) {
 // 起运那一行：2005年12月5日 (6.5)岁 起运。括号里是精确到一位小数的岁数，3 天折 1 岁
 const qiyunLine = (q) => `${q.year}年${q.month}月${q.day}日 (${q.age})岁 起运`;
 
-function LuckPage({ data, rep }) {
+function LuckPage({ data, rep, paid }) {
   const birthYear = data.result.solarDate.year, nowYear = data.result.currentYear;
   const dayGan = rep.table.find((t) => t.key === "day").gan;
   const natal = rep.table.filter((t) => !t.unknown).map((t) => ({ key: t.key, gan: t.gan, zhi: t.zhi }));
@@ -135,7 +135,14 @@ function LuckPage({ data, rep }) {
     </div>
 
     ${futureDy
-      ? html`<p className="cap">这一段还没走到。</p>`
+      ? paid?.owned("book")
+        ? (() => {
+            const hit = ready(paid, "book") && (paid.full.stages || []).find((s) => s.gz === d.gz);
+            if (!hit) return html`<p className="cap">正在写</p>`;
+            const labels = hit.labels || ["事业", "感情"];
+            return html`<div className="dy-paid"><p>${labels[0]}：${hit.career}</p><p>${labels[1]}：${hit.love}</p>${hit.mind && html`<p>心态：${hit.mind}</p>`}</div>`;
+          })()
+        : html`<${BuyRow} id="book" />`
       : html`<${React.Fragment}>
           <${LkRead} title=${html`这步大运：<${Gz} s=${d.gz} />运 · ${age(d.startYear)}–${age(d.startYear) + 9} 岁`}
             cap=${`${d.startYear} 年 ${d.startMonth} 月 ${d.startDay} 日起 · 天干${dG}，地支${dZ}`}

@@ -27,13 +27,13 @@ function Report({ data, page, go }) {
       <${ThisYear} data=${data} rep=${rep} paid=${paid} />
       <${ThisMonth} rep=${rep} />
       <${Themes} paid=${paid} />
-      <${Comfort} data=${data} rep=${rep} paid=${paid} />
+      <${Comfort} data=${data} rep=${rep} />
       <${FullVersion} data=${data} rep=${rep} paid=${paid} />
     </div>`}
     ${seen.has("pair") && html`<div className="page" hidden=${page !== "pair"}><${PairPage} data=${data} rep=${rep} go=${go} /></div>`}
     ${seen.has("near") && html`<div className="page" hidden=${page !== "near"}><${NearPage} data=${data} rep=${rep} /></div>`}
     ${seen.has("chart") && html`<div className="page" hidden=${page !== "chart"}><${ChartPage} data=${data} rep=${rep} /></div>`}
-    ${seen.has("luck") && html`<div className="page" hidden=${page !== "luck"}><${LuckPage} data=${data} rep=${rep} /></div>`}
+    ${seen.has("luck") && html`<div className="page" hidden=${page !== "luck"}><${LuckPage} data=${data} rep=${rep} paid=${paid} /></div>`}
     ${share && html`<${ShareSheet} cards=${shareCards(data, rep)} start=${share.start} onClose=${() => setShare(null)} />`}
   </div>`;
 }
