@@ -31,6 +31,7 @@
 .pay-cover[data-wall="gate"] .pay-ink i:nth-child(n + 2) { filter: blur(4px); }
 .pay-copy { color: var(--ink); font-size: .95rem; line-height: 1.8; text-align: left; }
 .pay-lead { margin: 0; }
+.pay-cover[data-wall="gate"] .pay-block { min-height: 132px; }
 .pay-rest { margin-top: 8px; max-height: 5.4em; overflow: hidden; filter: blur(4px); }
 .pay-rest p { margin: 0 0 8px; }
 .pay-cards .pay-rest { max-height: 3.6em; }
@@ -45,7 +46,7 @@
 @media (max-width: 599px) {
   .pay-cards { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .pay-cover[data-wall="gate"] .pay-block,
-  .pay-cover[data-wall="gate"] .pay-cards b { padding: 14px 16px 16px; }
+  .pay-cover[data-wall="gate"] .pay-cards b { padding: 14px 16px 16px; min-height: 132px; }
   .pay-cover[data-wall="gate"] .pay-rest { margin-top: 10px; min-height: 4.6em; }
   .pay-cover[data-wall="gate"] .pay-open { top: auto; bottom: 16px; transform: translateX(-50%); }
   .pay-cover[data-wall="gate"] .pay-open:active { transform: translateX(-50%) scale(.98); }

@@ -678,7 +678,7 @@ export function themesFull(rep, sex, chart) {
   return out;
 }
 
-// 没付款时页面只漏出开头。不带建议、长信。今天只留第一句。
+// 没付款时页面只漏出开头。不带建议、长信。今天只留那两三句短话，不带日期。
 function peekTheme(t) {
   return { deep: (t?.deep || []).slice(0, 1), year: t?.year || "" };
 }
@@ -686,10 +686,8 @@ function peekStage(s) {
   return { ages: s.ages, gz: s.gz, now: !!s.now, career: s.career || "", love: s.love || "", mind: s.mind || "" };
 }
 function peekToday(t) {
-  const note = String(t?.note || "");
-  const i = note.indexOf("。");
-  const one = i < 0 ? note : note.slice(0, i + 1);
-  return one ? { note: one } : null;
+  const note = String(t?.note || "").trim();
+  return note ? { note } : null;
 }
 export function themesPeek(full) {
   const stages = [];

@@ -349,7 +349,23 @@ function gateBlocks(id, full) {
   if (id === "month") {
     return pack((full.weeks || []).map((w) => [w.label, w.read].filter(Boolean).join("　")));
   }
-  if (id === "today") return pack([full.today?.note].filter(Boolean));
+  if (id === "today") {
+    const body = unlike(full.today?.note, said);
+    if (!body) return null;
+    const parts = body.split(/(?<=。)/).map((s) => s.trim()).filter(Boolean);
+    if (parts.length >= 2) return [{ lead: parts[0], rest: parts.slice(1) }];
+    const head = splitLead(parts[0] || body);
+    let lead = head.lead;
+    let rest = [head.more].filter(Boolean);
+    if (!rest.length && lead.length > 16) {
+      const cut = lead.search(/[，；]/);
+      const at = cut >= 8 ? cut + 1 : 12;
+      rest = [lead.slice(at)];
+      lead = lead.slice(0, at);
+    }
+    if (rest.length) lead = lead.replace(/[，；]+$/, "。");
+    return [{ lead, rest }];
+  }
   return null;
 }
 function PayInk({ n, from = 0, cut = false }) {
@@ -388,6 +404,8 @@ function PayGhost({ id, wall, peek }) {
     if (blocks.length > 1) return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-cards">${blocks.map((block, n) => html`<b key=${n}><${GateFace} block=${block} /></b>`)}</div></div>`;
     return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-block"><${GateFace} block=${blocks[0]} /></div></div>`;
   }
+  // 正式页面不画假横线。句子还没到时先留一块空白，到了就上面清楚、下面糊住。
+  if (wall === "gate") return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-block"></div></div>`;
   const face = (n) => html`<${PayFace} n=${n} wall=${wall} />`;
   if (id === "themes") return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-cards">${[0, 1, 2, 3].map((n) => html`<b key=${n}>${face(4)}</b>`)}</div></div>`;
   if (id === "year" || id === "book") return html`<div className="pay-ghost pay-rows" aria-hidden="true">${[0, 1, 2, 3].map((n) => html`<span key=${n}>${face(2)}</span>`)}</div>`;
