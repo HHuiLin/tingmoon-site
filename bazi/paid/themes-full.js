@@ -678,6 +678,46 @@ export function themesFull(rep, sex, chart) {
   return out;
 }
 
+// 只数汉字。四舍五入成整数：现在加总出来的都是整数，以后若按比例折算出现小数，也落在整数上。
+const HAN = /[\u4e00-\u9fff]/g;
+function hanCount(value) {
+  if (typeof value === "string") return (value.match(HAN) || []).length;
+  if (Array.isArray(value)) return value.reduce((n, v) => n + hanCount(v), 0);
+  return 0;
+}
+export function roundChars(n) {
+  const x = Number(n);
+  if (!Number.isFinite(x) || x <= 0) return 0;
+  return Math.round(x);
+}
+function themeChars(t) {
+  if (!t) return 0;
+  return hanCount(t.deep) + hanCount(t.hard) + hanCount(t.strengths) + hanCount(t.cautions) + hanCount(t.advice) + hanCount(t.basis) + hanCount(t.year);
+}
+function stageChars(s) {
+  return s ? hanCount(s.career) + hanCount(s.love) + hanCount(s.mind) : 0;
+}
+// 各档实际会写出来的字数。高档含低档，和页面上的包含关系一致。只回数字，不回正文。
+export function paidSize(full) {
+  if (!full) return {};
+  const stages = full.stages || [];
+  const now = stages.find((s) => s.now) || stages[0];
+  const themes = themeChars(full.career) + themeChars(full.wealth) + themeChars(full.love) + themeChars(full.people);
+  const months = (full.months?.list || []).reduce((n, row) => n + hanCount(row.note) + hanCount(row.weather), 0);
+  const today = hanCount(full.today?.note);
+  const bookBody = stages.reduce((n, s) => n + stageChars(s), 0)
+    + (full.combos || []).reduce((n, c) => n + hanCount(c.what) + hanCount(c.life), 0)
+    + hanCount(full.comfort?.letter);
+  return {
+    decade: roundChars(stageChars(now) + themes + months),
+    book: roundChars(bookBody + themes + months),
+    themes: roundChars(themes),
+    year: roundChars(months),
+    today: roundChars(today),
+    month: roundChars(today + months),
+  };
+}
+
 // 没付款时页面只漏出开头。不带建议、长信。今天只留那两三句短话，不带日期。
 function peekTheme(t) {
   return { deep: (t?.deep || []).slice(0, 1), year: t?.year || "" };

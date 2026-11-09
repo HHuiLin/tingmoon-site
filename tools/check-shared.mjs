@@ -1,7 +1,8 @@
-// 主站和八字站在同一个仓库里，有三样东西两边都要用，必须保持一致。这里逐样对一遍，不一致就说清楚怎么补：
+// 主站和八字站在同一个仓库里，有几样东西两边都要用，必须保持一致。这里逐样对一遍，不一致就说清楚怎么补：
 //   1. 账号组件：assets/zhanghao.{js,css}（源文件）和 bazi/vendor/ 里的那份
 //   2. 微信号：assets/lianxi.js 的 WEIXIN 和 bazi/wrangler.jsonc 的 SUPPORT_WECHAT
 //   3. 书房书单：assets/shufang.json 和 bazi/server/shelf-books.js
+//   4. 纸、墨、朱：只写在 assets/sheji.css，页面里不要再抄一套色值
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
@@ -25,5 +26,27 @@ const BOOKS = Object.fromEntries([...read("bazi/server/shelf-books.js").matchAll
 const a = JSON.stringify(Object.entries(want).sort()), b = JSON.stringify(Object.entries(BOOKS).sort());
 if (a !== b) bad.push("书房书单和八字站服务器上的书号对不上：在 bazi/ 里跑 node tools/sync-shelf-books.mjs，再部署八字站");
 
+const sheji = read("assets/sheji.css");
+const papers = [...sheji.matchAll(/--paper:\s*(#[0-9A-Fa-f]{6})/g)].map((m) => m[1]);
+const zhu = [...sheji.matchAll(/--zhu:\s*(#[0-9A-Fa-f]{6})/g)].map((m) => m[1]);
+if (papers.length !== 3 || papers[1] !== papers[2] || zhu.length !== 3 || zhu[1] !== zhu[2]) {
+  bad.push("assets/sheji.css 的深色要写两遍（跟随系统、手动选深色），并且两遍一样");
+}
+for (const page of ["index.html", "shufang.html", "yiyang.html", "404.html", "legal.html"]) {
+  const t = read(page);
+  if (!t.includes(`content="${papers[0]}"`) || !t.includes(`content="${papers[1]}"`)) bad.push(`${page} 顶部的主题色要和 assets/sheji.css 的纸色一样`);
+}
+const banned = [...new Set([papers[0], papers[1], zhu[0], zhu[1]])];
+const sources = [
+  "src/index/styles/01-fonts-theme.css", "src/shufang/styles/01-base.css", "src/shufang/styles/02-theme.css",
+  "src/yiyang/styles/01-base.css", "src/yiyang/styles/02-theme.css",
+  "bazi/src/styles/01-layout.css", "bazi/src/ui/00-setup.js",
+  "src/index/ui/02-calendar-yiyang.js", "src/shufang/ui/02-data-layout.js",
+];
+for (const f of sources) {
+  const hit = banned.filter((c) => read(f).includes(c));
+  if (hit.length) bad.push(`${f} 又写了颜色 ${hit.join("、")}。只改 assets/sheji.css`);
+}
+
 if (bad.length) { console.log("失败"); bad.forEach((m) => console.log(" - " + m)); process.exit(1); }
-console.log(`通过  共用文件一致：账号组件 2 个、微信号 ${wx}、书单 ${shu.length} 本`);
+console.log(`通过  共用文件一致：账号组件 2 个、微信号 ${wx}、书单 ${shu.length} 本、设计色一份`);

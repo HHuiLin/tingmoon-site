@@ -8,7 +8,7 @@ import { repOfChart } from "../../../engine/pair.js";
 import { GAN, ZHI } from "../../../engine/bazi-core.js";
 import { clientIp, overLimit, freeScenePick } from "../../../paid/account.js";
 import { paidSkus } from "../../../paid/sku-pay.js";
-import { themesFor, themesPeek } from "../../../paid/themes-full.js";
+import { themesFor, themesPeek, paidSize } from "../../../paid/themes-full.js";
 import { originOk } from "../../../server/origin.js";
 
 const MAX_BODY = 4096;
@@ -53,8 +53,16 @@ export async function onRequestPost({ request, env, params }) {
     const rep = skus.length || c.peek === true ? repOfChart(c) : null;
     const built = rep ? mod.build(rep, c.sex, c) : null;
     if (built?.error) return reply(400, { error: built.error });
-    if (skus.length) return reply(200, { module: params.module, title: mod.title, content: themesFor(built, skus) });
-    if (c.peek === true) return reply(200, { module: params.module, title: mod.title, content: themesPeek(built), peek: true });
+    if (skus.length) {
+      const content = themesFor(built, skus);
+      content.size = paidSize(built);
+      return reply(200, { module: params.module, title: mod.title, content });
+    }
+    if (c.peek === true) {
+      const content = themesPeek(built);
+      content.size = paidSize(built);
+      return reply(200, { module: params.module, title: mod.title, content, peek: true });
+    }
   }
   // 免费模块（registry 里 free: true）不扣额度，只看有没有登录
   const ok = mod.free ? await loggedIn({ env, request }) : await entitled({ env, module: params.module, chartKey, request, cost: mod.cost, points: mod.points, kind: mod.kind, spend: c.spend === true });
@@ -63,6 +71,7 @@ export async function onRequestPost({ request, env, params }) {
   const rep = repOfChart(c);
   const content = mod.build(rep, c.sex, c);
   if (content && content.error) return reply(400, { error: content.error });
+  if (params.module === "themes") content.size = paidSize(content);
   // 免费的“选一种难事”：页面上的限制防不住脚本，服务器再查一次（先生成再查，乱填的难事不会占掉名额）
   if (mod.free && ok.user) {
     const no = await freeScenePick(env, ok.user.id, chartKey, c.scene);

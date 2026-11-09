@@ -18,14 +18,8 @@
     font-family: "临听月宋"; font-weight: 500 600; font-display: swap;
     src: local("Noto Serif SC Medium"), local("Source Han Serif SC Medium"), local("Noto Serif CJK SC Medium"), url("assets/song-500.33f0b3b9.woff2") format("woff2");
   }
-  /* 和首页同一套纸墨 */
   :root {
-    --paper: #EFEAE0; --paper-rgb: 239, 234, 224; --card: #FBF8F1;
-    --ink: #24221F; --ink-soft: #3F3B36; --ink-mute: #6B655C; --line: #C9C2B6; --line-soft: rgba(var(--ink-rgb), .12);
-    --zhaojian: #A8453A; --shufang: #A88B5C;
-    --serif: "临听月宋", "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", serif;
-    --sans: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
-    /* 书架上每本书的高度，所有尺寸都从它算出来 */
+    /* 书架上每本书的高度，所有尺寸都从它算出来。纸墨在 assets/sheji.css。 */
     --H: clamp(250px, min(40vh, 30vw), 420px);
     --D: calc(var(--H) * .64);
   }

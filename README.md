@@ -11,6 +11,7 @@
 
 ## 两边共用的东西（只在一处改）
 
+- 颜色和字体：只改 `assets/sheji.css`。改完在仓库根目录跑一次 `node tools/build-ui.mjs`，主站和八字站一起拼好。
 - 账号组件：改 `assets/zhanghao.{js,css}`，再在 `bazi/` 里跑 `node tools/sync-zhanghao.mjs`。
 - 微信号：`assets/lianxi.js` 的 `WEIXIN` 和 `bazi/wrangler.jsonc` 的 `SUPPORT_WECHAT` 要一样。
 - 书房书单：改 `assets/shufang.json` 后，在 `bazi/` 里跑 `node tools/sync-shelf-books.mjs`，再部署八字站。

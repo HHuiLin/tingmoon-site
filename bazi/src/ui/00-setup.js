@@ -32,10 +32,11 @@ const IN_WECHAT = /MicroMessenger/i.test(navigator.userAgent);
 const IS_PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 // ---------------------------------------------------------------------------
-// 主题：和临听月同一套纸、墨、朱。记号色只点重点；按钮用浅底朱字，不用大块深色
+// 主题：颜色从 assets/sheji.css 读，不在这里再写一遍。按钮用浅底朱字，不用大块深色
 // ---------------------------------------------------------------------------
-const LIGHT = { paper: "#EFEAE0", surface: "#FBF8F1", ink: "#24221F", ink3: "#6B655C", line: "#C9C2B6", copper: "#A8453A" };
-const DARK = { paper: "#14120F", surface: "#1C1915", ink: "#ECE5D6", ink3: "#9D9586", line: "#3B362E", copper: "#D4766A" };
+function cssColor(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
 
 function useMedia(query) {
   const mq = matchMedia(query);
@@ -50,25 +51,26 @@ function useMedia(query) {
 const useDark = () => useMedia("(prefers-color-scheme: dark)");
 
 function themeFor(dark) {
-  const c = dark ? DARK : LIGHT;
+  const copper = cssColor("--zhu"), ink = cssColor("--ink"), paper = cssColor("--paper");
+  const surface = cssColor("--card"), line = cssColor("--line"), ink3 = cssColor("--ink-mute");
   return {
     algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
     token: {
-      colorPrimary: c.copper, colorInfo: c.copper, colorLink: c.copper,
-      colorText: c.ink, colorBgLayout: c.paper, colorBgContainer: c.surface, colorBorder: c.line,
-      colorBorderSecondary: c.line, borderRadius: 4,
-      fontFamily: '"Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif',
+      colorPrimary: copper, colorInfo: copper, colorLink: copper,
+      colorText: ink, colorBgLayout: paper, colorBgContainer: surface, colorBorder: line,
+      colorBorderSecondary: line, borderRadius: 4,
+      fontFamily: cssColor("--sans"),
       fontSize: 15,
     },
     components: {
       Card: { headerFontSize: 16 },
       // 选择器的滑块默认滑 0.3 秒、慢起步，滑完新选项才变白，点下去像卡了一下：缩短，并改成一点就走、快到才减速
-      Segmented: { itemSelectedColor: c.ink, motionDurationSlow: "0.16s", motionEaseInOut: "cubic-bezier(0.2, 0, 0, 1)" },
-      Table: { headerBg: "transparent", headerColor: c.ink3, cellPaddingBlockSM: 8 },
+      Segmented: { itemSelectedColor: ink, motionDurationSlow: "0.16s", motionEaseInOut: "cubic-bezier(0.2, 0, 0, 1)" },
+      Table: { headerBg: "transparent", headerColor: ink3, cellPaddingBlockSM: 8 },
       // 标签下的横线和选择器滑块同一个节奏：0.2 秒，一点就走
-      Tabs: { motionDurationSlow: "0.2s", motionEaseInOut: "cubic-bezier(0.2, 0, 0, 1)", inkBarColor: c.copper, itemColor: c.ink3, itemHoverColor: c.copper, itemSelectedColor: c.ink, itemActiveColor: c.copper, titleFontSize: 15 },
-      Timeline: { dotBg: "transparent", tailColor: c.line },
-      Modal: { contentBg: c.surface, headerBg: c.surface },
+      Tabs: { motionDurationSlow: "0.2s", motionEaseInOut: "cubic-bezier(0.2, 0, 0, 1)", inkBarColor: copper, itemColor: ink3, itemHoverColor: copper, itemSelectedColor: ink, itemActiveColor: copper, titleFontSize: 15 },
+      Timeline: { dotBg: "transparent", tailColor: line },
+      Modal: { contentBg: surface, headerBg: surface },
     },
   };
 }

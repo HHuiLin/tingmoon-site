@@ -5,7 +5,9 @@
    省电：不在屏幕里、页面切走时不动。减少动画：画一帧不动 */
 (() => {
   const jing = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const mo = () => (window.tmDark ? window.tmDark() : matchMedia("(prefers-color-scheme: dark)").matches) ? "#D3CBBB" : "#3F3B36";
+  // 墨和朱读 assets/sheji.css。没读到时用原来的浅色，画面不变。
+  const se = (name, mo) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || mo;
+  const mo = () => se("--ink-soft", "#3F3B36");
 
   const zhiHua = (host, chiHou) => {
     const cv = document.createElement("canvas");
@@ -132,7 +134,7 @@
         }
       }
       // 香头一点朱
-      g.globalAlpha = .62 + Math.sin(t * .8) * .22; g.fillStyle = "#A8453A";
+      g.globalAlpha = .62 + Math.sin(t * .8) * .22; g.fillStyle = se("--zhu", "#A8453A");
       g.beginPath(); g.arc(bx, by, 1.8, 0, 6.2832); g.fill();
       g.globalAlpha = 1;
     };

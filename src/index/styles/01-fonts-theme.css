@@ -20,70 +20,21 @@
     font-family: "临听月宋"; font-weight: 500 600; font-display: swap;
     src: local("Noto Serif SC Medium"), local("Source Han Serif SC Medium"), local("Noto Serif CJK SC Medium"), url("assets/song-500.33f0b3b9.woff2") format("woff2");
   }
-  /* 临听月自己的一套：纸、墨、三种淡彩。墨色偏暖，彩都压低饱和 */
-  :root {
-    --paper: #EFEAE0;      /* 生宣 */
-    --paper-rgb: 239, 234, 224;
-    --card: #FBF8F1;
-    --ink: #24221F;        /* 浓墨 */
-    --ink-soft: #3F3B36;   /* 中墨 */
-    --ink-mute: #6B655C;   /* 淡墨：小字也要看得清，对比度 4.8 */
-    --line: #C9C2B6;       /* 宿墨灰 */
-    --line-soft: rgba(var(--ink-rgb), .12);
-    --zhaojian: #A8453A;   /* 朱 · 照见 */
-    --shufang: #A88B5C;    /* 赭 · 书房 */
-    --yiyang: #4A6272;     /* 黛 · 颐养 */
-    --serif: "临听月宋", "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", serif;
-    --sans: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
-  }
-
-  /* 明暗：默认跟随手机/电脑；右上角的按钮可以手动定成浅色或深色（assets/mingan.js 把选择记在 data-theme 上）。
-     深色：纸换成暖黑，墨换成暖白，朱和黛提亮一档，仍然克制 */
-  :root { --ink-rgb: 63, 59, 54; --card-rgb: 251, 248, 241; --tex-rgb: 92, 55, 25; }
-  :root[data-theme="light"] { color-scheme: light; }
+  /* 纸、墨、朱和明暗切换在 assets/sheji.css，打包时拼在这段前面。下面只留这一页自己的夜色。 */
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme]), :root:not([data-theme]).dengxia {
-      color-scheme: dark;
-      --paper: #14120F; --paper-rgb: 20, 18, 15; --card: #1C1915; --card-rgb: 28, 25, 21;
-      --ink: #ECE5D6; --ink-soft: #D3CBBB; --ink-mute: #9D9586; --line: #3B362E;
-      --ink-rgb: 211, 203, 187; --tex-rgb: 255, 235, 200;
-      --zhaojian: #D4766A; --zhu: #D4766A; --shufang: #C4AA7A; --yiyang: #8CA9BB;
-      --tian: #8CA9BB; --xin: #9AA897; --shen: #C4AA7A;
-    }
     :root:not([data-theme]).dengxia body::after { display: none; }
     :root:not([data-theme]) body::before { opacity: .35; }
     :root:not([data-theme]) .yue.tui { background: #2A2620; }
-    /* 云是白底视频，亮色下和纸相乘；暗色下反相后用“滤色”叠上去，白底变黑、云变成淡淡的光 */
     :root:not([data-theme]) .yun-tai { mix-blend-mode: screen; }
     :root:not([data-theme]) .yun-tai video { filter: invert(1) brightness(.55); }
   }
   @media all {
-    :root[data-theme="dark"], :root[data-theme="dark"].dengxia {
-      color-scheme: dark;
-      --paper: #14120F; --paper-rgb: 20, 18, 15; --card: #1C1915; --card-rgb: 28, 25, 21;
-      --ink: #ECE5D6; --ink-soft: #D3CBBB; --ink-mute: #9D9586; --line: #3B362E;
-      --ink-rgb: 211, 203, 187; --tex-rgb: 255, 235, 200;
-      --zhaojian: #D4766A; --zhu: #D4766A; --shufang: #C4AA7A; --yiyang: #8CA9BB;
-      --tian: #8CA9BB; --xin: #9AA897; --shen: #C4AA7A;
-    }
     :root[data-theme="dark"].dengxia body::after { display: none; }
     :root[data-theme="dark"] body::before { opacity: .35; }
     :root[data-theme="dark"] .yue.tui { background: #2A2620; }
-    /* 云是白底视频，亮色下和纸相乘；暗色下反相后用“滤色”叠上去，白底变黑、云变成淡淡的光 */
     :root[data-theme="dark"] .yun-tai { mix-blend-mode: screen; }
     :root[data-theme="dark"] .yun-tai video { filter: invert(1) brightness(.55); }
   }
-  /* 明暗：三个图标（浅色、深色、跟随系统），色块滑到选中的那个。手机略小一圈，样子和电脑一样 */
-  .tm-qie { position: relative; display: inline-flex; align-items: center; padding: 2px; margin: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); -webkit-tap-highlight-color: transparent; }
-  .tm-qie-kuai { position: absolute; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent); pointer-events: none; transition: transform .42s cubic-bezier(.4, 0, .2, 1), width .42s cubic-bezier(.4, 0, .2, 1); }
-  .tm-qie button { position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--ink-mute, var(--ink-soft)); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .tm-qie button[aria-checked="true"] { color: var(--ink); }
-  .tm-qie button:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 2px; }
-  .tm-qie svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-  @media (min-width: 768px) { .tm-qie button { width: 32px; height: 32px; } }
-  @media (prefers-reduced-motion: reduce) { .tm-qie-kuai { transition: none; } }
-  header > .tm-qie { margin-left: auto; margin-right: 16px; }
-  nav .tm-qie { margin-left: 2px; }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; overflow-x: clip; }
   body {

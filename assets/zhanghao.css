@@ -48,7 +48,7 @@
   font: inherit; font-size: 16px; /* 16px：手机上不会自动放大 */ letter-spacing: normal; width: 100%; padding: 8px 10px; border-radius: 6px;
   border: 1px solid var(--zh-line, var(--line, #C9C2B6)); background: transparent; color: var(--zh-ink, var(--ink, #24221F)); outline: none; transition: border-color .2s;
 }
-.zh-f input:focus { border-color: var(--zh-accent, var(--zhu, #A8453A)); box-shadow: 0 0 0 3px rgba(168, 69, 58, .35); }
+.zh-f input:focus { border-color: var(--zh-accent, var(--zhu, #A8453A)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--zh-accent, var(--zhu)) 35%, transparent); }
 .zh-code { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: stretch; }
 .zh-chk { display: flex !important; grid-template-columns: none; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.7; letter-spacing: 0 !important; }
 .zh-chk input { margin-top: 5px; accent-color: var(--zh-accent, var(--zhu, #A8453A)); }
@@ -85,7 +85,7 @@
 .zh-lk { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; cursor: pointer; text-decoration: none; }
 .zh-lk:hover { text-decoration: underline; text-underline-offset: 3px; }
 .zh-b:focus-visible, .zh-lk:focus-visible, .zh-x:focus-visible, .zh-seg button:focus-visible, .zh-btn:focus-visible { outline: 2px solid var(--zh-accent, var(--zhu, #A8453A)); outline-offset: 2px; }
-.zh-err { margin: 0; padding: 8px 12px; border-radius: 6px; font-size: 14px; color: var(--zh-accent, var(--zhu, #A8453A)); border: 1px solid var(--zh-accent, var(--zhu, #A8453A)); background: rgba(168, 69, 58, .06); }
+.zh-err { margin: 0; padding: 8px 12px; border-radius: 6px; font-size: 14px; color: var(--zh-accent, var(--zhu, #A8453A)); border: 1px solid var(--zh-accent, var(--zhu, #A8453A)); background: color-mix(in srgb, var(--zh-accent, var(--zhu)) 6%, transparent); }
 .zh-ok { margin: 0; font-size: 13px; color: var(--zh-mute, var(--ink-mute, #6B655C)); }
 
 /* 我的账号 */

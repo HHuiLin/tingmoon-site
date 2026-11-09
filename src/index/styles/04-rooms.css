@@ -67,12 +67,12 @@
   .feature h3 { margin: 14px 0 12px; font: 500 34px/1.3 var(--serif); letter-spacing: .12em; }
   .feature p { margin: 0; max-width: 22em; color: var(--ink-soft); }
   .feature .go {
-    margin-top: 36px; align-self: flex-start; display: inline-flex; align-items: center; gap: 10px;
-    font-size: 15px; letter-spacing: .08em; color: var(--ink-soft);
-    border-bottom: 1px solid var(--zhaojian); padding-bottom: 3px;
+    margin-top: 36px; align-self: flex-start;
+    font: 400 17px/1 var(--serif); letter-spacing: .18em; color: var(--ink);
+    border-bottom: 1px solid var(--zhaojian); padding-bottom: 8px;
+    transition: color .2s, border-color .2s;
   }
-  .feature .go i { font-style: normal; transition: transform .2s; }
-  .feature:hover .go i { transform: translateX(4px); }
+  .feature:hover .go, .feature:focus-visible .go { color: var(--zhaojian); }
 
   .card {
     background: rgba(var(--card-rgb), .55); border: 1px solid var(--line-soft); border-radius: 4px;
@@ -82,8 +82,8 @@
   .card p { margin: 0; color: var(--ink-mute); font-size: 15px; text-wrap: pretty; }
   .card .soon { margin-top: 24px; font-size: 13px; color: var(--ink-mute); letter-spacing: .15em; }
   .card.dashed { background: transparent; border-style: dashed; border-color: var(--line); }
-  /* 开了门的屋：和照见的八字卡是一家——浅纸、细线框、顶上一道色、底下一行“去”；
-     但每张的记号各不相同：八字是卦爻，书房是一小排书脊，颐养是一段节气圈。颜色也各用自己屋的色 */
+  /* 开了门的屋：和照见的八字卡是一家——浅纸、细线框、顶上一道色、底下两个字。
+     每张的记号各不相同：八字是卦爻，书房是一小排书脊，颐养是一段节气圈。颜色也各用自己屋的色 */
   .men {
     --c: var(--ink-soft);
     position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
@@ -100,11 +100,12 @@
   .men p { margin: 0; max-width: 16em; font-size: 15px; color: var(--ink-soft); text-wrap: pretty; }
   .men p cite { display: block; margin-top: 4px; font: normal 400 12.5px/1.6 var(--serif); letter-spacing: .08em; color: var(--ink-mute); }
   .men .go {
-    margin-top: 28px; align-self: flex-start; display: inline-flex; align-items: center; gap: 10px;
-    font-size: 14.5px; letter-spacing: .08em; color: var(--ink-soft); border-bottom: 1px solid var(--c); padding-bottom: 3px;
+    margin-top: 28px; align-self: flex-start;
+    font: 400 17px/1 var(--serif); letter-spacing: .18em; color: var(--ink);
+    border-bottom: 1px solid var(--c); padding-bottom: 8px;
+    transition: color .2s, border-color .2s;
   }
-  .men .go i { font-style: normal; transition: transform .2s; }
-  .men:hover .go i { transform: translateX(4px); }
+  .men:hover .go, .men:focus-visible .go { color: var(--c); }
   /* 书房的记号：右下角一小排书脊立在一条细线上；鼠标放上去，其中一本往上抽出一截 */
   .men-shu { --c: var(--shufang); }
   .men-ji { position: absolute; right: 30px; bottom: 34px; display: flex; align-items: flex-end; gap: 2px; padding-bottom: 1px;

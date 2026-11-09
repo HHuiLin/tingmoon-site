@@ -1,5 +1,5 @@
 /* 合作位：首页的题签条（小程序、数字工具）和书房卡片里的书脊（电子书、课程）。脚本是 hezuo.js，内容在 hezuo.json。
-   没有合作内容时整条藏起来。手机上没有悬停，淡淡的空「合作」会占掉第一屏，也像没做完。有内容时脚本去掉 hz-kong，条才出现。 */
+   没有合作时，顶上那条签藏起来（空着会占掉第一屏）。书房这本空书脊留在卡片上，靠在那排书的左边，淡一点。有内容时脚本去掉 hz-kong。 */
 .hz-qian, .hz-ji {
   --hz-card: var(--card, #FBF8F1);
   --hz-line: var(--line, #C9C2B6);
@@ -9,7 +9,9 @@
   --hz-mute: var(--ink-mute, #6B655C);
 }
 .hz-yin { border: 1px solid var(--hz-zhu); border-radius: 2px; color: var(--hz-zhu); font: 12px/1 var(--sans, sans-serif); letter-spacing: .2em; }
-.hz-qian.hz-kong, .hz-ji.hz-kong { display: none; }
+.hz-qian.hz-kong { display: none; }
+.hz-ji.hz-kong { opacity: .45; }
+#shufang:hover .hz-ji.hz-kong, .hz-ji.hz-kong:hover { opacity: 1; }
 /* 空条不占高度时，第一屏仍按整屏算，不要再减掉那一条的高度 */
 .hz-qian.hz-kong + .gate { min-height: calc(100vh - 60px); }
 

@@ -32,32 +32,112 @@
 <link rel="preload" href="vendor/react-18.3.1.min.js" as="script">
 <link rel="preload" href="vendor/react-dom-18.3.1.min.js" as="script">
 <link rel="stylesheet" href="vendor/antd-5.24.9-reset.css">
-<link rel="stylesheet" href="vendor/zhanghao.css?v=2">
+<link rel="stylesheet" href="vendor/zhanghao.css?v=3">
 <style>:root { --zh-bg: var(--surface); --zh-ink: var(--ink); --zh-mute: var(--ink-3); --zh-line: var(--line); --zh-accent: var(--copper); }</style>
 <style>
 /* 样式打包：开始（由 tools/build-ui.mjs 生成，不要手改；样式在 src/styles/ 里改） */
-/* 版式沿用《白话八字样张》：单栏阅读，首屏四柱当封面，往下由浅入深。组件用 Ant Design。
-   纸、墨、朱和临听月主站同一套；五行色是命盘自己的，不跟着换。变量名仍叫 copper，全站记号色都读它。 */
+/* 临听月的纸、墨、朱和字体。主站、八字站都从这一份读。
+   改颜色只改这里，然后在仓库根目录跑一次 node tools/build-ui.mjs。八字站会一起拼好。
+   旧名字照样能用：--surface、--ink-2、--ink-3、--copper、--zhaojian 都指向上面的颜色。 */
+
 :root {
-  --paper: #EFEAE0; --surface: #FBF8F1; --ink: #24221F; --ink-2: #3F3B36; --ink-3: #6B655C;
-  --line: #C9C2B6; --copper: #A8453A; --copper-soft: #F0E4DE;
-  --wood: #567652; --fire: #AE4E39; --earth: #6F5A44; --metal: #8A6600; --water: #33577A;
+  --paper: #EFEAE0;
+  --paper-rgb: 239, 234, 224;
+  --card: #FBF8F1;
+  --card-rgb: 251, 248, 241;
+  --ink: #24221F;
+  --ink-soft: #3F3B36;
+  --ink-mute: #6B655C;
+  --line: #C9C2B6;
+  --line-soft: rgba(var(--ink-rgb), .12);
+  --zhu: #A8453A;
+  --shufang: #A88B5C;
+  --yiyang: #4A6272;
+  --xin: #6E7A6A;
+  --copper-soft: #F0E4DE;
+  --ink-rgb: 63, 59, 54;
+  --tex-rgb: 92, 55, 25;
   --serif: "临听月宋", "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", serif;
   --sans: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --surface: var(--card);
+  --ink-2: var(--ink-soft);
+  --ink-3: var(--ink-mute);
+  --zhaojian: var(--zhu);
+  --copper: var(--zhu);
+  --tian: var(--yiyang);
+  --shen: var(--shufang);
+  --zhu-wash: var(--copper-soft);
+  --wash: var(--copper-soft);
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]), :root:not([data-theme]).dengxia {
+    color-scheme: dark;
+    --paper: #14120F;
+    --paper-rgb: 20, 18, 15;
+    --card: #1C1915;
+    --card-rgb: 28, 25, 21;
+    --ink: #ECE5D6;
+    --ink-soft: #D3CBBB;
+    --ink-mute: #9D9586;
+    --line: #3B362E;
+    --zhu: #D4766A;
+    --shufang: #C4AA7A;
+    --yiyang: #8CA9BB;
+    --xin: #9AA897;
+    --copper-soft: #32241F;
+    --ink-rgb: 211, 203, 187;
+    --tex-rgb: 255, 235, 200;
+  }
+}
+
+@media all {
+  :root[data-theme="dark"], :root[data-theme="dark"].dengxia {
+    color-scheme: dark;
+    --paper: #14120F;
+    --paper-rgb: 20, 18, 15;
+    --card: #1C1915;
+    --card-rgb: 28, 25, 21;
+    --ink: #ECE5D6;
+    --ink-soft: #D3CBBB;
+    --ink-mute: #9D9586;
+    --line: #3B362E;
+    --zhu: #D4766A;
+    --shufang: #C4AA7A;
+    --yiyang: #8CA9BB;
+    --xin: #9AA897;
+    --copper-soft: #32241F;
+    --ink-rgb: 211, 203, 187;
+    --tex-rgb: 255, 235, 200;
+  }
+}
+
+/* 右上角浅色 / 深色 / 跟随系统。三个站的切换用同一份。 */
+.tm-qie { position: relative; display: inline-flex; align-items: center; padding: 2px; margin: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); -webkit-tap-highlight-color: transparent; }
+.tm-qie-kuai { position: absolute; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent); pointer-events: none; transition: transform .42s cubic-bezier(.4, 0, .2, 1), width .42s cubic-bezier(.4, 0, .2, 1); }
+.tm-qie button { position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--ink-mute); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tm-qie button[aria-checked="true"] { color: var(--ink); }
+.tm-qie button:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 2px; }
+.tm-qie svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 768px) { .tm-qie button { width: 32px; height: 32px; } }
+@media (prefers-reduced-motion: reduce) { .tm-qie-kuai { transition: none; } }
+header > .tm-qie { margin-left: auto; margin-right: 16px; }
+nav .tm-qie { margin-left: 2px; }
+
+/* 版式沿用《白话八字样张》：单栏阅读，首屏四柱当封面，往下由浅入深。组件用 Ant Design。
+   纸、墨、朱在仓库根目录 assets/sheji.css，打包时拼在最前面。五行色是命盘自己的。 */
+:root {
+  --wood: #567652; --fire: #AE4E39; --earth: #6F5A44; --metal: #8A6600; --water: #33577A;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #14120F; --surface: #1C1915; --ink: #ECE5D6; --ink-2: #D3CBBB; --ink-3: #9D9586;
-    --line: #3B362E; --copper: #D4766A; --copper-soft: #32241F;
     --wood: #8DB087; --fire: #E2826B; --earth: #B39880; --metal: #E2B84C; --water: #81A8CB;
-    color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --paper: #14120F; --surface: #1C1915; --ink: #ECE5D6; --ink-2: #D3CBBB; --ink-3: #9D9586;
-  --line: #3B362E; --copper: #D4766A; --copper-soft: #32241F;
   --wood: #8DB087; --fire: #E2826B; --earth: #B39880; --metal: #E2B84C; --water: #81A8CB;
-  color-scheme: dark;
 }
 html, body { background: var(--paper); }
 body { color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.85; -webkit-font-smoothing: antialiased;
@@ -1313,10 +1393,11 @@ const IN_WECHAT = /MicroMessenger/i.test(navigator.userAgent);
 const IS_PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 // ---------------------------------------------------------------------------
-// 主题：和临听月同一套纸、墨、朱。记号色只点重点；按钮用浅底朱字，不用大块深色
+// 主题：颜色从 assets/sheji.css 读，不在这里再写一遍。按钮用浅底朱字，不用大块深色
 // ---------------------------------------------------------------------------
-const LIGHT = { paper: "#EFEAE0", surface: "#FBF8F1", ink: "#24221F", ink3: "#6B655C", line: "#C9C2B6", copper: "#A8453A" };
-const DARK = { paper: "#14120F", surface: "#1C1915", ink: "#ECE5D6", ink3: "#9D9586", line: "#3B362E", copper: "#D4766A" };
+function cssColor(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
 
 function useMedia(query) {
   const mq = matchMedia(query);
@@ -1331,25 +1412,26 @@ function useMedia(query) {
 const useDark = () => useMedia("(prefers-color-scheme: dark)");
 
 function themeFor(dark) {
-  const c = dark ? DARK : LIGHT;
+  const copper = cssColor("--zhu"), ink = cssColor("--ink"), paper = cssColor("--paper");
+  const surface = cssColor("--card"), line = cssColor("--line"), ink3 = cssColor("--ink-mute");
   return {
     algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
     token: {
-      colorPrimary: c.copper, colorInfo: c.copper, colorLink: c.copper,
-      colorText: c.ink, colorBgLayout: c.paper, colorBgContainer: c.surface, colorBorder: c.line,
-      colorBorderSecondary: c.line, borderRadius: 4,
-      fontFamily: '"Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif',
+      colorPrimary: copper, colorInfo: copper, colorLink: copper,
+      colorText: ink, colorBgLayout: paper, colorBgContainer: surface, colorBorder: line,
+      colorBorderSecondary: line, borderRadius: 4,
+      fontFamily: cssColor("--sans"),
       fontSize: 15,
     },
     components: {
       Card: { headerFontSize: 16 },
       // 选择器的滑块默认滑 0.3 秒、慢起步，滑完新选项才变白，点下去像卡了一下：缩短，并改成一点就走、快到才减速
-      Segmented: { itemSelectedColor: c.ink, motionDurationSlow: "0.16s", motionEaseInOut: "cubic-bezier(0.2, 0, 0, 1)" },
-      Table: { headerBg: "transparent", headerColor: c.ink3, cellPaddingBlockSM: 8 },
+      Segmented: { itemSelectedColor: ink, motionDurationSlow: "0.16s", motionEaseInOut: "cubic-bezier(0.2, 0, 0, 1)" },
+      Table: { headerBg: "transparent", headerColor: ink3, cellPaddingBlockSM: 8 },
       // 标签下的横线和选择器滑块同一个节奏：0.2 秒，一点就走
-      Tabs: { motionDurationSlow: "0.2s", motionEaseInOut: "cubic-bezier(0.2, 0, 0, 1)", inkBarColor: c.copper, itemColor: c.ink3, itemHoverColor: c.copper, itemSelectedColor: c.ink, itemActiveColor: c.copper, titleFontSize: 15 },
-      Timeline: { dotBg: "transparent", tailColor: c.line },
-      Modal: { contentBg: c.surface, headerBg: c.surface },
+      Tabs: { motionDurationSlow: "0.2s", motionEaseInOut: "cubic-bezier(0.2, 0, 0, 1)", inkBarColor: copper, itemColor: ink3, itemHoverColor: copper, itemSelectedColor: ink, itemActiveColor: copper, titleFontSize: 15 },
+      Timeline: { dotBg: "transparent", tailColor: line },
+      Modal: { contentBg: surface, headerBg: surface },
     },
   };
 }
@@ -2183,9 +2265,12 @@ function BuyRow({ id, owned, extra }) {
   const sku = SKUS[skuId];
   const wall = wallHost() ? picked : "gate";
   const price = sku.days === 30 ? yuan(sku.fen) : priceLabel(skuId);
+  const raw = Number(peek?.size?.[id === "today" || id === "month" ? "month" : id]);
+  const chars = Number.isFinite(raw) && raw > 0 ? Math.round(raw) : 0;
+  const label = `${OPEN_WORD[id] || sku.name}${chars ? ` · ${chars} 字` : ""} · ${price}`;
   return html`<div className="pay-cover" data-wall=${wall}>
     <${PayGhost} id=${id} wall=${wall} peek=${peek} />
-    <button type="button" className="pay-open" onClick=${() => acct.openBuy(skuId, extra)}>${OPEN_WORD[id] || sku.name} · ${price}</button>
+    <button type="button" className="pay-open" onClick=${() => acct.openBuy(skuId, extra)}>${label}</button>
   </div>`;
 }
 
@@ -3871,6 +3956,11 @@ function usePaid(data, rep) {
       const content = await fetchContent("themes", body, "完整版");
       if (gen !== loadGen.current) return;
       if (body.peek) content.preview = true;
+      // 59.9 那一档解锁后能看完整命盘。解释卡的字在浏览器里按这张盘现算，加进这一档。
+      if (content?.size && !content.size.plateInBook) {
+        content.size.book = Math.round((Number(content.size.book) || 0) + plateChars(rep));
+        content.size.plateInBook = true;
+      }
       setFull(content);
       publishPeek("chart", content);
       setState("idle");
@@ -5085,6 +5175,47 @@ function GanzhiRelations({ rep }) {
     ${group("干", "四柱天干之间没有相合或相冲。")}
     ${group("支", "四柱地支之间没有合、冲、刑、害、破。")}
   </div>`;
+}
+// 完整命盘解锁后能读到的字：生辰解析的每张卡（含点开的全文）、神煞、干支关系。上面的命盘表免费，不算。
+function plateChars(rep) {
+  if (!rep?.table) return 0;
+  const han = (s) => (String(s || "").match(/[\u4e00-\u9fff]/g) || []).length;
+  const bits = ["生辰解析", "每个位置一张卡：先看它落了哪种十神，再看这一块生活因此多出来的样子。天干是露在外面的，地支里主要藏着的那个字是里面的。"];
+  const dayEl = rep.table.find((t) => t.key === "day");
+  if (dayEl) bits.push(`日干${dayEl.gan}就是你自己，不单列。`);
+  for (const t of rep.table) {
+    const a = PILLAR_AREA[t.key];
+    if (!a || t.unknown) continue;
+    const card = (key, name, god) => {
+      const v = VOICES[god];
+      bits.push(name, god, TERMS[god], POS_SAY[key], GOD_HERE[god]);
+      if (v) bits.push(`用得好时，${v.good}；用过头时，${v.over}。`);
+    };
+    if (t.key !== "day") card(t.key + "-gan", a.name.replace("柱", "干"), t.shishen);
+    card(t.key + "-zhi", a.name.replace("柱", "支"), t.cangShishen[0]);
+  }
+  const unknown = rep.table.filter((t) => t.unknown).map((t) => PILLAR_AREA[t.key]?.name).filter(Boolean);
+  if (unknown.length) bits.push(`不知道出生时间，${unknown.join("、")}空着，对应的两张卡没有。`);
+  bits.push("你命盘里的神煞");
+  const pillarName = { year: "年柱", month: "月柱", day: "日柱", hour: "时柱" };
+  const at = {};
+  for (const t of rep.table) if (!t.unknown) for (const n of t.shensha || []) (at[n] ||= []).push(pillarName[t.key]);
+  const sha = Object.keys(at);
+  if (sha.length) {
+    bits.push("神煞是古人归纳的记号，当作性格和运势的提示看。落在哪一柱，就和那一柱对应的人生阶段、身边的人更有关。");
+    for (const n of sha) bits.push(n, at[n].join(""), TERMS[n], SHA_USE[n]);
+  } else bits.push("常见的 14 个神煞，你的命盘里都没有。这不是坏事，说明命盘比较“素”，更看五行和十神本身。");
+  bits.push("干支之间的关系", "只看四柱之间，不含大运、流年。");
+  for (const part of ["干", "支"]) {
+    bits.push(part === "干" ? "天干" : "地支");
+    const items = (rep.ganzhi || []).filter((x) => x.part === part);
+    if (!items.length) bits.push(part === "干" ? "四柱天干之间没有相合或相冲。" : "四柱地支之间没有合、冲、刑、害、破。");
+    for (const x of items) {
+      const where = [...x.where].map((c) => c + "柱").join("");
+      bits.push(x.kind, x.name, where, x.near ? "" : "隔着一柱，作用弱一些", relText(x), relTip(x));
+    }
+  }
+  return bits.reduce((n, s) => n + han(s), 0);
 }
 
 // ---------------------------------------------------------------------------

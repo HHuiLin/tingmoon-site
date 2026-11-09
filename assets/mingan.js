@@ -29,7 +29,7 @@
     else R.setAttribute("data-theme", m);
     for (const [el, c, md] of metas) {
       if (!m || m === "system") { el.content = c; el.media = md; }
-      else { el.content = m === "dark" ? "#14120F" : "#EFEAE0"; el.media = "all"; }
+      else { el.content = getComputedStyle(R).getPropertyValue("--paper").trim(); el.media = "all"; }
     }
   };
   const place = (box, btn, first) => {

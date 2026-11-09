@@ -10,7 +10,7 @@
     : b.zhuang === "jing" ? `<span class="kuang"></span><span class="bt">${yi(b.ming)}</span><span class="zz">${yi(b.zuozhe)}</span>`
     : `<span class="bt">${yi(b.ming)}</span><span class="kuai ${b.xing === "hu" ? "hu" : "yuan"}"></span><span class="zz">${yi(b.zuozhe)}</span>`;
   const jiMian = b => `<span class="jm"><b>${yi(b.ming)}</b>${b.zhuang !== "xian" && d0Of(b) >= 22 && (b.ming + b.zuozhe).length <= 9 ? `<small>${yi(b.zuozhe)}</small>` : ""}</span>`;
-  const seVars = b => `--se:${se(b.se, "#8A8170")};--zi:${se(b.zi, "#2C2A27")};--dian:${se(b.dian, "#A8453A")}`;
+  const seVars = b => `--se:${se(b.se, "#8A8170")};--zi:${se(b.zi, "#2C2A27")};--dian:${se(b.dian, "var(--zhu)")}`;
 
   // 量一量：书高从样式里读（用一个看不见的小块量出来），厚度、间隙都跟着它走
   const geo = () => {

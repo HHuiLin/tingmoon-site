@@ -26,7 +26,7 @@
 }
 .lz-zou:not(.lz-man) .lz-kong { opacity: 1; visibility: visible; transition-delay: .12s, 0s; }
 .lz-kong-nei { width: min(320px, calc(100vw - 64px)); }
-.lz-ming { margin: 0 0 22px; font: 400 14px/1.7 "临听月宋", "Noto Serif SC", "Songti SC", serif; letter-spacing: .3em; color: #6B655C; }
+.lz-ming { margin: 0 0 22px; font: 400 14px/1.7 "临听月宋", "Noto Serif SC", "Songti SC", serif; letter-spacing: .3em; color: var(--ink-mute, #6B655C); }
 .lz-gu { display: grid; gap: 12px; }
 .lz-gu b {
   display: block; height: 9px; border-radius: 5px; width: 100%;
@@ -40,7 +40,7 @@
 /* 一笔墨线进度：点了链接以后在页顶慢慢写过去，快的话根本来不及出现 */
 .lz-tiao {
   position: fixed; left: 0; top: 0; z-index: 100; width: 100%; height: 2px; pointer-events: none;
-  background: linear-gradient(90deg, rgba(var(--ink-rgb), .15), rgba(var(--ink-rgb), .55) 85%, #A8453A);
+  background: linear-gradient(90deg, rgba(var(--ink-rgb), .15), rgba(var(--ink-rgb), .55) 85%, var(--zhu, #A8453A));
   transform: scaleX(0); transform-origin: left; opacity: 0;
 }
 .lz-zou .lz-tiao { opacity: 1; transition: opacity .2s .25s; animation: lz-xie 16s var(--e-chu) .25s both; }
@@ -52,20 +52,20 @@
   display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 6px 18px;
   padding: 11px 20px; border: 1px solid rgba(var(--ink-rgb), .16); border-radius: 3px;
   background: rgba(var(--card-rgb), .96); box-shadow: 0 14px 34px -22px rgba(36, 34, 31, .45);
-  font: 400 13.5px/1.7 "临听月宋", "Noto Serif SC", "Songti SC", serif; letter-spacing: .06em; color: #3F3B36;
+  font: 400 13.5px/1.7 "临听月宋", "Noto Serif SC", "Songti SC", serif; letter-spacing: .06em; color: var(--ink-soft, #3F3B36);
   opacity: 0; visibility: hidden; transform: translate(-50%, 10px);
   transition: opacity .35s ease, transform .45s var(--e-chu), visibility 0s .45s;
 }
 .lz-ti.xian { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
 /* 断网 / 来网的提醒小图：细线信号弧，断网时一格格闪灭、斜线划过，来网时一格格亮起 */
 .lz-tuwai { display: inline-flex; flex: none; margin-right: -6px; }
-.lz-tu { width: 22px; height: 22px; fill: none; stroke: #3F3B36; stroke-width: 1.5; stroke-linecap: round; overflow: visible; }
-.lz-tu .d { fill: #3F3B36; stroke: none; transform-origin: 12px 19px; }
-.lz-tu .xie { stroke: #A8453A; stroke-dasharray: 22; stroke-dashoffset: 22; animation: lz-hua .5s var(--e-chu) .25s forwards; }
+.lz-tu { width: 22px; height: 22px; fill: none; stroke: var(--ink-soft, #3F3B36); stroke-width: 1.5; stroke-linecap: round; overflow: visible; }
+.lz-tu .d { fill: var(--ink-soft, #3F3B36); stroke: none; transform-origin: 12px 19px; }
+.lz-tu .xie { stroke: var(--zhu, #A8453A); stroke-dasharray: 22; stroke-dashoffset: 22; animation: lz-hua .5s var(--e-chu) .25s forwards; }
 .lz-duan.xian { animation: lz-yao .5s ease .05s; }
 .lz-duan .h { animation: lz-shan 2.2s ease-in-out infinite; }
 .lz-duan .h2 { animation-delay: .2s; } .lz-duan .h3 { animation-delay: .4s; }
-.lz-duan .d { fill: #A8453A; animation: lz-xi 2.2s ease-in-out infinite; }
+.lz-duan .d { fill: var(--zhu, #A8453A); animation: lz-xi 2.2s ease-in-out infinite; }
 .lz-lai .h { opacity: 0; animation: lz-liang .5s ease forwards; }
 .lz-lai .h2 { animation-delay: .15s; } .lz-lai .h3 { animation-delay: .3s; }
 .lz-lai .d { animation: lz-xi .6s var(--e-chu); }
@@ -75,12 +75,12 @@
 @keyframes lz-liang { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
 @keyframes lz-yao { 0%, 100% { margin-left: 0; } 25% { margin-left: -5px; } 55% { margin-left: 4px; } 80% { margin-left: -2px; } }
 .lz-ti button {
-  padding: 0 0 1px; border: 0; border-bottom: 1px solid rgba(168, 69, 58, .5); background: none; cursor: pointer;
-  font: inherit; color: #24221F; letter-spacing: .08em;
+  padding: 0 0 1px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--zhu, #A8453A) 50%, transparent); background: none; cursor: pointer;
+  font: inherit; color: var(--ink, #24221F); letter-spacing: .08em;
 }
-.lz-ti button + button { border-bottom-color: rgba(var(--ink-rgb), .3); color: #6B655C; }
-.lz-ti button:hover { border-bottom-color: #A8453A; }
-.lz-ti button:focus-visible { outline: 1px solid #3F3B36; outline-offset: 4px; }
+.lz-ti button + button { border-bottom-color: rgba(var(--ink-rgb), .3); color: var(--ink-mute, #6B655C); }
+.lz-ti button:hover { border-bottom-color: var(--zhu, #A8453A); }
+.lz-ti button:focus-visible { outline: 1px solid var(--ink-soft, #3F3B36); outline-offset: 4px; }
 
 @media (prefers-reduced-motion: reduce) {
   .lz-kong { transition-duration: .01s; }

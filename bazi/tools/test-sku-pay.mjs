@@ -8,6 +8,7 @@ import { onRequestPost as contentPost } from "../functions/api/content/[module].
 import { SKU_PACKS, holderHasPaid } from "../paid/sku-pay.js";
 import { ORDER_RE, allocOrderId, randomOrderId } from "../paid/order-id.js";
 import { chartKeyOf } from "../paid/entitlement.js";
+import { roundChars } from "../paid/themes-full.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const mf = new Miniflare({ modules: true, script: "export default { fetch() { return new Response('') } }", d1Databases: ["DB"] });
@@ -98,6 +99,8 @@ ok("没登录不给完整版", (await read({})).json.need === "login");
 const peeked = await read({ peek: true });
 const peekBody = peeked.json.content || {};
 ok("没付款只给遮挡开头", peeked.status === 200 && peeked.json.peek === true && !peekBody.career?.advice && peekBody.today?.note && !peekBody.today.date && !peekBody.today.gz && !peekBody.today.weather && peekBody.today.note.split("。").filter(Boolean).length <= 3 && !peekBody.comfort && !peekBody.combos && (peekBody.months?.list || []).length <= 5 && (peekBody.career?.deep?.length || peekBody.months?.list?.length));
+ok("字数是整数，整本比这一段多，回复里没有长文", Number.isInteger(peekBody.size?.decade) && peekBody.size.decade > 0 && Number.isInteger(peekBody.size.book) && peekBody.size.book > peekBody.size.decade && Number.isInteger(peekBody.size.month) && !peekBody.comfort);
+ok("字数四舍五入取整", roundChars(1.5) === 2 && roundChars(1.4) === 1 && roundChars(0) === 0 && roundChars(1643) === 1643);
 const yearId = (await hit("sku-order", { sku: "year", holder, chartKey: mine }, { e: { DB } })).json.order.id;
 ok("买了今年每个月能看每个月", (await hit("grant", { orderId: yearId }, { auth: env.ADMIN_TOKEN })).json.granted === true);
 const yearView = (await read({ holder })).json.content;

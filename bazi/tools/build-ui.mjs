@@ -10,6 +10,9 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
+const designCss = () => readFileSync(join(root, "../assets/sheji.css"), "utf8").replace(/\r/g, "");
+const DESIGN = { start: "/* 设计：开始（由 tools/build-ui.mjs 从 assets/sheji.css 拼入，不要手改） */", end: "/* 设计：结束 */" };
+const EXTRA = ["legal.html", "admin.html"];
 
 // 每一段：标记开始、标记结束、来源目录。要再拆别的部分，就在这里加一项
 const PARTS = [
@@ -18,8 +21,11 @@ const PARTS = [
 ];
 
 // 按文件名顺序拼：样式的先后会影响谁盖过谁，脚本里后面的会用到前面的，所以文件名前面的数字就是顺序
-const read = ({ dir, ext }) => readdirSync(join(root, dir)).filter((f) => f.endsWith(ext)).sort()
-  .map((f) => readFileSync(join(root, dir, f), "utf8")).join("");
+const read = ({ dir, ext }) => {
+  const body = readdirSync(join(root, dir)).filter((f) => f.endsWith(ext)).sort()
+    .map((f) => readFileSync(join(root, dir, f), "utf8")).join("");
+  return ext === ".css" ? designCss() + "\n" + body : body;
+};
 
 export function buildUi({ check = false } = {}) {
   const file = join(root, "try.html");
@@ -30,16 +36,27 @@ export function buildUi({ check = false } = {}) {
     if (a < 0 || b < a) throw new Error(`try.html 里找不到标记：${part.start.slice(0, 20)}…`);
     out = out.slice(0, a + part.start.length) + "\n" + read(part) + out.slice(b);
   }
-  if (out === old) return { changed: false };
-  if (!check) writeFileSync(file, out);
-  return { changed: true };
+  let changed = out !== old;
+  if (changed && !check) writeFileSync(file, out);
+  for (const page of EXTRA) {
+    const extra = join(root, page);
+    const prev = readFileSync(extra, "utf8");
+    const a = prev.indexOf(DESIGN.start), b = prev.indexOf(DESIGN.end);
+    if (a < 0 || b < a) throw new Error(`${page} 里找不到设计标记`);
+    const next = prev.slice(0, a + DESIGN.start.length) + "\n" + designCss() + "\n" + prev.slice(b);
+    if (next !== prev) {
+      changed = true;
+      if (!check) writeFileSync(extra, next);
+    }
+  }
+  return { changed };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const check = process.argv.includes("--check");
   const { changed } = buildUi({ check });
   if (check) {
-    console.log(changed ? "try.html 不是最新的：src/ 里改过东西，请运行 node tools/build-ui.mjs" : "try.html 是最新的");
+    console.log(changed ? "不是最新的：src/ 或 assets/sheji.css 改过，请运行 node tools/build-ui.mjs" : "try.html 是最新的");
     process.exit(changed ? 1 : 0);
   }
   console.log(changed ? "已更新 try.html" : "try.html 已是最新");

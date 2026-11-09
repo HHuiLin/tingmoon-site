@@ -428,9 +428,12 @@ function BuyRow({ id, owned, extra }) {
   const sku = SKUS[skuId];
   const wall = wallHost() ? picked : "gate";
   const price = sku.days === 30 ? yuan(sku.fen) : priceLabel(skuId);
+  const raw = Number(peek?.size?.[id === "today" || id === "month" ? "month" : id]);
+  const chars = Number.isFinite(raw) && raw > 0 ? Math.round(raw) : 0;
+  const label = `${OPEN_WORD[id] || sku.name}${chars ? ` · ${chars} 字` : ""} · ${price}`;
   return html`<div className="pay-cover" data-wall=${wall}>
     <${PayGhost} id=${id} wall=${wall} peek=${peek} />
-    <button type="button" className="pay-open" onClick=${() => acct.openBuy(skuId, extra)}>${OPEN_WORD[id] || sku.name} · ${price}</button>
+    <button type="button" className="pay-open" onClick=${() => acct.openBuy(skuId, extra)}>${label}</button>
   </div>`;
 }
 

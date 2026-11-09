@@ -42,13 +42,103 @@
     if (q === "1" || (q !== "0" && (h >= 19 || h < 6))) document.documentElement.classList.add("dengxia");
   })();
 </script>
-<link rel="stylesheet" href="assets/liuzhuan.css">
+<link rel="stylesheet" href="assets/liuzhuan.css?v=1">
 <link rel="stylesheet" href="assets/gundong.css">
 <link rel="stylesheet" href="assets/moyi.css">
-<link rel="stylesheet" href="assets/zhanghao.css?v=2">
+<link rel="stylesheet" href="assets/zhanghao.css?v=3">
 <link rel="stylesheet" href="assets/lianxi.css?v=3">
 <style>
 /* 样式打包：开始（由 tools/build-ui.mjs 生成，不要手改；样式在 src/shufang/styles/ 里改） */
+/* 临听月的纸、墨、朱和字体。主站、八字站都从这一份读。
+   改颜色只改这里，然后在仓库根目录跑一次 node tools/build-ui.mjs。八字站会一起拼好。
+   旧名字照样能用：--surface、--ink-2、--ink-3、--copper、--zhaojian 都指向上面的颜色。 */
+
+:root {
+  --paper: #EFEAE0;
+  --paper-rgb: 239, 234, 224;
+  --card: #FBF8F1;
+  --card-rgb: 251, 248, 241;
+  --ink: #24221F;
+  --ink-soft: #3F3B36;
+  --ink-mute: #6B655C;
+  --line: #C9C2B6;
+  --line-soft: rgba(var(--ink-rgb), .12);
+  --zhu: #A8453A;
+  --shufang: #A88B5C;
+  --yiyang: #4A6272;
+  --xin: #6E7A6A;
+  --copper-soft: #F0E4DE;
+  --ink-rgb: 63, 59, 54;
+  --tex-rgb: 92, 55, 25;
+  --serif: "临听月宋", "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", serif;
+  --sans: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --surface: var(--card);
+  --ink-2: var(--ink-soft);
+  --ink-3: var(--ink-mute);
+  --zhaojian: var(--zhu);
+  --copper: var(--zhu);
+  --tian: var(--yiyang);
+  --shen: var(--shufang);
+  --zhu-wash: var(--copper-soft);
+  --wash: var(--copper-soft);
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]), :root:not([data-theme]).dengxia {
+    color-scheme: dark;
+    --paper: #14120F;
+    --paper-rgb: 20, 18, 15;
+    --card: #1C1915;
+    --card-rgb: 28, 25, 21;
+    --ink: #ECE5D6;
+    --ink-soft: #D3CBBB;
+    --ink-mute: #9D9586;
+    --line: #3B362E;
+    --zhu: #D4766A;
+    --shufang: #C4AA7A;
+    --yiyang: #8CA9BB;
+    --xin: #9AA897;
+    --copper-soft: #32241F;
+    --ink-rgb: 211, 203, 187;
+    --tex-rgb: 255, 235, 200;
+  }
+}
+
+@media all {
+  :root[data-theme="dark"], :root[data-theme="dark"].dengxia {
+    color-scheme: dark;
+    --paper: #14120F;
+    --paper-rgb: 20, 18, 15;
+    --card: #1C1915;
+    --card-rgb: 28, 25, 21;
+    --ink: #ECE5D6;
+    --ink-soft: #D3CBBB;
+    --ink-mute: #9D9586;
+    --line: #3B362E;
+    --zhu: #D4766A;
+    --shufang: #C4AA7A;
+    --yiyang: #8CA9BB;
+    --xin: #9AA897;
+    --copper-soft: #32241F;
+    --ink-rgb: 211, 203, 187;
+    --tex-rgb: 255, 235, 200;
+  }
+}
+
+/* 右上角浅色 / 深色 / 跟随系统。三个站的切换用同一份。 */
+.tm-qie { position: relative; display: inline-flex; align-items: center; padding: 2px; margin: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); -webkit-tap-highlight-color: transparent; }
+.tm-qie-kuai { position: absolute; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent); pointer-events: none; transition: transform .42s cubic-bezier(.4, 0, .2, 1), width .42s cubic-bezier(.4, 0, .2, 1); }
+.tm-qie button { position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--ink-mute); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tm-qie button[aria-checked="true"] { color: var(--ink); }
+.tm-qie button:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 2px; }
+.tm-qie svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 768px) { .tm-qie button { width: 32px; height: 32px; } }
+@media (prefers-reduced-motion: reduce) { .tm-qie-kuai { transition: none; } }
+header > .tm-qie { margin-left: auto; margin-right: 16px; }
+nav .tm-qie { margin-left: 2px; }
+
   @font-face {
     font-family: "临听月楷"; font-display: swap;
     src: url("assets/mashanzheng-sub.6dcb510e.woff2") format("woff2");
@@ -69,58 +159,21 @@
     font-family: "临听月宋"; font-weight: 500 600; font-display: swap;
     src: local("Noto Serif SC Medium"), local("Source Han Serif SC Medium"), local("Noto Serif CJK SC Medium"), url("assets/song-500.33f0b3b9.woff2") format("woff2");
   }
-  /* 和首页同一套纸墨 */
   :root {
-    --paper: #EFEAE0; --paper-rgb: 239, 234, 224; --card: #FBF8F1;
-    --ink: #24221F; --ink-soft: #3F3B36; --ink-mute: #6B655C; --line: #C9C2B6; --line-soft: rgba(var(--ink-rgb), .12);
-    --zhaojian: #A8453A; --shufang: #A88B5C;
-    --serif: "临听月宋", "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", serif;
-    --sans: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
-    /* 书架上每本书的高度，所有尺寸都从它算出来 */
+    /* 书架上每本书的高度，所有尺寸都从它算出来。纸墨在 assets/sheji.css。 */
     --H: clamp(250px, min(40vh, 30vw), 420px);
     --D: calc(var(--H) * .64);
   }
   .dengxia { --paper: #EDE4D3; --paper-rgb: 237, 228, 211; --card: #F7F0E2; }
 
-  /* 明暗：默认跟随手机/电脑；右上角的按钮可以手动定成浅色或深色（assets/mingan.js 把选择记在 data-theme 上）。
-     深色：纸换成暖黑，墨换成暖白，朱和黛提亮一档，仍然克制 */
-  :root { --ink-rgb: 63, 59, 54; --card-rgb: 251, 248, 241; --tex-rgb: 92, 55, 25; }
-  :root[data-theme="light"] { color-scheme: light; }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme]), :root:not([data-theme]).dengxia {
-      color-scheme: dark;
-      --paper: #14120F; --paper-rgb: 20, 18, 15; --card: #1C1915; --card-rgb: 28, 25, 21;
-      --ink: #ECE5D6; --ink-soft: #D3CBBB; --ink-mute: #9D9586; --line: #3B362E;
-      --ink-rgb: 211, 203, 187; --tex-rgb: 255, 235, 200;
-      --zhaojian: #D4766A; --zhu: #D4766A; --shufang: #C4AA7A; --yiyang: #8CA9BB;
-      --tian: #8CA9BB; --xin: #9AA897; --shen: #C4AA7A;
-    }
     :root:not([data-theme]).dengxia body::after { display: none; }
     :root:not([data-theme]) body::before { opacity: .35; }
   }
   @media all {
-    :root[data-theme="dark"], :root[data-theme="dark"].dengxia {
-      color-scheme: dark;
-      --paper: #14120F; --paper-rgb: 20, 18, 15; --card: #1C1915; --card-rgb: 28, 25, 21;
-      --ink: #ECE5D6; --ink-soft: #D3CBBB; --ink-mute: #9D9586; --line: #3B362E;
-      --ink-rgb: 211, 203, 187; --tex-rgb: 255, 235, 200;
-      --zhaojian: #D4766A; --zhu: #D4766A; --shufang: #C4AA7A; --yiyang: #8CA9BB;
-      --tian: #8CA9BB; --xin: #9AA897; --shen: #C4AA7A;
-    }
     :root[data-theme="dark"].dengxia body::after { display: none; }
     :root[data-theme="dark"] body::before { opacity: .35; }
   }
-  /* 明暗：三个图标（浅色、深色、跟随系统），色块滑到选中的那个。手机略小一圈，样子和电脑一样 */
-  .tm-qie { position: relative; display: inline-flex; align-items: center; padding: 2px; margin: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); -webkit-tap-highlight-color: transparent; }
-  .tm-qie-kuai { position: absolute; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent); pointer-events: none; transition: transform .42s cubic-bezier(.4, 0, .2, 1), width .42s cubic-bezier(.4, 0, .2, 1); }
-  .tm-qie button { position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--ink-mute, var(--ink-soft)); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .tm-qie button[aria-checked="true"] { color: var(--ink); }
-  .tm-qie button:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 2px; }
-  .tm-qie svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-  @media (min-width: 768px) { .tm-qie button { width: 32px; height: 32px; } }
-  @media (prefers-reduced-motion: reduce) { .tm-qie-kuai { transition: none; } }
-  header > .tm-qie { margin-left: auto; margin-right: 16px; }
-  nav .tm-qie { margin-left: 2px; }
   * { box-sizing: border-box; }
   html { overflow-x: clip; scrollbar-gutter: stable; }
   html:has(dialog.xiang[open]) { overflow: hidden; }
@@ -750,13 +803,13 @@
   </filter>
 </svg>
 
-<script src="assets/mingan.js?v=2" defer></script>
+<script src="assets/mingan.js?v=3" defer></script>
 <script src="assets/liuzhuan.js" defer></script>
 <script src="assets/moyi.js" defer></script>
 <script src="assets/zhanghao.js?v=2" defer></script>
 <script src="assets/lianxi.js?v=3" defer></script>
 <script src="assets/vendor/motion.js" defer></script>
-<script src="assets/xian.js" defer></script>
+<script src="assets/xian.js?v=1" defer></script>
 <script src="assets/dong.js" defer></script>
 <script src="assets/yibu.js?v=3"></script>
 <script>
@@ -808,7 +861,7 @@
     : b.zhuang === "jing" ? `<span class="kuang"></span><span class="bt">${yi(b.ming)}</span><span class="zz">${yi(b.zuozhe)}</span>`
     : `<span class="bt">${yi(b.ming)}</span><span class="kuai ${b.xing === "hu" ? "hu" : "yuan"}"></span><span class="zz">${yi(b.zuozhe)}</span>`;
   const jiMian = b => `<span class="jm"><b>${yi(b.ming)}</b>${b.zhuang !== "xian" && d0Of(b) >= 22 && (b.ming + b.zuozhe).length <= 9 ? `<small>${yi(b.zuozhe)}</small>` : ""}</span>`;
-  const seVars = b => `--se:${se(b.se, "#8A8170")};--zi:${se(b.zi, "#2C2A27")};--dian:${se(b.dian, "#A8453A")}`;
+  const seVars = b => `--se:${se(b.se, "#8A8170")};--zi:${se(b.zi, "#2C2A27")};--dian:${se(b.dian, "var(--zhu)")}`;
 
   // 量一量：书高从样式里读（用一个看不见的小块量出来），厚度、间隙都跟着它走
   const geo = () => {

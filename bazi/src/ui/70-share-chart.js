@@ -434,4 +434,45 @@ function GanzhiRelations({ rep }) {
     ${group("支", "四柱地支之间没有合、冲、刑、害、破。")}
   </div>`;
 }
+// 完整命盘解锁后能读到的字：生辰解析的每张卡（含点开的全文）、神煞、干支关系。上面的命盘表免费，不算。
+function plateChars(rep) {
+  if (!rep?.table) return 0;
+  const han = (s) => (String(s || "").match(/[\u4e00-\u9fff]/g) || []).length;
+  const bits = ["生辰解析", "每个位置一张卡：先看它落了哪种十神，再看这一块生活因此多出来的样子。天干是露在外面的，地支里主要藏着的那个字是里面的。"];
+  const dayEl = rep.table.find((t) => t.key === "day");
+  if (dayEl) bits.push(`日干${dayEl.gan}就是你自己，不单列。`);
+  for (const t of rep.table) {
+    const a = PILLAR_AREA[t.key];
+    if (!a || t.unknown) continue;
+    const card = (key, name, god) => {
+      const v = VOICES[god];
+      bits.push(name, god, TERMS[god], POS_SAY[key], GOD_HERE[god]);
+      if (v) bits.push(`用得好时，${v.good}；用过头时，${v.over}。`);
+    };
+    if (t.key !== "day") card(t.key + "-gan", a.name.replace("柱", "干"), t.shishen);
+    card(t.key + "-zhi", a.name.replace("柱", "支"), t.cangShishen[0]);
+  }
+  const unknown = rep.table.filter((t) => t.unknown).map((t) => PILLAR_AREA[t.key]?.name).filter(Boolean);
+  if (unknown.length) bits.push(`不知道出生时间，${unknown.join("、")}空着，对应的两张卡没有。`);
+  bits.push("你命盘里的神煞");
+  const pillarName = { year: "年柱", month: "月柱", day: "日柱", hour: "时柱" };
+  const at = {};
+  for (const t of rep.table) if (!t.unknown) for (const n of t.shensha || []) (at[n] ||= []).push(pillarName[t.key]);
+  const sha = Object.keys(at);
+  if (sha.length) {
+    bits.push("神煞是古人归纳的记号，当作性格和运势的提示看。落在哪一柱，就和那一柱对应的人生阶段、身边的人更有关。");
+    for (const n of sha) bits.push(n, at[n].join(""), TERMS[n], SHA_USE[n]);
+  } else bits.push("常见的 14 个神煞，你的命盘里都没有。这不是坏事，说明命盘比较“素”，更看五行和十神本身。");
+  bits.push("干支之间的关系", "只看四柱之间，不含大运、流年。");
+  for (const part of ["干", "支"]) {
+    bits.push(part === "干" ? "天干" : "地支");
+    const items = (rep.ganzhi || []).filter((x) => x.part === part);
+    if (!items.length) bits.push(part === "干" ? "四柱天干之间没有相合或相冲。" : "四柱地支之间没有合、冲、刑、害、破。");
+    for (const x of items) {
+      const where = [...x.where].map((c) => c + "柱").join("");
+      bits.push(x.kind, x.name, where, x.near ? "" : "隔着一柱，作用弱一些", relText(x), relTip(x));
+    }
+  }
+  return bits.reduce((n, s) => n + han(s), 0);
+}
 

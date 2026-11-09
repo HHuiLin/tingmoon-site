@@ -34,25 +34,23 @@
   /* 颐养卡：跟着节气换。这个节气写好了就放这一篇；还没写就预告这一篇，提一句最近写好的 */
   if (window.YIYANG) {
     const Y = window.YIYANG, { xian, pian } = Y.dang(jin), [m, , ju, chu, ti] = Y.JQ[xian];
-    const tag = document.getElementById("my-tag"), h = document.getElementById("my-ti"), p = document.getElementById("my-ju"), go = document.getElementById("my-go");
+    const tag = document.getElementById("my-tag"), h = document.getElementById("my-ti"), p = document.getElementById("my-ju");
     tag.textContent = `当令 · ${m}`;
     h.textContent = ti;
     if (Y.WEN[m]) {
       p.replaceChildren(Y.WEN[m].ju.replace(/^.*……/, ""), Object.assign(document.createElement("cite"), { textContent: Y.WEN[m].chu }));
-      go.firstChild.textContent = "读这一篇 ";
     } else {
       p.textContent = pian >= 0 ? `这一篇还在写，先读《${Y.JQ[pian][4]}》` : "这一篇还在写";
-      go.firstChild.textContent = "去颐养看看 ";
     }
-    // 右上角那段节气圈：24 个点，三层三种淡彩，朱点是现在
-    const lun = document.getElementById("men-lun"), ns = "http://www.w3.org/2000/svg", SE = { 天: "var(--yiyang)", 心: "#6E7A6A", 身: "var(--shufang)" };
+    // 右上角那段节气圈：24 个点，三层三种淡彩，朱点是现在。颜色读 assets/sheji.css，浅色深色一起变。
+    const lun = document.getElementById("men-lun"), ns = "http://www.w3.org/2000/svg", SE = { 天: "var(--yiyang)", 心: "var(--xin)", 身: "var(--shufang)" };
     const yuan = (a, cls) => { const c = document.createElementNS(ns, "circle"); for (const k in a) c.setAttribute(k, a[k]); if (cls) c.setAttribute("class", cls); return c; };
     lun.append(yuan({ r: 92, fill: "none", stroke: "currentColor", "stroke-opacity": .12 }));
     Y.JQ.forEach(([mm, ct], i) => {
       const a = (i - xian) * 15 * Math.PI / 180 + Math.PI * .75, x = Math.cos(a) * 92, y = Math.sin(a) * 92;
-      if (i === xian) lun.append(yuan({ cx: x, cy: y, r: 5, fill: "#A8453A", opacity: .5 }, "hx"));
+      if (i === xian) lun.append(yuan({ cx: x, cy: y, r: 5, fill: "var(--zhu)", opacity: .5 }, "hx"));
       const c = yuan({ cx: x, cy: y, r: i === xian ? 4.5 : 3, opacity: i === xian ? 1 : Y.WEN[mm] ? .9 : .45 });
-      c.style.fill = i === xian ? "#A8453A" : SE[Y.CENG[ct]];
+      c.style.fill = i === xian ? "var(--zhu)" : SE[Y.CENG[ct]];
       lun.append(c);
     });
   }
