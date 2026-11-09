@@ -117,6 +117,41 @@ function App() {
   const showForm = !data || data.sample || editing;
   const order = intro ? " intro" : page === "pair" ? " pair-only" : page !== "main" ? " chart-first" : data?.sample ? " sample-first" : "";
   const inviteId = (location.hash.match(/^#pair\/([\w-]{16,40})$/) || [])[1];
+  // 记下这一屏的块有多大。下次打开时，占位就按这个画，不再每次都是同一套条。只记宽高，不记文字。
+  useEffect(() => {
+    let t = 0;
+    const shot = () => {
+      const side = document.querySelector(".side");
+      const main = document.querySelector("main");
+      if (!side || !main) return;
+      const liang = (nodes) => {
+        const list = [...nodes];
+        if (!list.length) return [];
+        const top = list[0].parentElement.getBoundingClientRect().top;
+        const out = [];
+        for (const el of list) {
+          const r = el.getBoundingClientRect();
+          if (r.width < 8 || r.height < 8) continue;
+          if (r.top - top > 760) break;
+          out.push({ w: Math.round(r.width), h: Math.round(Math.min(r.height, 360)) });
+          if (out.length >= 6) break;
+        }
+        return out;
+      };
+      const pageEl = main.querySelector(".page:not([hidden])");
+      const cols = [
+        liang(side.children),
+        liang(pageEl ? pageEl.querySelectorAll(":scope > section") : main.querySelectorAll(":scope > .foot")),
+      ];
+      if (!cols[0].length) return;
+      try { localStorage.setItem("bazi-boot-shape", JSON.stringify({ w: Math.round(innerWidth), cols })); } catch {}
+    };
+    const later = () => { clearTimeout(t); t = setTimeout(shot, 400); };
+    later();
+    addEventListener("pagehide", shot);
+    addEventListener("resize", later);
+    return () => { clearTimeout(t); removeEventListener("pagehide", shot); removeEventListener("resize", later); };
+  }, [data, page, editing]);
   return html`
   <${ConfigProvider} theme=${uiTheme}>
   <${AcctCtx.Provider} value=${acct}>

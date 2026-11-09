@@ -156,7 +156,7 @@ function PackRow({ id, p, on, pick, first, perUse, single }) {
   </button>`;
 }
 
-// 付款弹窗里用的按钮和图标。尺寸、圆角、按压动效照 BoardUI 的 Button（h36 r10 / h32 r8 / h24 r4，按下缩到 .98），颜色仍用本页的铜色
+// 付款弹窗里用的按钮和图标。尺寸、圆角、按压动效照 BoardUI 的 Button（h36 r10 / h32 r8 / h24 r4，按下缩到 .98），颜色仍用本页的朱
 const Ico = ({ d }) => html`<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d=${d} /></svg>`;
 const ICON = { left: "M12 4l-6 6 6 6M6 10h10", right: "M8 4l6 6-6 6M14 10H4", check: "M4 10.5l4 4 8-9", refresh: "M16 10a6 6 0 1 1-2-4.5M16 3v4h-4" };
 function Bu({ variant = "secondary", size = "medium", icon, after, loading, children, className = "", ...rest }) {

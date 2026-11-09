@@ -5,7 +5,7 @@
 /* 命盘表 */
 .chart .gzc { font-family: var(--serif); font-weight: 700; font-size: 1.2rem; }
 .chart td.me-col { background: var(--copper-soft) !important; }
-/* 命盘细节的折叠面板（antd Collapse）：纸色底细边框，标题铜色，右边 + / − */
+/* 命盘细节的折叠面板（antd Collapse）：纸色底细边框，标题朱色，右边 + / − */
 /* 两页切换：没显示的那页藏起来（压过手机上的 display: contents）；显示出来时各节淡入、轻轻上移。
    动画加在每一节上而不是外层，因为手机示例模式下外层是 display: contents，没有自己的框，动画不生效 */
 .page[hidden] { display: none !important; }
@@ -44,7 +44,7 @@
   .chart .sha .term { font-size: .7rem; letter-spacing: -.02em; }
 }
 .chart .none { color: var(--ink-3); }
-/* 大运流年页：三排可横向滑动的格子（大运 / 流年 / 流月），选中的那格铜色浅底，“现在”那格带小标 */
+/* 大运流年页：三排可横向滑动的格子（大运 / 流年 / 流月），选中的那格朱色浅底，“现在”那格带小标 */
 #luck .who { margin-bottom: 14px; }
 .lk-block { margin-top: 22px; }
 .lk-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 8px; font-size: 1rem; letter-spacing: .1em; }
@@ -72,7 +72,7 @@
 .lk-sub-h { margin: 16px 0 8px; font-size: .9rem; color: var(--copper); letter-spacing: .1em; }
 
 
-/* 干支关系：左边一个小标签（合用铜色，冲刑害破用淡朱色），右边名字 + 一句白话 */
+/* 干支关系：左边一个小标签（合用朱，冲刑害破用灰），右边名字 + 一句白话 */
 .gz-analysis { margin-top: 32px; }
 .gz-title { font-size: 1.2rem; margin-bottom: 6px; }
 .gz-group { margin-top: 18px; }

@@ -32,10 +32,10 @@ const IN_WECHAT = /MicroMessenger/i.test(navigator.userAgent);
 const IS_PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 // ---------------------------------------------------------------------------
-// 主题：墨色字、纸色底、铜色只点重点；按钮用浅底铜字，不用大块深色
+// 主题：和临听月同一套纸、墨、朱。记号色只点重点；按钮用浅底朱字，不用大块深色
 // ---------------------------------------------------------------------------
-const LIGHT = { paper: "#F1F2EE", surface: "#FAFAF7", ink: "#1C2120", ink3: "#7A817C", line: "#D8DBD3", copper: "#8A5E36" };
-const DARK = { paper: "#121514", surface: "#191D1B", ink: "#E5E7E1", ink3: "#858C86", line: "#2B312E", copper: "#CB9C6C" };
+const LIGHT = { paper: "#EFEAE0", surface: "#FBF8F1", ink: "#24221F", ink3: "#6B655C", line: "#C9C2B6", copper: "#A8453A" };
+const DARK = { paper: "#14120F", surface: "#1C1915", ink: "#ECE5D6", ink3: "#9D9586", line: "#3B362E", copper: "#D4766A" };
 
 function useMedia(query) {
   const mq = matchMedia(query);
@@ -57,7 +57,7 @@ function themeFor(dark) {
       colorPrimary: c.copper, colorInfo: c.copper, colorLink: c.copper,
       colorText: c.ink, colorBgLayout: c.paper, colorBgContainer: c.surface, colorBorder: c.line,
       colorBorderSecondary: c.line, borderRadius: 4,
-      fontFamily: '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif',
+      fontFamily: '"Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif',
       fontSize: 15,
     },
     components: {

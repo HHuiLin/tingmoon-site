@@ -120,7 +120,7 @@
 .acct-num b { font-size: 1.9rem; color: var(--copper); margin-right: 2px; font-variant-numeric: tabular-nums; }
 .acct-step { margin-top: 18px; }
 .acct-packs { display: grid; gap: 14px; margin-bottom: 14px; }
-/* 定价弹窗跟阅读页同一套：纸色底、浅色笺、浅铜字。不用实心铜块，山水只淡淡压在角上。
+/* 定价弹窗跟阅读页同一套：纸色底、浅色笺、浅朱字。不用实心色块，山水只淡淡压在角上。
    圆角套在一起：内圆角 = 外圆角 − 留白 − 边线，最低 4px。胶囊用高度的一半。焦点环向外加。 */
 .acct-modal:has(.buy-dlg) .ant-modal-content {
   --shell: 20px; --inset: 16px; --edge: 0px;

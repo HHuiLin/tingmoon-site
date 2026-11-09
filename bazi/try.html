@@ -36,30 +36,32 @@
 <style>:root { --zh-bg: var(--surface); --zh-ink: var(--ink); --zh-mute: var(--ink-3); --zh-line: var(--line); --zh-accent: var(--copper); }</style>
 <style>
 /* 样式打包：开始（由 tools/build-ui.mjs 生成，不要手改；样式在 src/styles/ 里改） */
-/* 版式沿用《白话八字样张》：单栏阅读，首屏四柱当封面，往下由浅入深。组件用 Ant Design，颜色在 ConfigProvider 里统一换成墨色 + 铜色 */
+/* 版式沿用《白话八字样张》：单栏阅读，首屏四柱当封面，往下由浅入深。组件用 Ant Design。
+   纸、墨、朱和临听月主站同一套；五行色是命盘自己的，不跟着换。变量名仍叫 copper，全站记号色都读它。 */
 :root {
-  --paper: #F1F2EE; --surface: #FAFAF7; --ink: #1C2120; --ink-2: #4A524F; --ink-3: #7A817C;
-  --line: #D8DBD3; --copper: #8A5E36; --copper-soft: #EAE1D5;
+  --paper: #EFEAE0; --surface: #FBF8F1; --ink: #24221F; --ink-2: #3F3B36; --ink-3: #6B655C;
+  --line: #C9C2B6; --copper: #A8453A; --copper-soft: #F0E4DE;
   --wood: #567652; --fire: #AE4E39; --earth: #6F5A44; --metal: #8A6600; --water: #33577A;
-  --serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
-  --sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --serif: "临听月宋", "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", serif;
+  --sans: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #121514; --surface: #191D1B; --ink: #E5E7E1; --ink-2: #B3B8B2; --ink-3: #858C86;
-    --line: #2B312E; --copper: #CB9C6C; --copper-soft: #2C2520;
+    --paper: #14120F; --surface: #1C1915; --ink: #ECE5D6; --ink-2: #D3CBBB; --ink-3: #9D9586;
+    --line: #3B362E; --copper: #D4766A; --copper-soft: #32241F;
     --wood: #8DB087; --fire: #E2826B; --earth: #B39880; --metal: #E2B84C; --water: #81A8CB;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --paper: #121514; --surface: #191D1B; --ink: #E5E7E1; --ink-2: #B3B8B2; --ink-3: #858C86;
-  --line: #2B312E; --copper: #CB9C6C; --copper-soft: #2C2520;
+  --paper: #14120F; --surface: #1C1915; --ink: #ECE5D6; --ink-2: #D3CBBB; --ink-3: #9D9586;
+  --line: #3B362E; --copper: #D4766A; --copper-soft: #32241F;
   --wood: #8DB087; --fire: #E2826B; --earth: #B39880; --metal: #E2B84C; --water: #81A8CB;
   color-scheme: dark;
 }
 html, body { background: var(--paper); }
-body { color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.85; -webkit-font-smoothing: antialiased; }
+body { color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.85; -webkit-font-smoothing: antialiased;
+  text-spacing-trim: trim-start; text-autospace: normal; word-break: auto-phrase; line-break: strict; hanging-punctuation: allow-end; }
 h1, h2, h3 { font-family: var(--serif); margin: 0; line-height: 1.35; color: var(--ink); text-wrap: balance; }
 p { margin: 0; }
 
@@ -160,7 +162,7 @@ h3 { font-size: 1.1rem; }
 .date-row .ant-input-number { width: 108px; }
 .date-row .ant-input-number.short { width: 84px; }
 .submit-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
-/* 主按钮：浅铜底、铜色字、细铜边，不用大块深色 */
+/* 主按钮：浅朱底、朱字、细朱边，不用大块深色 */
 .submit-row .ant-btn.ant-btn-variant-filled { background: var(--copper-soft); color: var(--copper); border: 1px solid var(--copper); border: 1px solid color-mix(in srgb, var(--copper) 35%, transparent); padding-inline: 28px; letter-spacing: .08em; }
 .submit-row .ant-btn.ant-btn-variant-filled:hover { background: var(--copper-soft); background: color-mix(in srgb, var(--copper-soft) 70%, var(--copper) 18%); color: var(--copper); }
 /* 手指点的设备：分段按钮加高到 44px，好点 */
@@ -204,20 +206,21 @@ h3 { font-size: 1.1rem; }
 .birth-line button { flex: none; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--copper); font: inherit; font-weight: 600; cursor: pointer; }
 .birth-line button:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .sheet-body { overflow-y: auto; padding: 8px 12px 14px; }
-.wheels { position: relative; display: flex; gap: 4px; height: 200px; }
-.wheels::before { content: ""; position: absolute; left: 0; right: 0; top: 80px; height: 40px; pointer-events: none;
-  background: var(--copper-soft); border-radius: 6px; opacity: .8; }
-.wheels::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(var(--surface), transparent 36%, transparent 64%, var(--surface)); opacity: .85; }
-.wheel { position: relative; z-index: 1; flex: 1; min-width: 0; height: 200px; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none;
-  overscroll-behavior: contain; padding: 80px 0; -webkit-overflow-scrolling: touch; }
-.wheel::-webkit-scrollbar { display: none; }
-.wheel { user-select: none; -webkit-user-select: none; }
-.wheel.dragging { scroll-snap-type: none; cursor: grabbing; }
-.wheel.dragging .wheel-item { cursor: grabbing; }
-.wheel-item { height: 40px; line-height: 40px; text-align: center; scroll-snap-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  padding-inline: 4px; color: var(--ink-2); cursor: pointer; font-variant-numeric: tabular-nums; }
-.wheel-item.on { color: var(--ink); font-weight: 700; }
+.wheels { display: flex; gap: 4px; height: 200px; }
+.wheel { position: relative; flex: 1; min-width: 0; height: 200px; overflow: hidden; perspective: 1000px;
+  touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+  mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
+.wheel:focus { outline: none; }
+.wheel:focus-visible { outline: 2px solid var(--copper); outline-offset: -2px; }
+.wheel.dragging, .wheel.dragging .wheel-item { cursor: grabbing; }
+.wheel-hl { position: absolute; z-index: 0; left: 2px; right: 2px; top: 50%; height: 40px; margin-top: -20px; border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent); pointer-events: none; }
+.wheel-stage { position: absolute; inset: 0; z-index: 1; transform-style: preserve-3d; pointer-events: none; }
+.wheel-item { position: absolute; left: 0; right: 0; top: 50%; height: 40px; margin-top: -20px; line-height: 40px; text-align: center;
+  backface-visibility: hidden; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-inline: 4px;
+  color: var(--ink-2); font-variant-numeric: tabular-nums; pointer-events: auto; }
+.wheel-item.on { color: var(--ink); font-weight: 600; }
 .sheet-tools { display: flex; gap: 8px; margin-bottom: 10px; }
 .sheet-tools .ant-input-affix-wrapper { flex: 1; }
 .hit-list { display: grid; max-height: 260px; overflow-y: auto; }
@@ -243,7 +246,7 @@ h3 { font-size: 1.1rem; }
 .summary { position: relative; overflow: hidden; margin: 0 0 22px; padding: 22px 22px 20px;
   background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
 .sum-seal { position: absolute; right: -6px; top: -26px; font-family: var(--serif); font-weight: 900; font-size: 9.5rem;
-  line-height: 1; color: var(--copper); opacity: .3; pointer-events: none; user-select: none; } /* 铜色：山水是灰墨，字靠颜色分开，不用去动山水 */
+  line-height: 1; color: var(--copper); opacity: .3; pointer-events: none; user-select: none; } /* 朱：山水是灰墨，字靠颜色分开，不用去动山水 */
 /* 卡片背景的山水：和解锁块那幅不同，靠右下，左边淡出；压得很淡，字都在它上面 */
 .sum-ss { position: absolute; right: 0; bottom: 0; width: 74%; height: 100%; background: var(--ink-2); opacity: .2; pointer-events: none; }
 @media (max-width: 639px) {
@@ -288,7 +291,7 @@ h3 { font-size: 1.1rem; }
 /* 正文里的干支字：按五行上色，宋体加粗，和四柱里的大字是一套 */
 .gzt { font-family: var(--serif); font-weight: 700; }
 
-/* 看依据：Collapse 去掉外框，只留一行铜色小字 */
+/* 看依据：Collapse 去掉外框，只留一行朱色小字 */
 /* 手风琴：整行都能点；行底只有一小段细线，不拉满整行；展开时高度顺滑过渡（grid 行高 0fr → 1fr） */
 .acc { margin-top: 12px; }
 .acc-head { position: relative; width: 100%; min-height: 46px; padding: 0 2px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font: inherit; font-size: .95rem; color: var(--copper); background: none; border: 0; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
@@ -334,7 +337,7 @@ h3 { font-size: 1.1rem; }
 /* 图放大居中，说明放在图下面 */
 .cycle { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 20px; }
 .cycle svg { width: 100%; max-width: 30rem; height: auto; display: block; margin: 0 auto; overflow: visible; }
-/* 背景转盘：浅铜色的十二地支环和中间的太极，都在圆盘里面，90 秒顺时针转一圈；不喜欢动画的系统设置下保持不动 */
+/* 背景转盘：浅朱的十二地支环和中间的太极，都在圆盘里面，90 秒顺时针转一圈；不喜欢动画的系统设置下保持不动 */
 .cycle .disc { transform-box: view-box; transform-origin: 240px 240px; animation: wx-spin 90s linear infinite; }
 @keyframes wx-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .cycle .disc { animation: none; } }
@@ -350,7 +353,7 @@ h3 { font-size: 1.1rem; }
 .cycle .taiji-hole { fill: var(--paper); }
 .cycle .ring { fill: none; stroke: var(--copper); stroke-width: 1; opacity: .14; }
 .cycle .ring-d { stroke-dasharray: 2 6; }
-/* 生：粗铜色弧线；克：细的淡铜线 */
+/* 生：粗朱弧线；克：细的淡朱线 */
 .cycle .sheng { fill: none; stroke: var(--copper); stroke-width: 4; stroke-linecap: round; }
 .cycle .ah-sheng { fill: var(--copper); }
 .cycle .ke { stroke: var(--copper); stroke-width: 1.4; opacity: .5; }
@@ -402,7 +405,7 @@ h3 { font-size: 1.1rem; }
 .dy-say { margin-top: 4px; font-size: .9rem; line-height: 1.7; color: var(--ink-3); }
 .dayun .now .dy-say { color: var(--ink); }
 .yr-say { margin-top: 14px; font-family: var(--serif); font-size: 1.05rem; line-height: 1.8; color: var(--ink); }
-/* 宜进取 / 宜稳进 / 宜蓄力：小字标签，宜进取用铜色，其余用灰，不用红绿 */
+/* 宜进取 / 宜稳进 / 宜蓄力：小字标签，宜进取用朱，其余用灰，不用红绿 */
 .wx { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 999px; font-family: var(--sans); font-size: .76rem; line-height: 1.7;
   letter-spacing: .08em; vertical-align: 1px; border: 1px solid var(--line); color: var(--ink-3); }
 .wx-2 { color: var(--copper); border-color: var(--line); border-color: color-mix(in srgb, var(--copper) 40%, var(--line)); background: var(--copper-soft); }
@@ -546,7 +549,7 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .cf-chip[aria-pressed="true"] { border-color: var(--copper); background: var(--copper-soft); color: var(--copper); font-weight: 600; }
 .cf-chip:disabled { opacity: .45; cursor: not-allowed; }
 .cf-chip:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
-/* 双人匹配度：结果开头一行搭配名，铜色衬线，和“今天”同一种分量 */
+/* 双人匹配度：结果开头一行搭配名，朱色衬线，和“今天”同一种分量 */
 .back-link { display: inline-block; margin-bottom: 14px; color: var(--copper); text-decoration: none; font-size: .92rem; }
 .back-link:hover { opacity: .8; }
 .pm-head { position: relative; }
@@ -851,7 +854,7 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .acct-num b { font-size: 1.9rem; color: var(--copper); margin-right: 2px; font-variant-numeric: tabular-nums; }
 .acct-step { margin-top: 18px; }
 .acct-packs { display: grid; gap: 14px; margin-bottom: 14px; }
-/* 定价弹窗跟阅读页同一套：纸色底、浅色笺、浅铜字。不用实心铜块，山水只淡淡压在角上。
+/* 定价弹窗跟阅读页同一套：纸色底、浅色笺、浅朱字。不用实心色块，山水只淡淡压在角上。
    圆角套在一起：内圆角 = 外圆角 − 留白 − 边线，最低 4px。胶囊用高度的一半。焦点环向外加。 */
 .acct-modal:has(.buy-dlg) .ant-modal-content {
   --shell: 20px; --inset: 16px; --edge: 0px;
@@ -1042,7 +1045,7 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 /* 命盘表 */
 .chart .gzc { font-family: var(--serif); font-weight: 700; font-size: 1.2rem; }
 .chart td.me-col { background: var(--copper-soft) !important; }
-/* 命盘细节的折叠面板（antd Collapse）：纸色底细边框，标题铜色，右边 + / − */
+/* 命盘细节的折叠面板（antd Collapse）：纸色底细边框，标题朱色，右边 + / − */
 /* 两页切换：没显示的那页藏起来（压过手机上的 display: contents）；显示出来时各节淡入、轻轻上移。
    动画加在每一节上而不是外层，因为手机示例模式下外层是 display: contents，没有自己的框，动画不生效 */
 .page[hidden] { display: none !important; }
@@ -1081,7 +1084,7 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
   .chart .sha .term { font-size: .7rem; letter-spacing: -.02em; }
 }
 .chart .none { color: var(--ink-3); }
-/* 大运流年页：三排可横向滑动的格子（大运 / 流年 / 流月），选中的那格铜色浅底，“现在”那格带小标 */
+/* 大运流年页：三排可横向滑动的格子（大运 / 流年 / 流月），选中的那格朱色浅底，“现在”那格带小标 */
 #luck .who { margin-bottom: 14px; }
 .lk-block { margin-top: 22px; }
 .lk-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 8px; font-size: 1rem; letter-spacing: .1em; }
@@ -1109,7 +1112,7 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 .lk-sub-h { margin: 16px 0 8px; font-size: .9rem; color: var(--copper); letter-spacing: .1em; }
 
 
-/* 干支关系：左边一个小标签（合用铜色，冲刑害破用淡朱色），右边名字 + 一句白话 */
+/* 干支关系：左边一个小标签（合用朱，冲刑害破用灰），右边名字 + 一句白话 */
 .gz-analysis { margin-top: 32px; }
 .gz-title { font-size: 1.2rem; margin-bottom: 6px; }
 .gz-group { margin-top: 18px; }
@@ -1218,6 +1221,32 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
   </div>
 </div>
 <script>
+// 上次离开时记下的块。窗口宽度差太多（比如手机和电脑换了）就仍用上面那套默认条。
+(function () {
+  var raw;
+  try { raw = JSON.parse(localStorage.getItem("bazi-boot-shape")); } catch (e) { return; }
+  if (!raw || !Array.isArray(raw.cols) || Math.abs((raw.w || 0) - innerWidth) > 160) return;
+  var cols = document.querySelectorAll("#root .boot-col");
+  raw.cols.forEach(function (blocks, i) {
+    var col = cols[i];
+    if (!col || !Array.isArray(blocks)) return;
+    var made = [];
+    blocks.forEach(function (b) {
+      var w = Number(b && b.w), h = Number(b && b.h);
+      if (!isFinite(w) || !isFinite(h) || w < 8 || h < 8 || w > 2000 || h > 400) return;
+      var el = document.createElement("i");
+      el.style.width = Math.round(w) + "px";
+      el.style.height = Math.round(h) + "px";
+      el.style.maxWidth = "100%";
+      if (h > 48) el.style.borderRadius = "10px";
+      made.push(el);
+    });
+    if (!made.length) return;
+    var keep = col.querySelector(".loading");
+    col.querySelectorAll("i").forEach(function (n) { n.remove(); });
+    made.forEach(function (el) { keep ? col.insertBefore(el, keep) : col.appendChild(el); });
+  });
+})();
 // 致谢不放在页面上，留给打开开发者工具的人看。MIT 版权声明和许可全文在 engine/tyme4ts.js 和 engine/bazi-core.js 开头（也打包在本页底部）
 console.info("白话命书 · 日历、节气、农历、干支、起运用开源项目 6tail/tyme4ts（MIT 协议），十神藏干等沿用 jinchenma94/bazi-skill（MIT 协议），另外补上了真太阳时和 1986–1991 年夏令时。\n协议全文：/engine/tyme4ts.js 和 /engine/bazi-core.js 开头。");
 // 有人直接打开 Cloudflare 自带的 *.pages.dev 网址时，跳到正式网址（EdgeOne 从 pages.dev 回源，但浏览器里的网址不是它，不受影响）
@@ -1279,10 +1308,10 @@ const IN_WECHAT = /MicroMessenger/i.test(navigator.userAgent);
 const IS_PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 // ---------------------------------------------------------------------------
-// 主题：墨色字、纸色底、铜色只点重点；按钮用浅底铜字，不用大块深色
+// 主题：和临听月同一套纸、墨、朱。记号色只点重点；按钮用浅底朱字，不用大块深色
 // ---------------------------------------------------------------------------
-const LIGHT = { paper: "#F1F2EE", surface: "#FAFAF7", ink: "#1C2120", ink3: "#7A817C", line: "#D8DBD3", copper: "#8A5E36" };
-const DARK = { paper: "#121514", surface: "#191D1B", ink: "#E5E7E1", ink3: "#858C86", line: "#2B312E", copper: "#CB9C6C" };
+const LIGHT = { paper: "#EFEAE0", surface: "#FBF8F1", ink: "#24221F", ink3: "#6B655C", line: "#C9C2B6", copper: "#A8453A" };
+const DARK = { paper: "#14120F", surface: "#1C1915", ink: "#ECE5D6", ink3: "#9D9586", line: "#3B362E", copper: "#D4766A" };
 
 function useMedia(query) {
   const mq = matchMedia(query);
@@ -1304,7 +1333,7 @@ function themeFor(dark) {
       colorPrimary: c.copper, colorInfo: c.copper, colorLink: c.copper,
       colorText: c.ink, colorBgLayout: c.paper, colorBgContainer: c.surface, colorBorder: c.line,
       colorBorderSecondary: c.line, borderRadius: 4,
-      fontFamily: '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif',
+      fontFamily: '"Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif',
       fontSize: 15,
     },
     components: {
@@ -1481,7 +1510,7 @@ function PackRow({ id, p, on, pick, first, perUse, single }) {
   </button>`;
 }
 
-// 付款弹窗里用的按钮和图标。尺寸、圆角、按压动效照 BoardUI 的 Button（h36 r10 / h32 r8 / h24 r4，按下缩到 .98），颜色仍用本页的铜色
+// 付款弹窗里用的按钮和图标。尺寸、圆角、按压动效照 BoardUI 的 Button（h36 r10 / h32 r8 / h24 r4，按下缩到 .98），颜色仍用本页的朱
 const Ico = ({ d }) => html`<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d=${d} /></svg>`;
 const ICON = { left: "M12 4l-6 6 6 6M6 10h10", right: "M8 4l6 6-6 6M14 10H4", check: "M4 10.5l4 4 8-9", refresh: "M16 10a6 6 0 1 1-2-4.5M16 3v4h-4" };
 function Bu({ variant = "secondary", size = "medium", icon, after, loading, children, className = "", ...rest }) {
@@ -1819,7 +1848,7 @@ const OPEN_WORD = {
   plate: "看这张盘", decade: "看这一段", book: "看每一段", pair: "看合盘", month: "30 天", today: "30 天",
 };
 const PAY_TITLE = { plate: "这张盘", decade: "这一段", book: "每一段", pair: "合盘", month: "30 天" };
-// 开通时从勾旁边散开的小纸屑。只这一下，颜色只用纸色、铜色、墨色。
+// 开通时从勾旁边散开的小纸屑。只这一下，颜色只用纸色、朱、墨色。
 const FLECK = [
   ["-18px", "-42px", "-28deg", "0ms"],
   ["24px", "-48px", "16deg", "30ms"],
@@ -2564,20 +2593,94 @@ function toInput(v) {
 }
 
 // ---------------------------------------------------------------------------
-// 手机式滚轮选择：选择行 + 底部弹层（取消 / 完成）
+// 滚轮选择：选择行 + 弹层（取消 / 完成）。手机从底部升起，电脑在屏幕中间。
+// 滚轮本身两边一样：五行走在一段弧上，中间一项垫一块圆角底。
 // ---------------------------------------------------------------------------
 const ITEM_H = 40;
+const WHEEL_STEP = 22.5; // 看得见 5 行时，每一行转 22.5°，再多行弧就会更平
+const WHEEL_R = ITEM_H / (WHEEL_STEP * Math.PI / 180);
+let wheelSeq = 0;
+const mod = (v, n) => ((v % n) + n) % n;
+const wheelEase = (() => {
+  const x1 = .4, y1 = 0, x2 = .2, y2 = 1;
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+  const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const sx = (t) => ((ax * t + bx) * t + cx) * t;
+  const sy = (t) => ((ay * t + by) * t + cy) * t;
+  const dx = (t) => (3 * ax * t + 2 * bx) * t + cx;
+  return (x) => {
+    let t = x;
+    for (let i = 0; i < 6; i++) {
+      const d = dx(t);
+      if (Math.abs(d) < 1e-4) break;
+      t -= (sx(t) - x) / d;
+    }
+    return sy(Math.max(0, Math.min(1, t)));
+  };
+})();
 
-function Wheel({ items, index, onChange, label, flex = 1 }) {
+// 月、日、时、分、时辰传 loop：1 的上面就是最后一项，子时的上面是亥时。
+// 年、时区、省市区不传，滚到头就停。选中的仍是 0 到 n-1，外面的算法不用改。
+function Wheel({ items, index, onChange, label, flex = 1, loop = false }) {
   const el = useRef(null);
-  const timer = useRef(0);
-  const dragged = useRef(false);
-  const goal = useRef(null);
+  const off = useRef(index);
+  const goal = useRef(index);
   const live = useRef({});
-  live.current = { n: items.length, onChange };
-  // 鼠标滚轮：一格 = 精确一项（不看系统滚多少像素）；触控板累计够了才走一项
+  const sent = useRef(index);
+  const anim = useRef(0);
+  const drag = useRef(null);
+  const moved = useRef(false);
+  const boxId = useRef("");
+  const [, paint] = useState(0);
+  if (!boxId.current) boxId.current = "lun" + (++wheelSeq);
+  const n = items.length;
+  const loopOn = loop && n > 1;
+  live.current = { n, onChange, loopOn };
+  const logicalOf = (v) => {
+    const s = live.current;
+    if (!s.n) return 0;
+    const i = Math.round(v);
+    return s.loopOn ? mod(i, s.n) : clamp(i, 0, s.n - 1);
+  };
+  const tell = (i) => {
+    if (i === sent.current) return;
+    sent.current = i;
+    live.current.onChange(i);
+  };
+  const go = (to) => {
+    const s = live.current;
+    if (!s.n) return;
+    const dest = s.loopOn ? to : clamp(to, 0, s.n - 1);
+    goal.current = dest;
+    cancelAnimationFrame(anim.current);
+    const from = off.current;
+    const dist = dest - from;
+    const land = () => { off.current = dest; tell(logicalOf(dest)); paint((x) => x + 1); };
+    if (Math.abs(dist) < 0.001 || matchMedia("(prefers-reduced-motion: reduce)").matches) return land();
+    const t0 = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / 420);
+      off.current = from + dist * wheelEase(t);
+      tell(logicalOf(off.current));
+      paint((x) => x + 1);
+      if (t < 1) anim.current = requestAnimationFrame(step);
+      else land();
+    };
+    anim.current = requestAnimationFrame(step);
+  };
+  const nudge = (dir) => {
+    const s = live.current;
+    if (!s.n) return;
+    let next = Math.round(goal.current) + dir;
+    if (!s.loopOn) {
+      next = clamp(next, 0, s.n - 1);
+      if (next === Math.round(goal.current)) return;
+    }
+    go(next);
+  };
   useEffect(() => {
     const w = el.current;
+    if (!w) return;
     let acc = 0, idle = 0;
     const onWheel = (e) => {
       e.preventDefault();
@@ -2588,68 +2691,87 @@ function Wheel({ items, index, onChange, label, flex = 1 }) {
       if (Math.abs(acc) < 40) return;
       const dir = Math.sign(acc);
       acc = 0;
-      const cur = goal.current ?? Math.round(w.scrollTop / ITEM_H);
-      const next = clamp(cur + dir, 0, live.current.n - 1);
-      if (next === cur) return;
-      goal.current = next;
-      w.scrollTo({ top: next * ITEM_H, behavior: "smooth" });
-      live.current.onChange(next);
+      nudge(dir);
     };
-    w.addEventListener("wheel", onWheel, { passive: false });
-    return () => { w.removeEventListener("wheel", onWheel); clearTimeout(idle); };
-  }, []);
-  useEffect(() => { el.current.scrollTop = index * ITEM_H; return () => clearTimeout(timer.current); }, []);
-  // 鼠标按住拖动 = 滚轮效果（触屏本来就能滑，这里只管鼠标）
-  useEffect(() => {
-    const w = el.current;
-    let startY = 0, startTop = 0, down = false, moving = false;
     const onDown = (e) => {
-      if (e.pointerType !== "mouse" || e.button !== 0) return;
-      goal.current = null; down = true; moving = false; startY = e.clientY; startTop = w.scrollTop; dragged.current = false;
+      if (e.button !== 0) return;
+      cancelAnimationFrame(anim.current);
+      drag.current = { y: e.clientY, off: off.current, t: performance.now(), pid: e.pointerId };
+      moved.current = false;
+      w.classList.add("dragging");
+      try { w.setPointerCapture(e.pointerId); } catch (_) {}
     };
     const onMove = (e) => {
-      if (!down) return;
-      const dy = e.clientY - startY;
-      if (!moving) {
-        if (Math.abs(dy) < 4) return;
-        moving = true; dragged.current = true;
-        w.classList.add("dragging");
-        try { w.setPointerCapture(e.pointerId); } catch (_) {}
-      }
-      w.scrollTop = startTop - dy;
+      const d = drag.current;
+      if (!d || e.pointerId !== d.pid) return;
+      const dy = e.clientY - d.y;
+      if (Math.abs(dy) > 4) moved.current = true;
+      const s = live.current;
+      let next = d.off - dy / ITEM_H;
+      if (!s.loopOn) next = clamp(next, 0, Math.max(0, s.n - 1));
+      off.current = next;
+      goal.current = next;
+      tell(logicalOf(next));
+      paint((x) => x + 1);
     };
-    const onUp = () => {
-      if (!down) return;
-      down = false;
-      if (moving) {
-        w.classList.remove("dragging");
-        const target = Math.round(w.scrollTop / ITEM_H) * ITEM_H;
-        w.scrollTo({ top: target, behavior: "smooth" });
-        setTimeout(() => { dragged.current = false; }, 0);
-      }
+    const onUp = (e) => {
+      const d = drag.current;
+      if (!d || e.pointerId !== d.pid) return;
+      drag.current = null;
+      w.classList.remove("dragging");
+      const dt = Math.max(16, performance.now() - d.t);
+      const coast = moved.current ? clamp(-(e.clientY - d.y) / dt * 0.45, -6, 6) : 0;
+      const s = live.current;
+      let dest = Math.round(off.current + coast);
+      if (!s.loopOn) dest = clamp(dest, 0, Math.max(0, s.n - 1));
+      go(dest);
+      setTimeout(() => { moved.current = false; }, 0);
     };
+    const onClick = (e) => {
+      const item = e.target.closest(".wheel-item");
+      if (!item || moved.current) return;
+      go(Number(item.dataset.k));
+    };
+    const onKey = (e) => {
+      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+      e.preventDefault();
+      nudge(e.key === "ArrowDown" ? 1 : -1);
+    };
+    w.addEventListener("wheel", onWheel, { passive: false });
     w.addEventListener("pointerdown", onDown);
     w.addEventListener("pointermove", onMove);
     w.addEventListener("pointerup", onUp);
     w.addEventListener("pointercancel", onUp);
+    w.addEventListener("click", onClick);
+    w.addEventListener("keydown", onKey);
     return () => {
+      cancelAnimationFrame(anim.current);
+      clearTimeout(idle);
+      w.removeEventListener("wheel", onWheel);
       w.removeEventListener("pointerdown", onDown);
       w.removeEventListener("pointermove", onMove);
       w.removeEventListener("pointerup", onUp);
       w.removeEventListener("pointercancel", onUp);
+      w.removeEventListener("click", onClick);
+      w.removeEventListener("keydown", onKey);
     };
   }, []);
-  const onScroll = () => {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      goal.current = null;
-      const i = clamp(Math.round(el.current.scrollTop / ITEM_H), 0, items.length - 1);
-      if (i !== index) onChange(i);
-    }, 90);
-  };
-  const go = (i) => { el.current.scrollTo({ top: i * ITEM_H, behavior: "smooth" }); onChange(i); };
-  return html`<div className="wheel" style=${{ flex }} ref=${el} onScroll=${onScroll} role="listbox" aria-label=${label}>
-    ${items.map((t, i) => html`<div key=${i} className=${"wheel-item" + (i === index ? " on" : "")} role="option" aria-selected=${i === index} onClick=${() => { if (!dragged.current) go(i); }}>${t}</div>`)}
+  const o = off.current;
+  const at = logicalOf(o);
+  const base = Math.round(o);
+  const cells = [];
+  for (let k = base - 4; k <= base + 4; k++) {
+    if (!loopOn && (k < 0 || k >= n)) continue;
+    const i = loopOn ? mod(k, n) : k;
+    cells.push({ k, i, ang: (k - o) * WHEEL_STEP, on: k === base });
+  }
+  return html`<div className="wheel" style=${{ flex }} ref=${el} role="listbox" aria-label=${label} tabIndex=${0} aria-activedescendant=${boxId.current + "-" + at}>
+    <i className="wheel-hl" aria-hidden="true"></i>
+    <div className="wheel-stage">
+      ${cells.map((c) => html`<div key=${c.k} className=${"wheel-item" + (c.on ? " on" : "")} data-k=${c.k}
+        role="option" id=${c.on ? boxId.current + "-" + c.i : undefined} aria-selected=${c.on}
+        style=${{ transform: `rotateX(${-c.ang}deg) translateZ(${WHEEL_R}px)` }}>${items[c.i]}</div>`)}
+    </div>
   </div>`;
 }
 
@@ -2708,8 +2830,8 @@ function DateField({ value, onChange, lunar }) {
     ${open && html`<${Sheet} title=${lunar ? "农历出生日期" : "公历出生日期"} onCancel=${() => setOpen(false)} onDone=${() => { onChange({ ...d, day }); setOpen(false); }}>
       <div className="wheels">
         <${Wheel} label="年" items=${years.map((y) => y + " 年")} index=${d.year - 1901} onChange=${(i) => setD((p) => ({ ...p, year: 1901 + i }))} />
-        <${Wheel} label="月" items=${Array.from({ length: 12 }, (_, i) => `${i + 1} 月`)} index=${d.month - 1} onChange=${(i) => setD((p) => ({ ...p, month: i + 1 }))} />
-        <${Wheel} key=${"d" + dim} label="日" items=${Array.from({ length: dim }, (_, i) => `${i + 1} 日`)} index=${day - 1} onChange=${(i) => setD((p) => ({ ...p, day: i + 1 }))} />
+        <${Wheel} loop label="月" items=${Array.from({ length: 12 }, (_, i) => `${i + 1} 月`)} index=${d.month - 1} onChange=${(i) => setD((p) => ({ ...p, month: i + 1 }))} />
+        <${Wheel} loop key=${"d" + dim} label="日" items=${Array.from({ length: dim }, (_, i) => `${i + 1} 日`)} index=${day - 1} onChange=${(i) => setD((p) => ({ ...p, day: i + 1 }))} />
       </div>
     <//>`}
   <//>`;
@@ -2724,10 +2846,27 @@ function TimeField({ value, onChange }) {
     <${PickRow} display=${value && value.format("HH:mm")} placeholder="选择几点几分" onClick=${show} label="出生时间" />
     ${open && html`<${Sheet} title="出生时间" onCancel=${() => setOpen(false)} onDone=${() => { onChange(dayjs(`${pad2(t.h)}:${pad2(t.m)}:00`, "HH:mm:ss")); setOpen(false); }}>
       <div className="wheels">
-        <${Wheel} label="时" items=${Array.from({ length: 24 }, (_, i) => pad2(i) + " 时")} index=${t.h} onChange=${(i) => setT((p) => ({ ...p, h: i }))} />
-        <${Wheel} label="分" items=${Array.from({ length: 60 }, (_, i) => pad2(i) + " 分")} index=${t.m} onChange=${(i) => setT((p) => ({ ...p, m: i }))} />
+        <${Wheel} loop label="时" items=${Array.from({ length: 24 }, (_, i) => pad2(i) + " 时")} index=${t.h} onChange=${(i) => setT((p) => ({ ...p, h: i }))} />
+        <${Wheel} loop label="分" items=${Array.from({ length: 60 }, (_, i) => pad2(i) + " 分")} index=${t.m} onChange=${(i) => setT((p) => ({ ...p, m: i }))} />
       </div>
       <p className="sheet-note">秒可以不填，按 00 算。</p>
+    <//>`}
+  <//>`;
+}
+
+// 时辰：和日期、钟点同一套弧面滚轮。子时的上面是亥时。
+function ShichenField({ value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const [z, setZ] = useState(value || "午");
+  const items = SHICHEN_OPTIONS.map((o) => o.label);
+  const show = () => { setZ(value || "午"); setOpen(true); };
+  const picked = SHICHEN_OPTIONS.find((o) => o.value === value);
+  return html`<${React.Fragment}>
+    <${PickRow} display=${picked && picked.label} placeholder="选一个时辰" onClick=${show} label="出生时辰" />
+    ${open && html`<${Sheet} title="出生时辰" onCancel=${() => setOpen(false)} onDone=${() => { onChange(z); setOpen(false); }}>
+      <div className="wheels">
+        <${Wheel} loop label="时辰" items=${items} index=${Math.max(0, [...ZHI].indexOf(z))} onChange=${(i) => setZ([...ZHI][i])} />
+      </div>
     <//>`}
   <//>`;
 }
@@ -2944,7 +3083,7 @@ function TimeBlock({ ta, timeMode }) {
       <//>`}
     ${timeMode === "shichen" && html`
       <${Form.Item} name="shichen">
-        <${Select} options=${SHICHEN_OPTIONS} placeholder="选一个时辰" style=${{ width: 200 }} />
+        <${ShichenField} />
       <//>`}
   <//>`;
 }
@@ -3280,7 +3419,7 @@ function CycleSvg({ me, rep }) {
     </g>`;
   });
 
-  // 背景转盘：中间一个小太极（阴阳），外圈淡铜色带上一圈十二地支（午在上、子在下，像罗盘那样字头朝外）。
+  // 背景转盘：中间一个小太极（阴阳），外圈淡朱带上一圈十二地支（午在上、子在下，像罗盘那样字头朝外）。
   // 每个地支按它的五行上色；你命盘里出现的地支加一个小圈、颜色更实
   const mine = new Set(rep.table.filter((t) => !t.unknown).map((t) => t.zhi));
   const ZR = 212;
@@ -5228,6 +5367,41 @@ function App() {
   const showForm = !data || data.sample || editing;
   const order = intro ? " intro" : page === "pair" ? " pair-only" : page !== "main" ? " chart-first" : data?.sample ? " sample-first" : "";
   const inviteId = (location.hash.match(/^#pair\/([\w-]{16,40})$/) || [])[1];
+  // 记下这一屏的块有多大。下次打开时，占位就按这个画，不再每次都是同一套条。只记宽高，不记文字。
+  useEffect(() => {
+    let t = 0;
+    const shot = () => {
+      const side = document.querySelector(".side");
+      const main = document.querySelector("main");
+      if (!side || !main) return;
+      const liang = (nodes) => {
+        const list = [...nodes];
+        if (!list.length) return [];
+        const top = list[0].parentElement.getBoundingClientRect().top;
+        const out = [];
+        for (const el of list) {
+          const r = el.getBoundingClientRect();
+          if (r.width < 8 || r.height < 8) continue;
+          if (r.top - top > 760) break;
+          out.push({ w: Math.round(r.width), h: Math.round(Math.min(r.height, 360)) });
+          if (out.length >= 6) break;
+        }
+        return out;
+      };
+      const pageEl = main.querySelector(".page:not([hidden])");
+      const cols = [
+        liang(side.children),
+        liang(pageEl ? pageEl.querySelectorAll(":scope > section") : main.querySelectorAll(":scope > .foot")),
+      ];
+      if (!cols[0].length) return;
+      try { localStorage.setItem("bazi-boot-shape", JSON.stringify({ w: Math.round(innerWidth), cols })); } catch {}
+    };
+    const later = () => { clearTimeout(t); t = setTimeout(shot, 400); };
+    later();
+    addEventListener("pagehide", shot);
+    addEventListener("resize", later);
+    return () => { clearTimeout(t); removeEventListener("pagehide", shot); removeEventListener("resize", later); };
+  }, [data, page, editing]);
   return html`
   <${ConfigProvider} theme=${uiTheme}>
   <${AcctCtx.Provider} value=${acct}>

@@ -98,7 +98,7 @@ const OPEN_WORD = {
   plate: "看这张盘", decade: "看这一段", book: "看每一段", pair: "看合盘", month: "30 天", today: "30 天",
 };
 const PAY_TITLE = { plate: "这张盘", decade: "这一段", book: "每一段", pair: "合盘", month: "30 天" };
-// 开通时从勾旁边散开的小纸屑。只这一下，颜色只用纸色、铜色、墨色。
+// 开通时从勾旁边散开的小纸屑。只这一下，颜色只用纸色、朱、墨色。
 const FLECK = [
   ["-18px", "-42px", "-28deg", "0ms"],
   ["24px", "-48px", "16deg", "30ms"],

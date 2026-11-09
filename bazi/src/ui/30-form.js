@@ -70,20 +70,94 @@ function toInput(v) {
 }
 
 // ---------------------------------------------------------------------------
-// 手机式滚轮选择：选择行 + 底部弹层（取消 / 完成）
+// 滚轮选择：选择行 + 弹层（取消 / 完成）。手机从底部升起，电脑在屏幕中间。
+// 滚轮本身两边一样：五行走在一段弧上，中间一项垫一块圆角底。
 // ---------------------------------------------------------------------------
 const ITEM_H = 40;
+const WHEEL_STEP = 22.5; // 看得见 5 行时，每一行转 22.5°，再多行弧就会更平
+const WHEEL_R = ITEM_H / (WHEEL_STEP * Math.PI / 180);
+let wheelSeq = 0;
+const mod = (v, n) => ((v % n) + n) % n;
+const wheelEase = (() => {
+  const x1 = .4, y1 = 0, x2 = .2, y2 = 1;
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+  const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const sx = (t) => ((ax * t + bx) * t + cx) * t;
+  const sy = (t) => ((ay * t + by) * t + cy) * t;
+  const dx = (t) => (3 * ax * t + 2 * bx) * t + cx;
+  return (x) => {
+    let t = x;
+    for (let i = 0; i < 6; i++) {
+      const d = dx(t);
+      if (Math.abs(d) < 1e-4) break;
+      t -= (sx(t) - x) / d;
+    }
+    return sy(Math.max(0, Math.min(1, t)));
+  };
+})();
 
-function Wheel({ items, index, onChange, label, flex = 1 }) {
+// 月、日、时、分、时辰传 loop：1 的上面就是最后一项，子时的上面是亥时。
+// 年、时区、省市区不传，滚到头就停。选中的仍是 0 到 n-1，外面的算法不用改。
+function Wheel({ items, index, onChange, label, flex = 1, loop = false }) {
   const el = useRef(null);
-  const timer = useRef(0);
-  const dragged = useRef(false);
-  const goal = useRef(null);
+  const off = useRef(index);
+  const goal = useRef(index);
   const live = useRef({});
-  live.current = { n: items.length, onChange };
-  // 鼠标滚轮：一格 = 精确一项（不看系统滚多少像素）；触控板累计够了才走一项
+  const sent = useRef(index);
+  const anim = useRef(0);
+  const drag = useRef(null);
+  const moved = useRef(false);
+  const boxId = useRef("");
+  const [, paint] = useState(0);
+  if (!boxId.current) boxId.current = "lun" + (++wheelSeq);
+  const n = items.length;
+  const loopOn = loop && n > 1;
+  live.current = { n, onChange, loopOn };
+  const logicalOf = (v) => {
+    const s = live.current;
+    if (!s.n) return 0;
+    const i = Math.round(v);
+    return s.loopOn ? mod(i, s.n) : clamp(i, 0, s.n - 1);
+  };
+  const tell = (i) => {
+    if (i === sent.current) return;
+    sent.current = i;
+    live.current.onChange(i);
+  };
+  const go = (to) => {
+    const s = live.current;
+    if (!s.n) return;
+    const dest = s.loopOn ? to : clamp(to, 0, s.n - 1);
+    goal.current = dest;
+    cancelAnimationFrame(anim.current);
+    const from = off.current;
+    const dist = dest - from;
+    const land = () => { off.current = dest; tell(logicalOf(dest)); paint((x) => x + 1); };
+    if (Math.abs(dist) < 0.001 || matchMedia("(prefers-reduced-motion: reduce)").matches) return land();
+    const t0 = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / 420);
+      off.current = from + dist * wheelEase(t);
+      tell(logicalOf(off.current));
+      paint((x) => x + 1);
+      if (t < 1) anim.current = requestAnimationFrame(step);
+      else land();
+    };
+    anim.current = requestAnimationFrame(step);
+  };
+  const nudge = (dir) => {
+    const s = live.current;
+    if (!s.n) return;
+    let next = Math.round(goal.current) + dir;
+    if (!s.loopOn) {
+      next = clamp(next, 0, s.n - 1);
+      if (next === Math.round(goal.current)) return;
+    }
+    go(next);
+  };
   useEffect(() => {
     const w = el.current;
+    if (!w) return;
     let acc = 0, idle = 0;
     const onWheel = (e) => {
       e.preventDefault();
@@ -94,68 +168,87 @@ function Wheel({ items, index, onChange, label, flex = 1 }) {
       if (Math.abs(acc) < 40) return;
       const dir = Math.sign(acc);
       acc = 0;
-      const cur = goal.current ?? Math.round(w.scrollTop / ITEM_H);
-      const next = clamp(cur + dir, 0, live.current.n - 1);
-      if (next === cur) return;
-      goal.current = next;
-      w.scrollTo({ top: next * ITEM_H, behavior: "smooth" });
-      live.current.onChange(next);
+      nudge(dir);
     };
-    w.addEventListener("wheel", onWheel, { passive: false });
-    return () => { w.removeEventListener("wheel", onWheel); clearTimeout(idle); };
-  }, []);
-  useEffect(() => { el.current.scrollTop = index * ITEM_H; return () => clearTimeout(timer.current); }, []);
-  // 鼠标按住拖动 = 滚轮效果（触屏本来就能滑，这里只管鼠标）
-  useEffect(() => {
-    const w = el.current;
-    let startY = 0, startTop = 0, down = false, moving = false;
     const onDown = (e) => {
-      if (e.pointerType !== "mouse" || e.button !== 0) return;
-      goal.current = null; down = true; moving = false; startY = e.clientY; startTop = w.scrollTop; dragged.current = false;
+      if (e.button !== 0) return;
+      cancelAnimationFrame(anim.current);
+      drag.current = { y: e.clientY, off: off.current, t: performance.now(), pid: e.pointerId };
+      moved.current = false;
+      w.classList.add("dragging");
+      try { w.setPointerCapture(e.pointerId); } catch (_) {}
     };
     const onMove = (e) => {
-      if (!down) return;
-      const dy = e.clientY - startY;
-      if (!moving) {
-        if (Math.abs(dy) < 4) return;
-        moving = true; dragged.current = true;
-        w.classList.add("dragging");
-        try { w.setPointerCapture(e.pointerId); } catch (_) {}
-      }
-      w.scrollTop = startTop - dy;
+      const d = drag.current;
+      if (!d || e.pointerId !== d.pid) return;
+      const dy = e.clientY - d.y;
+      if (Math.abs(dy) > 4) moved.current = true;
+      const s = live.current;
+      let next = d.off - dy / ITEM_H;
+      if (!s.loopOn) next = clamp(next, 0, Math.max(0, s.n - 1));
+      off.current = next;
+      goal.current = next;
+      tell(logicalOf(next));
+      paint((x) => x + 1);
     };
-    const onUp = () => {
-      if (!down) return;
-      down = false;
-      if (moving) {
-        w.classList.remove("dragging");
-        const target = Math.round(w.scrollTop / ITEM_H) * ITEM_H;
-        w.scrollTo({ top: target, behavior: "smooth" });
-        setTimeout(() => { dragged.current = false; }, 0);
-      }
+    const onUp = (e) => {
+      const d = drag.current;
+      if (!d || e.pointerId !== d.pid) return;
+      drag.current = null;
+      w.classList.remove("dragging");
+      const dt = Math.max(16, performance.now() - d.t);
+      const coast = moved.current ? clamp(-(e.clientY - d.y) / dt * 0.45, -6, 6) : 0;
+      const s = live.current;
+      let dest = Math.round(off.current + coast);
+      if (!s.loopOn) dest = clamp(dest, 0, Math.max(0, s.n - 1));
+      go(dest);
+      setTimeout(() => { moved.current = false; }, 0);
     };
+    const onClick = (e) => {
+      const item = e.target.closest(".wheel-item");
+      if (!item || moved.current) return;
+      go(Number(item.dataset.k));
+    };
+    const onKey = (e) => {
+      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+      e.preventDefault();
+      nudge(e.key === "ArrowDown" ? 1 : -1);
+    };
+    w.addEventListener("wheel", onWheel, { passive: false });
     w.addEventListener("pointerdown", onDown);
     w.addEventListener("pointermove", onMove);
     w.addEventListener("pointerup", onUp);
     w.addEventListener("pointercancel", onUp);
+    w.addEventListener("click", onClick);
+    w.addEventListener("keydown", onKey);
     return () => {
+      cancelAnimationFrame(anim.current);
+      clearTimeout(idle);
+      w.removeEventListener("wheel", onWheel);
       w.removeEventListener("pointerdown", onDown);
       w.removeEventListener("pointermove", onMove);
       w.removeEventListener("pointerup", onUp);
       w.removeEventListener("pointercancel", onUp);
+      w.removeEventListener("click", onClick);
+      w.removeEventListener("keydown", onKey);
     };
   }, []);
-  const onScroll = () => {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      goal.current = null;
-      const i = clamp(Math.round(el.current.scrollTop / ITEM_H), 0, items.length - 1);
-      if (i !== index) onChange(i);
-    }, 90);
-  };
-  const go = (i) => { el.current.scrollTo({ top: i * ITEM_H, behavior: "smooth" }); onChange(i); };
-  return html`<div className="wheel" style=${{ flex }} ref=${el} onScroll=${onScroll} role="listbox" aria-label=${label}>
-    ${items.map((t, i) => html`<div key=${i} className=${"wheel-item" + (i === index ? " on" : "")} role="option" aria-selected=${i === index} onClick=${() => { if (!dragged.current) go(i); }}>${t}</div>`)}
+  const o = off.current;
+  const at = logicalOf(o);
+  const base = Math.round(o);
+  const cells = [];
+  for (let k = base - 4; k <= base + 4; k++) {
+    if (!loopOn && (k < 0 || k >= n)) continue;
+    const i = loopOn ? mod(k, n) : k;
+    cells.push({ k, i, ang: (k - o) * WHEEL_STEP, on: k === base });
+  }
+  return html`<div className="wheel" style=${{ flex }} ref=${el} role="listbox" aria-label=${label} tabIndex=${0} aria-activedescendant=${boxId.current + "-" + at}>
+    <i className="wheel-hl" aria-hidden="true"></i>
+    <div className="wheel-stage">
+      ${cells.map((c) => html`<div key=${c.k} className=${"wheel-item" + (c.on ? " on" : "")} data-k=${c.k}
+        role="option" id=${c.on ? boxId.current + "-" + c.i : undefined} aria-selected=${c.on}
+        style=${{ transform: `rotateX(${-c.ang}deg) translateZ(${WHEEL_R}px)` }}>${items[c.i]}</div>`)}
+    </div>
   </div>`;
 }
 
@@ -214,8 +307,8 @@ function DateField({ value, onChange, lunar }) {
     ${open && html`<${Sheet} title=${lunar ? "农历出生日期" : "公历出生日期"} onCancel=${() => setOpen(false)} onDone=${() => { onChange({ ...d, day }); setOpen(false); }}>
       <div className="wheels">
         <${Wheel} label="年" items=${years.map((y) => y + " 年")} index=${d.year - 1901} onChange=${(i) => setD((p) => ({ ...p, year: 1901 + i }))} />
-        <${Wheel} label="月" items=${Array.from({ length: 12 }, (_, i) => `${i + 1} 月`)} index=${d.month - 1} onChange=${(i) => setD((p) => ({ ...p, month: i + 1 }))} />
-        <${Wheel} key=${"d" + dim} label="日" items=${Array.from({ length: dim }, (_, i) => `${i + 1} 日`)} index=${day - 1} onChange=${(i) => setD((p) => ({ ...p, day: i + 1 }))} />
+        <${Wheel} loop label="月" items=${Array.from({ length: 12 }, (_, i) => `${i + 1} 月`)} index=${d.month - 1} onChange=${(i) => setD((p) => ({ ...p, month: i + 1 }))} />
+        <${Wheel} loop key=${"d" + dim} label="日" items=${Array.from({ length: dim }, (_, i) => `${i + 1} 日`)} index=${day - 1} onChange=${(i) => setD((p) => ({ ...p, day: i + 1 }))} />
       </div>
     <//>`}
   <//>`;
@@ -230,10 +323,27 @@ function TimeField({ value, onChange }) {
     <${PickRow} display=${value && value.format("HH:mm")} placeholder="选择几点几分" onClick=${show} label="出生时间" />
     ${open && html`<${Sheet} title="出生时间" onCancel=${() => setOpen(false)} onDone=${() => { onChange(dayjs(`${pad2(t.h)}:${pad2(t.m)}:00`, "HH:mm:ss")); setOpen(false); }}>
       <div className="wheels">
-        <${Wheel} label="时" items=${Array.from({ length: 24 }, (_, i) => pad2(i) + " 时")} index=${t.h} onChange=${(i) => setT((p) => ({ ...p, h: i }))} />
-        <${Wheel} label="分" items=${Array.from({ length: 60 }, (_, i) => pad2(i) + " 分")} index=${t.m} onChange=${(i) => setT((p) => ({ ...p, m: i }))} />
+        <${Wheel} loop label="时" items=${Array.from({ length: 24 }, (_, i) => pad2(i) + " 时")} index=${t.h} onChange=${(i) => setT((p) => ({ ...p, h: i }))} />
+        <${Wheel} loop label="分" items=${Array.from({ length: 60 }, (_, i) => pad2(i) + " 分")} index=${t.m} onChange=${(i) => setT((p) => ({ ...p, m: i }))} />
       </div>
       <p className="sheet-note">秒可以不填，按 00 算。</p>
+    <//>`}
+  <//>`;
+}
+
+// 时辰：和日期、钟点同一套弧面滚轮。子时的上面是亥时。
+function ShichenField({ value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const [z, setZ] = useState(value || "午");
+  const items = SHICHEN_OPTIONS.map((o) => o.label);
+  const show = () => { setZ(value || "午"); setOpen(true); };
+  const picked = SHICHEN_OPTIONS.find((o) => o.value === value);
+  return html`<${React.Fragment}>
+    <${PickRow} display=${picked && picked.label} placeholder="选一个时辰" onClick=${show} label="出生时辰" />
+    ${open && html`<${Sheet} title="出生时辰" onCancel=${() => setOpen(false)} onDone=${() => { onChange(z); setOpen(false); }}>
+      <div className="wheels">
+        <${Wheel} loop label="时辰" items=${items} index=${Math.max(0, [...ZHI].indexOf(z))} onChange=${(i) => setZ([...ZHI][i])} />
+      </div>
     <//>`}
   <//>`;
 }
@@ -450,7 +560,7 @@ function TimeBlock({ ta, timeMode }) {
       <//>`}
     ${timeMode === "shichen" && html`
       <${Form.Item} name="shichen">
-        <${Select} options=${SHICHEN_OPTIONS} placeholder="选一个时辰" style=${{ width: 200 }} />
+        <${ShichenField} />
       <//>`}
   <//>`;
 }

@@ -57,11 +57,10 @@
 
   /* 手指点的屏幕（顶部导航四个字自己已有 ::before 垫了点击范围，不用管）：小链接外观不变，只把能点到的范围向外加大到约 40px 高（不够 40px 容易点歪）。用 ::after 透明垫一圈 */
   @media (pointer: coarse) {
-    .shiling, .ka-qu, .tm-qie { position: relative; }
-    .shiling::after, .ka-qu::after, .yusheng::after, .tm-qie::after { content: ""; position: absolute; }
+    .shiling, .ka-qu { position: relative; }
+    .shiling::after, .ka-qu::after, .yusheng::after { content: ""; position: absolute; }
     .shiling::after, .yusheng::after { inset: -7px 0; }
     .gate .menkou a { position: relative; }
     .gate .menkou a::after { content: ""; position: absolute; inset: -10px -4px; }
     .ka-qu::after { inset: -8px 0; }
-    .tm-qie::after { inset: -4px; }
   }

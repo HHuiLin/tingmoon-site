@@ -17,7 +17,7 @@
 /* 正文里的干支字：按五行上色，宋体加粗，和四柱里的大字是一套 */
 .gzt { font-family: var(--serif); font-weight: 700; }
 
-/* 看依据：Collapse 去掉外框，只留一行铜色小字 */
+/* 看依据：Collapse 去掉外框，只留一行朱色小字 */
 /* 手风琴：整行都能点；行底只有一小段细线，不拉满整行；展开时高度顺滑过渡（grid 行高 0fr → 1fr） */
 .acc { margin-top: 12px; }
 .acc-head { position: relative; width: 100%; min-height: 46px; padding: 0 2px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font: inherit; font-size: .95rem; color: var(--copper); background: none; border: 0; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
@@ -63,7 +63,7 @@
 /* 图放大居中，说明放在图下面 */
 .cycle { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 20px; }
 .cycle svg { width: 100%; max-width: 30rem; height: auto; display: block; margin: 0 auto; overflow: visible; }
-/* 背景转盘：浅铜色的十二地支环和中间的太极，都在圆盘里面，90 秒顺时针转一圈；不喜欢动画的系统设置下保持不动 */
+/* 背景转盘：浅朱的十二地支环和中间的太极，都在圆盘里面，90 秒顺时针转一圈；不喜欢动画的系统设置下保持不动 */
 .cycle .disc { transform-box: view-box; transform-origin: 240px 240px; animation: wx-spin 90s linear infinite; }
 @keyframes wx-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .cycle .disc { animation: none; } }
@@ -79,7 +79,7 @@
 .cycle .taiji-hole { fill: var(--paper); }
 .cycle .ring { fill: none; stroke: var(--copper); stroke-width: 1; opacity: .14; }
 .cycle .ring-d { stroke-dasharray: 2 6; }
-/* 生：粗铜色弧线；克：细的淡铜线 */
+/* 生：粗朱弧线；克：细的淡朱线 */
 .cycle .sheng { fill: none; stroke: var(--copper); stroke-width: 4; stroke-linecap: round; }
 .cycle .ah-sheng { fill: var(--copper); }
 .cycle .ke { stroke: var(--copper); stroke-width: 1.4; opacity: .5; }
@@ -131,7 +131,7 @@
 .dy-say { margin-top: 4px; font-size: .9rem; line-height: 1.7; color: var(--ink-3); }
 .dayun .now .dy-say { color: var(--ink); }
 .yr-say { margin-top: 14px; font-family: var(--serif); font-size: 1.05rem; line-height: 1.8; color: var(--ink); }
-/* 宜进取 / 宜稳进 / 宜蓄力：小字标签，宜进取用铜色，其余用灰，不用红绿 */
+/* 宜进取 / 宜稳进 / 宜蓄力：小字标签，宜进取用朱，其余用灰，不用红绿 */
 .wx { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 999px; font-family: var(--sans); font-size: .76rem; line-height: 1.7;
   letter-spacing: .08em; vertical-align: 1px; border: 1px solid var(--line); color: var(--ink-3); }
 .wx-2 { color: var(--copper); border-color: var(--line); border-color: color-mix(in srgb, var(--copper) 40%, var(--line)); background: var(--copper-soft); }

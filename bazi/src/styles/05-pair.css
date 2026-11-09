@@ -1,4 +1,4 @@
-/* 双人匹配度：结果开头一行搭配名，铜色衬线，和“今天”同一种分量 */
+/* 双人匹配度：结果开头一行搭配名，朱色衬线，和“今天”同一种分量 */
 .back-link { display: inline-block; margin-bottom: 14px; color: var(--copper); text-decoration: none; font-size: .92rem; }
 .back-link:hover { opacity: .8; }
 .pm-head { position: relative; }
