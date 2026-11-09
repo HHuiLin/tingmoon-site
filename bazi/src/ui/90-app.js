@@ -167,7 +167,7 @@ function App() {
           <h1 style=${{ marginBottom: 16 }}>${intro && inviteId ? "先填你的出生信息" : "出生信息"}</h1>
           <${BirthForm} onResult=${onResult} />
         <//>` : html`<div className="birth-line">
-          <p>${birthLine(data.raw).split(" · ").map((part, i) => html`<span key=${i}>${i ? " · " : ""}${part}</span>`)}</p>
+          <p>${birthParts(data.raw).map((part, i) => html`<span key=${i} className=${part.place ? "place" : ""}>${part.t}</span>`)}</p>
           <button type="button" onClick=${() => setEditing(true)}>改一下</button>
         </div>`}
       </aside>

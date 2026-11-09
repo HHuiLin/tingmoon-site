@@ -501,16 +501,16 @@ function checkBirth(v, ta) {
   throw new Error(msg);
 }
 
-// 排出以后，侧栏收成一行。例如「1995年1月1日 · 女 · 北京 · 时间不详」
-function birthLine(raw) {
+// 排出以后，侧栏收成一段一段。点不写进文字里：写进去再禁止折行，窄屏和电脑左侧栏会把整行撑破，按钮被切掉；折行时下一行还会以点开头。
+function birthParts(raw) {
   const d = raw?.date;
-  if (!d) return "";
+  if (!d) return [];
   const date = `${d.year}年${d.month}月${d.day}日`;
   const time = raw.timeMode === "clock" && raw.clock?.format ? raw.clock.format("HH:mm")
     : raw.timeMode === "shichen" && raw.shichen ? `${raw.shichen}时` : "时间不详";
   let place = raw.city?.name || "";
   if (!raw.city?.dist && place.endsWith("市")) place = place.slice(0, -1);
-  return [date, raw.sex, place, time].filter(Boolean).join(" · ");
+  return [{ t: date }, raw.sex ? { t: raw.sex } : null, place ? { t: place, place: true } : null, { t: time }].filter(Boolean);
 }
 
 // 这台设备上排过自己的命盘，打开的第一眼就用它。不要先画出空白表单再补上：
