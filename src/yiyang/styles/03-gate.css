@@ -21,6 +21,7 @@
   /* 移步换景：滑到哪一块，那一块才浮现 */
   .js .jian { opacity: 0; transform: translateY(14px); transition: opacity 1.1s ease, transform 1.1s var(--e-chu); }
   .js .jian.dao { opacity: 1; transform: none; }
+  .js .jian.luo { opacity: 1; transform: none; transition: none; }
 
   .bi { display: block; height: 15px; margin: 64px auto; background: url("assets/brush2.svg") center / 176px 15px no-repeat; }
   .bi.b3 { background-image: url("assets/brush3.svg"); background-size: 140px 13px; }

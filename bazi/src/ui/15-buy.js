@@ -445,7 +445,7 @@ function BuyDialog() {
   const acct = useContext(AcctCtx);
   const o = acct.offer;
   const direct = o && SKUS[o.id];
-  const [step, setStep] = useState(direct ? 2 : 1);
+  const [step, setStep] = useState(1);
   const [tab, setTab] = useState(!direct || SKUS[o?.id]?.days ? "member" : "once");
   const [pick, setPick] = useState(direct ? o.id : "month");
   const [dir, setDir] = useState("fwd");
@@ -459,6 +459,7 @@ function BuyDialog() {
   const [find, setFind] = useState(false);
   const [q, setQ] = useState("");
   const [found, setFound] = useState(null);
+  const [cancelled, setCancelled] = useState(null);
   const hold = useRef(null);
   const tick = useOwnTick();
   const [chartKey, setChartKey] = useState(null);
@@ -473,10 +474,11 @@ function BuyDialog() {
   const onceOpen = () => ["decade", "book", "plate", "pair"].find((id) => id === "pair" || !have(id)) || "decade";
   useEffect(() => {
     const one = o && SKUS[o.id];
-    setStep(one ? 2 : 1);
+    setStep(1); // 先选定价。确认以后才生成订单，点价钱不会直接出二维码
     setTab(!one || SKUS[o.id].days ? "member" : "once");
-    setPick(one ? o.id : "month"); // 定价打开时停在月会员。单次另算，停在现在这段大运。
+    setPick(one ? o.id : "month"); // 从某一行进来时，这一项先选上。定价打开时停在月会员
     setDir("fwd"); setBusy(false); setPhase("idle"); setErr(null); setSlip(null); setArm(false); setTip(null);
+    setCancelled(null);
     setFind(false); setQ(""); setFound(null);
     clearTimeout(hold.current);
   }, [o?.id]);
@@ -551,7 +553,7 @@ function BuyDialog() {
     try {
       await accountApi("sku-cancel", { id: slip.id, holder: payHolder() });
       if (waitRead()?.id === slip.id) waitWrite(null);
-      setSlip(null); setArm(false); setPhase("idle"); setStep(1); setDir("back");
+      setSlip(null); setArm(false); setPhase("idle"); setCancelled("已取消"); setStep(1); setDir("back");
     } catch (e) { setErr(e.message); setArm(false); }
     setBusy(false);
   };
@@ -576,10 +578,11 @@ function BuyDialog() {
           <b className="acct-amount">${yuan(found.fen)}</b>
         </div>`}
       </div>` : step === 1 ? html`<${React.Fragment}>
+        ${cancelled && html`<p className="cap" role="status">${cancelled}</p>`}
         <${Segmented} block value=${tab} onChange=${switchTab} options=${[{ label: "会员", value: "member" }, { label: "单次", value: "once" }]} />
         <div className="bu-fade" key=${tab}>
           ${tab === "member" ? html`<div className="acct-packs" role="radiogroup" aria-label="会员">
-              ${["month", "yearMember"].map((id) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} note=${id === "month" ? "今天、今年每个月、近期关系" : ""} />`)}
+              ${["month", "yearMember"].map((id) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} note=${id === "month" ? "今天、今年每个月、近期关系" : "管一年，新功能先开放"} />`)}
             </div>` : html`<div className="acct-packs" role="radiogroup" aria-label="单次">
             ${SELL.map((id) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} have=${have(id)} note=${WITH[id] || ""} />`)}
             <${SkuPack} key="pair" id="pair" apart=${true} on=${pick === "pair"} pick=${setPick} />
@@ -601,7 +604,7 @@ function BuyDialog() {
             <${Bu} variant="ghost" size="xs" onClick=${openFind}>找回订单<//>
           </div>
           <div className="pay-oid">
-            <b>${slip.id}</b>
+            <button type="button" className="pay-oid-num" onClick=${copyId}>${slip.id}</button>
             <${Bu} variant="ghost" size="xs" onClick=${copyId}>复制<//>
           </div>
         </div>`}
@@ -634,7 +637,7 @@ function BuyDialog() {
             ? html`<${Bu} variant="primary" onClick=${finish}>好<//>`
             : html`<${Bu} variant="primary" loading=${busy} disabled=${!q.trim()} onClick=${look}>找回<//>`
           : step === 1
-          ? html`<${Bu} variant="primary" after=${have(pick) ? undefined : "right"} disabled=${have(pick)} onClick=${() => { if (!have(pick)) go(2); }}>${have(pick) ? "已有" : `${sku.name} · ${yuan(sku.fen)}`}<//>`
+          ? html`<${Bu} variant="primary" after=${have(pick) ? undefined : "right"} disabled=${have(pick)} onClick=${() => { if (!have(pick)) { setCancelled(null); go(2); } }}>${have(pick) ? "已有" : "确认"}<//>`
           : done
             ? html`<${Bu} variant="primary" icon="check" onClick=${finish}>好<//>`
             : waiting

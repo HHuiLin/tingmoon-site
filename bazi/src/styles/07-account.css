@@ -188,7 +188,13 @@
   .buy-dlg .bu-sum { transition: none; }
   .buy-fleck { display: none; }
 }
-.buy-dlg .bu-bar { margin-top: 0; padding: 16px 0 0; gap: 8px; background: var(--paper); }
+.buy-dlg .bu-bar { position: static; margin-top: 0; padding: 16px 0 0; gap: 8px; background: var(--paper); }
+.buy-dlg .acct-title { padding-right: 3.5em; }
+.acct-modal .ant-modal-close { width: auto; height: auto; padding: 6px 8px; color: var(--ink); font-size: .95rem; line-height: 1.4; }
+.acct-modal .ant-modal-close:hover { color: var(--ink); background: transparent; }
+.acct-modal .ant-modal-close:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+.buy-dlg .pay-oid-num { border: 0; padding: 0; background: none; cursor: pointer; text-align: left; font-family: var(--serif); font-size: 1.15rem; letter-spacing: .06em; color: var(--copper); font-weight: 700; overflow-wrap: anywhere; }
+.buy-dlg .pay-oid-num:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .buy-dlg .bu-bar .bu-primary { min-width: 148px; }
 .buy-dlg .bu-medium { border-radius: var(--card); }
 .buy-dlg .bu-step b { border-radius: 12px; }

@@ -48,7 +48,7 @@
   font: inherit; font-size: 16px; /* 16px：手机上不会自动放大 */ letter-spacing: normal; width: 100%; padding: 8px 10px; border-radius: 6px;
   border: 1px solid var(--zh-line, var(--line, #C9C2B6)); background: transparent; color: var(--zh-ink, var(--ink, #24221F)); outline: none; transition: border-color .2s;
 }
-.zh-f input:focus { border-color: var(--zh-accent, var(--zhu, #A8453A)); }
+.zh-f input:focus { border-color: var(--zh-accent, var(--zhu, #A8453A)); box-shadow: 0 0 0 3px rgba(168, 69, 58, .35); }
 .zh-code { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: stretch; }
 .zh-chk { display: flex !important; grid-template-columns: none; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.7; letter-spacing: 0 !important; }
 .zh-chk input { margin-top: 5px; accent-color: var(--zh-accent, var(--zhu, #A8453A)); }

@@ -43,6 +43,7 @@
   /* 移步换景：滑到哪间屋，屋名和内容才慢慢浮现（没有脚本时直接显示） */
   .js .jian { opacity: 0; transform: translateY(14px); transition: opacity 1.1s ease, transform 1.1s var(--e-chu); }
   .js .jian.dao { opacity: 1; transform: none; }
+  .js .jian.luo { opacity: 1; transform: none; transition: none; }
   .js .jian + .jian, .js .jian.ci { transition-delay: .18s; }
 
   @media (prefers-reduced-motion: reduce) {

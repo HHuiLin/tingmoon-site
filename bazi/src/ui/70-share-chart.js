@@ -158,17 +158,22 @@ function ShareSheet({ cards, start, onClose }) {
   const name = `白话命书-${card.label}.png`;
   const send = async () => {
     if (!img) return;
+    const blob = await new Promise((ok) => img.canvas.toBlob(ok, "image/png"));
+    if (!blob) return setNote("没保存成功，长按图片也能保存。");
     if (canShareFiles) {
-      const blob = await new Promise((ok) => img.canvas.toBlob(ok, "image/png"));
       try { await navigator.share({ files: [new File([blob], name, { type: "image/png" })], text: `${card.copy} ${card.url}` }); } catch {}
       return;
     }
+    // 用临时地址下载。不要把 data: 设成链接再点，那样浏览器会把当前页换成这张图
+    const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = img.url; a.download = name; a.click();
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
     setNote("已保存。没找到的话，长按图片也能保存。");
   };
   const copy = async () => setNote(await copyText(`${card.copy} ${card.url}`) ? "链接已复制，去微信粘贴给朋友" : "没复制成功，长按图片保存，图上有二维码");
-  return html`<${Sheet} title="发给朋友" cancelText="关闭" onCancel=${onClose}>
+  return html`<${Sheet} title="发给朋友" cancelText="返回" onCancel=${onClose}>
     ${cards.length > 1 && html`<div className="cf-chips share-pick" role="group" aria-label="选一张">
       ${cards.map((c, j) => html`<button type="button" key=${c.key} className="cf-chip" aria-pressed=${i === j} onClick=${() => setI(j)}>${c.label}</button>`)}
     </div>`}
@@ -186,22 +191,19 @@ function ShareSheet({ cards, start, onClose }) {
 const ShareMark = ({ onClick, label = "发给朋友" }) => html`<button type="button" className="share-mark" onClick=${onClick}>${label}</button>`;
 
 // 合盘邀请只发链接，不做分享图：结果适合两个人自己看。点“复制邀请”弹出这个弹层，先看到要发的话，再一键复制。
-// 手机浏览器里复制完直接跳微信（系统会先问“要打开微信吗”），到了微信粘贴就行；本来就在微信里、或者在电脑上，只复制。
+// 复制成功后留在这一页，只告诉对方去微信粘贴。不跳 weixin://，那个地址会把人带离命盘。
 // 链接里只有一个随机编号，不带任何人的生日
 function InviteSheet({ text, url, onClose }) {
   const [note, setNote] = useState(null);
-  const jump = IS_PHONE && !IN_WECHAT;
   const copy = async () => {
     if (!(await copyText(`${text} ${url}`))) return setNote("没复制成功，长按上面的文字也能复制");
-    if (!jump) return setNote(IN_WECHAT ? "已复制，回到聊天里粘贴给 TA" : "已复制，打开微信粘贴给 TA");
-    setNote("已复制，正在打开微信。打开后，在聊天框里粘贴就行");
-    location.href = "weixin://";
+    setNote(IN_WECHAT ? "已复制，回到聊天里粘贴给 TA" : "已复制，打开微信粘贴给 TA");
   };
   const other = async () => { try { await navigator.share({ title: "合盘邀请", text, url }); } catch {} };
-  return html`<${Sheet} title="发给 TA" cancelText="关闭" onCancel=${onClose}>
+  return html`<${Sheet} title="发给 TA" cancelText="返回" onCancel=${onClose}>
     <p className="invite-text">${text}<span className="invite-url">${url}</span></p>
     <div className="share-go">
-      <${Button} color="primary" variant="filled" size="large" block onClick=${copy}>${jump ? "复制，去微信粘贴" : "复制邀请"}<//>
+      <${Button} color="primary" variant="filled" size="large" block onClick=${copy}>复制邀请<//>
       ${!IN_WECHAT && navigator.share && html`<${Button} size="large" block onClick=${other}>用其他方式发送<//>`}
     </div>
     <p className="sheet-note">${note || "对方打开链接，填好自己的出生信息，点“加入”。链接里没有生日。"}</p>

@@ -23,7 +23,7 @@
       shuDan.sort((x, y) => leiXu.indexOf(x.lei || "其他") - leiXu.indexOf(y.lei || "其他") || gao(y) - gao(x));
       N = shuDan.length; COP = Math.max(3, 2 * Math.ceil(12 / N) + 1); V = COP * N;
       kanXin();
-      document.getElementById("shu-shu").textContent = `${N} 本书 · ${leiXu.length} 格` + (xinShu.size ? ` · 新上架 ${xinShu.size} 本` : "");
+      document.getElementById("shu-shu").textContent = `${N} 本` + (xinShu.size ? ` · 新上架 ${xinShu.size} 本` : "");
       lei.insertAdjacentHTML("beforeend", `<button type="button" data-lei="" data-i="0">全部</button>` + leiXu.map(l => `<button type="button" data-lei="${yi(l)}" data-i="${shuDan.findIndex(b => (b.lei || "其他") === l)}">${yi(l)}</button>`).join(""));
       buildTapes();
       geo();

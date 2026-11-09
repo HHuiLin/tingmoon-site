@@ -130,7 +130,14 @@ function AccountChip() {
 function AcctDialog({ open, width, onClose, children }) {
   // 打开后光标直接进第一个输入框，能接着打字（手机上不抢焦点，免得键盘一下弹起来挡住面板）
   const focusFirst = (shown) => { if (shown && matchMedia("(hover: hover)").matches) document.querySelector(".acct-modal [data-first]")?.focus(); };
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
   return html`<${Modal} open=${open} centered width=${width} footer=${null} title=${null} onCancel=${onClose} destroyOnClose=${true} afterOpenChange=${focusFirst}
+    keyboard=${true} closable=${{ closeIcon: "关闭", "aria-label": "关闭" }}
     className="acct-modal" wrapClassName="acct-wrap" transitionName="acct-dlg" maskTransitionName="ant-fade">${children}<//>`;
 }
 

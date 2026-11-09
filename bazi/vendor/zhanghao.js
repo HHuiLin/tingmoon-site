@@ -199,7 +199,7 @@
   }
 
   // ---- 登录 / 注册 / 重设密码 ----
-  const TITLE = { login: "欢迎回来", register: "注册账号", reset: "重设密码" };
+  const TITLE = { login: "登录", register: "注册账号", reset: "重设密码" };
   function login(reason) {
     if (state.user) return panel();
     show((ctx) => {

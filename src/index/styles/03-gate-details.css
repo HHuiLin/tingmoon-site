@@ -107,7 +107,11 @@
   /* 重点在“听”：临、月淡下去，声波落进下面的水里 */
   .gate h1 .dim { color: var(--line); }
   .gate h1 .ting { position: relative; display: inline-block; }
-  .gate p.lead { margin: 0 0 56px; max-width: 26em; font: 400 clamp(17px, 2vw, 20px)/1.9 var(--serif); color: var(--ink-soft); position: relative; }
+  .gate p.lead { margin: 0 0 22px; max-width: 26em; font: 400 clamp(17px, 2vw, 20px)/1.9 var(--serif); color: var(--ink-soft); position: relative; }
+  .gate .menkou { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 0 0 28px; position: relative; }
+  .gate .menkou a { color: var(--ink); text-decoration: none; font-size: 16px; letter-spacing: .12em; border-bottom: 1px solid var(--ink); padding-bottom: 2px; }
+  .gate .menkou a:hover { color: var(--zhu); border-color: currentColor; }
+  .gate .menkou a:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
   .btn {
     display: inline-flex; align-items: center; gap: 10px; text-decoration: none;
     background: transparent; color: var(--ink-soft); border: 1px solid rgba(var(--ink-rgb), .42);

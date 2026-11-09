@@ -14,7 +14,7 @@
   }
   .room-head .state { margin-left: auto; font-size: 13px; color: var(--ink-mute); letter-spacing: .1em; }
 
-  .grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 680px); gap: 20px; }
 
   /* 当前主推：浅色卡，靠留白、细线和右下的卦爻区分 */
   .feature {

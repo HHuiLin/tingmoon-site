@@ -482,7 +482,7 @@ function InviteCreate({ data, rep, relation, open }) {
 }
 
 // 打开一个邀请链接（#pair/编号）：我是发起的人 → 看等没等到；我是加入过的人 → 直接看合盘；都不是 → 登录、填自己的、点“加入”
-function PairInvite({ id, data, rep, open }) {
+function PairInvite({ id, data, rep, open, go }) {
   const acct = useContext(AcctCtx);
   const [st, setSt] = useState({ phase: "loading" });
   const [name, setName] = useState("");
@@ -526,7 +526,7 @@ function PairInvite({ id, data, rep, open }) {
     try { await pairApi(`/${id}/delete`, { token: st.rec.token }); pairForget(id); if (inviteNear?.id === id) setInviteNear(null); open(null); } catch (e) { setErr(e.message); }
   };
   const note = (children) => html`<div className="sample-note" style=${{ marginTop: 16 }}>${children}</div>`;
-  const toSide = () => document.querySelector(".side")?.scrollIntoView({ behavior: "smooth" });
+  const fillMine = () => go("main");
 
   if (st.phase === "loading") return html`<p className="cap" style=${{ marginTop: 16 }}>正在打开邀请…</p>`;
   if (st.phase === "error") return note(html`<p>${st.msg}</p><${Button} onClick=${load}>再试一次<//>`);
@@ -538,7 +538,7 @@ function PairInvite({ id, data, rep, open }) {
     return html`<div className="pm-invite">
       <p className="pm-name">${j.name}邀请你看合盘</p>
       <p className="pm-line">${PAIR_REL_LABEL[j.relation]}</p>
-      ${data.sample ? html`<${Button} color="primary" variant="filled" size="large" onClick=${toSide}>先填我的出生信息<//>`
+      ${data.sample ? html`<${Button} color="primary" variant="filled" size="large" onClick=${fillMine}>填我的出生信息<//>`
         : html`<label className="pm-label">你的称呼（对方会看到，可不填）
             <${Input} maxLength=${10} placeholder="比如 阿霖" value=${name} onChange=${(e) => setName(e.target.value)} />
           </label>
@@ -585,14 +585,13 @@ function PairInvite({ id, data, rep, open }) {
 }
 
 // 没有邀请编号时的合盘首页：选关系，选“TA 在身边”还是“TA 不在身边”
-function PairHere({ data, rep, open }) {
+function PairHere({ data, rep, open, go }) {
   const { ta, relation, saveTa, saveRel } = usePairTa();
   const [mode, setMode] = useState(null); // here：TA 在身边，直接填；link：发链接
   const mine = pairLoad();
-  const toSide = () => document.querySelector(".side")?.scrollIntoView({ behavior: "smooth" });
   if (data.sample) return html`<div className="sample-note" style=${{ marginTop: 16 }}>
     <p>先排出你自己的命盘。</p>
-    <${Button} onClick=${toSide}>填我的出生信息<//>
+    <${Button} onClick=${() => go("main")}>填我的出生信息<//>
     ${mine.length > 0 && html`<${PairList} list=${mine} open=${open} />`}
   </div>`;
   if (ta) {
@@ -679,7 +678,7 @@ function PairPage({ data, rep, go }) {
   return html`<section id="pair">
     <h2>合盘</h2>
     ${id && html`<a className="back-link" href="#pair" onClick=${(e) => { e.preventDefault(); open(null); }}>‹ 返回合盘首页</a>`}
-    ${id ? html`<${PairInvite} key=${id} id=${id} data=${data} rep=${rep} open=${open} />` : html`<${PairHere} data=${data} rep=${rep} open=${open} />`}
+    ${id ? html`<${PairInvite} key=${id} id=${id} data=${data} rep=${rep} open=${open} go=${go} />` : html`<${PairHere} data=${data} rep=${rep} open=${open} go=${go} />`}
   </section>`;
 }
 

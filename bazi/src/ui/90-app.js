@@ -88,6 +88,8 @@ function App() {
   };
   useLayoutEffect(() => { scrollTo({ top: scrollOf.current[page] || 0 }); }, [page]);
   const acct = useAccountState();
+  const [editing, setEditing] = useState(false);
+  const jumpTitle = useRef(false);
   // 算完就显示。以前会故意再等 1 秒多，只为了让人看见“正在排盘”，结果已经出来了还在空等
   const onResult = useCallback((d) => {
     const first = !data;
@@ -96,28 +98,43 @@ function App() {
     if (first && !d.sample && !d.restored) {
       // 网址停在“合盘首页”“完整命盘”这些页上时，第一次排完盘还是先看自己的八字；只有点邀请链接（#pair/编号）进来的，才直接进合盘
       if (page !== "main" && !/^#pair\/[\w-]{16,40}$/.test(location.hash)) { history.replaceState(null, "", location.pathname + location.search); setPage("main"); }
-      scrollTo({ top: 0 });
     }
+    jumpTitle.current = !d.sample;
+    setEditing(false);
     setData(d);
-    if (!first) requestAnimationFrame(() => document.querySelector("main .page:not([hidden]) section")?.scrollIntoView({ behavior: "smooth" }));
   }, [data, page]);
-  // 还没有命盘：页面上只有填写出生信息的表单
+  // 成功后停在性格那句标题上，不要停在表单上
+  useLayoutEffect(() => {
+    if (!jumpTitle.current) return;
+    if (page !== "main") { jumpTitle.current = false; return; }
+    const title = document.querySelector("main .page:not([hidden]) .sum-title");
+    if (!title) return;
+    jumpTitle.current = false;
+    title.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [data, page]);
+  // 还没有命盘：页面上只有填写出生信息的表单。排过以后收成一行
   const intro = !data;
-  const order = intro ? " intro" : page !== "main" ? " chart-first" : data?.sample ? " sample-first" : "";
+  const showForm = !data || data.sample || editing;
+  const order = intro ? " intro" : page === "pair" ? " pair-only" : page !== "main" ? " chart-first" : data?.sample ? " sample-first" : "";
   const inviteId = (location.hash.match(/^#pair\/([\w-]{16,40})$/) || [])[1];
   return html`
   <${ConfigProvider} theme=${uiTheme}>
   <${AcctCtx.Provider} value=${acct}>
     <${AccountLayer} />
-    <header className="bar">
+    <header className=${"bar" + (page === "pair" ? " pair-bar" : "")}>
       <div className="bar-in"><${BackHome} /><span className="brand">白话命书</span><${BarBuys} /><${AccountChip} /></div>
       ${!intro && html`<${PageTabs} page=${page} go=${go} />`}
     </header>
     ${intro && html`<div className="intro-ss" aria-hidden="true"><${ShanShui} /></div>`}
     <div className="wrap"><div className=${"layout" + order}>
       <aside className="side" aria-label="出生信息">
-        <h1 style=${{ marginBottom: 16 }}>${intro && inviteId ? "先填你的出生信息" : "出生信息"}</h1>
-        <${BirthForm} onResult=${onResult} />
+        ${showForm ? html`<${React.Fragment}>
+          <h1 style=${{ marginBottom: 16 }}>${intro && inviteId ? "先填你的出生信息" : "出生信息"}</h1>
+          <${BirthForm} onResult=${onResult} />
+        <//>` : html`<div className="birth-line">
+          <p>${birthLine(data.raw).split(" · ").map((part, i) => html`<span key=${i}>${i ? " · " : ""}${part}</span>`)}</p>
+          <button type="button" onClick=${() => setEditing(true)}>改一下</button>
+        </div>`}
       </aside>
       <main>
       ${data && html`<${Guard} reset=${data}><${Report} data=${data} page=${page} go=${go} /><//>`}
