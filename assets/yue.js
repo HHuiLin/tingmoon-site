@@ -315,7 +315,15 @@ void main(){
     ban.classList.toggle("kai", k);
     if (M && !jing) M.animate(ban, { opacity: k ? [0, 1] : [1, 0], y: k ? [-6, 0] : [0, -4] }, { duration: k ? .6 : .3, ease: CHU }).then(() => { if (!an.matches("[aria-expanded=true]")) ban.hidden = true; });
     else ban.hidden = !k;
-    if (k) shui.bo(an.getBoundingClientRect().left + an.offsetWidth / 2 - document.querySelector(".shui").getBoundingClientRect().left);
+    if (k) {
+      shui.bo(an.getBoundingClientRect().left + an.offsetWidth / 2 - document.querySelector(".shui").getBoundingClientRect().left);
+      /* 手机上滑杆挂在第一屏下面。点开后滚进来，不然像没打开 */
+      requestAnimationFrame(() => {
+        if (an.getAttribute("aria-expanded") !== "true") return;
+        const que = Math.ceil(ban.getBoundingClientRect().bottom + 16 - innerHeight);
+        if (que > 1) scrollBy({ top: que, behavior: jing ? "auto" : "smooth" });
+      });
+    }
   };
   const xianHui = () => { hui.hidden = !(cha2 || Math.abs(heng) > .01 || Math.abs(shu) > .01); };
   const fuYuan = () => {

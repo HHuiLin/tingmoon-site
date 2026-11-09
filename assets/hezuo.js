@@ -1,5 +1,5 @@
 /* 合作位：首页的题签条（data-hezuo="qian"）和书房卡片里的书脊（data-hezuo="shuji"），内容在 hezuo.json。
-   页面里先写好“没有合作”的样子（淡淡的、带 hz-kong）；这个脚本读到在期的合作，才把内容放进去、去掉 hz-kong。
+   页面里先写好“没有合作”的样子（带 hz-kong，样式里整条隐藏）；这个脚本读到在期的合作，才把内容放进去、去掉 hz-kong。
    读不到 hezuo.json、或没有这个脚本时，页面上照样有那两处淡淡的位置，不会空白也不会出错。 */
 (() => {
   const dir = document.currentScript.src.replace(/[^/]*$/, "");

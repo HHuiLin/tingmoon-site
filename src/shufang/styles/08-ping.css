@@ -73,6 +73,11 @@
   .bk-nav button:hover { color: var(--ink); border-bottom-color: var(--ink-soft); }
   .bk-nav button:disabled { opacity: .3; cursor: default; }
   .bk-nav button:focus-visible, .pg-fan button:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 3px; }
+  /* 手机上这两颗原来只有 30 高，贴在书底，手指容易点到字。放到书页规则后面，才盖得过上面的 40×30 */
+  @media (max-width: 767px) {
+    .bk-nav { bottom: -56px; }
+    .bk-nav button { width: 44px; height: 44px; }
+  }
   .ye, .ye * { -webkit-user-select: none; user-select: none; }
   .ye textarea { -webkit-user-select: text; user-select: text; }
   .ye .mi { transform: none; } /* 读后感、大家聊搬进书页后，不再等“字从遮罩里升起”的动画 */

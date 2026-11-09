@@ -8,7 +8,10 @@
     .tou .state { margin-left: 0; width: 100%; }
     .huiying { display: none; }
     .tou h1 { font-size: 32px; }
-    .lei button { padding: 0 9px 0 calc(9px - .2em); font-size: 12px; }
+    .lei button { height: 40px; padding: 0 9px 0 calc(9px - .2em); font-size: 12px; }
+    .lei .zhi { height: 40px; }
+    /* 封面变窄后，圆钮若还挂在左缘外面，会压到旁边那本。收到封面里，整圆都落在当前这本上 */
+    .kai-q { left: calc(50% - var(--D) / 2 + 32px); }
     .ya.zuo { left: 6px; } .ya.you { right: 6px; }
     .cm-ti { font-size: 24px; }
     .ban { top: calc(96px + var(--H) - 3px); }

@@ -53,7 +53,7 @@ const tzFull = (z) => `[${tzLabel(z).replace("区", "")}] ${TZ_HINT[z] || ""}`.t
 
 const INITIAL = {
   calendar: "solar", date: { year: 1996, month: 7, day: 20 }, leap: false,
-  timeMode: "clock", clock: dayjs("17:30", "HH:mm"), shichen: "酉", sex: "女", city: defaultPlace(), abroad: false, tz: 8, dst: null,
+  timeMode: "shichen", clock: dayjs("17:30", "HH:mm"), shichen: "酉", sex: "女", city: defaultPlace(), abroad: false, tz: 8, dst: null,
 };
 
 function toInput(v) {
@@ -182,7 +182,7 @@ function Sheet({ title, onCancel, onDone, doneDisabled, cancelText = "取消", c
   return ReactDOM.createPortal(html`<div className=${"sheet-mask" + (leaving ? " leaving" : "")} onClick=${(e) => e.target === e.currentTarget && cancel()}>
     <div className="sheet" role="dialog" aria-modal="true" aria-label=${title}>
       <div className="sheet-head">
-        <button type="button" className="sheet-btn" onClick=${cancel}>${cancelText}</button>
+        <button type="button" className=${"sheet-btn" + (cancelText === "返回" ? " back" : "")} onClick=${cancel}>${cancelText}</button>
         <span className="t">${title}</span>
         ${onDone ? html`<button type="button" className="sheet-btn ok" onClick=${() => leave(onDone)} disabled=${doneDisabled}>完成</button>`
           : html`<span className="sheet-btn" aria-hidden="true"></span>`}
@@ -221,20 +221,19 @@ function DateField({ value, onChange, lunar }) {
   <//>`;
 }
 
-// 出生钟点：时 / 分 / 秒 三列滚轮。秒不知道就留 00，只在出生正好卡在节气交界那一分钟时才有用
+// 出生钟点：时 / 分两列。秒可以不填，一律按 00 算
 function TimeField({ value, onChange }) {
   const [open, setOpen] = useState(false);
-  const [t, setT] = useState({ h: 0, m: 0, s: 0 });
-  const show = () => { setT(value ? { h: value.hour(), m: value.minute(), s: value.second() } : { h: 12, m: 0, s: 0 }); setOpen(true); };
+  const [t, setT] = useState({ h: 12, m: 0 });
+  const show = () => { setT(value ? { h: value.hour(), m: value.minute() } : { h: 12, m: 0 }); setOpen(true); };
   return html`<${React.Fragment}>
-    <${PickRow} display=${value && value.format("HH:mm:ss")} placeholder="选择几点几分几秒" onClick=${show} label="出生时间" />
-    ${open && html`<${Sheet} title="出生时间" onCancel=${() => setOpen(false)} onDone=${() => { onChange(dayjs(`${pad2(t.h)}:${pad2(t.m)}:${pad2(t.s)}`, "HH:mm:ss")); setOpen(false); }}>
+    <${PickRow} display=${value && value.format("HH:mm")} placeholder="选择几点几分" onClick=${show} label="出生时间" />
+    ${open && html`<${Sheet} title="出生时间" onCancel=${() => setOpen(false)} onDone=${() => { onChange(dayjs(`${pad2(t.h)}:${pad2(t.m)}:00`, "HH:mm:ss")); setOpen(false); }}>
       <div className="wheels">
         <${Wheel} label="时" items=${Array.from({ length: 24 }, (_, i) => pad2(i) + " 时")} index=${t.h} onChange=${(i) => setT((p) => ({ ...p, h: i }))} />
         <${Wheel} label="分" items=${Array.from({ length: 60 }, (_, i) => pad2(i) + " 分")} index=${t.m} onChange=${(i) => setT((p) => ({ ...p, m: i }))} />
-        <${Wheel} label="秒" items=${Array.from({ length: 60 }, (_, i) => pad2(i) + " 秒")} index=${t.s} onChange=${(i) => setT((p) => ({ ...p, s: i }))} />
       </div>
-      <p className="sheet-note">不知道几秒，就留 00。</p>
+      <p className="sheet-note">秒可以不填，按 00 算。</p>
     <//>`}
   <//>`;
 }
@@ -333,15 +332,16 @@ function ChipPick({ value, onChange, options, label }) {
   </div>`;
 }
 const SexField = (props) => html`<${ChipPick} ...${props} label="性别" options=${[{ label: "女", value: "女" }, { label: "男", value: "男" }]} />`;
-// ta：填的是另一个人（合盘）。信息填全才排：日期、性别、出生地都要选，不预设任何值，也不读写“我的命盘”
-const TA_INITIAL = { calendar: "solar", leap: false, timeMode: "clock", shichen: "午", abroad: false, tz: 8, dst: null };
+// ta：填的是另一个人（合盘）。空白表单也用这份。日期、性别、出生地、时辰都不预填。
+// 时间默认「不知道」：若默认停在午时，没改这一项就会按中午排盘。
+const TA_INITIAL = { calendar: "solar", leap: false, timeMode: "none", abroad: false, tz: 8, dst: null };
 // 表单里几个会联动的值（日期、历法、时间方式、闰月、海外、时区）；没选时用默认值，只改取值的地方
 function useBirthWatch(form) {
   const abroad = Boolean(Form.useWatch("abroad", form));
   const tzPicked = Form.useWatch("tz", form) ?? 8;
   return {
     calendar: Form.useWatch("calendar", form) || INITIAL.calendar,
-    timeMode: Form.useWatch("timeMode", form) || INITIAL.timeMode,
+    timeMode: Form.useWatch("timeMode", form) || "none",
     date: Form.useWatch("date", form) || INITIAL.date,
     clock: Form.useWatch("clock", form),
     leap: Form.useWatch("leap", form),
@@ -377,12 +377,30 @@ function syncDependents(form, ch) {
   if (!form.getFieldValue("abroad") && (ch.date || ch.clock)) form.setFieldValue("dst", null);
 }
 
-// 排盘前检查：缺什么就说缺什么（填的是别人时，措辞里带“TA 的”）
+// 排盘前检查：缺的一次说完（填的是别人时，措辞里带“TA 的”）
 function checkBirth(v, ta) {
   const who = ta ? "TA 的" : "";
-  if (!v.date) throw new Error(`还没选${who}出生日期`);
-  if (!v.sex) throw new Error(`还没选${who}性别`);
-  if (v.timeMode === "clock" && !v.city) throw new Error(`还没选${who}出生地。不知道出生地，可以改选“只知道时辰”`);
+  const miss = [];
+  if (!v.date) miss.push("出生日期");
+  if ((v.timeMode === "clock" && !v.clock) || (v.timeMode === "shichen" && !v.shichen) || !v.timeMode) miss.push("出生时间");
+  if (!v.sex) miss.push("性别");
+  if (!v.city) miss.push("出生地");
+  if (!miss.length) return;
+  let msg = `还没选${who}${miss.join("、")}`;
+  if (v.timeMode === "clock" && !v.city && miss.length === 1) msg += "。不知道出生地，可以改选“只知道时辰”";
+  throw new Error(msg);
+}
+
+// 排出以后，侧栏收成一行。例如「1995年1月1日 · 女 · 北京 · 时间不详」
+function birthLine(raw) {
+  const d = raw?.date;
+  if (!d) return "";
+  const date = `${d.year}年${d.month}月${d.day}日`;
+  const time = raw.timeMode === "clock" && raw.clock?.format ? raw.clock.format("HH:mm")
+    : raw.timeMode === "shichen" && raw.shichen ? `${raw.shichen}时` : "时间不详";
+  let place = raw.city?.name || "";
+  if (!raw.city?.dist && place.endsWith("市")) place = place.slice(0, -1);
+  return [date, raw.sex, place, time].filter(Boolean).join(" · ");
 }
 
 // 这台设备上排过自己的命盘，打开的第一眼就用它。不要先画出空白表单再补上：
@@ -418,7 +436,6 @@ function DateBlock({ ta, calendar }) {
   <//>`;
 }
 
-const requireMsg = (msg) => [{ required: true, message: msg }];
 function TimeBlock({ ta, timeMode }) {
   return html`<${React.Fragment}>
     <${Form.Item} label=${ta ? "TA 的出生时间" : "出生时间"} style=${{ marginBottom: 6 }}>
@@ -428,12 +445,12 @@ function TimeBlock({ ta, timeMode }) {
       <//>
     <//>
     ${timeMode === "clock" && html`
-      <${Form.Item} name="clock" rules=${requireMsg("还没选出生时间。不记得几点几分，就选“只知道时辰”")}>
+      <${Form.Item} name="clock">
         <${TimeField} />
       <//>`}
     ${timeMode === "shichen" && html`
       <${Form.Item} name="shichen">
-        <${Select} options=${SHICHEN_OPTIONS} style=${{ width: 200 }} />
+        <${Select} options=${SHICHEN_OPTIONS} placeholder="选一个时辰" style=${{ width: 200 }} />
       <//>`}
   <//>`;
 }

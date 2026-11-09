@@ -1,5 +1,5 @@
 /* 合作位：首页的题签条（小程序、数字工具）和书房卡片里的书脊（电子书、课程）。脚本是 hezuo.js，内容在 hezuo.json。
-   没有合作内容时这两处也都在：淡淡的，不抢眼，也不挡任何东西，鼠标放上去（或键盘聚焦）才恢复成正常的样子。 */
+   没有合作内容时整条藏起来。手机上没有悬停，淡淡的空「合作」会占掉第一屏，也像没做完。有内容时脚本去掉 hz-kong，条才出现。 */
 .hz-qian, .hz-ji {
   --hz-card: var(--card, #FBF8F1);
   --hz-line: var(--line, #C9C2B6);
@@ -9,8 +9,9 @@
   --hz-mute: var(--ink-mute, #6B655C);
 }
 .hz-yin { border: 1px solid var(--hz-zhu); border-radius: 2px; color: var(--hz-zhu); font: 12px/1 var(--sans, sans-serif); letter-spacing: .2em; }
-.hz-kong { opacity: .4; transition: opacity .3s; }
-.hz-kong:hover, .hz-kong:focus-within { opacity: 1; }
+.hz-qian.hz-kong, .hz-ji.hz-kong { display: none; }
+/* 空条不占高度时，第一屏仍按整屏算，不要再减掉那一条的高度 */
+.hz-qian.hz-kong + .gate { min-height: calc(100vh - 60px); }
 
 /* 题签条放在第一屏最上面：第一屏相应矮一条的高度，加起来还是正好一屏 */
 .hz-qian + .gate { min-height: calc(100vh - 60px - var(--hz-h, 52px)); }

@@ -32,7 +32,7 @@
 <link rel="preload" href="vendor/react-18.3.1.min.js" as="script">
 <link rel="preload" href="vendor/react-dom-18.3.1.min.js" as="script">
 <link rel="stylesheet" href="vendor/antd-5.24.9-reset.css">
-<link rel="stylesheet" href="vendor/zhanghao.css">
+<link rel="stylesheet" href="vendor/zhanghao.css?v=2">
 <style>:root { --zh-bg: var(--surface); --zh-ink: var(--ink); --zh-mute: var(--ink-3); --zh-line: var(--line); --zh-accent: var(--copper); }</style>
 <style>
 /* 样式打包：开始（由 tools/build-ui.mjs 生成，不要手改；样式在 src/styles/ 里改） */
@@ -125,6 +125,12 @@ section { padding-top: 56px; scroll-margin-top: calc(var(--bar-h) - 24px); }
   .layout.chart-first main { order: 1; }
   .layout.chart-first .side { order: 2; padding-top: 48px; }
 }
+.layout.pair-only .side { display: none; }
+@media (min-width: 1024px) {
+  .layout.pair-only { max-width: 42rem; margin-inline: auto; grid-template-columns: minmax(0, 1fr); }
+  .bar.pair-bar .page-tabs-in { padding-left: max(16px, env(safe-area-inset-left, 0px)); }
+  .bar.pair-bar .page-tabs { max-width: 42rem; margin-inline: auto; }
+}
 @media (max-width: 599px) {
   .wrap { padding-top: 20px; }
   .form-card .ant-card-body { padding: 16px; }
@@ -191,6 +197,12 @@ h3 { font-size: 1.1rem; }
 .sheet-head .t { font-size: .88rem; color: var(--ink-3); }
 .sheet-btn { min-width: 64px; min-height: 44px; border: 0; background: none; font: inherit; font-size: .95rem; color: var(--ink-3); cursor: pointer; }
 .sheet-btn.ok { color: var(--copper); font-weight: 700; }
+.sheet-btn.back { color: var(--ink); font-weight: 600; }
+.birth-line { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.birth-line p { margin: 0; line-height: 1.6; }
+.birth-line p span { white-space: nowrap; }
+.birth-line button { flex: none; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--copper); font: inherit; font-weight: 600; cursor: pointer; }
+.birth-line button:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .sheet-body { overflow-y: auto; padding: 8px 12px 14px; }
 .wheels { position: relative; display: flex; gap: 4px; height: 200px; }
 .wheels::before { content: ""; position: absolute; left: 0; right: 0; top: 80px; height: 40px; pointer-events: none;
@@ -243,7 +255,7 @@ h3 { font-size: 1.1rem; }
 .sum-me { position: relative; font-size: .92rem; color: var(--ink-2); letter-spacing: .04em; }
 .sum-me b { font-family: var(--serif); font-weight: 900; font-size: 1.15rem; margin: 0 2px; }
 .sum-title { position: relative; font-family: var(--serif); font-weight: 900; color: var(--ink);
-  font-size: clamp(1.35rem, 4.6vw, 1.75rem); line-height: 1.35; margin: 6px 0 16px; }
+  font-size: clamp(1.35rem, 4.6vw, 1.75rem); line-height: 1.35; margin: 6px 0 16px; scroll-margin-top: calc(var(--bar-h) + 16px); }
 .sum-row { position: relative; display: flex; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; }
 .sum-k { font-size: .84rem; color: var(--ink-3); letter-spacing: .12em; flex: none; }
 .sum-geju { font-family: var(--serif); font-weight: 700; font-size: 1.1rem; color: var(--copper); letter-spacing: .04em; }
@@ -907,7 +919,13 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
   .buy-dlg .bu-sum { transition: none; }
   .buy-fleck { display: none; }
 }
-.buy-dlg .bu-bar { margin-top: 0; padding: 16px 0 0; gap: 8px; background: var(--paper); }
+.buy-dlg .bu-bar { position: static; margin-top: 0; padding: 16px 0 0; gap: 8px; background: var(--paper); }
+.buy-dlg .acct-title { padding-right: 3.5em; }
+.acct-modal .ant-modal-close { width: auto; height: auto; padding: 6px 8px; color: var(--ink); font-size: .95rem; line-height: 1.4; }
+.acct-modal .ant-modal-close:hover { color: var(--ink); background: transparent; }
+.acct-modal .ant-modal-close:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+.buy-dlg .pay-oid-num { border: 0; padding: 0; background: none; cursor: pointer; text-align: left; font-family: var(--serif); font-size: 1.15rem; letter-spacing: .06em; color: var(--copper); font-weight: 700; overflow-wrap: anywhere; }
+.buy-dlg .pay-oid-num:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .buy-dlg .bu-bar .bu-primary { min-width: 148px; }
 .buy-dlg .bu-medium { border-radius: var(--card); }
 .buy-dlg .bu-step b { border-radius: 12px; }
@@ -1224,7 +1242,7 @@ setTimeout(function () {
 <!-- 二维码在画分享图时再加载（src/ui/70-share-chart.js），不挡打开页面 -->
 
 <script defer src="vendor/fangfuzhi.js"></script>
-<script defer src="vendor/zhanghao.js" data-mount="manual"></script>
+<script defer src="vendor/zhanghao.js?v=2" data-mount="manual"></script>
 <script type="module">
 // 界面脚本打包：开始（由 tools/build-ui.mjs 生成，不要手改；界面脚本在 src/ui/ 里改）
 // 排盘引擎：线上一律用页面底部打包好的那份（tools/inline-engine.mjs 生成），它和页面永远是同一版。
@@ -1437,7 +1455,14 @@ function AccountChip() {
 function AcctDialog({ open, width, onClose, children }) {
   // 打开后光标直接进第一个输入框，能接着打字（手机上不抢焦点，免得键盘一下弹起来挡住面板）
   const focusFirst = (shown) => { if (shown && matchMedia("(hover: hover)").matches) document.querySelector(".acct-modal [data-first]")?.focus(); };
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
   return html`<${Modal} open=${open} centered width=${width} footer=${null} title=${null} onCancel=${onClose} destroyOnClose=${true} afterOpenChange=${focusFirst}
+    keyboard=${true} closable=${{ closeIcon: "关闭", "aria-label": "关闭" }}
     className="acct-modal" wrapClassName="acct-wrap" transitionName="acct-dlg" maskTransitionName="ant-fade">${children}<//>`;
 }
 
@@ -2141,7 +2166,7 @@ function BuyDialog() {
   const acct = useContext(AcctCtx);
   const o = acct.offer;
   const direct = o && SKUS[o.id];
-  const [step, setStep] = useState(direct ? 2 : 1);
+  const [step, setStep] = useState(1);
   const [tab, setTab] = useState(!direct || SKUS[o?.id]?.days ? "member" : "once");
   const [pick, setPick] = useState(direct ? o.id : "month");
   const [dir, setDir] = useState("fwd");
@@ -2155,6 +2180,7 @@ function BuyDialog() {
   const [find, setFind] = useState(false);
   const [q, setQ] = useState("");
   const [found, setFound] = useState(null);
+  const [cancelled, setCancelled] = useState(null);
   const hold = useRef(null);
   const tick = useOwnTick();
   const [chartKey, setChartKey] = useState(null);
@@ -2169,10 +2195,11 @@ function BuyDialog() {
   const onceOpen = () => ["decade", "book", "plate", "pair"].find((id) => id === "pair" || !have(id)) || "decade";
   useEffect(() => {
     const one = o && SKUS[o.id];
-    setStep(one ? 2 : 1);
+    setStep(1); // 先选定价。确认以后才生成订单，点价钱不会直接出二维码
     setTab(!one || SKUS[o.id].days ? "member" : "once");
-    setPick(one ? o.id : "month"); // 定价打开时停在月会员。单次另算，停在现在这段大运。
+    setPick(one ? o.id : "month"); // 从某一行进来时，这一项先选上。定价打开时停在月会员
     setDir("fwd"); setBusy(false); setPhase("idle"); setErr(null); setSlip(null); setArm(false); setTip(null);
+    setCancelled(null);
     setFind(false); setQ(""); setFound(null);
     clearTimeout(hold.current);
   }, [o?.id]);
@@ -2247,7 +2274,7 @@ function BuyDialog() {
     try {
       await accountApi("sku-cancel", { id: slip.id, holder: payHolder() });
       if (waitRead()?.id === slip.id) waitWrite(null);
-      setSlip(null); setArm(false); setPhase("idle"); setStep(1); setDir("back");
+      setSlip(null); setArm(false); setPhase("idle"); setCancelled("已取消"); setStep(1); setDir("back");
     } catch (e) { setErr(e.message); setArm(false); }
     setBusy(false);
   };
@@ -2272,10 +2299,11 @@ function BuyDialog() {
           <b className="acct-amount">${yuan(found.fen)}</b>
         </div>`}
       </div>` : step === 1 ? html`<${React.Fragment}>
+        ${cancelled && html`<p className="cap" role="status">${cancelled}</p>`}
         <${Segmented} block value=${tab} onChange=${switchTab} options=${[{ label: "会员", value: "member" }, { label: "单次", value: "once" }]} />
         <div className="bu-fade" key=${tab}>
           ${tab === "member" ? html`<div className="acct-packs" role="radiogroup" aria-label="会员">
-              ${["month", "yearMember"].map((id) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} note=${id === "month" ? "今天、今年每个月、近期关系" : ""} />`)}
+              ${["month", "yearMember"].map((id) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} note=${id === "month" ? "今天、今年每个月、近期关系" : "管一年，新功能先开放"} />`)}
             </div>` : html`<div className="acct-packs" role="radiogroup" aria-label="单次">
             ${SELL.map((id) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} have=${have(id)} note=${WITH[id] || ""} />`)}
             <${SkuPack} key="pair" id="pair" apart=${true} on=${pick === "pair"} pick=${setPick} />
@@ -2297,7 +2325,7 @@ function BuyDialog() {
             <${Bu} variant="ghost" size="xs" onClick=${openFind}>找回订单<//>
           </div>
           <div className="pay-oid">
-            <b>${slip.id}</b>
+            <button type="button" className="pay-oid-num" onClick=${copyId}>${slip.id}</button>
             <${Bu} variant="ghost" size="xs" onClick=${copyId}>复制<//>
           </div>
         </div>`}
@@ -2330,7 +2358,7 @@ function BuyDialog() {
             ? html`<${Bu} variant="primary" onClick=${finish}>好<//>`
             : html`<${Bu} variant="primary" loading=${busy} disabled=${!q.trim()} onClick=${look}>找回<//>`
           : step === 1
-          ? html`<${Bu} variant="primary" after=${have(pick) ? undefined : "right"} disabled=${have(pick)} onClick=${() => { if (!have(pick)) go(2); }}>${have(pick) ? "已有" : `${sku.name} · ${yuan(sku.fen)}`}<//>`
+          ? html`<${Bu} variant="primary" after=${have(pick) ? undefined : "right"} disabled=${have(pick)} onClick=${() => { if (!have(pick)) { setCancelled(null); go(2); } }}>${have(pick) ? "已有" : "确认"}<//>`
           : done
             ? html`<${Bu} variant="primary" icon="check" onClick=${finish}>好<//>`
             : waiting
@@ -2519,7 +2547,7 @@ const tzFull = (z) => `[${tzLabel(z).replace("区", "")}] ${TZ_HINT[z] || ""}`.t
 
 const INITIAL = {
   calendar: "solar", date: { year: 1996, month: 7, day: 20 }, leap: false,
-  timeMode: "clock", clock: dayjs("17:30", "HH:mm"), shichen: "酉", sex: "女", city: defaultPlace(), abroad: false, tz: 8, dst: null,
+  timeMode: "shichen", clock: dayjs("17:30", "HH:mm"), shichen: "酉", sex: "女", city: defaultPlace(), abroad: false, tz: 8, dst: null,
 };
 
 function toInput(v) {
@@ -2648,7 +2676,7 @@ function Sheet({ title, onCancel, onDone, doneDisabled, cancelText = "取消", c
   return ReactDOM.createPortal(html`<div className=${"sheet-mask" + (leaving ? " leaving" : "")} onClick=${(e) => e.target === e.currentTarget && cancel()}>
     <div className="sheet" role="dialog" aria-modal="true" aria-label=${title}>
       <div className="sheet-head">
-        <button type="button" className="sheet-btn" onClick=${cancel}>${cancelText}</button>
+        <button type="button" className=${"sheet-btn" + (cancelText === "返回" ? " back" : "")} onClick=${cancel}>${cancelText}</button>
         <span className="t">${title}</span>
         ${onDone ? html`<button type="button" className="sheet-btn ok" onClick=${() => leave(onDone)} disabled=${doneDisabled}>完成</button>`
           : html`<span className="sheet-btn" aria-hidden="true"></span>`}
@@ -2687,20 +2715,19 @@ function DateField({ value, onChange, lunar }) {
   <//>`;
 }
 
-// 出生钟点：时 / 分 / 秒 三列滚轮。秒不知道就留 00，只在出生正好卡在节气交界那一分钟时才有用
+// 出生钟点：时 / 分两列。秒可以不填，一律按 00 算
 function TimeField({ value, onChange }) {
   const [open, setOpen] = useState(false);
-  const [t, setT] = useState({ h: 0, m: 0, s: 0 });
-  const show = () => { setT(value ? { h: value.hour(), m: value.minute(), s: value.second() } : { h: 12, m: 0, s: 0 }); setOpen(true); };
+  const [t, setT] = useState({ h: 12, m: 0 });
+  const show = () => { setT(value ? { h: value.hour(), m: value.minute() } : { h: 12, m: 0 }); setOpen(true); };
   return html`<${React.Fragment}>
-    <${PickRow} display=${value && value.format("HH:mm:ss")} placeholder="选择几点几分几秒" onClick=${show} label="出生时间" />
-    ${open && html`<${Sheet} title="出生时间" onCancel=${() => setOpen(false)} onDone=${() => { onChange(dayjs(`${pad2(t.h)}:${pad2(t.m)}:${pad2(t.s)}`, "HH:mm:ss")); setOpen(false); }}>
+    <${PickRow} display=${value && value.format("HH:mm")} placeholder="选择几点几分" onClick=${show} label="出生时间" />
+    ${open && html`<${Sheet} title="出生时间" onCancel=${() => setOpen(false)} onDone=${() => { onChange(dayjs(`${pad2(t.h)}:${pad2(t.m)}:00`, "HH:mm:ss")); setOpen(false); }}>
       <div className="wheels">
         <${Wheel} label="时" items=${Array.from({ length: 24 }, (_, i) => pad2(i) + " 时")} index=${t.h} onChange=${(i) => setT((p) => ({ ...p, h: i }))} />
         <${Wheel} label="分" items=${Array.from({ length: 60 }, (_, i) => pad2(i) + " 分")} index=${t.m} onChange=${(i) => setT((p) => ({ ...p, m: i }))} />
-        <${Wheel} label="秒" items=${Array.from({ length: 60 }, (_, i) => pad2(i) + " 秒")} index=${t.s} onChange=${(i) => setT((p) => ({ ...p, s: i }))} />
       </div>
-      <p className="sheet-note">不知道几秒，就留 00。</p>
+      <p className="sheet-note">秒可以不填，按 00 算。</p>
     <//>`}
   <//>`;
 }
@@ -2799,15 +2826,16 @@ function ChipPick({ value, onChange, options, label }) {
   </div>`;
 }
 const SexField = (props) => html`<${ChipPick} ...${props} label="性别" options=${[{ label: "女", value: "女" }, { label: "男", value: "男" }]} />`;
-// ta：填的是另一个人（合盘）。信息填全才排：日期、性别、出生地都要选，不预设任何值，也不读写“我的命盘”
-const TA_INITIAL = { calendar: "solar", leap: false, timeMode: "clock", shichen: "午", abroad: false, tz: 8, dst: null };
+// ta：填的是另一个人（合盘）。空白表单也用这份。日期、性别、出生地、时辰都不预填。
+// 时间默认「不知道」：若默认停在午时，没改这一项就会按中午排盘。
+const TA_INITIAL = { calendar: "solar", leap: false, timeMode: "none", abroad: false, tz: 8, dst: null };
 // 表单里几个会联动的值（日期、历法、时间方式、闰月、海外、时区）；没选时用默认值，只改取值的地方
 function useBirthWatch(form) {
   const abroad = Boolean(Form.useWatch("abroad", form));
   const tzPicked = Form.useWatch("tz", form) ?? 8;
   return {
     calendar: Form.useWatch("calendar", form) || INITIAL.calendar,
-    timeMode: Form.useWatch("timeMode", form) || INITIAL.timeMode,
+    timeMode: Form.useWatch("timeMode", form) || "none",
     date: Form.useWatch("date", form) || INITIAL.date,
     clock: Form.useWatch("clock", form),
     leap: Form.useWatch("leap", form),
@@ -2843,12 +2871,30 @@ function syncDependents(form, ch) {
   if (!form.getFieldValue("abroad") && (ch.date || ch.clock)) form.setFieldValue("dst", null);
 }
 
-// 排盘前检查：缺什么就说缺什么（填的是别人时，措辞里带“TA 的”）
+// 排盘前检查：缺的一次说完（填的是别人时，措辞里带“TA 的”）
 function checkBirth(v, ta) {
   const who = ta ? "TA 的" : "";
-  if (!v.date) throw new Error(`还没选${who}出生日期`);
-  if (!v.sex) throw new Error(`还没选${who}性别`);
-  if (v.timeMode === "clock" && !v.city) throw new Error(`还没选${who}出生地。不知道出生地，可以改选“只知道时辰”`);
+  const miss = [];
+  if (!v.date) miss.push("出生日期");
+  if ((v.timeMode === "clock" && !v.clock) || (v.timeMode === "shichen" && !v.shichen) || !v.timeMode) miss.push("出生时间");
+  if (!v.sex) miss.push("性别");
+  if (!v.city) miss.push("出生地");
+  if (!miss.length) return;
+  let msg = `还没选${who}${miss.join("、")}`;
+  if (v.timeMode === "clock" && !v.city && miss.length === 1) msg += "。不知道出生地，可以改选“只知道时辰”";
+  throw new Error(msg);
+}
+
+// 排出以后，侧栏收成一行。例如「1995年1月1日 · 女 · 北京 · 时间不详」
+function birthLine(raw) {
+  const d = raw?.date;
+  if (!d) return "";
+  const date = `${d.year}年${d.month}月${d.day}日`;
+  const time = raw.timeMode === "clock" && raw.clock?.format ? raw.clock.format("HH:mm")
+    : raw.timeMode === "shichen" && raw.shichen ? `${raw.shichen}时` : "时间不详";
+  let place = raw.city?.name || "";
+  if (!raw.city?.dist && place.endsWith("市")) place = place.slice(0, -1);
+  return [date, raw.sex, place, time].filter(Boolean).join(" · ");
 }
 
 // 这台设备上排过自己的命盘，打开的第一眼就用它。不要先画出空白表单再补上：
@@ -2884,7 +2930,6 @@ function DateBlock({ ta, calendar }) {
   <//>`;
 }
 
-const requireMsg = (msg) => [{ required: true, message: msg }];
 function TimeBlock({ ta, timeMode }) {
   return html`<${React.Fragment}>
     <${Form.Item} label=${ta ? "TA 的出生时间" : "出生时间"} style=${{ marginBottom: 6 }}>
@@ -2894,12 +2939,12 @@ function TimeBlock({ ta, timeMode }) {
       <//>
     <//>
     ${timeMode === "clock" && html`
-      <${Form.Item} name="clock" rules=${requireMsg("还没选出生时间。不记得几点几分，就选“只知道时辰”")}>
+      <${Form.Item} name="clock">
         <${TimeField} />
       <//>`}
     ${timeMode === "shichen" && html`
       <${Form.Item} name="shichen">
-        <${Select} options=${SHICHEN_OPTIONS} style=${{ width: 200 }} />
+        <${Select} options=${SHICHEN_OPTIONS} placeholder="选一个时辰" style=${{ width: 200 }} />
       <//>`}
   <//>`;
 }
@@ -4261,7 +4306,7 @@ function InviteCreate({ data, rep, relation, open }) {
 }
 
 // 打开一个邀请链接（#pair/编号）：我是发起的人 → 看等没等到；我是加入过的人 → 直接看合盘；都不是 → 登录、填自己的、点“加入”
-function PairInvite({ id, data, rep, open }) {
+function PairInvite({ id, data, rep, open, go }) {
   const acct = useContext(AcctCtx);
   const [st, setSt] = useState({ phase: "loading" });
   const [name, setName] = useState("");
@@ -4305,7 +4350,7 @@ function PairInvite({ id, data, rep, open }) {
     try { await pairApi(`/${id}/delete`, { token: st.rec.token }); pairForget(id); if (inviteNear?.id === id) setInviteNear(null); open(null); } catch (e) { setErr(e.message); }
   };
   const note = (children) => html`<div className="sample-note" style=${{ marginTop: 16 }}>${children}</div>`;
-  const toSide = () => document.querySelector(".side")?.scrollIntoView({ behavior: "smooth" });
+  const fillMine = () => go("main");
 
   if (st.phase === "loading") return html`<p className="cap" style=${{ marginTop: 16 }}>正在打开邀请…</p>`;
   if (st.phase === "error") return note(html`<p>${st.msg}</p><${Button} onClick=${load}>再试一次<//>`);
@@ -4317,7 +4362,7 @@ function PairInvite({ id, data, rep, open }) {
     return html`<div className="pm-invite">
       <p className="pm-name">${j.name}邀请你看合盘</p>
       <p className="pm-line">${PAIR_REL_LABEL[j.relation]}</p>
-      ${data.sample ? html`<${Button} color="primary" variant="filled" size="large" onClick=${toSide}>先填我的出生信息<//>`
+      ${data.sample ? html`<${Button} color="primary" variant="filled" size="large" onClick=${fillMine}>填我的出生信息<//>`
         : html`<label className="pm-label">你的称呼（对方会看到，可不填）
             <${Input} maxLength=${10} placeholder="比如 阿霖" value=${name} onChange=${(e) => setName(e.target.value)} />
           </label>
@@ -4364,14 +4409,13 @@ function PairInvite({ id, data, rep, open }) {
 }
 
 // 没有邀请编号时的合盘首页：选关系，选“TA 在身边”还是“TA 不在身边”
-function PairHere({ data, rep, open }) {
+function PairHere({ data, rep, open, go }) {
   const { ta, relation, saveTa, saveRel } = usePairTa();
   const [mode, setMode] = useState(null); // here：TA 在身边，直接填；link：发链接
   const mine = pairLoad();
-  const toSide = () => document.querySelector(".side")?.scrollIntoView({ behavior: "smooth" });
   if (data.sample) return html`<div className="sample-note" style=${{ marginTop: 16 }}>
     <p>先排出你自己的命盘。</p>
-    <${Button} onClick=${toSide}>填我的出生信息<//>
+    <${Button} onClick=${() => go("main")}>填我的出生信息<//>
     ${mine.length > 0 && html`<${PairList} list=${mine} open=${open} />`}
   </div>`;
   if (ta) {
@@ -4458,7 +4502,7 @@ function PairPage({ data, rep, go }) {
   return html`<section id="pair">
     <h2>合盘</h2>
     ${id && html`<a className="back-link" href="#pair" onClick=${(e) => { e.preventDefault(); open(null); }}>‹ 返回合盘首页</a>`}
-    ${id ? html`<${PairInvite} key=${id} id=${id} data=${data} rep=${rep} open=${open} />` : html`<${PairHere} data=${data} rep=${rep} open=${open} />`}
+    ${id ? html`<${PairInvite} key=${id} id=${id} data=${data} rep=${rep} open=${open} go=${go} />` : html`<${PairHere} data=${data} rep=${rep} open=${open} go=${go} />`}
   </section>`;
 }
 
@@ -4622,17 +4666,22 @@ function ShareSheet({ cards, start, onClose }) {
   const name = `白话命书-${card.label}.png`;
   const send = async () => {
     if (!img) return;
+    const blob = await new Promise((ok) => img.canvas.toBlob(ok, "image/png"));
+    if (!blob) return setNote("没保存成功，长按图片也能保存。");
     if (canShareFiles) {
-      const blob = await new Promise((ok) => img.canvas.toBlob(ok, "image/png"));
       try { await navigator.share({ files: [new File([blob], name, { type: "image/png" })], text: `${card.copy} ${card.url}` }); } catch {}
       return;
     }
+    // 用临时地址下载。不要把 data: 设成链接再点，那样浏览器会把当前页换成这张图
+    const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = img.url; a.download = name; a.click();
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
     setNote("已保存。没找到的话，长按图片也能保存。");
   };
   const copy = async () => setNote(await copyText(`${card.copy} ${card.url}`) ? "链接已复制，去微信粘贴给朋友" : "没复制成功，长按图片保存，图上有二维码");
-  return html`<${Sheet} title="发给朋友" cancelText="关闭" onCancel=${onClose}>
+  return html`<${Sheet} title="发给朋友" cancelText="返回" onCancel=${onClose}>
     ${cards.length > 1 && html`<div className="cf-chips share-pick" role="group" aria-label="选一张">
       ${cards.map((c, j) => html`<button type="button" key=${c.key} className="cf-chip" aria-pressed=${i === j} onClick=${() => setI(j)}>${c.label}</button>`)}
     </div>`}
@@ -4650,22 +4699,19 @@ function ShareSheet({ cards, start, onClose }) {
 const ShareMark = ({ onClick, label = "发给朋友" }) => html`<button type="button" className="share-mark" onClick=${onClick}>${label}</button>`;
 
 // 合盘邀请只发链接，不做分享图：结果适合两个人自己看。点“复制邀请”弹出这个弹层，先看到要发的话，再一键复制。
-// 手机浏览器里复制完直接跳微信（系统会先问“要打开微信吗”），到了微信粘贴就行；本来就在微信里、或者在电脑上，只复制。
+// 复制成功后留在这一页，只告诉对方去微信粘贴。不跳 weixin://，那个地址会把人带离命盘。
 // 链接里只有一个随机编号，不带任何人的生日
 function InviteSheet({ text, url, onClose }) {
   const [note, setNote] = useState(null);
-  const jump = IS_PHONE && !IN_WECHAT;
   const copy = async () => {
     if (!(await copyText(`${text} ${url}`))) return setNote("没复制成功，长按上面的文字也能复制");
-    if (!jump) return setNote(IN_WECHAT ? "已复制，回到聊天里粘贴给 TA" : "已复制，打开微信粘贴给 TA");
-    setNote("已复制，正在打开微信。打开后，在聊天框里粘贴就行");
-    location.href = "weixin://";
+    setNote(IN_WECHAT ? "已复制，回到聊天里粘贴给 TA" : "已复制，打开微信粘贴给 TA");
   };
   const other = async () => { try { await navigator.share({ title: "合盘邀请", text, url }); } catch {} };
-  return html`<${Sheet} title="发给 TA" cancelText="关闭" onCancel=${onClose}>
+  return html`<${Sheet} title="发给 TA" cancelText="返回" onCancel=${onClose}>
     <p className="invite-text">${text}<span className="invite-url">${url}</span></p>
     <div className="share-go">
-      <${Button} color="primary" variant="filled" size="large" block onClick=${copy}>${jump ? "复制，去微信粘贴" : "复制邀请"}<//>
+      <${Button} color="primary" variant="filled" size="large" block onClick=${copy}>复制邀请<//>
       ${!IN_WECHAT && navigator.share && html`<${Button} size="large" block onClick=${other}>用其他方式发送<//>`}
     </div>
     <p className="sheet-note">${note || "对方打开链接，填好自己的出生信息，点“加入”。链接里没有生日。"}</p>
@@ -5153,6 +5199,8 @@ function App() {
   };
   useLayoutEffect(() => { scrollTo({ top: scrollOf.current[page] || 0 }); }, [page]);
   const acct = useAccountState();
+  const [editing, setEditing] = useState(false);
+  const jumpTitle = useRef(false);
   // 算完就显示。以前会故意再等 1 秒多，只为了让人看见“正在排盘”，结果已经出来了还在空等
   const onResult = useCallback((d) => {
     const first = !data;
@@ -5161,28 +5209,43 @@ function App() {
     if (first && !d.sample && !d.restored) {
       // 网址停在“合盘首页”“完整命盘”这些页上时，第一次排完盘还是先看自己的八字；只有点邀请链接（#pair/编号）进来的，才直接进合盘
       if (page !== "main" && !/^#pair\/[\w-]{16,40}$/.test(location.hash)) { history.replaceState(null, "", location.pathname + location.search); setPage("main"); }
-      scrollTo({ top: 0 });
     }
+    jumpTitle.current = !d.sample;
+    setEditing(false);
     setData(d);
-    if (!first) requestAnimationFrame(() => document.querySelector("main .page:not([hidden]) section")?.scrollIntoView({ behavior: "smooth" }));
   }, [data, page]);
-  // 还没有命盘：页面上只有填写出生信息的表单
+  // 成功后停在性格那句标题上，不要停在表单上
+  useLayoutEffect(() => {
+    if (!jumpTitle.current) return;
+    if (page !== "main") { jumpTitle.current = false; return; }
+    const title = document.querySelector("main .page:not([hidden]) .sum-title");
+    if (!title) return;
+    jumpTitle.current = false;
+    title.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [data, page]);
+  // 还没有命盘：页面上只有填写出生信息的表单。排过以后收成一行
   const intro = !data;
-  const order = intro ? " intro" : page !== "main" ? " chart-first" : data?.sample ? " sample-first" : "";
+  const showForm = !data || data.sample || editing;
+  const order = intro ? " intro" : page === "pair" ? " pair-only" : page !== "main" ? " chart-first" : data?.sample ? " sample-first" : "";
   const inviteId = (location.hash.match(/^#pair\/([\w-]{16,40})$/) || [])[1];
   return html`
   <${ConfigProvider} theme=${uiTheme}>
   <${AcctCtx.Provider} value=${acct}>
     <${AccountLayer} />
-    <header className="bar">
+    <header className=${"bar" + (page === "pair" ? " pair-bar" : "")}>
       <div className="bar-in"><${BackHome} /><span className="brand">白话命书</span><${BarBuys} /><${AccountChip} /></div>
       ${!intro && html`<${PageTabs} page=${page} go=${go} />`}
     </header>
     ${intro && html`<div className="intro-ss" aria-hidden="true"><${ShanShui} /></div>`}
     <div className="wrap"><div className=${"layout" + order}>
       <aside className="side" aria-label="出生信息">
-        <h1 style=${{ marginBottom: 16 }}>${intro && inviteId ? "先填你的出生信息" : "出生信息"}</h1>
-        <${BirthForm} onResult=${onResult} />
+        ${showForm ? html`<${React.Fragment}>
+          <h1 style=${{ marginBottom: 16 }}>${intro && inviteId ? "先填你的出生信息" : "出生信息"}</h1>
+          <${BirthForm} onResult=${onResult} />
+        <//>` : html`<div className="birth-line">
+          <p>${birthLine(data.raw).split(" · ").map((part, i) => html`<span key=${i}>${i ? " · " : ""}${part}</span>`)}</p>
+          <button type="button" onClick=${() => setEditing(true)}>改一下</button>
+        </div>`}
       </aside>
       <main>
       ${data && html`<${Guard} reset=${data}><${Report} data=${data} page=${page} go=${go} /><//>`}

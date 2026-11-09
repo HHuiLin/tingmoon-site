@@ -11,12 +11,20 @@
   const LABEL = "联系微信";
   const copy = async (btn) => {
     const ok = await navigator.clipboard?.writeText(WEIXIN).then(() => true, () => false);
-    if (!ok) btn.textContent = `没复制成功，请手动记下 ${WEIXIN}`;
-    else if (JUMP) btn.textContent = "已复制微信号，正在打开微信";
-    else btn.textContent = IN_WECHAT ? "已复制微信号，到“添加朋友”里搜索" : "已复制微信号，打开微信搜索添加";
+    const jiu = btn.parentElement.querySelector(".lx-hao");
+    if (!ok) {
+      /* 失败时号码留在按钮下面，不几秒就收回去，不然来不及记 */
+      btn.textContent = "没复制成功";
+      const note = jiu || Object.assign(document.createElement("span"), { className: "lx-hao" });
+      note.textContent = `请手动记下 ${WEIXIN}`;
+      if (!jiu) btn.after(note);
+      return;
+    }
+    if (jiu) jiu.remove();
+    btn.textContent = JUMP ? "已复制微信号，正在打开微信" : IN_WECHAT ? "已复制微信号，到“添加朋友”里搜索" : "已复制微信号，打开微信搜索添加";
     clearTimeout(btn.timer);
     btn.timer = setTimeout(() => { btn.textContent = LABEL; }, 4000);
-    if (ok && JUMP) location.href = "weixin://"; // 系统会先问“要打开微信吗”
+    if (JUMP) location.href = "weixin://"; // 系统会先问“要打开微信吗”
   };
   const fill = (el) => {
     const wx = el?.querySelector('[data-lx="wx"]');

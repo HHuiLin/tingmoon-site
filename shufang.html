@@ -45,8 +45,8 @@
 <link rel="stylesheet" href="assets/liuzhuan.css">
 <link rel="stylesheet" href="assets/gundong.css">
 <link rel="stylesheet" href="assets/moyi.css">
-<link rel="stylesheet" href="assets/zhanghao.css">
-<link rel="stylesheet" href="assets/lianxi.css?v=2">
+<link rel="stylesheet" href="assets/zhanghao.css?v=2">
+<link rel="stylesheet" href="assets/lianxi.css?v=3">
 <style>
 /* 样式打包：开始（由 tools/build-ui.mjs 生成，不要手改；样式在 src/shufang/styles/ 里改） */
   @font-face {
@@ -180,6 +180,7 @@
   /* 移步换景：滑到哪里，哪里才浮出来 */
   .js .jian { opacity: 0; transform: translateY(14px); transition: opacity 1.1s ease, transform 1.1s var(--e-chu); }
   .js .jian.dao { opacity: 1; transform: none; }
+  .js .jian.luo { opacity: 1; transform: none; transition: none; }
   .tou .dot { width: 13px; height: 13px; align-self: center; background: var(--shufang);
     -webkit-mask: url("assets/ink-dot.svg") center / contain no-repeat; mask: url("assets/ink-dot.svg") center / contain no-repeat; }
   .tou h1 { margin: 0; font: 500 38px/1.2 var(--serif); letter-spacing: .2em; view-transition-name: shufang-ming; }
@@ -364,6 +365,8 @@
   }
   .ya svg { width: 18px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.2; transition: transform .45s var(--e-chu); }
   .ya.zuo { left: 20px; } .ya.you { right: 20px; }
+  /* 书还没在架上时，左右箭头点了没有下一本 */
+  #tai:not([data-zt="hao"]) .ya { visibility: hidden; pointer-events: none; }
   .ya.zuo:hover svg { transform: translateX(-4px); } .ya.you:hover svg { transform: translateX(4px); }
   .ya:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: -6px; }
 
@@ -516,7 +519,10 @@
     .tou .state { margin-left: 0; width: 100%; }
     .huiying { display: none; }
     .tou h1 { font-size: 32px; }
-    .lei button { padding: 0 9px 0 calc(9px - .2em); font-size: 12px; }
+    .lei button { height: 40px; padding: 0 9px 0 calc(9px - .2em); font-size: 12px; }
+    .lei .zhi { height: 40px; }
+    /* 封面变窄后，圆钮若还挂在左缘外面，会压到旁边那本。收到封面里，整圆都落在当前这本上 */
+    .kai-q { left: calc(50% - var(--D) / 2 + 32px); }
     .ya.zuo { left: 6px; } .ya.you { right: 6px; }
     .cm-ti { font-size: 24px; }
     .ban { top: calc(96px + var(--H) - 3px); }
@@ -620,6 +626,11 @@
   .bk-nav button:hover { color: var(--ink); border-bottom-color: var(--ink-soft); }
   .bk-nav button:disabled { opacity: .3; cursor: default; }
   .bk-nav button:focus-visible, .pg-fan button:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 3px; }
+  /* 手机上这两颗原来只有 30 高，贴在书底，手指容易点到字。放到书页规则后面，才盖得过上面的 40×30 */
+  @media (max-width: 767px) {
+    .bk-nav { bottom: -56px; }
+    .bk-nav button { width: 44px; height: 44px; }
+  }
   .ye, .ye * { -webkit-user-select: none; user-select: none; }
   .ye textarea { -webkit-user-select: text; user-select: text; }
   .ye .mi { transform: none; } /* 读后感、大家聊搬进书页后，不再等“字从遮罩里升起”的动画 */
@@ -734,12 +745,12 @@
 <script src="assets/mingan.js" defer></script>
 <script src="assets/liuzhuan.js" defer></script>
 <script src="assets/moyi.js" defer></script>
-<script src="assets/zhanghao.js" defer></script>
-<script src="assets/lianxi.js" defer></script>
+<script src="assets/zhanghao.js?v=2" defer></script>
+<script src="assets/lianxi.js?v=3" defer></script>
 <script src="assets/vendor/motion.js" defer></script>
 <script src="assets/xian.js" defer></script>
 <script src="assets/dong.js" defer></script>
-<script src="assets/yibu.js"></script>
+<script src="assets/yibu.js?v=3"></script>
 <script>
 // 脚本打包：开始（由 tools/build-ui.mjs 生成，不要手改；脚本在 src/shufang/ui/ 里改）
 (() => {
@@ -985,7 +996,7 @@
       shuDan.sort((x, y) => leiXu.indexOf(x.lei || "其他") - leiXu.indexOf(y.lei || "其他") || gao(y) - gao(x));
       N = shuDan.length; COP = Math.max(3, 2 * Math.ceil(12 / N) + 1); V = COP * N;
       kanXin();
-      document.getElementById("shu-shu").textContent = `${N} 本书 · ${leiXu.length} 格` + (xinShu.size ? ` · 新上架 ${xinShu.size} 本` : "");
+      document.getElementById("shu-shu").textContent = `${N} 本` + (xinShu.size ? ` · 新上架 ${xinShu.size} 本` : "");
       lei.insertAdjacentHTML("beforeend", `<button type="button" data-lei="" data-i="0">全部</button>` + leiXu.map(l => `<button type="button" data-lei="${yi(l)}" data-i="${shuDan.findIndex(b => (b.lei || "其他") === l)}">${yi(l)}</button>`).join(""));
       buildTapes();
       geo();

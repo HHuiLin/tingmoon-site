@@ -44,6 +44,8 @@
   }
   .ya svg { width: 18px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.2; transition: transform .45s var(--e-chu); }
   .ya.zuo { left: 20px; } .ya.you { right: 20px; }
+  /* 书还没在架上时，左右箭头点了没有下一本 */
+  #tai:not([data-zt="hao"]) .ya { visibility: hidden; pointer-events: none; }
   .ya.zuo:hover svg { transform: translateX(-4px); } .ya.you:hover svg { transform: translateX(4px); }
   .ya:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: -6px; }
 
