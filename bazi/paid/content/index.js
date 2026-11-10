@@ -145,7 +145,7 @@ export const LAYERS = {
   },
   shishen: { title: "十神落四柱", entries: shishen, release: false, pick: pickShishen },
   life: { title: "你的一生", entries: life, release: false, pick: pickLife },
-  month: { title: "年书流月", entries: month, release: false, noSeason: true, pick: pickMonths },
+  month: { title: "年书流月", entries: month, release: true, noSeason: true, pick: pickMonths },
   yearbook: { title: "年书其余章节", entries: yearbook, release: false, fixed: ["年初年中年底"], pick: pickBook },
 };
 
