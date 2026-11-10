@@ -141,6 +141,10 @@ ok("立春后跟着当前月", sampleAt(2027, 3, 20).gz === "癸卯" && sampleAt
 ok("2028 年立春后没有样章", sampleAt(2028, 3, 1) === null);
 ok("样章带日期和一句", /^2 月 \d+ 日 – 3 月 \d+ 日$/.test(sampleAt(2026, 11, 10).range) && sampleAt(2026, 11, 10).one.length > 0);
 ok("少年和长者不读成年版", yearbookSample(fakeRep, "男", { ...CHART, birthYear: 2015 }, { preview: true }) === null && yearbookSample(fakeRep, "男", { ...CHART, birthYear: 1950 }, { preview: true }) === null);
+const openEnv = { ...env, ACCOUNT_OPEN: "1", RESEND_API_KEY: "x", MAIL_FROM: "x@example.test" };
+ok("开放登录后样章仍不用登录", (await post("yearbook", {}, openEnv)).status === 200);
+const sceneOpen = await post("scene", { scene: "work" }, openEnv);
+ok("开放登录后选难事仍要登录", sceneOpen.status === 402 && sceneOpen.json.need === "login", JSON.stringify(sceneOpen.json));
 ok("难事的限选不影响样章", MODULES.scene.onePick === true && !MODULES.yearbook.onePick);
 
 // 完整命盘搬到服务器

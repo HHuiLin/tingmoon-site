@@ -65,7 +65,7 @@ export async function onRequestPost({ request, env, params }) {
     if (!mod.cost) return reply(402, { error: "还没有开通这项内容", need: "sku", module: params.module, title: mod.title });
   }
   // 免费模块（registry 里 free: true）不扣额度，只看有没有登录
-  const ok = mod.free ? await loggedIn({ env, request }) : await entitled({ env, module: params.module, chartKey, request, cost: mod.cost, points: mod.points, kind: mod.kind, spend: c.spend === true });
+  const ok = mod.open ? { ok: true } : mod.free ? await loggedIn({ env, request }) : await entitled({ env, module: params.module, chartKey, request, cost: mod.cost, points: mod.points, kind: mod.kind, spend: c.spend === true });
   if (!ok.ok) return reply(402, { error: ok.reason, need: ok.need, module: params.module, title: mod.title, cost: mod.cost, points: mod.points });
 
   const rep = repOfChart(c);
