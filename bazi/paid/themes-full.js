@@ -4,6 +4,8 @@
 // 语气规矩同 engine/themes.js：只说倾向和建议，不打包票；不写健康和离婚、灾祸这类判断。
 
 import { GAN, ZHI, solarTermUs, usToBeijing, dayGz } from "../engine/bazi-core.js";
+import { opensWith } from "../engine/catalog.js";
+import { plateFull, plateChars } from "./plate-full.js";
 import { signals, themesFree, comfortFree, godVoices, SCENE_ASK, SCENE_KEYS, ageBand, FAMILY_OF, FAMILY_PLAIN, POS_MEAN, PALACE, heWith, chongWith, gzGods, ganEl, zhiEl } from "../engine/themes.js";
 import { firstSay } from "./peek.js";
 
@@ -670,6 +672,7 @@ export function themesFull(rep, sex, chart) {
     months: months(rep, bandOf(chart)),
     hourUnknown: s.hourUnknown,
   };
+  out.plateChars = plateChars(plateFull(rep));
   // 还没成年：今年这一条换成和年龄相称的说法
   if (chart.currentYear - chart.birthYear < 18) {
     out.career.year = "现在以学业为主，先把感兴趣的方向多试一试。";
@@ -711,7 +714,7 @@ export function paidSize(full) {
     + hanCount(full.comfort?.letter);
   return {
     decade: roundChars(stageChars(now) + themes + months),
-    book: roundChars(bookBody + themes + months),
+    book: roundChars(bookBody + themes + months + (full.plateChars || 0)), // 59.9 那一档解锁后能看完整命盘
     themes: roundChars(themes),
     year: roundChars(months),
     today: roundChars(today),
@@ -744,30 +747,23 @@ export function themesPeek(full) {
   };
 }
 
-// 按已经开通的项目给正文。高档含低档，和页面上的 covers 一致。没买的部分仍只留开头。
+// 按已经开通的项目给正文。谁能打开什么只写在 engine/catalog.js 的 OPEN_BY。没买的部分仍只留开头。
 export function themesFor(full, skus) {
   const set = new Set(skus);
-  const month = set.has("month");
-  const legacy = set.has("yearMember");
-  const book = set.has("book");
-  const decade = book || month || set.has("decade");
-  const themes = decade || set.has("themes");
-  const year = themes || legacy || set.has("year");
-  const member = month || legacy;
   const out = themesPeek(full);
-  if (year && full.months) out.months = full.months;
-  if (member && full.today) out.today = full.today;
-  if (themes) {
+  if (opensWith(set, "year") && full.months) out.months = full.months;
+  if (opensWith(set, "today") && full.today) out.today = full.today;
+  if (opensWith(set, "themes")) {
     out.career = full.career;
     out.wealth = full.wealth;
     out.love = full.love;
     out.people = full.people;
   }
-  if (book) {
+  if (opensWith(set, "book")) {
     out.stages = full.stages;
     out.combos = full.combos;
     out.comfort = full.comfort;
-  } else if (decade) {
+  } else if (opensWith(set, "decade")) {
     const s = full.stages?.find((x) => x.now) || full.stages?.[0];
     out.stages = s ? [s] : [];
   }

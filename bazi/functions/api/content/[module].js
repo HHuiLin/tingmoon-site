@@ -8,7 +8,6 @@ import { repOfChart } from "../../../engine/pair.js";
 import { GAN, ZHI } from "../../../engine/bazi-core.js";
 import { clientIp, overLimit, freeScenePick } from "../../../paid/account.js";
 import { paidSkus } from "../../../paid/sku-pay.js";
-import { themesFor, themesPeek, paidSize } from "../../../paid/themes-full.js";
 import { originOk } from "../../../server/origin.js";
 
 const MAX_BODY = 4096;
@@ -47,22 +46,23 @@ export async function onRequestPost({ request, env, params }) {
   if (await overLimit(env, "content", clientIp(request), 120)) return reply(429, { error: "操作太频繁，过一会儿再试" });
 
   const chartKey = await chartKeyOf(c);
-  // 不登录的付款：开通了才给对应正文；没开通时只给遮挡用的开头。完整版仍走下面的权限检查。
-  if (params.module === "themes" && env.PAID_PREVIEW !== "1") {
+  // 不登录的付款：开通了才给对应正文；没开通时只给遮挡用的开头。登记了 cost 的模块，已买额度的人仍走下面的权限检查。
+  if (mod.forSkus && env.PAID_PREVIEW !== "1") {
     const skus = await paidSkus(env, c.holder, chartKey);
     const rep = skus.length || c.peek === true ? repOfChart(c) : null;
     const built = rep ? mod.build(rep, c.sex, c) : null;
     if (built?.error) return reply(400, { error: built.error });
     if (skus.length) {
-      const content = themesFor(built, skus);
-      content.size = paidSize(built);
+      const content = mod.forSkus(built, skus);
+      content.size = mod.size(built);
       return reply(200, { module: params.module, title: mod.title, content });
     }
     if (c.peek === true) {
-      const content = themesPeek(built);
-      content.size = paidSize(built);
+      const content = mod.peek(built);
+      content.size = mod.size(built);
       return reply(200, { module: params.module, title: mod.title, content, peek: true });
     }
+    if (!mod.cost) return reply(402, { error: "还没有开通这项内容", need: "sku", module: params.module, title: mod.title });
   }
   // 免费模块（registry 里 free: true）不扣额度，只看有没有登录
   const ok = mod.free ? await loggedIn({ env, request }) : await entitled({ env, module: params.module, chartKey, request, cost: mod.cost, points: mod.points, kind: mod.kind, spend: c.spend === true });
@@ -71,7 +71,7 @@ export async function onRequestPost({ request, env, params }) {
   const rep = repOfChart(c);
   const content = mod.build(rep, c.sex, c);
   if (content && content.error) return reply(400, { error: content.error });
-  if (params.module === "themes") content.size = paidSize(content);
+  if (mod.size) content.size = mod.size(content);
   // 免费的“选一种难事”：页面上的限制防不住脚本，服务器再查一次（先生成再查，乱填的难事不会占掉名额）
   if (mod.free && ok.user) {
     const no = await freeScenePick(env, ok.user.id, chartKey, c.scene);

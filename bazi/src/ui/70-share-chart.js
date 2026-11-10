@@ -210,31 +210,12 @@ function InviteSheet({ text, url, onClose }) {
   <//>`;
 }
 
-function plateLines(rep) {
-  const lines = [];
-  // 神煞和干支关系先写：免费页已经讲过十神，这两样是另一层。
-  for (const t of rep.table) {
-    if (t.unknown) continue;
-    const n = (t.shensha || []).find((x) => SHA_USE[x]);
-    if (n) { lines.push(`${n}：${SHA_USE[n]}`); break; }
-  }
-  if (rep.ganzhi[0]) lines.push(relText(rep.ganzhi[0]));
-  for (const t of rep.table) {
-    if (t.unknown || t.key === "day") continue;
-    const say = POS_SAY[t.key + "-gan"];
-    if (say && GOD_HERE[t.shishen]) { lines.push(`${say}${GOD_HERE[t.shishen]}。`); break; }
-  }
-  for (const t of rep.table) {
-    if (t.unknown) continue;
-    const say = POS_SAY[t.key + "-zhi"], god = t.cangShishen[0];
-    if (say && GOD_HERE[god]) { lines.push(`${say}${GOD_HERE[god]}。`); break; }
-  }
-  return lines.filter(Boolean);
-}
-
 function ChartWords({ data, rep }) {
   const tick = useOwnTick();
   const [key, setKey] = useState(null);
+  const [words, setWords] = useState(null);
+  const [err, setErr] = useState("");
+  const [denied, setDenied] = useState(false);
   useEffect(() => {
     let stop = false;
     chartKeyInBrowser(chartOf(data, rep)).then((k) => { if (!stop) setKey(k); });
@@ -242,15 +223,31 @@ function ChartWords({ data, rep }) {
   }, [rep]);
   const on = !!(key && covers(ownRead(), key, "plate"));
   useEffect(() => {
-    if (on) return;
-    const lines = plateLines(rep);
-    if (lines.length) publishPeek("plate", { lines, said: freeSaid(rep) });
-  }, [on, rep, tick]);
-  if (!on) return html`<${BuyRow} id="plate" extra=${{ onPaid: async () => { if (key) grantOwn("plate", key); } }} />`;
+    if (!key) return;
+    let stop = false;
+    setErr("");
+    setDenied(false);
+    const chart = chartOf(data, rep);
+    const body = on ? { ...chart, holder: payHolder() } : { ...chart, peek: true };
+    fetchContent("plate", body, "完整版").then((c) => {
+      if (stop) return;
+      if (on) { setWords(c); return; }
+      setWords(null);
+      if (c.lines?.length) publishPeek("plate", { lines: c.lines, size: c.size, said: freeSaid(rep) });
+    }).catch((e) => {
+      if (stop) return;
+      if (e.need === "sku") { setWords(null); setDenied(true); return; }
+      if (on) setErr(e.message);
+    });
+    return () => { stop = true; };
+  }, [key, on, rep, tick]);
+  if (!on || denied) return html`<${BuyRow} id="plate" extra=${{ onPaid: async () => { if (key) grantOwn("plate", key); } }} />`;
+  if (err) return html`<p className="cap">${err}</p>`;
+  if (!words?.cards) return null;
   return html`<${React.Fragment}>
-    <${PillarReading} rep=${rep} />
-    <${ShenshaList} rep=${rep} />
-    <${GanzhiRelations} rep=${rep} />
+    <${PillarReading} words=${words} />
+    <${ShenshaList} words=${words} />
+    <${GanzhiRelations} words=${words} />
   <//>`;
 }
 
@@ -284,37 +281,7 @@ function ChartPage({ data, rep }) {
   </section>`;
 }
 
-// 四柱各说什么：每一柱传统上对应的人生阶段和关系，再看这一柱天干、地支对你是哪种十神
-const PILLAR_AREA = {
-  year: { name: "年柱", ages: "大约 1–16 岁", area: "祖上、父母和你小时候的家", say: "它说的是你从哪里来：小时候家里的氛围，长辈给你留下了什么。" },
-  month: { name: "月柱", ages: "大约 17–32 岁", area: "父母兄弟、工作和收入", say: "它是整张命盘的根，也最能看出你出去闯的那些年，靠什么立足。" },
-  day: { name: "日柱", ages: "大约 33–48 岁", area: "你自己和伴侣", say: "天干就是你，地支是配偶宫，说的是你最亲近的关系和中年的日子。" },
-  hour: { name: "时柱", ages: "大约 49 岁以后", area: "子女、晚辈和晚年", say: "它说的是你往后的日子，和你留给下一代的东西。" },
-};
-// 某种十神落在某一柱时，这一块生活多出来的样子
-const GOD_HERE = {
-  比肩: "这一块里同辈多、靠自己，凡事想自己拿主意",
-  劫财: "这一块里有竞争、有比较，也有一起拼的伙伴",
-  食神: "这一块里有享受、有手艺，日子过得有滋味",
-  伤官: "这一块里有才华、有想法，也容易和规矩较劲",
-  正财: "这一块里讲实在、讲经营，钱和日子都过得有数",
-  偏财: "这一块里机会多、往来多，出手也大方",
-  正官: "这一块里讲规矩、讲名声，有人管也有人托付",
-  七杀: "这一块里压力大、挑战多，也逼出本事",
-  正印: "这一块里有人照顾、有人教，心里有依靠",
-  偏印: "这一块里想得深、爱独处，常有独特的看法",
-};
-// 生辰解析卡片：一个位置一张卡（年干、年支、月干、月支、日柱、时干、时支），写位置、十神、这个十神的意思，再说落在这里是什么样
-const POS_SAY = {
-  "year-gan": "年干看小时候外面看到的家境，和长辈给你的印象。",
-  "year-zhi": "年支看家里的根基，和祖辈留给你的东西。",
-  "month-gan": "月干看你在外做事、工作上露出来的样子。",
-  "month-zhi": "月支是整张命盘的根，也最能看出你靠什么立足。",
-  "day-zhi": "日支是配偶宫，看你最亲近的关系，和中年的日子。",
-  "hour-gan": "时干看你对往后的打算，和你与晚辈的关系。",
-  "hour-zhi": "时支看晚年的日子，和你留给下一代的东西。",
-};
-function PillarCard({ pos, name, gz, el, god, say }) {
+function PillarCard({ name, gz, el, god, say, here }) {
   const [more, setMore] = useState(false);
   const v = VOICES[god];
   // 整张卡都能点：点哪儿都展开 / 收起；点十神名字（要看解释）不触发
@@ -322,157 +289,56 @@ function PillarCard({ pos, name, gz, el, god, say }) {
   return html`<div className=${"pc" + (v ? " pc-tap" : "")} onClick=${flip}>
     <div className="pc-head"><span className=${"pc-ico e-" + el} aria-hidden="true">${gz}</span><p className="pc-t">${name}<i>·</i><${Term} t=${god} /></p></div>
     <p className="pc-def">${TERMS[god]}</p>
-    <p className="pc-body">${say} ${GOD_HERE[god]}。${more && v ? `用得好时，${v.good}；用过头时，${v.over}。` : ""}${v && html`<button type="button" className="pc-more" onClick=${() => setMore(!more)}>${more ? "收起" : "…全文"}</button>`}</p>
+    <p className="pc-body">${say} ${here}。${more && v ? `用得好时，${v.good}；用过头时，${v.over}。` : ""}${v && html`<button type="button" className="pc-more" onClick=${() => setMore(!more)}>${more ? "收起" : "…全文"}</button>`}</p>
   </div>`;
 }
-function PillarReading({ rep }) {
-  const cards = [];
-  for (const t of rep.table) {
-    const a = PILLAR_AREA[t.key];
-    if (t.unknown) continue;
-    if (t.key !== "day") cards.push({ key: t.key + "-gan", name: a.name.replace("柱", "干"), gz: t.gan, el: t.ganEl, god: t.shishen });
-    cards.push({ key: t.key + "-zhi", name: a.name.replace("柱", "支"), gz: t.zhi, el: t.zhiEl, god: t.cangShishen[0] });
-  }
-  const dayEl = rep.table.find((t) => t.key === "day");
-  const unknown = rep.table.filter((t) => t.unknown).map((t) => PILLAR_AREA[t.key].name);
+function PillarReading({ words }) {
   return html`<div className="pr">
     <h3 className="gz-title">生辰解析</h3>
-    <p className="lead">每个位置一张卡：先看它落了哪种十神，再看这一块生活因此多出来的样子。天干是露在外面的，地支里主要藏着的那个字是里面的。</p>
-    <p className="cap">日干“<${Gz} s=${dayEl.gan} />”就是你自己，不单列。</p>
-    <div className="pc-list">${cards.map((c) => html`<${PillarCard} key=${c.key} ...${c} say=${POS_SAY[c.key]} />`)}</div>
-    ${unknown.length > 0 && html`<p className="cap" style=${{ marginTop: 10 }}>不知道出生时间，${unknown.join("、")}空着，对应的两张卡没有。</p>`}
+    <p className="lead">${words.text.cardLead}</p>
+    <p className="cap">日干“<${Gz} s=${words.dayGan} />”就是你自己，不单列。</p>
+    <div className="pc-list">${words.cards.map((c) => html`<${PillarCard} key=${c.key} ...${c} />`)}</div>
+    ${words.text.unknown && html`<p className="cap" style=${{ marginTop: 10 }}>${words.text.unknown}</p>`}
   </div>`;
 }
 
-// 命盘里有的神煞：说明 + 落在哪一柱 + 怎么用
-const SHA_USE = {
-  天乙贵人: "遇到难处别一个人扛，开口求助，往往有人愿意帮。",
-  天德贵人: "多行善、多帮人，这份厚道会回到你身上。",
-  月德贵人: "待人和气，就是你最好的护身符。",
-  太极贵人: "可以给自己留一点读哲学、想大问题的时间。",
-  文昌贵人: "适合多读书、多写东西，考试和学习容易出成绩。",
-  禄神: "把一门本事练扎实，它会一直养着你。",
-  将星: "有机会带人、管事时，不妨接下来。",
-  华盖: "独处不是孤僻，给自己留一块安静的地方。",
-  驿马: "换城市、出差、远行，常常带来新机会。",
-  桃花: "好人缘可以用在工作和交友上，感情里留意分寸。",
-  红鸾: "遇到合适的人，可以大方往前走。",
-  羊刃: "冲劲用在正事上是魄力，冲之前先缓一秒。",
-  魁罡: "有主见是好事，关键时刻也听听别人的话。",
-  空亡: "不用太担心，它只是提醒：这一柱对应的人和事，别想当然，多确认一次。",
-};
-function ShenshaList({ rep }) {
-  const NAME = { year: "年柱", month: "月柱", day: "日柱", hour: "时柱" };
-  const at = {};
-  for (const t of rep.table) if (!t.unknown) for (const n of t.shensha) (at[n] ||= []).push(NAME[t.key]);
-  const names = Object.keys(at);
+function ShenshaList({ words }) {
   return html`<div className="pr">
     <h3 className="gz-title">你命盘里的神煞</h3>
-    ${names.length ? html`<${React.Fragment}>
-      <p className="lead">神煞是古人归纳的记号，当作性格和运势的提示看。落在哪一柱，就和那一柱对应的人生阶段、身边的人更有关。</p>
-      <ul className="gz-rels">${names.map((n) => html`<li key=${n}>
-        <span className=${"rel-tag " + (["羊刃", "魁罡", "空亡"].includes(n) ? "clash" : "good")}>${n.replace("贵人", "")}</span>
+    ${words.sha.length ? html`<${React.Fragment}>
+      <p className="lead">${words.text.shaLead}</p>
+      <ul className="gz-rels">${words.sha.map((x) => html`<li key=${x.name}>
+        <span className=${"rel-tag " + (["羊刃", "魁罡", "空亡"].includes(x.name) ? "clash" : "good")}>${x.name.replace("贵人", "")}</span>
         <div>
-          <p className="gz-name"><b>${n}</b><span className="gz-where">${at[n].join(" · ")}</span></p>
-          <p className="gz-text">${TERMS[n]}${SHA_USE[n]}</p>
+          <p className="gz-name"><b>${x.name}</b><span className="gz-where">${x.at.join(" · ")}</span></p>
+          <p className="gz-text">${TERMS[x.name]}${x.use}</p>
         </div>
       </li>`)}</ul><//>`
-      : html`<p className="cap">常见的 14 个神煞，你的命盘里都没有。这不是坏事，说明命盘比较“素”，更看五行和十神本身。</p>`}
+      : html`<p className="cap">${words.text.shaNone}</p>`}
   </div>`;
 }
 
 // 四柱之间的合、冲、刑、害、破：天干一组、地支一组，每条一句白话
 const REL_GOOD = ["合", "三合", "半合", "三会"];
-function relText(x) {
-  switch (x.kind) {
-    case "合": return x.part === "干"
-      ? `两个天干互相吸引、绑在一起，各自原本的作用会变弱。合起来有往${x.hua}转化的倾向，${x.huaOk ? `出生月正好属${x.hua}，有真正化成${x.hua}的条件。` : `但出生月不属${x.hua}，多半只合不化。`}`
-      : "两个地支互相吸引、合在一起，表示牵绊、合作，关系比较融洽。";
-    case "冲": return x.part === "干" ? "两个天干方向相反、互相顶着，表示想法上会来回权衡。" : "方向正好相对，表示变动多，也常带来走动和转机。";
-    case "刑": return x.name.includes("自刑") ? "同一个字重复出现，表示对自己要求高、容易想得多。"
-      : `互相较劲，叫“${x.sub}”。传统上表示人际上容易有摩擦，多沟通就能化解。`;
-    case "害": return "暗中互相牵制，像关系里没说开的小心结。";
-    case "破": return "力量较轻的冲撞，表示计划可能要调整，留点余地会更从容。";
-    case "三合": return `三个地支合成一股${x.el}的力量，命盘里的${x.el}因此更旺。`;
-    case "半合": return `三合局只凑齐两个字，也会聚出一股${x.el}的力量，但比三合弱。`;
-    case "三会": return `同一个季节的三个字会齐，${x.el}的力量非常集中。`;
-    default: return "";
-  }
-}
-// 每条关系后面再接一句：落到生活里可以怎么做。涉及日柱时，多半和你自己、伴侣有关
-function relTip(x) {
-  const me = x.where.includes("日");
-  switch (x.kind) {
-    case "合": case "三合": case "半合": case "三会":
-      return me ? "牵到日柱，说明你和身边亲近的人缘分深，值得好好珍惜。" : "这股合力是助力，相关的人和事容易互相成全。";
-    case "冲": return me ? "冲到日柱，你自己或亲密关系里节奏多变，变的时候先稳住自己，再一起商量。" : "变动不全是坏事，很多转机就藏在变动里，留一点弹性就好。";
-    case "刑": return "遇到摩擦时，先把话说开，比憋着强。";
-    case "害": return "心里有疙瘩时，早点说出来，小结就不会变大。";
-    case "破": return "做计划时多留一条后路，变了也不慌。";
-    default: return "";
-  }
-}
-function GanzhiRelations({ rep }) {
+function GanzhiRelations({ words }) {
   const where = (w) => [...w].map((c) => c + "柱").join(" · ");
   const group = (part, empty) => {
-    const items = rep.ganzhi.filter((x) => x.part === part);
+    const items = words.rels.filter((x) => x.part === part);
     return html`<div className="gz-group">
       <h3>${part === "干" ? "天干" : "地支"}</h3>
       ${items.length ? html`<ul className="gz-rels">${items.map((x, i) => html`<li key=${i}>
         <span className=${"rel-tag " + (REL_GOOD.includes(x.kind) ? "good" : "clash")}>${x.kind}</span>
         <div>
           <p className="gz-name"><b><${Gz} s=${x.name} /></b><span className="gz-where">${where(x.where)}${x.near ? "" : "，隔着一柱，作用弱一些"}</span></p>
-          <p className="gz-text">${relText(x)}${relTip(x)}</p>
+          <p className="gz-text">${x.text}${x.tip}</p>
         </div>
       </li>`)}</ul>` : html`<p className="cap">${empty}</p>`}
     </div>`;
   };
   return html`<div className="gz-analysis">
     <h3 className="gz-title">干支之间的关系</h3>
-    <p className="lead">只看四柱之间，不含大运、流年。</p>
-    ${group("干", "四柱天干之间没有相合或相冲。")}
-    ${group("支", "四柱地支之间没有合、冲、刑、害、破。")}
+    <p className="lead">${words.text.relLead}</p>
+    ${group("干", words.text.noGan)}
+    ${group("支", words.text.noZhi)}
   </div>`;
 }
-// 完整命盘解锁后能读到的字：生辰解析的每张卡（含点开的全文）、神煞、干支关系。上面的命盘表免费，不算。
-function plateChars(rep) {
-  if (!rep?.table) return 0;
-  const han = (s) => (String(s || "").match(/[\u4e00-\u9fff]/g) || []).length;
-  const bits = ["生辰解析", "每个位置一张卡：先看它落了哪种十神，再看这一块生活因此多出来的样子。天干是露在外面的，地支里主要藏着的那个字是里面的。"];
-  const dayEl = rep.table.find((t) => t.key === "day");
-  if (dayEl) bits.push(`日干${dayEl.gan}就是你自己，不单列。`);
-  for (const t of rep.table) {
-    const a = PILLAR_AREA[t.key];
-    if (!a || t.unknown) continue;
-    const card = (key, name, god) => {
-      const v = VOICES[god];
-      bits.push(name, god, TERMS[god], POS_SAY[key], GOD_HERE[god]);
-      if (v) bits.push(`用得好时，${v.good}；用过头时，${v.over}。`);
-    };
-    if (t.key !== "day") card(t.key + "-gan", a.name.replace("柱", "干"), t.shishen);
-    card(t.key + "-zhi", a.name.replace("柱", "支"), t.cangShishen[0]);
-  }
-  const unknown = rep.table.filter((t) => t.unknown).map((t) => PILLAR_AREA[t.key]?.name).filter(Boolean);
-  if (unknown.length) bits.push(`不知道出生时间，${unknown.join("、")}空着，对应的两张卡没有。`);
-  bits.push("你命盘里的神煞");
-  const pillarName = { year: "年柱", month: "月柱", day: "日柱", hour: "时柱" };
-  const at = {};
-  for (const t of rep.table) if (!t.unknown) for (const n of t.shensha || []) (at[n] ||= []).push(pillarName[t.key]);
-  const sha = Object.keys(at);
-  if (sha.length) {
-    bits.push("神煞是古人归纳的记号，当作性格和运势的提示看。落在哪一柱，就和那一柱对应的人生阶段、身边的人更有关。");
-    for (const n of sha) bits.push(n, at[n].join(""), TERMS[n], SHA_USE[n]);
-  } else bits.push("常见的 14 个神煞，你的命盘里都没有。这不是坏事，说明命盘比较“素”，更看五行和十神本身。");
-  bits.push("干支之间的关系", "只看四柱之间，不含大运、流年。");
-  for (const part of ["干", "支"]) {
-    bits.push(part === "干" ? "天干" : "地支");
-    const items = (rep.ganzhi || []).filter((x) => x.part === part);
-    if (!items.length) bits.push(part === "干" ? "四柱天干之间没有相合或相冲。" : "四柱地支之间没有合、冲、刑、害、破。");
-    for (const x of items) {
-      const where = [...x.where].map((c) => c + "柱").join("");
-      bits.push(x.kind, x.name, where, x.near ? "" : "隔着一柱，作用弱一些", relText(x), relTip(x));
-    }
-  }
-  return bits.reduce((n, s) => n + han(s), 0);
-}
-

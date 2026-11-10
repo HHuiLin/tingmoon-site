@@ -1,0 +1,147 @@
+// 素材库和内容权限：真实素材过检查；检查规则本身能发现问题；页面和服务器的开通规则一致；新模块只登记不改接口。
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Miniflare } from "miniflare";
+import { checkContent, makeCharts } from "./check-content.mjs";
+import { CATALOG, OPEN_BY, opensWith } from "../engine/catalog.js";
+import { themesFor } from "../paid/themes-full.js";
+import { MODULES } from "../paid/registry.js";
+import { reviewed } from "../paid/content/index.js";
+import { onRequestPost as contentPost } from "../functions/api/content/[module].js";
+import { createSkuOrder, grantSkuOrder } from "../paid/sku-pay.js";
+import { chartKeyOf } from "../paid/entitlement.js";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+let failed = 0;
+const ok = (name, cond, extra = "") => { console.log(`${cond ? "通过" : "失败"}  ${name}${cond ? "" : " " + extra}`); if (!cond) failed++; };
+
+// 真实素材
+const charts = makeCharts();
+const real = checkContent(undefined, charts);
+ok("真实素材没有问题", real.problems.length === 0, real.problems.join("\n"));
+ok("没审定的条目取不到", reviewed("rizhu.甲子") === null);
+
+// 检查规则
+const entry = (id, body, more = {}) => ({ id, body, src: "测试", ok: true, ...more });
+const layer = (entries, more = {}) => ({ t: { title: "测试", entries, release: true, pick: () => ({ 章: entries.map((e) => e.id).filter((id) => !id.startsWith("skip")) }), ...more } });
+const few = charts.slice(0, 6);
+const finds = (name, layers, word) => { const { problems } = checkContent(layers, few); ok(`发现${name}`, problems.some((p) => p.includes(word)), problems.join("；") || "没有报告"); };
+finds("禁用词", layer([entry("a", "这件事一定会成功。")]), "禁用词");
+finds("身体感动词", layer([entry("a", "这个问题让你吃不消。")]), "身体感动词");
+ok("人工放行的词不报告", !checkContent(layer([entry("a", "一起吃饭很开心，心情也很好。", { allow: ["吃"] })]), few).problems.some((p) => p.includes("身体感动词")));
+finds("负面标签", layer([entry("a", "你不是读书的料。")]), "负面标签");
+finds("来源为空", layer([entry("a", "一段文字。", { src: "" })]), "来源为空");
+finds("id 重复", layer([entry("a", "一段文字。"), entry("a", "另一段。")]), "id 重复");
+finds("整段重复", layer([entry("a", "完全一样的文字。"), entry("b", "完全一样的文字。")]), "整段重复");
+finds("季节词", layer([entry("a", "立春之后可以开始。")], { noSeason: true }), "季节词");
+finds("未审定", layer([entry("a", "一段文字。", { ok: false })]), "未审定");
+finds("缺文字", { t: { title: "测试", entries: [], release: false, pick: () => ({ 章: ["没有这条"] }) } }, "缺文字");
+const sameEveryBook = checkContent(layer([entry("a", "每本都读到这句话，内容完全相同。")]), few).problems;
+ok("重合超过门槛能发现", sameEveryBook.some((p) => p.includes("重合超过")));
+
+// 开通规则：把改动前的写法留在这里，所有组合都要一样
+const once = ["plate", "year", "themes", "decade", "book"];
+const old = (c, tier, id) => {
+  const month = tier === "month", legacy = tier === "year";
+  if (id === "today" || id === "month") return month || legacy;
+  if (id === "plate") return month || !!(c.plate || c.themes || c.decade || c.book);
+  if (id === "year") return month || legacy || !!(c.year || c.themes || c.decade || c.book);
+  if (id === "themes") return month || !!(c.themes || c.decade || c.book);
+  if (id === "decade") return month || !!(c.decade || c.book);
+  if (id === "book") return !!c.book;
+  return false;
+};
+const buy = readFileSync(join(root, "src/ui/15-buy.js"), "utf8");
+const body = buy.slice(buy.indexOf("function covers("), buy.indexOf("function grantOwn("));
+const covers = new Function("tierOf", "CATALOG", "opensWith", `${body}; return covers;`)((s) => s.tier || "free", CATALOG, opensWith);
+let same = true;
+for (let mask = 0; mask < 32; mask++) {
+  const c = Object.fromEntries(once.filter((_, i) => mask & (1 << i)).map((k) => [k, 1]));
+  for (const tier of ["free", "month", "year"]) {
+    for (const id of [...once, "today", "month", "nothing"]) {
+      if (covers({ tier, charts: { k: c } }, "k", id) !== old(c, tier, id)) same = false;
+    }
+  }
+}
+ok("页面的开通规则和改动前完全一致", same);
+ok("合盘按命盘单独算", covers({ pairs: { k: 1 } }, "k", "pair") === true && covers({ pairs: { k: 1 } }, "x", "pair") === false);
+ok("OPEN_BY 里的项目都在目录里", Object.values(OPEN_BY).flat().every((s) => CATALOG[s]));
+
+const full = {
+  career: { a: "正文" }, wealth: { a: "正文" }, love: { a: "正文" }, people: { a: "正文" },
+  months: { list: [] }, today: { text: "今天的正文。" },
+  stages: [{ now: true, text: "这一段" }, { now: false, text: "另一段" }], combos: "组合", comfort: "长信",
+};
+let serverSame = true;
+const skuNames = [...once, "month", "yearMember"];
+for (let mask = 0; mask < 128; mask++) {
+  const skus = skuNames.filter((_, i) => mask & (1 << i));
+  const set = new Set(skus);
+  const month = set.has("month"), legacy = set.has("yearMember"), book = set.has("book");
+  const decade = book || month || set.has("decade"), themes = decade || set.has("themes"), year = themes || legacy || set.has("year");
+  const out = themesFor(full, skus);
+  const good = (out.months === full.months) === year && (out.today === full.today) === (month || legacy) && (out.career === full.career) === themes
+    && (out.combos === "组合") === book && (book ? out.stages === full.stages : decade ? out.stages.length === 1 && out.stages[0] === full.stages[0] : true);
+  if (!good) serverSame = false;
+}
+ok("服务器的开通规则和改动前完全一致", serverSame);
+const src = readFileSync(join(root, "functions/api/content/[module].js"), "utf8");
+ok("接口里不再写死模块名", !src.includes('params.module === "themes"') && !src.includes("themesFor"));
+
+// 新模块只登记
+const mf = new Miniflare({ modules: true, script: "export default { fetch() { return new Response('') } }", d1Databases: ["DB"] });
+const DB = await mf.getD1Database("DB");
+for (const stmt of readdirSync(join(root, "migrations")).filter((f) => f.endsWith(".sql")).sort()
+  .flatMap((f) => readFileSync(join(root, "migrations", f), "utf8").replace(/--.*$/gm, "").split(";")).map((s) => s.trim()).filter(Boolean)) {
+  await DB.prepare(stmt).run();
+}
+const env = { DB, ADMIN_TOKEN: "test-admin" };
+MODULES.__test = { title: "测试模块", build: () => ({ whole: "全文" }), forSkus: (x, skus) => ({ whole: x.whole, skus }), peek: () => ({ first: "开头" }), size: () => 123 };
+const holder = "ab".repeat(16);
+const CHART = {
+  sex: "男", birthYear: 1984, currentYear: 2026, currentGz: "丙午", holder,
+  pillars: { year: { gan: "甲", zhi: "子" }, month: { gan: "丙", zhi: "寅" }, day: { gan: "戊", zhi: "辰" }, hour: { gan: "庚", zhi: "申" } },
+  dayun: [{ gz: "丁卯", startAge: 5 }, { gz: "戊辰", startAge: 15 }],
+};
+const post = async (module, extra = {}, e = env) => {
+  const r = await contentPost({ request: new Request(`http://127.0.0.1/api/content/${module}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...CHART, ...extra }) }), env: e, params: { module } });
+  return { status: r.status, json: await r.json() };
+};
+const none = await post("__test");
+ok("没开通回固定代码", none.status === 402 && none.json.need === "sku" && !JSON.stringify(none.json).includes("全文"), JSON.stringify(none));
+const peek = await post("__test", { peek: true });
+ok("没开通时只给开头和字数", peek.status === 200 && peek.json.peek === true && peek.json.content.first === "开头" && peek.json.content.size === 123 && !peek.json.content.whole);
+const key = await chartKeyOf(CHART);
+const order = await createSkuOrder(env, { sku: "book", chartKey: key, holder });
+await grantSkuOrder(env, order.order.id);
+const paid = await post("__test");
+ok("开通后按项目给内容", paid.status === 200 && paid.json.content.whole === "全文" && paid.json.content.size === 123 && paid.json.content.skus.includes("book"), JSON.stringify(paid));
+const preview = await post("__test", {}, { ...env, PAID_PREVIEW: "1" });
+ok("本机预览给全文和字数", preview.status === 200 && preview.json.content.whole === "全文" && preview.json.content.size === 123);
+ok("没登记的模块还是 404", (await post("nothing")).status === 404);
+delete MODULES.__test;
+
+// 完整命盘搬到服务器
+const page = readFileSync(join(root, "try.html"), "utf8");
+ok("页面里搜不到完整命盘的解释", ["这一块里同辈多", "遇到难处别一个人扛", "两个天干互相吸引", "牵到日柱", "年干看小时候"].every((w) => !page.includes(w)));
+const platePeekRes = await post("plate", { peek: true, holder: undefined });
+ok("完整命盘没开通只有首句和字数", platePeekRes.status === 200 && platePeekRes.json.peek === true && platePeekRes.json.content.lines.length > 0
+  && platePeekRes.json.content.lines.every((l) => l.length <= 48 && !/[。；！？]./.test(l)) && !platePeekRes.json.content.cards && platePeekRes.json.content.size.plate > 0, JSON.stringify(platePeekRes.json).slice(0, 300));
+ok("完整命盘没开通不给全文", (await post("plate", { holder: undefined })).json.need === "sku");
+const buyAs = async (who, sku) => { const o = await createSkuOrder(env, { sku, chartKey: key, holder: who }); await grantSkuOrder(env, o.order.id); };
+const plateFor2 = async (who) => (await post("plate", { holder: who })).json.content;
+ok("买过全部大运能看完整命盘", (await plateFor2(holder)).cards?.length > 0);
+const h1 = "11".repeat(16), h2 = "22".repeat(16), h3 = "33".repeat(16), h4 = "44".repeat(16);
+await buyAs(h1, "plate"); await buyAs(h2, "decade"); await buyAs(h3, "month"); await buyAs(h4, "yearMember");
+const full1 = await plateFor2(h1);
+ok("买过完整命盘看到全文", full1.cards?.[0]?.say && full1.cards[0].here && Array.isArray(full1.rels) && Array.isArray(full1.sha));
+ok("买过现在这段能看完整命盘", (await plateFor2(h2)).cards?.length > 0);
+ok("月会员能看完整命盘", (await plateFor2(h3)).cards?.length > 0);
+ok("只有年会员仍只给开头", !(await plateFor2(h4)).cards);
+const bookSize = (await post("themes", { holder })).json.content.size;
+ok("全部大运的字数已含完整命盘", bookSize.book > 0 && bookSize.book - full1.size.plate > 0 && full1.size.plate > 0);
+
+await mf.dispose();
+console.log(failed ? `\n${failed} 项失败` : "\n全部通过");
+process.exit(failed ? 1 : 0);

@@ -67,18 +67,13 @@ function useOwnTick() {
   return n;
 }
 function covers(s, key, id) {
-  const c = (s.charts || {})[key] || {};
+  const chart = (s.charts || {})[key] || {};
+  const owned = new Set(Object.keys(chart).filter((k) => chart[k] && !CATALOG[k]?.days));
   const tier = tierOf(s);
-  const month = tier === "month";
-  const legacy = tier === "year";
-  if (id === "today" || id === "month") return month || legacy;
-  if (id === "plate") return month || !!(c.plate || c.themes || c.decade || c.book);
-  if (id === "year") return month || legacy || !!(c.year || c.themes || c.decade || c.book);
-  if (id === "themes") return month || !!(c.themes || c.decade || c.book);
-  if (id === "decade") return month || !!(c.decade || c.book);
-  if (id === "book") return !!c.book;
-  if (id === "pair") return !!(s.pairs || {})[key];
-  return false;
+  if (tier === "month") owned.add("month");
+  if (tier === "year") owned.add("yearMember");
+  if ((s.pairs || {})[key]) owned.add("pair");
+  return opensWith(owned, id);
 }
 function grantOwn(id, key) {
   const s = ownRead();

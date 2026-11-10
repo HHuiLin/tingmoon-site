@@ -131,11 +131,6 @@ function usePaid(data, rep) {
       const content = await fetchContent("themes", body, "完整版");
       if (gen !== loadGen.current) return;
       if (body.peek) content.preview = true;
-      // 59.9 那一档解锁后能看完整命盘。解释卡的字在浏览器里按这张盘现算，加进这一档。
-      if (content?.size && !content.size.plateInBook) {
-        content.size.book = Math.round((Number(content.size.book) || 0) + plateChars(rep));
-        content.size.plateInBook = true;
-      }
       setFull(content);
       publishPeek("chart", content);
       setState("idle");

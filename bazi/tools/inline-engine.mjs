@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 // 按依赖顺序：被别人引用的排在前面
-const ORDER = ["catalog", "tyme4ts", "bazi-core", "solar-time", "cities", "regions", "bazi", "shensha", "luck", "report", "themes", "pair"];
+const ORDER = ["catalog", "terms", "tyme4ts", "bazi-core", "solar-time", "cities", "regions", "bazi", "shensha", "luck", "report", "themes", "pair"];
 const START = "<!-- 引擎打包：开始（由 tools/inline-engine.mjs 生成，不要手改） -->";
 const END = "<!-- 引擎打包：结束 -->";
 

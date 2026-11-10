@@ -12,4 +12,16 @@ export const CATALOG = {
   family3: { name: "全部大运 × 3", fen: 12900, slots: 3, pay: "家人包" },
   family5: { name: "全部大运 × 5", fen: 19900, slots: 5, pay: "家人包" },
 };
+// 每项内容能被哪些项目打开，页面和服务器都读这一份。today 和 month 是会员内容，不单独卖。
+export const OPEN_BY = {
+  plate: ["plate", "themes", "decade", "book", "month"],
+  year: ["year", "themes", "decade", "book", "month", "yearMember"],
+  themes: ["themes", "decade", "book", "month"],
+  decade: ["decade", "book", "month"],
+  book: ["book"],
+  today: ["month", "yearMember"],
+  month: ["month", "yearMember"],
+  pair: ["pair"],
+};
+export const opensWith = (owned, id) => (OPEN_BY[id] || []).some((sku) => owned.has(sku));
 export const MEMBER_PERKS = [["today", "今天"], ["near", "近期关系"], ["months", "今年每个月"], ["decade", "现在这段"], ["early", "新功能先开放"]];

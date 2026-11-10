@@ -1377,7 +1377,7 @@ async function loadEngine() {
   const local = ["localhost", "127.0.0.1"].includes(location.hostname);
   if (!local && window.BaziEngine) return Object.assign({}, ...Object.entries(window.BaziEngine).filter(([k]) => k !== "tyme4ts").map(([, v]) => v));
   try {
-    const mods = await Promise.all(["catalog", "bazi", "cities", "regions", "bazi-core", "solar-time", "report", "themes", "pair", "luck"]
+    const mods = await Promise.all(["catalog", "terms", "bazi", "cities", "regions", "bazi-core", "solar-time", "report", "themes", "pair", "luck"]
       .map((n) => import(`./engine/${n}.js`)));
     return Object.assign({}, ...mods);
   } catch (e) {
@@ -1386,7 +1386,7 @@ async function loadEngine() {
   }
 }
 const {
-  CATALOG, MEMBER_PERKS, paiPan, CITIES, REGIONS, GAN, ZHI, lunarToSolar, removeChinaDst,
+  CATALOG, OPEN_BY, opensWith, TERMS, MEMBER_PERKS, paiPan, CITIES, REGIONS, GAN, ZHI, lunarToSolar, removeChinaDst,
   buildReport, ganEl, zhiEl, ELEMENTS, SHENG, KE, SHENG_PICTURE, KE_PICTURE,
   themesFree, THEMES, gzGods, chongWith, comfortFree, godVoices, SCENE_ASK, SCENE_KEYS, ageBand,
   pairMatch, repOfChart, VOICES, PAIR_RELATIONS, shishenOf, CANGGAN, liuyueOf, monthIndexAt, luckRelations, liunianGz,
@@ -1916,18 +1916,13 @@ function useOwnTick() {
   return n;
 }
 function covers(s, key, id) {
-  const c = (s.charts || {})[key] || {};
+  const chart = (s.charts || {})[key] || {};
+  const owned = new Set(Object.keys(chart).filter((k) => chart[k] && !CATALOG[k]?.days));
   const tier = tierOf(s);
-  const month = tier === "month";
-  const legacy = tier === "year";
-  if (id === "today" || id === "month") return month || legacy;
-  if (id === "plate") return month || !!(c.plate || c.themes || c.decade || c.book);
-  if (id === "year") return month || legacy || !!(c.year || c.themes || c.decade || c.book);
-  if (id === "themes") return month || !!(c.themes || c.decade || c.book);
-  if (id === "decade") return month || !!(c.decade || c.book);
-  if (id === "book") return !!c.book;
-  if (id === "pair") return !!(s.pairs || {})[key];
-  return false;
+  if (tier === "month") owned.add("month");
+  if (tier === "year") owned.add("yearMember");
+  if ((s.pairs || {})[key]) owned.add("pair");
+  return opensWith(owned, id);
 }
 function grantOwn(id, key) {
   const s = ownRead();
@@ -2557,90 +2552,6 @@ function BuyDialog() {
 // ---------------------------------------------------------------------------
 // 术语词典 + 术语按钮
 // ---------------------------------------------------------------------------
-const TERMS = {
-  "日主": "日柱的天干，代表你自己。整份报告都是从它出发，看别的字对你是帮还是耗。",
-  "五行": "木、火、土、金、水。古人用这 5 种东西之间谁养谁、谁管谁，来描述力量怎么流动。",
-  "十神": "按和你的关系给别的字起的名字：滋养你、你产出、约束你、你掌控、和你同类。每种再按阴阳分两个，一共 10 个。",
-  "大运": "按 10 年一段划分的人生阶段，每段有一组干支，像一段时间的大环境。",
-  "冲": "两个地支方向相对，比如子水和午火。传统上表示变动，变动也常带来转机。",
-  "真太阳时": "按出生地经度校正后的实际时间。北京时间按东经 120° 算，越往西差得越多，新疆能差出 1 个时辰（2 小时）。",
-  "藏干": "地支里藏着的天干。比如“未”是土，里面还藏着一点火和木。算五行多少时会算进去。",
-  "流年": "每一年自己的干支。今年和你命盘里的字怎么互动，就是这一年的“天气”。",
-  "干神": "天干对你（日主）来说是哪一种十神。",
-  "支神": "地支里藏的天干，对你（日主）来说各是哪一种十神。",
-  "神煞": "古人从干支组合里归纳出来的一些记号，比如贵人、桃花、驿马。流派多、说法杂，当作性格和运势的提示看就好。",
-  "天乙贵人": "最常说的贵人星。遇到难处时，容易有人搭把手。",
-  "天德贵人": "心地仁厚。传统上认为有它的人，遇事多能平稳度过。",
-  "月德贵人": "和天德相近，性情温和，待人和善也容易被善待。",
-  "太极贵人": "聪明好学，对哲学、玄学、宗教这类深的东西有兴趣。",
-  "文昌贵人": "读书、写作上有灵气，学东西快。",
-  "禄神": "靠自己的本事容易站稳脚跟，日子有底。",
-  "将星": "有领导力，能管事、能服众。",
-  "华盖": "清高、爱独处，有艺术或宗教方面的天分。",
-  "驿马": "走动多，出差、搬家、出远门的机会多。",
-  "桃花": "人缘好、异性缘好，也叫“咸池”。",
-  "红鸾": "主婚恋喜事。",
-  "羊刃": "性子刚、冲劲大。用得好是魄力，过头了容易冲动。",
-  "魁罡": "性格刚强果断，爱憎分明，不服软。",
-  "空亡": "这一柱的力量变轻，相关的事要多花些心思去落实。",
-  "格局": "看出生月的地支里藏着哪种十神，哪个透到了天干上，就用它给整张命盘定个基调。月支是辰、戌、丑、未时，里面藏的东西杂，前面加“杂气”两个字。",
-  "外格": "主格局以外，日柱或时柱本身是某种特别的组合，古书单独给它起了名字。算是附加的小特点，不改变主格局。",
-  "魁罡格": "日柱是庚辰、庚戌、壬辰、戊戌之一。性格刚强果断、有威严，不喜欢被人管。",
-  "日贵格": "日柱是丁酉、丁亥、癸巳、癸卯之一，自己坐着贵人。待人温和有气度，难处容易有人帮。",
-  "日德格": "日柱是甲寅、丙辰、戊辰、庚辰、壬戌之一。心地宽厚、做事端正，容易得人信任。",
-  "日刃格": "日柱是丙午、戊午、壬子之一，自己坐着羊刃。性子刚、冲劲足，敢闯敢拼；出手前缓一缓，劲会用得更准。",
-  "金神格": "日柱或时柱是乙丑、己巳、癸酉之一。性格硬、有决断，传统上说要遇到火来炼一炼才成器。",
-  "时上偏财": "出生时辰的天干是偏财，而且命盘里只有这一个。善于抓机会，传统上说晚年和子女辈有财。",
-  "时上一位贵": "出生时辰的天干是七杀，而且命盘里只有这一个。压力集中在一处，处理得好反而成就大。",
-  "六阴朝阳": "辛日生在戊子时。聪明清秀，传统上说适合靠头脑和文字吃饭。",
-  "天元一气": "四柱的天干是同一个字。性格纯粹，认准一个方向就不分心。",
-  "地支一气": "四柱的地支是同一个字。气势集中，适合一门心思做一件事。",
-  "得令": "出生月的地支代表你出生的季节。它的五行和你同类，或者生你，就叫得令：像顺着季节出生，底气更足，所以帮你的力量再加 5%。",
-  "不得令": "出生月的地支代表你出生的季节。它的五行既不和你同类，也不生你，就叫不得令：季节没帮上你，所以不另外加。",
-  "喜用神": "对你命盘最有利的五行。你的力量太多，需要有地方用出去；太少，需要有人养、有人帮。起这个作用的五行就是喜用神。",
-  // 合盘用到的词。合盘页的正文里出现这些词，会自动变成可以点开的解释（见 Rich）
-  "日柱": "出生那天的干支。天干是你自己（日主），地支是日支，对应你最亲近的日常生活。",
-  "日支": "日柱的地支。传统上对应“自己和身边最近的人”，所以看合盘时，两个人的日支合不合、冲不冲，最能看出日常相处的感觉。",
-  "年柱": "出生年的干支。传统上对应早年的家庭环境和成长背景。",
-  "月柱": "出生月的干支。传统上对应做事方式、工作和对钱的看法。",
-  "时柱": "出生时辰的干支。传统上对应对未来的打算、晚辈和中年以后的生活。没填出生时间，就没有这一柱。",
-  "纳音": "给每一对干支起的五行名字，比如“白蜡金”“井泉水”。传统上用年柱的纳音看一个人的底色，是个参考，不是主要依据。",
-  "生肖": "出生年的地支对应的动物。看生肖之间合不合、冲不冲，是最通俗的一种合盘。",
-  "阴阳": "天干地支各分阴阳。这里数四柱八个字里阳多还是阴多：偏阳的人外放、主动，偏阴的人内敛、含蓄，均衡就是两样都有。",
-  "比肩": "和你同五行、同阴阳的字，像并肩的同伴。代表自己人、独立，也代表平起平坐的竞争。",
-  "劫财": "和你同五行、阴阳相反的字，像又亲又爱较劲的伙伴。代表义气、冲劲，也代表争。",
-  "食神": "你生出来的、阴阳和你相同的字。代表享受、才华、从容地表达自己。",
-  "伤官": "你生出来的、阴阳和你相反的字。代表聪明、直接、有话直说，也容易说得太直。",
-  "正财": "你能掌控的、阴阳相反的字。代表踏实、有计划、靠本事挣来的东西。",
-  "偏财": "你能掌控的、阴阳相同的字。代表机会、人脉、大方和灵活。",
-  "正官": "约束你的、阴阳相反的字。代表规矩、责任、稳重，也代表让你端正起来的人。",
-  "七杀": "约束你的、阴阳相同的字。代表压力、魄力，逼你拿出本事的力量。",
-  "正印": "滋养你的、阴阳相反的字。代表被照顾、学习、有依靠的感觉。",
-  "偏印": "滋养你的、阴阳相同的字。代表悟性、爱琢磨，也代表想得深、不太外露。",
-  "比劫": "比肩和劫财的合称，同类。",
-  "食伤": "食神和伤官的合称，你产出的力量。",
-  "财星": "正财和偏财的合称，你能掌控的东西。传统上男命看财星代表伴侣。",
-  "官杀": "正官和七杀的合称，约束你的力量。传统上女命看官杀代表伴侣。",
-  "伴侣星": "传统上男命看财星、女命看官杀，代表命里的伴侣。对方的日主正好是这颗星，说明对方正落在你命里“伴侣”的位置上。",
-  "天干五合": "甲己、乙庚、丙辛、丁壬、戊癸，这五对天干会互相吸引。传统上叫“合”，像两个人被拉到一起，容易亲近。",
-  "相合": "两个字互相吸引、靠拢。传统上表示和谐、亲近。",
-  "六合": "地支里子丑、寅亥、卯戌、辰酉、巳申、午未这六对，会互相靠拢，传统上表示和谐、亲近。",
-  "合化": "两个字相合以后变成另一种五行。能不能真的“化”，要看出生月的支持，这里只看相合本身。",
-  "半合": "申子辰、寅午戌、巳酉丑、亥卯未是四个“三合局”，三个字齐了力量才完整。碰上其中两个，叫半合，像有共同的方向。",
-  "相冲": "两个地支方向相对，比如子和午。传统上表示变动、碰撞，也常带来转机。",
-  "相刑": "寅巳申、丑戌未、子卯这几组地支之间的“刑”，传统上表示磨擦、纠缠。不是坏事的预告，只说明相处里有容易磨人的地方。",
-  "相害": "子未、丑午、寅巳、卯辰、申亥、酉戌这几对，传统上叫“害”，表示暗暗的妨碍和在意，不吵起来，但会放在心里。",
-  "相破": "子酉、卯午、辰丑、未戌、寅亥、巳申这几对，传统上叫“破”，表示小的打乱、变动，力量比冲轻。",
-  "相生": "五行里一个养着另一个：木生火、火生土、土生金、金生水、水生木。放到两个人身上，是一方在滋养另一方。",
-  // 下面几个是对比表里的小标记，点开看意思
-  "合": "两个字互相吸引、靠拢，传统上表示亲近、和谐。",
-  "刑": "地支之间的磨擦，传统上叫“刑”，说明相处里有容易磨人的地方。",
-  "害": "地支之间暗暗的妨碍，传统上叫“害”，表示心里容易在意对方的小地方。",
-  "破": "地支之间小的打乱，传统上叫“破”，力量比冲轻。",
-  "生": "五行里一个养着另一个：木生火、火生土、土生金、金生水、水生木。放到两个人身上，是一方在滋养另一方。",
-  "管": "五行里一个管着另一个：木管土、土管水、水管火、火管金、金管木，传统上叫“克”。这不是坏事：堤坝管着水，水才能灌溉。放到两个人身上，是一方更常给另一方定方向、立规矩。",
-  "同": "两边是同一个字，或同一种五行。像照镜子，很懂对方，盲点也一样。",
-};
 // 注意：模板里一律写 className，不写 class。Popover 这类组件开关时会改子元素的 className，
 // 写成 class 会在关闭后被清空，按钮退回浏览器默认样式
 function Term({ t, children, className }) {
@@ -4029,11 +3940,6 @@ function usePaid(data, rep) {
       const content = await fetchContent("themes", body, "完整版");
       if (gen !== loadGen.current) return;
       if (body.peek) content.preview = true;
-      // 59.9 那一档解锁后能看完整命盘。解释卡的字在浏览器里按这张盘现算，加进这一档。
-      if (content?.size && !content.size.plateInBook) {
-        content.size.book = Math.round((Number(content.size.book) || 0) + plateChars(rep));
-        content.size.plateInBook = true;
-      }
       setFull(content);
       publishPeek("chart", content);
       setState("idle");
@@ -5025,31 +4931,12 @@ function InviteSheet({ text, url, onClose }) {
   <//>`;
 }
 
-function plateLines(rep) {
-  const lines = [];
-  // 神煞和干支关系先写：免费页已经讲过十神，这两样是另一层。
-  for (const t of rep.table) {
-    if (t.unknown) continue;
-    const n = (t.shensha || []).find((x) => SHA_USE[x]);
-    if (n) { lines.push(`${n}：${SHA_USE[n]}`); break; }
-  }
-  if (rep.ganzhi[0]) lines.push(relText(rep.ganzhi[0]));
-  for (const t of rep.table) {
-    if (t.unknown || t.key === "day") continue;
-    const say = POS_SAY[t.key + "-gan"];
-    if (say && GOD_HERE[t.shishen]) { lines.push(`${say}${GOD_HERE[t.shishen]}。`); break; }
-  }
-  for (const t of rep.table) {
-    if (t.unknown) continue;
-    const say = POS_SAY[t.key + "-zhi"], god = t.cangShishen[0];
-    if (say && GOD_HERE[god]) { lines.push(`${say}${GOD_HERE[god]}。`); break; }
-  }
-  return lines.filter(Boolean);
-}
-
 function ChartWords({ data, rep }) {
   const tick = useOwnTick();
   const [key, setKey] = useState(null);
+  const [words, setWords] = useState(null);
+  const [err, setErr] = useState("");
+  const [denied, setDenied] = useState(false);
   useEffect(() => {
     let stop = false;
     chartKeyInBrowser(chartOf(data, rep)).then((k) => { if (!stop) setKey(k); });
@@ -5057,15 +4944,31 @@ function ChartWords({ data, rep }) {
   }, [rep]);
   const on = !!(key && covers(ownRead(), key, "plate"));
   useEffect(() => {
-    if (on) return;
-    const lines = plateLines(rep);
-    if (lines.length) publishPeek("plate", { lines, said: freeSaid(rep) });
-  }, [on, rep, tick]);
-  if (!on) return html`<${BuyRow} id="plate" extra=${{ onPaid: async () => { if (key) grantOwn("plate", key); } }} />`;
+    if (!key) return;
+    let stop = false;
+    setErr("");
+    setDenied(false);
+    const chart = chartOf(data, rep);
+    const body = on ? { ...chart, holder: payHolder() } : { ...chart, peek: true };
+    fetchContent("plate", body, "完整版").then((c) => {
+      if (stop) return;
+      if (on) { setWords(c); return; }
+      setWords(null);
+      if (c.lines?.length) publishPeek("plate", { lines: c.lines, size: c.size, said: freeSaid(rep) });
+    }).catch((e) => {
+      if (stop) return;
+      if (e.need === "sku") { setWords(null); setDenied(true); return; }
+      if (on) setErr(e.message);
+    });
+    return () => { stop = true; };
+  }, [key, on, rep, tick]);
+  if (!on || denied) return html`<${BuyRow} id="plate" extra=${{ onPaid: async () => { if (key) grantOwn("plate", key); } }} />`;
+  if (err) return html`<p className="cap">${err}</p>`;
+  if (!words?.cards) return null;
   return html`<${React.Fragment}>
-    <${PillarReading} rep=${rep} />
-    <${ShenshaList} rep=${rep} />
-    <${GanzhiRelations} rep=${rep} />
+    <${PillarReading} words=${words} />
+    <${ShenshaList} words=${words} />
+    <${GanzhiRelations} words=${words} />
   <//>`;
 }
 
@@ -5099,37 +5002,7 @@ function ChartPage({ data, rep }) {
   </section>`;
 }
 
-// 四柱各说什么：每一柱传统上对应的人生阶段和关系，再看这一柱天干、地支对你是哪种十神
-const PILLAR_AREA = {
-  year: { name: "年柱", ages: "大约 1–16 岁", area: "祖上、父母和你小时候的家", say: "它说的是你从哪里来：小时候家里的氛围，长辈给你留下了什么。" },
-  month: { name: "月柱", ages: "大约 17–32 岁", area: "父母兄弟、工作和收入", say: "它是整张命盘的根，也最能看出你出去闯的那些年，靠什么立足。" },
-  day: { name: "日柱", ages: "大约 33–48 岁", area: "你自己和伴侣", say: "天干就是你，地支是配偶宫，说的是你最亲近的关系和中年的日子。" },
-  hour: { name: "时柱", ages: "大约 49 岁以后", area: "子女、晚辈和晚年", say: "它说的是你往后的日子，和你留给下一代的东西。" },
-};
-// 某种十神落在某一柱时，这一块生活多出来的样子
-const GOD_HERE = {
-  比肩: "这一块里同辈多、靠自己，凡事想自己拿主意",
-  劫财: "这一块里有竞争、有比较，也有一起拼的伙伴",
-  食神: "这一块里有享受、有手艺，日子过得有滋味",
-  伤官: "这一块里有才华、有想法，也容易和规矩较劲",
-  正财: "这一块里讲实在、讲经营，钱和日子都过得有数",
-  偏财: "这一块里机会多、往来多，出手也大方",
-  正官: "这一块里讲规矩、讲名声，有人管也有人托付",
-  七杀: "这一块里压力大、挑战多，也逼出本事",
-  正印: "这一块里有人照顾、有人教，心里有依靠",
-  偏印: "这一块里想得深、爱独处，常有独特的看法",
-};
-// 生辰解析卡片：一个位置一张卡（年干、年支、月干、月支、日柱、时干、时支），写位置、十神、这个十神的意思，再说落在这里是什么样
-const POS_SAY = {
-  "year-gan": "年干看小时候外面看到的家境，和长辈给你的印象。",
-  "year-zhi": "年支看家里的根基，和祖辈留给你的东西。",
-  "month-gan": "月干看你在外做事、工作上露出来的样子。",
-  "month-zhi": "月支是整张命盘的根，也最能看出你靠什么立足。",
-  "day-zhi": "日支是配偶宫，看你最亲近的关系，和中年的日子。",
-  "hour-gan": "时干看你对往后的打算，和你与晚辈的关系。",
-  "hour-zhi": "时支看晚年的日子，和你留给下一代的东西。",
-};
-function PillarCard({ pos, name, gz, el, god, say }) {
+function PillarCard({ name, gz, el, god, say, here }) {
   const [more, setMore] = useState(false);
   const v = VOICES[god];
   // 整张卡都能点：点哪儿都展开 / 收起；点十神名字（要看解释）不触发
@@ -5137,160 +5010,59 @@ function PillarCard({ pos, name, gz, el, god, say }) {
   return html`<div className=${"pc" + (v ? " pc-tap" : "")} onClick=${flip}>
     <div className="pc-head"><span className=${"pc-ico e-" + el} aria-hidden="true">${gz}</span><p className="pc-t">${name}<i>·</i><${Term} t=${god} /></p></div>
     <p className="pc-def">${TERMS[god]}</p>
-    <p className="pc-body">${say} ${GOD_HERE[god]}。${more && v ? `用得好时，${v.good}；用过头时，${v.over}。` : ""}${v && html`<button type="button" className="pc-more" onClick=${() => setMore(!more)}>${more ? "收起" : "…全文"}</button>`}</p>
+    <p className="pc-body">${say} ${here}。${more && v ? `用得好时，${v.good}；用过头时，${v.over}。` : ""}${v && html`<button type="button" className="pc-more" onClick=${() => setMore(!more)}>${more ? "收起" : "…全文"}</button>`}</p>
   </div>`;
 }
-function PillarReading({ rep }) {
-  const cards = [];
-  for (const t of rep.table) {
-    const a = PILLAR_AREA[t.key];
-    if (t.unknown) continue;
-    if (t.key !== "day") cards.push({ key: t.key + "-gan", name: a.name.replace("柱", "干"), gz: t.gan, el: t.ganEl, god: t.shishen });
-    cards.push({ key: t.key + "-zhi", name: a.name.replace("柱", "支"), gz: t.zhi, el: t.zhiEl, god: t.cangShishen[0] });
-  }
-  const dayEl = rep.table.find((t) => t.key === "day");
-  const unknown = rep.table.filter((t) => t.unknown).map((t) => PILLAR_AREA[t.key].name);
+function PillarReading({ words }) {
   return html`<div className="pr">
     <h3 className="gz-title">生辰解析</h3>
-    <p className="lead">每个位置一张卡：先看它落了哪种十神，再看这一块生活因此多出来的样子。天干是露在外面的，地支里主要藏着的那个字是里面的。</p>
-    <p className="cap">日干“<${Gz} s=${dayEl.gan} />”就是你自己，不单列。</p>
-    <div className="pc-list">${cards.map((c) => html`<${PillarCard} key=${c.key} ...${c} say=${POS_SAY[c.key]} />`)}</div>
-    ${unknown.length > 0 && html`<p className="cap" style=${{ marginTop: 10 }}>不知道出生时间，${unknown.join("、")}空着，对应的两张卡没有。</p>`}
+    <p className="lead">${words.text.cardLead}</p>
+    <p className="cap">日干“<${Gz} s=${words.dayGan} />”就是你自己，不单列。</p>
+    <div className="pc-list">${words.cards.map((c) => html`<${PillarCard} key=${c.key} ...${c} />`)}</div>
+    ${words.text.unknown && html`<p className="cap" style=${{ marginTop: 10 }}>${words.text.unknown}</p>`}
   </div>`;
 }
 
-// 命盘里有的神煞：说明 + 落在哪一柱 + 怎么用
-const SHA_USE = {
-  天乙贵人: "遇到难处别一个人扛，开口求助，往往有人愿意帮。",
-  天德贵人: "多行善、多帮人，这份厚道会回到你身上。",
-  月德贵人: "待人和气，就是你最好的护身符。",
-  太极贵人: "可以给自己留一点读哲学、想大问题的时间。",
-  文昌贵人: "适合多读书、多写东西，考试和学习容易出成绩。",
-  禄神: "把一门本事练扎实，它会一直养着你。",
-  将星: "有机会带人、管事时，不妨接下来。",
-  华盖: "独处不是孤僻，给自己留一块安静的地方。",
-  驿马: "换城市、出差、远行，常常带来新机会。",
-  桃花: "好人缘可以用在工作和交友上，感情里留意分寸。",
-  红鸾: "遇到合适的人，可以大方往前走。",
-  羊刃: "冲劲用在正事上是魄力，冲之前先缓一秒。",
-  魁罡: "有主见是好事，关键时刻也听听别人的话。",
-  空亡: "不用太担心，它只是提醒：这一柱对应的人和事，别想当然，多确认一次。",
-};
-function ShenshaList({ rep }) {
-  const NAME = { year: "年柱", month: "月柱", day: "日柱", hour: "时柱" };
-  const at = {};
-  for (const t of rep.table) if (!t.unknown) for (const n of t.shensha) (at[n] ||= []).push(NAME[t.key]);
-  const names = Object.keys(at);
+function ShenshaList({ words }) {
   return html`<div className="pr">
     <h3 className="gz-title">你命盘里的神煞</h3>
-    ${names.length ? html`<${React.Fragment}>
-      <p className="lead">神煞是古人归纳的记号，当作性格和运势的提示看。落在哪一柱，就和那一柱对应的人生阶段、身边的人更有关。</p>
-      <ul className="gz-rels">${names.map((n) => html`<li key=${n}>
-        <span className=${"rel-tag " + (["羊刃", "魁罡", "空亡"].includes(n) ? "clash" : "good")}>${n.replace("贵人", "")}</span>
+    ${words.sha.length ? html`<${React.Fragment}>
+      <p className="lead">${words.text.shaLead}</p>
+      <ul className="gz-rels">${words.sha.map((x) => html`<li key=${x.name}>
+        <span className=${"rel-tag " + (["羊刃", "魁罡", "空亡"].includes(x.name) ? "clash" : "good")}>${x.name.replace("贵人", "")}</span>
         <div>
-          <p className="gz-name"><b>${n}</b><span className="gz-where">${at[n].join(" · ")}</span></p>
-          <p className="gz-text">${TERMS[n]}${SHA_USE[n]}</p>
+          <p className="gz-name"><b>${x.name}</b><span className="gz-where">${x.at.join(" · ")}</span></p>
+          <p className="gz-text">${TERMS[x.name]}${x.use}</p>
         </div>
       </li>`)}</ul><//>`
-      : html`<p className="cap">常见的 14 个神煞，你的命盘里都没有。这不是坏事，说明命盘比较“素”，更看五行和十神本身。</p>`}
+      : html`<p className="cap">${words.text.shaNone}</p>`}
   </div>`;
 }
 
 // 四柱之间的合、冲、刑、害、破：天干一组、地支一组，每条一句白话
 const REL_GOOD = ["合", "三合", "半合", "三会"];
-function relText(x) {
-  switch (x.kind) {
-    case "合": return x.part === "干"
-      ? `两个天干互相吸引、绑在一起，各自原本的作用会变弱。合起来有往${x.hua}转化的倾向，${x.huaOk ? `出生月正好属${x.hua}，有真正化成${x.hua}的条件。` : `但出生月不属${x.hua}，多半只合不化。`}`
-      : "两个地支互相吸引、合在一起，表示牵绊、合作，关系比较融洽。";
-    case "冲": return x.part === "干" ? "两个天干方向相反、互相顶着，表示想法上会来回权衡。" : "方向正好相对，表示变动多，也常带来走动和转机。";
-    case "刑": return x.name.includes("自刑") ? "同一个字重复出现，表示对自己要求高、容易想得多。"
-      : `互相较劲，叫“${x.sub}”。传统上表示人际上容易有摩擦，多沟通就能化解。`;
-    case "害": return "暗中互相牵制，像关系里没说开的小心结。";
-    case "破": return "力量较轻的冲撞，表示计划可能要调整，留点余地会更从容。";
-    case "三合": return `三个地支合成一股${x.el}的力量，命盘里的${x.el}因此更旺。`;
-    case "半合": return `三合局只凑齐两个字，也会聚出一股${x.el}的力量，但比三合弱。`;
-    case "三会": return `同一个季节的三个字会齐，${x.el}的力量非常集中。`;
-    default: return "";
-  }
-}
-// 每条关系后面再接一句：落到生活里可以怎么做。涉及日柱时，多半和你自己、伴侣有关
-function relTip(x) {
-  const me = x.where.includes("日");
-  switch (x.kind) {
-    case "合": case "三合": case "半合": case "三会":
-      return me ? "牵到日柱，说明你和身边亲近的人缘分深，值得好好珍惜。" : "这股合力是助力，相关的人和事容易互相成全。";
-    case "冲": return me ? "冲到日柱，你自己或亲密关系里节奏多变，变的时候先稳住自己，再一起商量。" : "变动不全是坏事，很多转机就藏在变动里，留一点弹性就好。";
-    case "刑": return "遇到摩擦时，先把话说开，比憋着强。";
-    case "害": return "心里有疙瘩时，早点说出来，小结就不会变大。";
-    case "破": return "做计划时多留一条后路，变了也不慌。";
-    default: return "";
-  }
-}
-function GanzhiRelations({ rep }) {
+function GanzhiRelations({ words }) {
   const where = (w) => [...w].map((c) => c + "柱").join(" · ");
   const group = (part, empty) => {
-    const items = rep.ganzhi.filter((x) => x.part === part);
+    const items = words.rels.filter((x) => x.part === part);
     return html`<div className="gz-group">
       <h3>${part === "干" ? "天干" : "地支"}</h3>
       ${items.length ? html`<ul className="gz-rels">${items.map((x, i) => html`<li key=${i}>
         <span className=${"rel-tag " + (REL_GOOD.includes(x.kind) ? "good" : "clash")}>${x.kind}</span>
         <div>
           <p className="gz-name"><b><${Gz} s=${x.name} /></b><span className="gz-where">${where(x.where)}${x.near ? "" : "，隔着一柱，作用弱一些"}</span></p>
-          <p className="gz-text">${relText(x)}${relTip(x)}</p>
+          <p className="gz-text">${x.text}${x.tip}</p>
         </div>
       </li>`)}</ul>` : html`<p className="cap">${empty}</p>`}
     </div>`;
   };
   return html`<div className="gz-analysis">
     <h3 className="gz-title">干支之间的关系</h3>
-    <p className="lead">只看四柱之间，不含大运、流年。</p>
-    ${group("干", "四柱天干之间没有相合或相冲。")}
-    ${group("支", "四柱地支之间没有合、冲、刑、害、破。")}
+    <p className="lead">${words.text.relLead}</p>
+    ${group("干", words.text.noGan)}
+    ${group("支", words.text.noZhi)}
   </div>`;
 }
-// 完整命盘解锁后能读到的字：生辰解析的每张卡（含点开的全文）、神煞、干支关系。上面的命盘表免费，不算。
-function plateChars(rep) {
-  if (!rep?.table) return 0;
-  const han = (s) => (String(s || "").match(/[\u4e00-\u9fff]/g) || []).length;
-  const bits = ["生辰解析", "每个位置一张卡：先看它落了哪种十神，再看这一块生活因此多出来的样子。天干是露在外面的，地支里主要藏着的那个字是里面的。"];
-  const dayEl = rep.table.find((t) => t.key === "day");
-  if (dayEl) bits.push(`日干${dayEl.gan}就是你自己，不单列。`);
-  for (const t of rep.table) {
-    const a = PILLAR_AREA[t.key];
-    if (!a || t.unknown) continue;
-    const card = (key, name, god) => {
-      const v = VOICES[god];
-      bits.push(name, god, TERMS[god], POS_SAY[key], GOD_HERE[god]);
-      if (v) bits.push(`用得好时，${v.good}；用过头时，${v.over}。`);
-    };
-    if (t.key !== "day") card(t.key + "-gan", a.name.replace("柱", "干"), t.shishen);
-    card(t.key + "-zhi", a.name.replace("柱", "支"), t.cangShishen[0]);
-  }
-  const unknown = rep.table.filter((t) => t.unknown).map((t) => PILLAR_AREA[t.key]?.name).filter(Boolean);
-  if (unknown.length) bits.push(`不知道出生时间，${unknown.join("、")}空着，对应的两张卡没有。`);
-  bits.push("你命盘里的神煞");
-  const pillarName = { year: "年柱", month: "月柱", day: "日柱", hour: "时柱" };
-  const at = {};
-  for (const t of rep.table) if (!t.unknown) for (const n of t.shensha || []) (at[n] ||= []).push(pillarName[t.key]);
-  const sha = Object.keys(at);
-  if (sha.length) {
-    bits.push("神煞是古人归纳的记号，当作性格和运势的提示看。落在哪一柱，就和那一柱对应的人生阶段、身边的人更有关。");
-    for (const n of sha) bits.push(n, at[n].join(""), TERMS[n], SHA_USE[n]);
-  } else bits.push("常见的 14 个神煞，你的命盘里都没有。这不是坏事，说明命盘比较“素”，更看五行和十神本身。");
-  bits.push("干支之间的关系", "只看四柱之间，不含大运、流年。");
-  for (const part of ["干", "支"]) {
-    bits.push(part === "干" ? "天干" : "地支");
-    const items = (rep.ganzhi || []).filter((x) => x.part === part);
-    if (!items.length) bits.push(part === "干" ? "四柱天干之间没有相合或相冲。" : "四柱地支之间没有合、冲、刑、害、破。");
-    for (const x of items) {
-      const where = [...x.where].map((c) => c + "柱").join("");
-      bits.push(x.kind, x.name, where, x.near ? "" : "隔着一柱，作用弱一些", relText(x), relTip(x));
-    }
-  }
-  return bits.reduce((n, s) => n + han(s), 0);
-}
-
 // ---------------------------------------------------------------------------
 // 大运流年页：大运一排 → 点一段，下面出这 10 年的流年 → 点一年，再出 12 个月的流月。
 // 每一层选中的那一格，下面有白话解析，和命盘四柱（以及上一层）的合、冲、刑、害、破也一条条列出来
@@ -5665,9 +5437,110 @@ const CATALOG = {
   family3: { name: "全部大运 × 3", fen: 12900, slots: 3, pay: "家人包" },
   family5: { name: "全部大运 × 5", fen: 19900, slots: 5, pay: "家人包" },
 };
+// 每项内容能被哪些项目打开，页面和服务器都读这一份。today 和 month 是会员内容，不单独卖。
+const OPEN_BY = {
+  plate: ["plate", "themes", "decade", "book", "month"],
+  year: ["year", "themes", "decade", "book", "month", "yearMember"],
+  themes: ["themes", "decade", "book", "month"],
+  decade: ["decade", "book", "month"],
+  book: ["book"],
+  today: ["month", "yearMember"],
+  month: ["month", "yearMember"],
+  pair: ["pair"],
+};
+const opensWith = (owned, id) => (OPEN_BY[id] || []).some((sku) => owned.has(sku));
 const MEMBER_PERKS = [["today", "今天"], ["near", "近期关系"], ["months", "今年每个月"], ["decade", "现在这段"], ["early", "新功能先开放"]];
 
-return { CATALOG, MEMBER_PERKS };
+return { CATALOG, OPEN_BY, opensWith, MEMBER_PERKS };
+})();
+M["terms"] = (() => {
+// 术语解释，免费内容。页面和服务器（算字数）都读这一份。
+const TERMS = {
+  "日主": "日柱的天干，代表你自己。整份报告都是从它出发，看别的字对你是帮还是耗。",
+  "五行": "木、火、土、金、水。古人用这 5 种东西之间谁养谁、谁管谁，来描述力量怎么流动。",
+  "十神": "按和你的关系给别的字起的名字：滋养你、你产出、约束你、你掌控、和你同类。每种再按阴阳分两个，一共 10 个。",
+  "大运": "按 10 年一段划分的人生阶段，每段有一组干支，像一段时间的大环境。",
+  "冲": "两个地支方向相对，比如子水和午火。传统上表示变动，变动也常带来转机。",
+  "真太阳时": "按出生地经度校正后的实际时间。北京时间按东经 120° 算，越往西差得越多，新疆能差出 1 个时辰（2 小时）。",
+  "藏干": "地支里藏着的天干。比如“未”是土，里面还藏着一点火和木。算五行多少时会算进去。",
+  "流年": "每一年自己的干支。今年和你命盘里的字怎么互动，就是这一年的“天气”。",
+  "干神": "天干对你（日主）来说是哪一种十神。",
+  "支神": "地支里藏的天干，对你（日主）来说各是哪一种十神。",
+  "神煞": "古人从干支组合里归纳出来的一些记号，比如贵人、桃花、驿马。流派多、说法杂，当作性格和运势的提示看就好。",
+  "天乙贵人": "最常说的贵人星。遇到难处时，容易有人搭把手。",
+  "天德贵人": "心地仁厚。传统上认为有它的人，遇事多能平稳度过。",
+  "月德贵人": "和天德相近，性情温和，待人和善也容易被善待。",
+  "太极贵人": "聪明好学，对哲学、玄学、宗教这类深的东西有兴趣。",
+  "文昌贵人": "读书、写作上有灵气，学东西快。",
+  "禄神": "靠自己的本事容易站稳脚跟，日子有底。",
+  "将星": "有领导力，能管事、能服众。",
+  "华盖": "清高、爱独处，有艺术或宗教方面的天分。",
+  "驿马": "走动多，出差、搬家、出远门的机会多。",
+  "桃花": "人缘好、异性缘好，也叫“咸池”。",
+  "红鸾": "主婚恋喜事。",
+  "羊刃": "性子刚、冲劲大。用得好是魄力，过头了容易冲动。",
+  "魁罡": "性格刚强果断，爱憎分明，不服软。",
+  "空亡": "这一柱的力量变轻，相关的事要多花些心思去落实。",
+  "格局": "看出生月的地支里藏着哪种十神，哪个透到了天干上，就用它给整张命盘定个基调。月支是辰、戌、丑、未时，里面藏的东西杂，前面加“杂气”两个字。",
+  "外格": "主格局以外，日柱或时柱本身是某种特别的组合，古书单独给它起了名字。算是附加的小特点，不改变主格局。",
+  "魁罡格": "日柱是庚辰、庚戌、壬辰、戊戌之一。性格刚强果断、有威严，不喜欢被人管。",
+  "日贵格": "日柱是丁酉、丁亥、癸巳、癸卯之一，自己坐着贵人。待人温和有气度，难处容易有人帮。",
+  "日德格": "日柱是甲寅、丙辰、戊辰、庚辰、壬戌之一。心地宽厚、做事端正，容易得人信任。",
+  "日刃格": "日柱是丙午、戊午、壬子之一，自己坐着羊刃。性子刚、冲劲足，敢闯敢拼；出手前缓一缓，劲会用得更准。",
+  "金神格": "日柱或时柱是乙丑、己巳、癸酉之一。性格硬、有决断，传统上说要遇到火来炼一炼才成器。",
+  "时上偏财": "出生时辰的天干是偏财，而且命盘里只有这一个。善于抓机会，传统上说晚年和子女辈有财。",
+  "时上一位贵": "出生时辰的天干是七杀，而且命盘里只有这一个。压力集中在一处，处理得好反而成就大。",
+  "六阴朝阳": "辛日生在戊子时。聪明清秀，传统上说适合靠头脑和文字吃饭。",
+  "天元一气": "四柱的天干是同一个字。性格纯粹，认准一个方向就不分心。",
+  "地支一气": "四柱的地支是同一个字。气势集中，适合一门心思做一件事。",
+  "得令": "出生月的地支代表你出生的季节。它的五行和你同类，或者生你，就叫得令：像顺着季节出生，底气更足，所以帮你的力量再加 5%。",
+  "不得令": "出生月的地支代表你出生的季节。它的五行既不和你同类，也不生你，就叫不得令：季节没帮上你，所以不另外加。",
+  "喜用神": "对你命盘最有利的五行。你的力量太多，需要有地方用出去；太少，需要有人养、有人帮。起这个作用的五行就是喜用神。",
+  // 合盘用到的词。合盘页的正文里出现这些词，会自动变成可以点开的解释（见 Rich）
+  "日柱": "出生那天的干支。天干是你自己（日主），地支是日支，对应你最亲近的日常生活。",
+  "日支": "日柱的地支。传统上对应“自己和身边最近的人”，所以看合盘时，两个人的日支合不合、冲不冲，最能看出日常相处的感觉。",
+  "年柱": "出生年的干支。传统上对应早年的家庭环境和成长背景。",
+  "月柱": "出生月的干支。传统上对应做事方式、工作和对钱的看法。",
+  "时柱": "出生时辰的干支。传统上对应对未来的打算、晚辈和中年以后的生活。没填出生时间，就没有这一柱。",
+  "纳音": "给每一对干支起的五行名字，比如“白蜡金”“井泉水”。传统上用年柱的纳音看一个人的底色，是个参考，不是主要依据。",
+  "生肖": "出生年的地支对应的动物。看生肖之间合不合、冲不冲，是最通俗的一种合盘。",
+  "阴阳": "天干地支各分阴阳。这里数四柱八个字里阳多还是阴多：偏阳的人外放、主动，偏阴的人内敛、含蓄，均衡就是两样都有。",
+  "比肩": "和你同五行、同阴阳的字，像并肩的同伴。代表自己人、独立，也代表平起平坐的竞争。",
+  "劫财": "和你同五行、阴阳相反的字，像又亲又爱较劲的伙伴。代表义气、冲劲，也代表争。",
+  "食神": "你生出来的、阴阳和你相同的字。代表享受、才华、从容地表达自己。",
+  "伤官": "你生出来的、阴阳和你相反的字。代表聪明、直接、有话直说，也容易说得太直。",
+  "正财": "你能掌控的、阴阳相反的字。代表踏实、有计划、靠本事挣来的东西。",
+  "偏财": "你能掌控的、阴阳相同的字。代表机会、人脉、大方和灵活。",
+  "正官": "约束你的、阴阳相反的字。代表规矩、责任、稳重，也代表让你端正起来的人。",
+  "七杀": "约束你的、阴阳相同的字。代表压力、魄力，逼你拿出本事的力量。",
+  "正印": "滋养你的、阴阳相反的字。代表被照顾、学习、有依靠的感觉。",
+  "偏印": "滋养你的、阴阳相同的字。代表悟性、爱琢磨，也代表想得深、不太外露。",
+  "比劫": "比肩和劫财的合称，同类。",
+  "食伤": "食神和伤官的合称，你产出的力量。",
+  "财星": "正财和偏财的合称，你能掌控的东西。传统上男命看财星代表伴侣。",
+  "官杀": "正官和七杀的合称，约束你的力量。传统上女命看官杀代表伴侣。",
+  "伴侣星": "传统上男命看财星、女命看官杀，代表命里的伴侣。对方的日主正好是这颗星，说明对方正落在你命里“伴侣”的位置上。",
+  "天干五合": "甲己、乙庚、丙辛、丁壬、戊癸，这五对天干会互相吸引。传统上叫“合”，像两个人被拉到一起，容易亲近。",
+  "相合": "两个字互相吸引、靠拢。传统上表示和谐、亲近。",
+  "六合": "地支里子丑、寅亥、卯戌、辰酉、巳申、午未这六对，会互相靠拢，传统上表示和谐、亲近。",
+  "合化": "两个字相合以后变成另一种五行。能不能真的“化”，要看出生月的支持，这里只看相合本身。",
+  "半合": "申子辰、寅午戌、巳酉丑、亥卯未是四个“三合局”，三个字齐了力量才完整。碰上其中两个，叫半合，像有共同的方向。",
+  "相冲": "两个地支方向相对，比如子和午。传统上表示变动、碰撞，也常带来转机。",
+  "相刑": "寅巳申、丑戌未、子卯这几组地支之间的“刑”，传统上表示磨擦、纠缠。不是坏事的预告，只说明相处里有容易磨人的地方。",
+  "相害": "子未、丑午、寅巳、卯辰、申亥、酉戌这几对，传统上叫“害”，表示暗暗的妨碍和在意，不吵起来，但会放在心里。",
+  "相破": "子酉、卯午、辰丑、未戌、寅亥、巳申这几对，传统上叫“破”，表示小的打乱、变动，力量比冲轻。",
+  "相生": "五行里一个养着另一个：木生火、火生土、土生金、金生水、水生木。放到两个人身上，是一方在滋养另一方。",
+  // 下面几个是对比表里的小标记，点开看意思
+  "合": "两个字互相吸引、靠拢，传统上表示亲近、和谐。",
+  "刑": "地支之间的磨擦，传统上叫“刑”，说明相处里有容易磨人的地方。",
+  "害": "地支之间暗暗的妨碍，传统上叫“害”，表示心里容易在意对方的小地方。",
+  "破": "地支之间小的打乱，传统上叫“破”，力量比冲轻。",
+  "生": "五行里一个养着另一个：木生火、火生土、土生金、金生水、水生木。放到两个人身上，是一方在滋养另一方。",
+  "管": "五行里一个管着另一个：木管土、土管水、水管火、火管金、金管木，传统上叫“克”。这不是坏事：堤坝管着水，水才能灌溉。放到两个人身上，是一方更常给另一方定方向、立规矩。",
+  "同": "两边是同一个字，或同一种五行。像照镜子，很懂对方，盲点也一样。",
+};
+
+return { TERMS };
 })();
 M["tyme4ts"] = (() => {
 // tyme4ts 1.5.4（6tail 作者，MIT 协议）的原版 ESM 文件，一个字没改，网站的日历、节气、农历、干支、起运、大运都靠它。
