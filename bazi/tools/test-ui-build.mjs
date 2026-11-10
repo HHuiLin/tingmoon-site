@@ -31,4 +31,9 @@ ok("这台设备已有命盘时，第一眼就用它，不先挂首页山水", /
 const pair = readFileSync(join(root, "src/ui/60-pair.js"), "utf8");
 ok("合盘和近期关系的遮挡用自己的开头", /id === "pair"/.test(buy) && /id === "month"/.test(buy) && /publishPeek\("pair"/.test(pair) && /publishPeek\("month"/.test(pair) && /publishPeek\("chart"/.test(readFileSync(join(root, "src/ui/50-themes-paid.js"), "utf8")));
 ok("换一对人时不先把开头清成假横线", !/publishPeek\("pair", null\)/.test(pair) && !/publishPeek\("month", null\)/.test(pair));
+ok("没开通时今天排在性格卡后面，开通了在前面", /paid\.owned\("today"\) && html`<\$\{Today\}[^`]*`\}\s*<\$\{Cover\}[^\n]*\n\s*\$\{!paid\.owned\("today"\) && html`<\$\{Today\}/.test(readFileSync(join(root, "src/ui/40-report.js"), "utf8") + app));
+ok("性格卡标题下面接日柱第一句", /sum-title">\$\{t\.title\}<\/h2>\s*\$\{line !== "" && html`<p className="sum-day">/.test(summary));
+ok("互相照顾、商量着来不会显示成对方", /r\.who === "both" \? 2/.test(pair));
+ok("切换页面时标签栏宽度不变", !/pair-bar/.test(app) && !/pair-bar|\.page-tabs \{ max-width/.test(css));
+ok("宽屏也是单栏，出生信息不在左边", !/grid-template-columns: 22rem/.test(css));
 process.exit(failed ? 1 : 0);

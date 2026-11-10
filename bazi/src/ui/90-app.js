@@ -19,8 +19,9 @@ function Report({ data, page, go }) {
   const onShare = data.sample ? null : (start) => setShare({ start });
   return html`<div className="report">
     ${seen.has("main") && html`<div className="page" hidden=${page !== "main"}>
-      <${Today} paid=${paid} />
+      ${paid.owned("today") && html`<${Today} paid=${paid} />`}
       <${Cover} data=${data} rep=${rep} onShare=${onShare} />
+      ${!paid.owned("today") && html`<${Today} paid=${paid} />`}
       <${Cycle} rep=${rep} />
       <${Voices} data=${data} rep=${rep} go=${go} onShare=${onShare} />
       <${Stages} data=${data} rep=${rep} paid=${paid} />
@@ -158,7 +159,7 @@ function App() {
   <${ConfigProvider} theme=${uiTheme}>
   <${AcctCtx.Provider} value=${acct}>
     <${AccountLayer} />
-    <header className=${"bar" + (page === "pair" ? " pair-bar" : "")}>
+    <header className="bar">
       <div className="bar-in"><${BackHome} /><span className="brand">白话命书</span><${BarBuys} /><${AccountChip} /></div>
       ${!intro && html`<${PageTabs} page=${page} go=${go} />`}
     </header>

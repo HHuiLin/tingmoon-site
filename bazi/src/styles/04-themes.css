@@ -102,6 +102,9 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .th-card .th-more { color: var(--ink-2); font-size: .94rem; }
 /* 难的时候：几块平铺，不用卡片框，读起来像一封信 */
 .today { margin-bottom: 8px; padding: 16px 18px; border-radius: 10px; border: 1px solid var(--line); border: 1px solid color-mix(in srgb, var(--copper) 45%, var(--line)); background: color-mix(in srgb, var(--copper-soft) 55%, var(--surface)); display: grid; gap: 6px; }
+#cover + .today { margin-top: 56px; }
+.page > .today:first-child { margin-top: 24px; }
+@media (max-width: 599px) { #cover + .today { margin-top: 36px; } }
 .today-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .today-head b { font-family: var(--serif); font-size: 1.15rem; color: var(--copper); letter-spacing: .12em; }
 .today-head .wx { margin-left: auto; margin-right: 0; }

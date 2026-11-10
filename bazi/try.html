@@ -163,8 +163,8 @@ p { margin: 0; }
 .lz-likai #root { opacity: 0; filter: blur(3px); transition: opacity .28s ease, filter .28s ease; }
 @media (max-width: 420px) { .bar-back span { display: none; } .bar-back { padding: 0 6px; } }
 .brand { font-family: var(--serif); font-weight: 700; font-size: 1.05rem; letter-spacing: .08em; }
-/* 标题栏下面一排标签页切换两页：手机上两个各占半屏，电脑上和右边报告对齐。
-   顶部栏（两行）的高度记在 --bar-h，吸顶的侧栏和滚动定位都按它算 */
+/* 标题栏下面一排标签页。每一页的宽度和起点都相同，不然切换时下划线会对不上。
+   顶部栏（两行）的高度记在 --bar-h，滚动定位按它算 */
 :root { --bar-h: 97px; }
 .page-tabs-in { max-width: var(--page); margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
 .page-tabs.ant-tabs > .ant-tabs-nav { margin: 0; }
@@ -172,47 +172,32 @@ p { margin: 0; }
 .page-tabs .ant-tabs-nav-list { width: 100%; }
 .page-tabs .ant-tabs-tab { flex: 1; justify-content: center; margin: 0 !important; padding: 11px 0; }
 .page-tabs .ant-tabs-content-holder { display: none; }
-@media (min-width: 1024px) {
-  .page-tabs-in { padding-left: calc(16px + 22rem + 64px); }
-  .page-tabs { max-width: 36rem; }
-}
 
-/* 版心：手机和平板是居中的单栏；电脑宽屏左边表单常驻、右边报告，改了生日马上看结果 */
+/* 版心：所有宽度都是居中的单栏，出生信息在性格卡上面 */
 :root { --page: calc(40rem + 32px); }
 .wrap { max-width: var(--page); margin: 0 auto; padding: 32px max(16px, env(safe-area-inset-right, 0px)) 96px max(16px, env(safe-area-inset-left, 0px)); }
 section { padding-top: 56px; scroll-margin-top: calc(var(--bar-h) - 24px); }
 #cover { padding-top: 48px; scroll-margin-top: calc(var(--bar-h) + 20px); }
 .layout { max-width: 40rem; margin: 0 auto; }
 @media (min-width: 1024px) {
-  :root { --page: calc(22rem + 64px + 42rem + 32px); }
-  .layout { max-width: none; display: grid; grid-template-columns: 22rem minmax(0, 42rem); gap: 64px; align-items: start; }
-  .side { position: sticky; top: calc(var(--bar-h) + 20px); max-height: calc(100dvh - var(--bar-h) - 36px); overflow-y: auto; padding: 2px 2px 16px; }
-  .side .form-card .ant-card-body { padding: 20px; }
-  /* 表单比一屏高时，“开始排盘”贴在侧栏底部，不用往下找 */
-  .side .submit-row { position: sticky; bottom: -20px; background: var(--surface); margin-inline: -20px; margin-bottom: -20px; padding: 12px 20px 20px; border-top: 1px solid var(--line); }
-  #cover { padding-top: 0; }
+  :root { --page: calc(42rem + 32px); }
+  .layout { max-width: none; }
 }
 /* 手机和平板上第一次打开（还是示例）时：先看示例的总结和四柱，紧接着就是表单，五行图、大运这些详细内容放在表单后面。
    报告外层用 display: contents 拆开，各节才能和表单一起排顺序。自己排过一次以后恢复成表单在上 */
 @media (max-width: 1023px) {
   .layout.sample-first { display: flex; flex-direction: column; }
   .layout.sample-first main, .layout.sample-first .report, .layout.sample-first .page { display: contents; }
-  .layout.sample-first .page > section#today { order: 0; }
   .layout.sample-first #cover { order: 1; padding-top: 0; }
   .layout.sample-first .side { order: 2; padding-top: 48px; scroll-margin-top: calc(var(--bar-h) - 40px); }
-  .layout.sample-first .page > section:not(#cover):not(#today) { order: 3; }
+  .layout.sample-first .page > section:not(#cover) { order: 3; }
   .layout.sample-first .foot { order: 4; }
-  /* 完整命盘页：命盘在上，表单在下 */
-  .layout.chart-first { display: flex; flex-direction: column; }
-  .layout.chart-first main { order: 1; }
-  .layout.chart-first .side { order: 2; padding-top: 48px; }
 }
+/* 完整命盘页：命盘在上，表单在下 */
+.layout.chart-first { display: flex; flex-direction: column; }
+.layout.chart-first main { order: 1; }
+.layout.chart-first .side { order: 2; padding-top: 48px; }
 .layout.pair-only .side { display: none; }
-@media (min-width: 1024px) {
-  .layout.pair-only { max-width: 42rem; margin-inline: auto; grid-template-columns: minmax(0, 1fr); }
-  .bar.pair-bar .page-tabs-in { padding-left: max(16px, env(safe-area-inset-left, 0px)); }
-  .bar.pair-bar .page-tabs { max-width: 42rem; margin-inline: auto; }
-}
 @media (max-width: 599px) {
   .wrap { padding-top: 20px; }
   .form-card .ant-card-body { padding: 16px; }
@@ -348,6 +333,7 @@ h3 { font-size: 1.1rem; }
 .sum-k { font-size: .84rem; color: var(--ink-3); letter-spacing: .12em; flex: none; }
 .sum-geju { font-family: var(--serif); font-weight: 700; font-size: 1.1rem; color: var(--copper); letter-spacing: .04em; }
 .sum-geju i { font-style: normal; margin: 0 6px; opacity: .6; }
+.sum-day { position: relative; margin-bottom: 14px; color: var(--ink); line-height: 1.85; }
 .sum-text { position: relative; margin-top: 8px; color: var(--ink-2); line-height: 1.85; }
 .sum-ask { position: relative; margin-top: 10px; padding-left: 12px; border-left: 2px solid var(--copper);
   font-family: var(--serif); color: var(--ink); line-height: 1.8; }
@@ -625,6 +611,9 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .th-card .th-more { color: var(--ink-2); font-size: .94rem; }
 /* 难的时候：几块平铺，不用卡片框，读起来像一封信 */
 .today { margin-bottom: 8px; padding: 16px 18px; border-radius: 10px; border: 1px solid var(--line); border: 1px solid color-mix(in srgb, var(--copper) 45%, var(--line)); background: color-mix(in srgb, var(--copper-soft) 55%, var(--surface)); display: grid; gap: 6px; }
+#cover + .today { margin-top: 56px; }
+.page > .today:first-child { margin-top: 24px; }
+@media (max-width: 599px) { #cover + .today { margin-top: 36px; } }
 .today-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .today-head b { font-family: var(--serif); font-size: 1.15rem; color: var(--copper); letter-spacing: .12em; }
 .today-head .wx { margin-left: auto; margin-right: 0; }
@@ -1262,10 +1251,6 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 .boot-col i.s { width: 61%; }
 .boot-col i.card { height: 200px; border-radius: 10px; margin-bottom: 12px; }
 .boot-side { display: none; }
-@media (min-width: 1024px) {
-  .boot-wrap { grid-template-columns: 22rem minmax(0, 42rem); }
-  .boot-side { display: grid; }
-}
 @keyframes boot-shine { from { background-position: 100% 50%; } to { background-position: 0 50%; } }
 @media (prefers-reduced-motion: reduce) { .boot-col i { animation: none; } }
 .loading { margin-top: 6px; font-size: .82rem; color: var(--ink-3); }
@@ -3341,16 +3326,33 @@ function Feedback({ data, part, question, onShare }) {
   </div>`;
 }
 
+// 日柱第一句：null 是还在取，空字符串是没有这一句（没审定或取失败），都不提示
+function useDayLine(data, rep) {
+  const day = data.result.pillars.day;
+  const gz = day.gan + day.zhi;
+  const [got, setGot] = useState(null);
+  useEffect(() => {
+    let stop = false;
+    fetchContent("dayLine", chartOf(data, rep), "日柱")
+      .then((c) => { if (!stop) setGot({ gz, text: c?.first || "" }); })
+      .catch(() => { if (!stop) setGot({ gz, text: "" }); });
+    return () => { stop = true; };
+  }, [gz]);
+  return got?.gz === gz ? got.text : null;
+}
+
 function Summary({ data, rep, onShare }) {
   const day = data.result.pillars.day;
   const g = rep.geju;
   const t = GEJU_TEXT[g.god];
+  const line = useDayLine(data, rep);
   return html`<div className=${"summary e-" + rep.me}>
     <div className="sum-ss" style=${maskStyle("shanshui-card.webp", "right bottom")} aria-hidden="true"></div>
     <span className="sum-seal" aria-hidden="true">${day.gan}</span>
     ${onShare && html`<${ShareMark} onClick=${() => onShare("summary")} />`}
     <p className="sum-me">日主是<b className=${"e-" + rep.me}>${day.gan}</b>，属${g.yang ? "阳" : "阴"}${rep.me}，像${STEM_IMAGE[day.gan]}</p>
     <h2 className="sum-title">${t.title}</h2>
+    ${line !== "" && html`<p className="sum-day">${line || " "}</p>`}
     <div className="sum-row">
       <span className="sum-k"><${Term} t="格局" /></span>
       <span className="sum-geju">${g.name}${g.combo ? html`<i>·</i>${g.combo}` : ""}</span>
@@ -4386,7 +4388,7 @@ function PairWho({ me, ta, d, tn }) {
 
 function PairRoles({ d, tn, nm }) {
   const row = (title, r, label) => html`<div className="pm-role">
-    <p className="pm-role-k">${title}<span className="pm-role-who">${label[r.who[0] === "a" ? 0 : r.who[0] === "b" ? 1 : 2]}</span></p>
+    <p className="pm-role-k">${title}<span className="pm-role-who">${label[r.who === "both" ? 2 : r.who[0] === "a" ? 0 : 1]}</span></p>
     <p>${nm(r.text)}</p>
   </div>`;
   return html`<div className="pm-sec">
@@ -4703,7 +4705,7 @@ function PairInvite({ id, data, rep, open, go }) {
             <${Input} maxLength=${10} placeholder="比如 阿霖" value=${name} onChange=${(e) => setName(e.target.value)} />
           </label>
           <div style=${{ marginTop: 14 }}><${Button} color="primary" variant="filled" size="large" loading=${busy} onClick=${join}>加入，看合盘<//></div>
-          <p className="cap" style=${{ marginTop: 8 }}>用的是你现在排好的命盘（左边或下面的出生信息）。不对的话，先改好再加入。</p>`}
+          <p className="cap" style=${{ marginTop: 8 }}>用的是你现在排好的命盘。不对的话，先改好再加入。</p>`}
       ${err && html`<${Alert} type="error" message=${err} showIcon style=${{ marginTop: 14 }} />`}
     </div>`;
   }
@@ -5373,8 +5375,9 @@ function Report({ data, page, go }) {
   const onShare = data.sample ? null : (start) => setShare({ start });
   return html`<div className="report">
     ${seen.has("main") && html`<div className="page" hidden=${page !== "main"}>
-      <${Today} paid=${paid} />
+      ${paid.owned("today") && html`<${Today} paid=${paid} />`}
       <${Cover} data=${data} rep=${rep} onShare=${onShare} />
+      ${!paid.owned("today") && html`<${Today} paid=${paid} />`}
       <${Cycle} rep=${rep} />
       <${Voices} data=${data} rep=${rep} go=${go} onShare=${onShare} />
       <${Stages} data=${data} rep=${rep} paid=${paid} />
@@ -5512,7 +5515,7 @@ function App() {
   <${ConfigProvider} theme=${uiTheme}>
   <${AcctCtx.Provider} value=${acct}>
     <${AccountLayer} />
-    <header className=${"bar" + (page === "pair" ? " pair-bar" : "")}>
+    <header className="bar">
       <div className="bar-in"><${BackHome} /><span className="brand">白话命书</span><${BarBuys} /><${AccountChip} /></div>
       ${!intro && html`<${PageTabs} page=${page} go=${go} />`}
     </header>
@@ -15169,7 +15172,7 @@ const PAIR_TYPES = {
     line: "一方的日主管着另一方的日主，一个给压力，也给方向。",
     tip: {
       lover: "推的一方，先听完再给意见；被推的一方，想要什么直接说。",
-      friend: "催你的那个人往往是真心为你好，但也可以说“我想慢一点”。",
+      friend: "催人的一方往往是为对方好，被催的一方也可以说“我想慢一点”。",
       family: "提要求之前先问问对方的想法，压力就会变成支持。",
       work: "一个定方向，一个去落实。定方向的人记得给对方留出余地。",
     },

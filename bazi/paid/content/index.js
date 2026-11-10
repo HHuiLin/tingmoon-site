@@ -134,7 +134,7 @@ export function pickBook(rep, ctx) {
 
 export const LAYERS = {
   rizhu: {
-    title: "60 日柱", entries: rizhu, release: false,
+    title: "60 日柱", entries: rizhu, release: true,
     pick: (rep) => { const d = cell(rep, "day"); return { 日柱: [`rizhu.${d.gan}${d.zhi}`] }; },
   },
   yueling: {

@@ -106,16 +106,33 @@ function Feedback({ data, part, question, onShare }) {
   </div>`;
 }
 
+// 日柱第一句：null 是还在取，空字符串是没有这一句（没审定或取失败），都不提示
+function useDayLine(data, rep) {
+  const day = data.result.pillars.day;
+  const gz = day.gan + day.zhi;
+  const [got, setGot] = useState(null);
+  useEffect(() => {
+    let stop = false;
+    fetchContent("dayLine", chartOf(data, rep), "日柱")
+      .then((c) => { if (!stop) setGot({ gz, text: c?.first || "" }); })
+      .catch(() => { if (!stop) setGot({ gz, text: "" }); });
+    return () => { stop = true; };
+  }, [gz]);
+  return got?.gz === gz ? got.text : null;
+}
+
 function Summary({ data, rep, onShare }) {
   const day = data.result.pillars.day;
   const g = rep.geju;
   const t = GEJU_TEXT[g.god];
+  const line = useDayLine(data, rep);
   return html`<div className=${"summary e-" + rep.me}>
     <div className="sum-ss" style=${maskStyle("shanshui-card.webp", "right bottom")} aria-hidden="true"></div>
     <span className="sum-seal" aria-hidden="true">${day.gan}</span>
     ${onShare && html`<${ShareMark} onClick=${() => onShare("summary")} />`}
     <p className="sum-me">日主是<b className=${"e-" + rep.me}>${day.gan}</b>，属${g.yang ? "阳" : "阴"}${rep.me}，像${STEM_IMAGE[day.gan]}</p>
     <h2 className="sum-title">${t.title}</h2>
+    ${line !== "" && html`<p className="sum-day">${line || " "}</p>`}
     <div className="sum-row">
       <span className="sum-k"><${Term} t="格局" /></span>
       <span className="sum-geju">${g.name}${g.combo ? html`<i>·</i>${g.combo}` : ""}</span>

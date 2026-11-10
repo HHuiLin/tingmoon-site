@@ -254,3 +254,22 @@ test("近期三周、神煞缘分都有内容，今天在“本周”里", () =>
   assert.ok(r.sections.some((s) => s.key === "sha" && s.paras.length >= 1));
   for (const w of r.weeks) for (const s of [w.head, w.tip, w.read, ...w.notes, ...w.do, ...w.skip, ...w.days.map((d) => d.line)]) assert.doesNotMatch(s, /相克|分手|离婚|凶/);
 });
+
+test("说对方的情况时，建议不写成自己的；照顾和推的建议按方向给", () => {
+  const relations = PAIR_RELATIONS.map((r) => r.value);
+  let directional = 0, taLines = 0;
+  for (let i = 0; i < people.length; i++) for (const relation of relations) {
+    const a = people[i], b = people[(i + 7) % people.length];
+    const d = pairDetail(a, b, relation), back = pairDetail(b, a, relation);
+    for (const s of d.rub) {
+      if (!/TA ?(容易先不踏实|容易抢着做|容易先累|要少靠)/.test(s) || /你要少靠/.test(s)) continue;
+      taLines++;
+      assert.doesNotMatch(s, /你说出(不踏实|累|要少靠|耗你)/, s);
+    }
+    if (d.type === "care" || d.type === "push") {
+      directional++;
+      assert.notEqual(d.tip, back.tip, `${d.type} ${relation}`);
+    }
+  }
+  assert.ok(taLines > 0 && directional > 0);
+});

@@ -111,6 +111,7 @@
 .sum-k { font-size: .84rem; color: var(--ink-3); letter-spacing: .12em; flex: none; }
 .sum-geju { font-family: var(--serif); font-weight: 700; font-size: 1.1rem; color: var(--copper); letter-spacing: .04em; }
 .sum-geju i { font-style: normal; margin: 0 6px; opacity: .6; }
+.sum-day { position: relative; margin-bottom: 14px; color: var(--ink); line-height: 1.85; }
 .sum-text { position: relative; margin-top: 8px; color: var(--ink-2); line-height: 1.85; }
 .sum-ask { position: relative; margin-top: 10px; padding-left: 12px; border-left: 2px solid var(--copper);
   font-family: var(--serif); color: var(--ink); line-height: 1.8; }

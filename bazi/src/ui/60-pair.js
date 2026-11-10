@@ -243,7 +243,7 @@ function PairWho({ me, ta, d, tn }) {
 
 function PairRoles({ d, tn, nm }) {
   const row = (title, r, label) => html`<div className="pm-role">
-    <p className="pm-role-k">${title}<span className="pm-role-who">${label[r.who[0] === "a" ? 0 : r.who[0] === "b" ? 1 : 2]}</span></p>
+    <p className="pm-role-k">${title}<span className="pm-role-who">${label[r.who === "both" ? 2 : r.who[0] === "a" ? 0 : 1]}</span></p>
     <p>${nm(r.text)}</p>
   </div>`;
   return html`<div className="pm-sec">
@@ -560,7 +560,7 @@ function PairInvite({ id, data, rep, open, go }) {
             <${Input} maxLength=${10} placeholder="比如 阿霖" value=${name} onChange=${(e) => setName(e.target.value)} />
           </label>
           <div style=${{ marginTop: 14 }}><${Button} color="primary" variant="filled" size="large" loading=${busy} onClick=${join}>加入，看合盘<//></div>
-          <p className="cap" style=${{ marginTop: 8 }}>用的是你现在排好的命盘（左边或下面的出生信息）。不对的话，先改好再加入。</p>`}
+          <p className="cap" style=${{ marginTop: 8 }}>用的是你现在排好的命盘。不对的话，先改好再加入。</p>`}
       ${err && html`<${Alert} type="error" message=${err} showIcon style=${{ marginTop: 14 }} />`}
     </div>`;
   }

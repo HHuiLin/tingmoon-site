@@ -12,9 +12,11 @@
 import { themesFull, sceneOne, themesFor, themesPeek, paidSize } from "./themes-full.js";
 import { yearbookSample, yearbookFull, yearbookFor, yearbookPeek, yearbookSize } from "./yearbook.js";
 import { plateFull, plateFor, platePeek, plateSize } from "./plate-full.js";
+import { dayLine } from "./peek.js";
 import { COSTS } from "./account.js";
 
 export const MODULES = {
+  dayLine: { title: "日柱第一句", free: true, open: true, build: dayLine },
   themes: {
     title: "四个生活主题 · 完整版",
     cost: COSTS.themes.credits, points: COSTS.themes.points, kind: COSTS.themes.kind,

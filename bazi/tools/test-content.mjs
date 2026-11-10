@@ -36,6 +36,20 @@ sample.ok = true;
 ok("审定后的条目能取到", reviewed(sample.id) === sample);
 sample.ok = sampleOk;
 
+// 性格卡上的日柱第一句：60 条都能取到，只给第一句，没审定时不给
+const dayLineOf = (gz) => MODULES.dayLine.build(null, "男", { pillars: { day: { gan: gz[0], zhi: gz[1] } } });
+const dayEntries = LAYERS.rizhu.entries;
+ok("日柱第一句免费，不用登录", MODULES.dayLine.open === true && MODULES.dayLine.free === true && !MODULES.dayLine.cost && !MODULES.dayLine.forSkus);
+ok("60 条日柱都只给第一句", dayEntries.length === 60 && dayEntries.every((e) => {
+  const gz = e.id.slice("rizhu.".length);
+  const { first } = dayLineOf(gz);
+  return first.startsWith(`${gz}日的人`) && first.endsWith("。") && first.split("。").length === 2 && e.body.startsWith(first) && first.length < e.body.length;
+}), dayEntries.map((e) => dayLineOf(e.id.slice("rizhu.".length)).first).join("\n"));
+const dayRow = dayEntries[0], dayRowOk = dayRow.ok;
+dayRow.ok = false;
+ok("没审定的日柱不给第一句", dayLineOf(dayRow.id.slice("rizhu.".length)).first === "");
+dayRow.ok = dayRowOk;
+
 // 检查规则
 const entry = (id, body, more = {}) => ({ id, body, src: "测试", ok: true, ...more });
 const layer = (entries, more = {}) => ({ t: { title: "测试", entries, release: true, pick: () => ({ 章: entries.map((e) => e.id).filter((id) => !id.startsWith("skip")) }), ...more } });

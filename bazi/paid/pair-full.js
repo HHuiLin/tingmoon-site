@@ -216,6 +216,11 @@ const GOOD_MORE = {
 };
 const RUB_MORE = {
   lover: [
+    [["你要少靠", "TA 要少靠"], "你说出你要少靠的那一件，也问 TA 的那一件。"],
+    ["TA 容易先不踏实", "你先问 TA 不踏实的是哪一件，再看能不能换个做法。"],
+    ["TA 容易抢着做", "你先问 TA 想做哪一件，其余的你来。"],
+    ["TA 容易先累", "你问 TA 累在哪一件，这周你来做一次。"],
+    ["TA 要少靠", "你问 TA 要少靠的是哪一件，再一起换一种做法。"],
     ["日支相冲", "你说清让的是哪一件。TA 也说 TA 让的是哪一件。"],
     ["先不踏实", "你说出不踏实的那一件，再问 TA 能不能换个做法。"],
     ["抢着做", "你先停一下，问 TA 这件谁来做。"],
@@ -232,6 +237,11 @@ const RUB_MORE = {
     ["", "你觉得不对劲就说，再问 TA 是不是也觉得不对劲。"],
   ],
   friend: [
+    [["你要少靠", "TA 要少靠"], "你说出你要少靠的那一件，也问 TA 的那一件。"],
+    ["TA 容易先不踏实", "你问 TA 不踏实的是哪一件，再说你的看法。"],
+    ["TA 容易抢着做", "你说你想做哪一件，其余的让 TA 来。"],
+    ["TA 容易先累", "你问 TA 累在哪一件，能接手就接一下。"],
+    ["TA 要少靠", "你问 TA 要少靠的是哪一件，看能不能换个做法。"],
     ["日支相冲", "你说你的看法，TA 说 TA 的。不用分胜负。"],
     ["先不踏实", "你说出不踏实的那一件，问 TA 怎么看。"],
     ["抢着做", "你先问 TA 想不想做，再决定谁来。"],
@@ -248,6 +258,11 @@ const RUB_MORE = {
     ["", "你先说卡在哪，再问 TA 卡在哪。"],
   ],
   family: [
+    [["你要少靠", "TA 要少靠"], "你说出你要少靠的那一件，也问 TA 的那一件。"],
+    ["TA 容易先不踏实", "你问 TA 不踏实的是哪一件，这周少提一次。"],
+    ["TA 容易抢着做", "你问 TA 想做哪一件，定了就按这个来。"],
+    ["TA 容易先累", "你问 TA 累在哪一件，这周你来做。"],
+    ["TA 要少靠", "你问 TA 要少靠的是哪一件，这周少让 TA 做一次。"],
     ["日支相冲", "你定你那一块，TA 定 TA 那一块。"],
     ["先不踏实", "你说出不踏实的那一件，这周少做一次。"],
     ["抢着做", "你问 TA 谁来做，定了就按这个来。"],
@@ -264,6 +279,11 @@ const RUB_MORE = {
     ["", "你说你的感受，再问 TA 的感受。"],
   ],
   work: [
+    [["你要少靠", "TA 要少靠"], "你写下耗你的那一件，也问 TA 耗在哪一件。"],
+    ["TA 容易先不踏实", "你问 TA 不踏实的是哪一件，一起看要不要改分工。"],
+    ["TA 容易抢着做", "你和 TA 定好谁负责，写下来再做。"],
+    ["TA 容易先累", "你问 TA 耗在哪一件，看能不能换分工。"],
+    ["TA 要少靠", "你问 TA 耗在哪一件，看能不能换分工。"],
     ["日支相冲", "你写你的做法，TA 写 TA 的。会后再定用哪一版。"],
     ["先不踏实", "你写下不踏实的那一件，问 TA 要不要改分工。"],
     ["抢着做", "你问 TA 谁负责，写下来再做。"],
@@ -299,17 +319,30 @@ const TIP_MORE = {
     family: "你做你擅长的，TA 做 TA 擅长的。",
     work: "你做不好的交给 TA，TA 做不好的你接。",
   },
-  care: {
-    lover: "你这周反过来做一件，做了告诉 TA。",
-    friend: "你先问一句 TA 最近怎么样。",
+  // 这两种分方向：iCare、iPush 是你这一边在照顾、在推，tCare、tPush 是 TA 那一边
+  iCare: {
+    lover: "你累了就说，也留一件事让 TA 来做。",
+    friend: "你累了就对 TA 说，也说说你自己的事。",
     family: "你累了就说，也问 TA 累不累。",
     work: "你放手一件事，让 TA 自己定。",
   },
-  push: {
+  tCare: {
+    lover: "你这周反过来做一件，做了告诉 TA。",
+    friend: "你先问一句 TA 最近怎么样。",
+    family: "你这周接过一件 TA 常做的事。",
+    work: "你试着自己定一件事，定完告诉 TA。",
+  },
+  iPush: {
     lover: "你先听完，再问 TA 想要什么。",
-    friend: "你想慢，就直接对 TA 说。",
+    friend: "你催之前，先问 TA 卡在哪。",
     family: "你问完 TA 的想法，再说你自己的那一句。",
     work: "你定方向时，留一步让 TA 改。",
+  },
+  tPush: {
+    lover: "你想要什么，直接对 TA 说。",
+    friend: "你想慢，就直接对 TA 说。",
+    family: "你觉得紧，当时就对 TA 说。",
+    work: "你落实时有不同想法，当时就对 TA 说。",
   },
   same: {
     lover: "你去问一个人，也让 TA 去问另一个人。",
@@ -320,11 +353,12 @@ const TIP_MORE = {
 };
 function withMore(line, relation, book) {
   const rows = book[relation] || book.friend;
-  const hit = rows.find(([k]) => !k || line.includes(k));
+  // 关键词写成数组时，这几个词都要出现
+  const hit = rows.find(([k]) => !k || [].concat(k).every((x) => line.includes(x)));
   return line + (hit ? hit[1] : "");
 }
-function tipMore(type, relation) {
-  const row = TIP_MORE[type] || TIP_MORE.same;
+function tipMore(type, relation, rel) {
+  const row = TIP_MORE[type === "care" || type === "push" ? rel : type] || TIP_MORE.same;
   return row[relation] || row.friend;
 }
 
@@ -710,7 +744,7 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
     ...base,
     good: base.good.map((s) => withMore(s, relation, GOOD_MORE)),
     rub: base.rub.map((s) => withMore(s, relation, RUB_MORE)),
-    tip: base.tip + tipMore(base.type, relation),
+    tip: base.tip + tipMore(base.type, relation, rel),
     roles, overview, pillars, wuxing, wuxingNotes, gods, sections, luck, weeks,
     me: { gan: dm.gan, zhi: dm.zhi, el: elMe, picture: STEM_PICTURE[dm.gan], geju: me.geju.name },
     ta: { gan: dt.gan, zhi: dt.zhi, el: elTa, picture: STEM_PICTURE[dt.gan], geju: ta.geju.name },
