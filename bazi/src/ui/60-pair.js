@@ -9,19 +9,19 @@
 // ---------------------------------------------------------------------------
 const PAIR_STORE = "bazi-pair-v1";
 const pairLoad = () => { try { const j = JSON.parse(localStorage.getItem(PAIR_STORE)); return Array.isArray(j) ? j : []; } catch { return []; } };
-const pairSave = (list) => { try { localStorage.setItem(PAIR_STORE, JSON.stringify(list.slice(0, 20))); } catch {} };
-// “TA 在身边”填的那个人：也记在这台设备上（只在浏览器里，不上传），下次打开直接显示；点“再看一个人”才清掉
+const pairSave = (list) => { try { localStorage.setItem(PAIR_STORE, JSON.stringify(list.slice(0, 100))); } catch {} };
+// “TA 在身边”填的那个人：也记在这台设备上（只在浏览器里，不上传），下次打开直接显示；点“再看一个人”只是回到首页，记录留在“我的合盘”里
 const TA_KEY = "bazi-pair-ta-v1";
 const taLoad = () => {
   try {
     const j = JSON.parse(localStorage.getItem(TA_KEY));
     if (!j || j.v !== 1 || !j.input) return null;
-    return { input: j.input, result: paiPan(j.input), name: j.name, relation: j.relation };
+    return { input: j.input, result: paiPan(j.input), name: j.name, relation: j.relation, me: j.me || null };
   } catch { return null; }
 };
 const taSave = (ta, relation) => {
   try {
-    const next = ta ? JSON.stringify({ v: 1, input: ta.input, name: ta.name, relation }) : "";
+    const next = ta ? JSON.stringify({ v: 1, input: ta.input, name: ta.name, relation, me: ta.me || null }) : "";
     const prev = localStorage.getItem(TA_KEY) || "";
     if (prev === next) return;
     if (next) localStorage.setItem(TA_KEY, next); else localStorage.removeItem(TA_KEY);
@@ -36,12 +36,31 @@ function usePairTa() {
     addEventListener("bazi-ta", f);
     return () => removeEventListener("bazi-ta", f);
   }, []);
-  const saveTa = (next) => { setTa(next); taSave(next, relation); };
+  const saveTa = (next) => { setTa(next); if (next?.relation) setRelation(next.relation); taSave(next, next?.relation || relation); };
   const saveRel = (rel) => { setRelation(rel); if (ta) taSave(ta, rel); };
   return { ta, relation, saveTa, saveRel };
 }
 const pairRemember =(rec) => pairSave([rec, ...pairLoad().filter((x) => x.id !== rec.id)]);
 const pairForget = (id) => pairSave(pairLoad().filter((x) => x.id !== id));
+// 当面填的合盘也进“我的合盘”。记下当时用的是谁的命盘，这台设备上换了命盘后，旧记录里的“你”也不会变成另一个人
+const sameBirth = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const birthText = (i) => `${i.calendar === "solar" ? "" : "农历 "}${i.year} 年 ${i.month} 月 ${i.day} 日`;
+function useRememberTa(ta, relation, data) {
+  const me = data.sample ? null : ta?.me || data.input;
+  const taSig = ta ? JSON.stringify(ta.input) : "", meSig = me ? JSON.stringify(me) : "";
+  useEffect(() => {
+    if (!taSig || !meSig) return;
+    pairRemember({ id: "ta:" + JSON.stringify([me, ta.input]), ta: true, input: ta.input, me, name: ta.name?.trim() || "", relation, at: Date.now() });
+  }, [taSig, ta?.name, relation, meSig]);
+}
+// 打开的是旧记录、当时用的是另一份命盘时，这一页的“你”按当时那份算
+function pairMeOf(ta, data, rep) {
+  if (!ta?.me || sameBirth(ta.me, data.input)) return { data, rep };
+  try {
+    const d = { input: ta.me, result: paiPan(ta.me) };
+    return { data: d, rep: buildReport(d.result, d.result.solarDate.year, d.result.currentYear) };
+  } catch { return { data, rep }; }
+}
 // 邀请里的那一对：近三周只在「近期关系」里看。合盘页不再放这一段。
 let inviteNear = null;
 const setInviteNear = (next) => { inviteNear = next; dispatchEvent(new Event("bazi-invite-near")); };
@@ -605,20 +624,27 @@ function PairInvite({ id, data, rep, open, go }) {
 function PairHere({ data, rep, open, go }) {
   const { ta, relation, saveTa, saveRel } = usePairTa();
   const [mode, setMode] = useState(null); // here：TA 在身边，直接填；link：发链接
+  const [, redraw] = useState(0);
+  useRememberTa(ta, relation, data);
   const mine = pairLoad();
+  const openTa = (x) => { saveTa({ input: x.input, result: paiPan(x.input), name: x.name, relation: x.relation, me: x.me }); scrollTo({ top: 0 }); };
+  const removeTa = (x) => { if (confirm(`删除和${x.name || "TA"}的这份合盘？`)) { pairForget(x.id); redraw((n) => n + 1); } };
+  const listed = mine.length > 0 && html`<${PairList} list=${mine} open=${open} openTa=${openTa} removeTa=${removeTa} meNow=${data.input} />`;
   if (data.sample) return html`<div className="sample-note" style=${{ marginTop: 16 }}>
     <p>先排出你自己的命盘。</p>
     <${Button} onClick=${() => go("main")}>填我的出生信息<//>
-    ${mine.length > 0 && html`<${PairList} list=${mine} open=${open} />`}
+    ${listed}
   </div>`;
   if (ta) {
     const taRep = buildReport(ta.result, ta.result.solarDate.year, ta.result.currentYear);
-    const chartA = chartOf(data, rep), chartB = chartOf(ta, taRep);
-    return html`<${React.Fragment}><a className="back-link" href="#pair" onClick=${(e) => { e.preventDefault(); saveTa(null); scrollTo({ top: 0 }); }}>‹ 返回合盘首页</a>
-      <${PairResult} me=${personOfData(data, rep, "你")} ta=${personOfData(ta, taRep, ta.name?.trim() || "TA")} relation=${relation} onRelation=${saveRel}
+    const me = pairMeOf(ta, data, rep);
+    const chartA = chartOf(me.data, me.rep), chartB = chartOf(ta, taRep);
+    return html`<${React.Fragment}><a className="back-link" href="#pair" onClick=${(e) => { e.preventDefault(); setMode(null); saveTa(null); scrollTo({ top: 0 }); }}>‹ 返回合盘首页</a>
+      <${PairResult} me=${personOfData(me.data, me.rep, "你")} ta=${personOfData(ta, taRep, ta.name?.trim() || "TA")} relation=${relation} onRelation=${saveRel}
+        top=${me.data !== data && html`<p className="cap">这份用的是 ${birthText(me.data.input)}的命盘</p>`}
         req=${(spend, rel, peek) => pairApi("/full", { relation: rel, a: chartA, b: chartB, spend, ...(peek ? { peek: true } : {}) })}
         keyOf=${async () => [await pairKey(chartA, chartB), await chartKeyInBrowser(chartA), await chartKeyInBrowser(chartB)]}
-        feedbackInput=${{ me: data.input, ta: ta.input, relation }}>
+        feedbackInput=${{ me: me.data.input, ta: ta.input, relation }}>
       <div className="pm-actions">
         <${Button} onClick=${() => { saveTa(null); scrollTo({ top: 0, behavior: "smooth" }); }}>再看一个人<//>
         <${Button} onClick=${() => { saveTa(null); setMode("link"); scrollTo({ top: 0, behavior: "smooth" }); }}>改用链接发给对方<//>
@@ -637,16 +663,22 @@ function PairHere({ data, rep, open, go }) {
     </div>
     ${mode === "here" && html`<${BirthForm} ta onResult=${saveTa} onCancel=${() => setMode(null)} />`}
     ${mode === "link" && html`<${InviteCreate} data=${data} rep=${rep} relation=${relation} open=${open} />`}
-    ${mine.length > 0 && html`<${PairList} list=${mine} open=${open} />`}
+    ${listed}
   <//>`;
 }
 
-function PairList({ list, open }) {
+function PairList({ list, open, openTa, removeTa, meNow }) {
+  const chev = html`<span className="chev" aria-hidden="true">›</span>`;
   return html`<div className="pm-list">
     <h3>我的合盘</h3>
-    ${list.map((x) => html`<button type="button" key=${x.id} className="pm-li" onClick=${() => open(x.id)}>
-      <span>${x.role === "a" ? "我发出的邀请" : "我加入的"} · ${x.alias || x.name} · ${PAIR_REL_LABEL[x.relation] || ""}</span><span className="chev" aria-hidden="true">›</span>
-    </button>`)}
+    ${list.map((x) => (x.ta ? html`<div className="pm-li-row" key=${x.id}>
+      <button type="button" className="pm-li" onClick=${() => openTa(x)}>
+        <span>${x.name || "TA"} · ${PAIR_REL_LABEL[x.relation] || ""} · ${birthText(x.input)}${!sameBirth(x.me, meNow) && html`<small className="cap">和 ${birthText(x.me)}的命盘</small>`}</span>${chev}
+      </button>
+      <button type="button" className="pm-li-x" aria-label=${`删除和${x.name || "TA"}的合盘`} onClick=${() => removeTa(x)}>删除</button>
+    </div>` : html`<button type="button" key=${x.id} className="pm-li" onClick=${() => open(x.id)}>
+      <span>${x.role === "a" ? "我发出的邀请" : "我加入的"} · ${x.alias || x.name} · ${PAIR_REL_LABEL[x.relation] || ""}</span>${chev}
+    </button>`))}
   </div>`;
 }
 
@@ -660,6 +692,7 @@ function NearInvite({ invite }) {
 function NearPage({ data, rep }) {
   const { ta, relation, saveTa, saveRel } = usePairTa();
   const invite = useInviteNear();
+  useRememberTa(ta, relation, data);
   const toSide = () => document.querySelector(".side")?.scrollIntoView({ behavior: "smooth" });
   if (data.sample) return html`<section id="near">
     <h2>近期关系</h2>
@@ -669,9 +702,10 @@ function NearPage({ data, rep }) {
     </div>
   </section>`;
   const taRep = ta && buildReport(ta.result, ta.result.solarDate.year, ta.result.currentYear);
-  const charts = taRep && { a: chartOf(data, rep), b: chartOf(ta, taRep) };
+  const me = pairMeOf(ta, data, rep);
+  const charts = taRep && { a: chartOf(me.data, me.rep), b: chartOf(ta, taRep) };
   const showInvite = invite && !(charts && pillarKey(charts.b) === pillarKey(invite.charts.b));
-  const who = ta && [relation, ta.input.year, ta.input.month, ta.input.day, ta.input.sex, ta.input.time && ta.input.time.hour, ta.name].join("|");
+  const who = ta && [relation, pillarKey(charts.a), ta.input.year, ta.input.month, ta.input.day, ta.input.sex, ta.input.time && ta.input.time.hour, ta.name].join("|");
   return html`<section id="near">
     <h2>近期关系</h2>
     ${charts ? html`<${React.Fragment}>

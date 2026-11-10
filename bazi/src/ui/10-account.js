@@ -34,7 +34,15 @@ const mineSave = (d) => {
       mark: { sex: d.input.sex, cols: [col("年", p.year), col("月", p.month), col("日", p.day), col("时", p.hour)], day, start: dayun[0]?.startAge ?? 0, birthYear: d.result.solarDate.year } }));
   } catch {}
 };
-const mineClear = () => { try { localStorage.removeItem(MINE_KEY); localStorage.removeItem("bazi-pair-ta-v1"); } catch {} };
+const mineClear = () => {
+  try {
+    localStorage.removeItem(MINE_KEY);
+    localStorage.removeItem("bazi-pair-ta-v1");
+    // 当面填的合盘记录里有对方的生日，退出时一起清掉
+    const list = JSON.parse(localStorage.getItem("bazi-pair-v1") || "[]");
+    if (Array.isArray(list)) localStorage.setItem("bazi-pair-v1", JSON.stringify(list.filter((x) => !x.ta)));
+  } catch {}
+};
 // 邀请：别人点开带 ?yq=邀请码 的链接，先记在这台设备上，注册时一起发给服务器。记完把它从地址栏去掉，免得对方再转发时算错人。
 // 分享出去的话里不提奖励，只说内容本身：微信不让诱导分享
 const YQ_KEY = "bazi-invite";

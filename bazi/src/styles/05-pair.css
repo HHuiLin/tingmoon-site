@@ -20,6 +20,13 @@
 .pm-li { width: 100%; font: inherit; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); cursor: pointer; text-align: left; }
 .pm-li:last-child { border-bottom: 1px solid var(--line); }
 .pm-li:hover { color: var(--copper); }
+.pm-li small { display: block; margin-top: 2px; }
+.pm-li-row { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); }
+.pm-li-row:last-child { border-bottom: 1px solid var(--line); }
+.pm-li-row .pm-li { flex: 1; min-width: 0; border: 0; }
+.pm-li-x { flex: none; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--ink-3); font: inherit; font-size: .84rem; cursor: pointer; }
+.pm-li-x:hover { color: var(--copper); }
+.pm-li-x:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .pm-sec { margin-top: 34px; }
 .pm-sec > h3 { font-size: 1.15rem; margin-bottom: 10px; }
 .pm-block { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
