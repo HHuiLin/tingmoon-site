@@ -36,4 +36,6 @@ ok("性格卡标题下面接日柱第一句", /sum-title">\$\{t\.title\}<\/h2>\s
 ok("互相照顾、商量着来不会显示成对方", /r\.who === "both" \? 2/.test(pair));
 ok("切换页面时标签栏宽度不变", !/pair-bar/.test(app) && !/pair-bar|\.page-tabs \{ max-width/.test(css));
 ok("宽屏也是单栏，出生信息不在左边", !/grid-template-columns: 22rem/.test(css));
+ok("排过盘后，出生信息只在八字测算页", /const showSide = intro \|\| page === "main"/.test(app) && /\$\{showSide && html`<aside/.test(app) && !/chart-first|pair-only|sample-first/.test(app + css));
+ok("手机和电脑的区块顺序相同，样式里不调换大块位置", !/\\.(layout|page|report|side)[^{}]*\\{[^{}]*\\border:\\s*\\d/.test(css));
 process.exit(failed ? 1 : 0);

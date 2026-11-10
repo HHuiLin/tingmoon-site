@@ -118,7 +118,9 @@ function App() {
   // 还没有命盘：页面上只有填写出生信息的表单。排过以后收成一行
   const intro = !data;
   const showForm = !data || data.sample || editing;
-  const order = intro ? " intro" : page === "pair" ? " pair-only" : page !== "main" ? " chart-first" : data?.sample ? " sample-first" : "";
+  const order = intro ? " intro" : "";
+  // 排过盘以后，出生信息只在八字测算这一页，其他标签页不放
+  const showSide = intro || page === "main";
   const inviteId = (location.hash.match(/^#pair\/([\w-]{16,40})$/) || [])[1];
   // 记下这一屏的块有多大。下次打开时，占位就按这个画，不再每次都是同一套条。只记宽高，不记文字。
   useEffect(() => {
@@ -165,7 +167,7 @@ function App() {
     </header>
     ${intro && html`<div className="intro-ss" aria-hidden="true"><${ShanShui} /></div>`}
     <div className="wrap"><div className=${"layout" + order}>
-      <aside className="side" aria-label="出生信息">
+      ${showSide && html`<aside className="side" aria-label="出生信息">
         ${showForm ? html`<${React.Fragment}>
           <h1 style=${{ marginBottom: 16 }}>${intro && inviteId ? "先填你的出生信息" : "出生信息"}</h1>
           <${BirthForm} onResult=${onResult} />
@@ -173,7 +175,7 @@ function App() {
           <p>${birthParts(data.raw).map((part, i) => html`<span key=${i} className=${part.place ? "place" : ""}>${part.t}</span>`)}</p>
           <button type="button" onClick=${() => setEditing(true)}>改一下</button>
         </div>`}
-      </aside>
+      </aside>`}
       <main>
       ${data && html`<${Guard} reset=${data}><${Report} data=${data} page=${page} go=${go} /><//>`}
       ${data && html`<${WallPick} />`}

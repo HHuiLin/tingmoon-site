@@ -183,21 +183,6 @@ section { padding-top: 56px; scroll-margin-top: calc(var(--bar-h) - 24px); }
   :root { --page: calc(42rem + 32px); }
   .layout { max-width: none; }
 }
-/* 手机和平板上第一次打开（还是示例）时：先看示例的总结和四柱，紧接着就是表单，五行图、大运这些详细内容放在表单后面。
-   报告外层用 display: contents 拆开，各节才能和表单一起排顺序。自己排过一次以后恢复成表单在上 */
-@media (max-width: 1023px) {
-  .layout.sample-first { display: flex; flex-direction: column; }
-  .layout.sample-first main, .layout.sample-first .report, .layout.sample-first .page { display: contents; }
-  .layout.sample-first #cover { order: 1; padding-top: 0; }
-  .layout.sample-first .side { order: 2; padding-top: 48px; scroll-margin-top: calc(var(--bar-h) - 40px); }
-  .layout.sample-first .page > section:not(#cover) { order: 3; }
-  .layout.sample-first .foot { order: 4; }
-}
-/* 完整命盘页：命盘在上，表单在下 */
-.layout.chart-first { display: flex; flex-direction: column; }
-.layout.chart-first main { order: 1; }
-.layout.chart-first .side { order: 2; padding-top: 48px; }
-.layout.pair-only .side { display: none; }
 @media (max-width: 599px) {
   .wrap { padding-top: 20px; }
   .form-card .ant-card-body { padding: 16px; }
@@ -5474,7 +5459,9 @@ function App() {
   // 还没有命盘：页面上只有填写出生信息的表单。排过以后收成一行
   const intro = !data;
   const showForm = !data || data.sample || editing;
-  const order = intro ? " intro" : page === "pair" ? " pair-only" : page !== "main" ? " chart-first" : data?.sample ? " sample-first" : "";
+  const order = intro ? " intro" : "";
+  // 排过盘以后，出生信息只在八字测算这一页，其他标签页不放
+  const showSide = intro || page === "main";
   const inviteId = (location.hash.match(/^#pair\/([\w-]{16,40})$/) || [])[1];
   // 记下这一屏的块有多大。下次打开时，占位就按这个画，不再每次都是同一套条。只记宽高，不记文字。
   useEffect(() => {
@@ -5521,7 +5508,7 @@ function App() {
     </header>
     ${intro && html`<div className="intro-ss" aria-hidden="true"><${ShanShui} /></div>`}
     <div className="wrap"><div className=${"layout" + order}>
-      <aside className="side" aria-label="出生信息">
+      ${showSide && html`<aside className="side" aria-label="出生信息">
         ${showForm ? html`<${React.Fragment}>
           <h1 style=${{ marginBottom: 16 }}>${intro && inviteId ? "先填你的出生信息" : "出生信息"}</h1>
           <${BirthForm} onResult=${onResult} />
@@ -5529,7 +5516,7 @@ function App() {
           <p>${birthParts(data.raw).map((part, i) => html`<span key=${i} className=${part.place ? "place" : ""}>${part.t}</span>`)}</p>
           <button type="button" onClick=${() => setEditing(true)}>改一下</button>
         </div>`}
-      </aside>
+      </aside>`}
       <main>
       ${data && html`<${Guard} reset=${data}><${Report} data=${data} page=${page} go=${go} /><//>`}
       ${data && html`<${WallPick} />`}
