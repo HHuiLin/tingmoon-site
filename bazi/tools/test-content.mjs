@@ -26,7 +26,15 @@ const ok = (name, cond, extra = "") => { console.log(`${cond ? "通过" : "失�
 const charts = makeCharts();
 const real = checkContent(undefined, charts);
 ok("真实素材没有问题", real.problems.length === 0, real.problems.join("\n"));
-ok("没审定的条目取不到", reviewed("rizhu.甲子") === null);
+// 临时把一条标为未审定，不依赖哪些素材已经审完
+const sample = Object.values(LAYERS)[0].entries[0];
+const sampleOk = sample.ok;
+sample.ok = false;
+ok("没审定的条目取不到", reviewed(sample.id) === null);
+ok("没审定的条目本机预览能取到", contentEntry(sample.id, { preview: true }) === sample);
+sample.ok = true;
+ok("审定后的条目能取到", reviewed(sample.id) === sample);
+sample.ok = sampleOk;
 
 // 检查规则
 const entry = (id, body, more = {}) => ({ id, body, src: "测试", ok: true, ...more });
