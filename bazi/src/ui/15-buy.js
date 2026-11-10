@@ -40,8 +40,10 @@ const ownBus = new Set();
 const ownRead = () => { try { return JSON.parse(localStorage.getItem(OWN_KEY)) || {}; } catch { return {}; } };
 const memberOn = (s) => (s.memberUntil || 0) > Date.now();
 const tierOf = (s) => (memberOn(s) ? (s.tier || "") : "");
+let ownStamp = 0;
 const ownWrite = (s) => {
   try { localStorage.setItem(OWN_KEY, JSON.stringify(s)); } catch {}
+  ownStamp += 1;
   document.documentElement.toggleAttribute("data-early", tierOf(s) === "year");
   ownBus.forEach((fn) => fn());
 };

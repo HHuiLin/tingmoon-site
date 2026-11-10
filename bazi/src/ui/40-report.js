@@ -121,7 +121,7 @@ function useDayLine(data, rep) {
   return got?.gz === gz ? got.text : null;
 }
 
-function Summary({ data, rep, onShare }) {
+function Summary({ data, rep, onShare, go }) {
   const day = data.result.pillars.day;
   const g = rep.geju;
   const t = GEJU_TEXT[g.god];
@@ -133,6 +133,7 @@ function Summary({ data, rep, onShare }) {
     <p className="sum-me">日主是<b className=${"e-" + rep.me}>${day.gan}</b>，属${g.yang ? "阳" : "阴"}${rep.me}，像${STEM_IMAGE[day.gan]}</p>
     <h2 className="sum-title">${t.title}</h2>
     ${line !== "" && html`<p className="sum-day">${line || " "}</p>`}
+    ${line && html`<${SummaryLife} data=${data} rep=${rep} go=${go} />`}
     <div className="sum-row">
       <span className="sum-k"><${Term} t="格局" /></span>
       <span className="sum-geju">${g.name}${g.combo ? html`<i>·</i>${g.combo}` : ""}</span>
@@ -159,7 +160,7 @@ function Who({ data }) {
   </div>`;
 }
 
-function Cover({ data, rep, onShare }) {
+function Cover({ data, rep, onShare, go }) {
   const { result: r } = data;
   const p = r.pillars;
   const c = r.correction;
@@ -175,7 +176,7 @@ function Cover({ data, rep, onShare }) {
         document.querySelector(".pick-row")?.focus({ preventScroll: true });
       }}>填我的出生信息<//>
     </div>`}
-    <${Summary} data=${data} rep=${rep} onShare=${onShare} />
+    <${Summary} data=${data} rep=${rep} onShare=${onShare} go=${go} />
     ${!data.sample && html`<${Feedback} data=${data} part="summary" question="这段性格，和你对得上吗？" onShare=${() => onShare("summary")} />`}
     <${Who} data=${data} />
     <div className="pillars" aria-label="四柱">

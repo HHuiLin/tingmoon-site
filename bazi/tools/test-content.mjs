@@ -215,6 +215,9 @@ ok("差价只算同一张盘", (await bookOrder(L2, "life", lifeOpen, "e5".repea
 const lifePeeked = (await post("life", { peek: true, holder: undefined, dayun: fullDayun })).json.content;
 ok("没买一生命书只有开头、目录和字数", lifePeeked.lines.length > 0 && lifePeeked.lines.every((l) => l.length <= 48) && lifePeeked.toc.length === 4 && !lifePeeked.chapters && lifePeeked.size.life > 0);
 ok("没买一生命书不给全文", (await post("life", { holder: undefined, dayun: fullDayun })).json.need === "sku");
+ok("没买看不到话题第一段", lifePeeked.topics.length > 0 && lifePeeked.topics.every((t) => t.title && !t.first));
+const lifeDecade = (await post("life", { peek: true, holder: L2, dayun: fullDayun })).json.content;
+ok("买过低档能读话题第一段，读不到全文", !lifeDecade.chapters && lifeDecade.topics.every((t) => t.first?.length > 100 && !t.first.includes("\n")), JSON.stringify(lifeDecade.topics?.[0]));
 ok("只买全部大运读不到一生命书", !(await post("life", { holder: L2, dayun: fullDayun })).json.content?.chapters);
 await grantSkuOrder(env, lifeUp.order.id);
 const lifeRead = (await post("life", { holder: L2, dayun: fullDayun })).json.content;

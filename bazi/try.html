@@ -1335,6 +1335,13 @@ html:has(.sh[open]) { overflow: hidden; }
 .lb-list b { font-family: var(--serif); font-weight: 500; letter-spacing: .08em; }
 
 html:has(.page:not([hidden]) > .lb) .bar { background: var(--paper); }
+.lb-go { position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 6px 16px; border: 1px solid color-mix(in srgb, var(--copper) 28%, transparent); border-radius: 18px; background: var(--copper-soft); color: var(--copper); font: inherit; font-size: .9rem; letter-spacing: .04em; cursor: pointer; transition: transform .15s ease, background-color .15s ease; }
+.lb-go:active { transform: scale(.98); }
+.lb-go:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+.lb-go-row { margin-top: 18px; }
+.summary > .lb-go { margin-bottom: 14px; }
+.lb-titles li { justify-content: flex-start; border-bottom: 1px solid var(--line-soft); }
+.lb-first { padding: 0 2px 18px; color: var(--ink-soft); line-height: 1.95; }
 .lb-nav { position: sticky; top: var(--bar-h); z-index: 4; display: flex; align-items: center; gap: 4px; margin-top: 20px; background: var(--paper); border-bottom: 1px solid var(--line); }
 .lb-open { flex: none; min-height: 44px; padding: 0 2px 0 12px; background: none; border: 0; border-left: 1px solid var(--line); color: var(--copper); font: inherit; font-size: .9rem; white-space: nowrap; cursor: pointer; }
 .lb-open:focus-visible { outline: 2px solid var(--copper); outline-offset: -2px; }
@@ -1358,7 +1365,7 @@ html:has(.page:not([hidden]) > .lb) .bar { background: var(--paper); }
   .lb-gz { font-size: 1.05rem; gap: 10px; }
   .st button { font-size: .84rem; padding: 0 2px; }
 }
-@media (prefers-reduced-motion: reduce) { .sa-chev, .st button { transition: none; } .sh::backdrop { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .lb-go, .sa-chev, .st button { transition: none; } .lb-go:active { transform: none; } .sh::backdrop { animation: none; transition: none; } }
 /* 导出 PDF：只留正文，颜色由打印前切到的浅色主题决定。 */
 @media print {
   .bar, .page-tabs-in, .wall-pick, .no-print, footer { display: none !important; }
@@ -1963,8 +1970,10 @@ const ownBus = new Set();
 const ownRead = () => { try { return JSON.parse(localStorage.getItem(OWN_KEY)) || {}; } catch { return {}; } };
 const memberOn = (s) => (s.memberUntil || 0) > Date.now();
 const tierOf = (s) => (memberOn(s) ? (s.tier || "") : "");
+let ownStamp = 0;
 const ownWrite = (s) => {
   try { localStorage.setItem(OWN_KEY, JSON.stringify(s)); } catch {}
+  ownStamp += 1;
   document.documentElement.toggleAttribute("data-early", tierOf(s) === "year");
   ownBus.forEach((fn) => fn());
 };
@@ -3582,7 +3591,7 @@ function useDayLine(data, rep) {
   return got?.gz === gz ? got.text : null;
 }
 
-function Summary({ data, rep, onShare }) {
+function Summary({ data, rep, onShare, go }) {
   const day = data.result.pillars.day;
   const g = rep.geju;
   const t = GEJU_TEXT[g.god];
@@ -3594,6 +3603,7 @@ function Summary({ data, rep, onShare }) {
     <p className="sum-me">日主是<b className=${"e-" + rep.me}>${day.gan}</b>，属${g.yang ? "阳" : "阴"}${rep.me}，像${STEM_IMAGE[day.gan]}</p>
     <h2 className="sum-title">${t.title}</h2>
     ${line !== "" && html`<p className="sum-day">${line || " "}</p>`}
+    ${line && html`<${SummaryLife} data=${data} rep=${rep} go=${go} />`}
     <div className="sum-row">
       <span className="sum-k"><${Term} t="格局" /></span>
       <span className="sum-geju">${g.name}${g.combo ? html`<i>·</i>${g.combo}` : ""}</span>
@@ -3620,7 +3630,7 @@ function Who({ data }) {
   </div>`;
 }
 
-function Cover({ data, rep, onShare }) {
+function Cover({ data, rep, onShare, go }) {
   const { result: r } = data;
   const p = r.pillars;
   const c = r.correction;
@@ -3636,7 +3646,7 @@ function Cover({ data, rep, onShare }) {
         document.querySelector(".pick-row")?.focus({ preventScroll: true });
       }}>填我的出生信息<//>
     </div>`}
-    <${Summary} data=${data} rep=${rep} onShare=${onShare} />
+    <${Summary} data=${data} rep=${rep} onShare=${onShare} go=${go} />
     ${!data.sample && html`<${Feedback} data=${data} part="summary" question="这段性格，和你对得上吗？" onShare=${() => onShare("summary")} />`}
     <${Who} data=${data} />
     <div className="pillars" aria-label="四柱">
@@ -4197,17 +4207,57 @@ function LifeCover({ rep }) {
   </div>`;
 }
 
-function LifeShop({ data, rep, go, chartKey }) {
+// 第一屏、报告页和商品页共用一次请求。开通状态变了才重新取。
+const lifeMemo = new WeakMap();
+function useLifePeek(data, rep) {
+  useOwnTick();
   const [peek, setPeek] = useState(null);
+  const stamp = ownStamp;
   useEffect(() => {
     let stop = false;
-    fetchContent("life", { ...chartOf(data, rep), peek: true }, "一生命书").then((c) => {
-      if (stop || !c) return;
+    let m = lifeMemo.get(rep);
+    if (!m || m.stamp !== stamp) {
+      m = { stamp, req: fetchContent("life", { ...chartOf(data, rep), peek: true, holder: payHolder() }, "一生命书") };
+      lifeMemo.set(rep, m);
+    }
+    m.req.then((c) => {
+      if (stop || !c?.ready) return;
       setPeek(c);
       publishPeek("life", { lines: c.lines, size: c.size, said: freeSaid(rep) });
     }).catch(() => {});
     return () => { stop = true; };
-  }, [rep]);
+  }, [rep, stamp]);
+  return peek;
+}
+
+function LifeGo({ data, rep, go, peek, className = "" }) {
+  const chartKey = useYearBookKey(data, rep);
+  if (!peek || !chartKey || data.sample || !lifeOnSale()) return null;
+  const chars = Math.round(Number(peek.size?.life) || 0);
+  const label = covers(ownRead(), chartKey, "life") ? "读一生" : `${SKUS.life.open}${chars ? ` · ${chars} 字` : ""} · ${priceLabel("life")}`;
+  return html`<button type="button" className=${"lb-go " + className} onClick=${() => go("life")}>${label}</button>`;
+}
+
+function SummaryLife({ data, rep, go }) {
+  const peek = useLifePeek(data, rep);
+  return html`<${LifeGo} data=${data} rep=${rep} go=${go} peek=${peek} />`;
+}
+
+function LifeTopics({ data, rep, paid, go }) {
+  const peek = useLifePeek(data, rep);
+  if (data.sample || !lifeOnSale() || !peek?.topics?.length) return null;
+  const open = paid.owned("decade") && peek.topics[0].first;
+  return html`<section id="life-topics">
+    <h2>你的一生</h2>
+    ${open
+      ? html`<${Accordion} first="t0" items=${peek.topics.map((t, i) => ({ id: "t" + i, title: t.title, body: html`<p className="lb-first">${t.first}</p>` }))} />`
+      : html`<ul className="lb-list lb-titles">${peek.topics.map((t) => html`<li key=${t.title}><span>${t.title}</span></li>`)}</ul>`}
+    <div className="lb-go-row"><${LifeGo} data=${data} rep=${rep} go=${go} peek=${peek} /></div>
+  </section>`;
+}
+
+function LifeShop({ data, rep, go, chartKey }) {
+  const peek = useLifePeek(data, rep);
   return html`<div className="lb-shop">
     <section className="lb-top">
       <${LifeCover} rep=${rep} />
@@ -5793,11 +5843,12 @@ function Report({ data, page, go }) {
   return html`<div className="report">
     ${seen.has("main") && html`<div className="page" hidden=${page !== "main"}>
       ${paid.owned("today") && html`<${Today} paid=${paid} />`}
-      <${Cover} data=${data} rep=${rep} onShare=${onShare} />
+      <${Cover} data=${data} rep=${rep} onShare=${onShare} go=${go} />
       ${!paid.owned("today") && html`<${Today} paid=${paid} />`}
       <${Cycle} rep=${rep} />
       <${Voices} data=${data} rep=${rep} go=${go} onShare=${onShare} />
       <${Stages} data=${data} rep=${rep} paid=${paid} />
+      <${LifeTopics} data=${data} rep=${rep} paid=${paid} go=${go} />
       <${ThisYear} data=${data} rep=${rep} paid=${paid} />
       <${ThisMonth} data=${data} rep=${rep} />
       <${YearBookEntry} data=${data} rep=${rep} go=${go} />

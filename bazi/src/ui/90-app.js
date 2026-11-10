@@ -20,11 +20,12 @@ function Report({ data, page, go }) {
   return html`<div className="report">
     ${seen.has("main") && html`<div className="page" hidden=${page !== "main"}>
       ${paid.owned("today") && html`<${Today} paid=${paid} />`}
-      <${Cover} data=${data} rep=${rep} onShare=${onShare} />
+      <${Cover} data=${data} rep=${rep} onShare=${onShare} go=${go} />
       ${!paid.owned("today") && html`<${Today} paid=${paid} />`}
       <${Cycle} rep=${rep} />
       <${Voices} data=${data} rep=${rep} go=${go} onShare=${onShare} />
       <${Stages} data=${data} rep=${rep} paid=${paid} />
+      <${LifeTopics} data=${data} rep=${rep} paid=${paid} go=${go} />
       <${ThisYear} data=${data} rep=${rep} paid=${paid} />
       <${ThisMonth} data=${data} rep=${rep} />
       <${YearBookEntry} data=${data} rep=${rep} go=${go} />

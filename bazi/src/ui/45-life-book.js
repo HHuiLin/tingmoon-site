@@ -20,17 +20,57 @@ function LifeCover({ rep }) {
   </div>`;
 }
 
-function LifeShop({ data, rep, go, chartKey }) {
+// 第一屏、报告页和商品页共用一次请求。开通状态变了才重新取。
+const lifeMemo = new WeakMap();
+function useLifePeek(data, rep) {
+  useOwnTick();
   const [peek, setPeek] = useState(null);
+  const stamp = ownStamp;
   useEffect(() => {
     let stop = false;
-    fetchContent("life", { ...chartOf(data, rep), peek: true }, "一生命书").then((c) => {
-      if (stop || !c) return;
+    let m = lifeMemo.get(rep);
+    if (!m || m.stamp !== stamp) {
+      m = { stamp, req: fetchContent("life", { ...chartOf(data, rep), peek: true, holder: payHolder() }, "一生命书") };
+      lifeMemo.set(rep, m);
+    }
+    m.req.then((c) => {
+      if (stop || !c?.ready) return;
       setPeek(c);
       publishPeek("life", { lines: c.lines, size: c.size, said: freeSaid(rep) });
     }).catch(() => {});
     return () => { stop = true; };
-  }, [rep]);
+  }, [rep, stamp]);
+  return peek;
+}
+
+function LifeGo({ data, rep, go, peek, className = "" }) {
+  const chartKey = useYearBookKey(data, rep);
+  if (!peek || !chartKey || data.sample || !lifeOnSale()) return null;
+  const chars = Math.round(Number(peek.size?.life) || 0);
+  const label = covers(ownRead(), chartKey, "life") ? "读一生" : `${SKUS.life.open}${chars ? ` · ${chars} 字` : ""} · ${priceLabel("life")}`;
+  return html`<button type="button" className=${"lb-go " + className} onClick=${() => go("life")}>${label}</button>`;
+}
+
+function SummaryLife({ data, rep, go }) {
+  const peek = useLifePeek(data, rep);
+  return html`<${LifeGo} data=${data} rep=${rep} go=${go} peek=${peek} />`;
+}
+
+function LifeTopics({ data, rep, paid, go }) {
+  const peek = useLifePeek(data, rep);
+  if (data.sample || !lifeOnSale() || !peek?.topics?.length) return null;
+  const open = paid.owned("decade") && peek.topics[0].first;
+  return html`<section id="life-topics">
+    <h2>你的一生</h2>
+    ${open
+      ? html`<${Accordion} first="t0" items=${peek.topics.map((t, i) => ({ id: "t" + i, title: t.title, body: html`<p className="lb-first">${t.first}</p>` }))} />`
+      : html`<ul className="lb-list lb-titles">${peek.topics.map((t) => html`<li key=${t.title}><span>${t.title}</span></li>`)}</ul>`}
+    <div className="lb-go-row"><${LifeGo} data=${data} rep=${rep} go=${go} peek=${peek} /></div>
+  </section>`;
+}
+
+function LifeShop({ data, rep, go, chartKey }) {
+  const peek = useLifePeek(data, rep);
   return html`<div className="lb-shop">
     <section className="lb-top">
       <${LifeCover} rep=${rep} />

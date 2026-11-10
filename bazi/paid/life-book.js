@@ -73,12 +73,14 @@ export function lifeFull(rep, sex, chart, { preview = false } = {}) {
     ] },
   ];
   if (missing) return { ready: false };
+  // 七个话题的第一段给买过“现在这段”的人，全文在书里。
+  const topicsOut = TOPICS.filter((t) => topics[t]).map((title) => ({ title, first: text(topics[title][0]).split(/\n\n+/)[0] }));
 
   const lines = [pick("rizhu").日柱[0], lingId, topics.童年和家庭[0]].map((id) => firstSay(contentEntry(id, { preview })?.body)).filter(Boolean);
   const toc = chapters.map((c) => ({ id: c.id, title: c.title, items: c.sections.map((s) => ({ title: s.title, gz: s.gz, now: s.now })) }));
   // 开通后别的页也能读到的字：完整命盘和今年每个月。
   const elsewhere = (base.plateChars || 0) + (base.months?.list || []).reduce((n, r) => n + han(r.note) + han(r.weather), 0);
-  return { ready: true, chapters, toc, lines, elsewhere };
+  return { ready: true, chapters, toc, lines, topics: topicsOut, elsewhere };
 }
 
 const blockChars = (b) => han(b.h) + han(b.text) + hanAll(b.list || []) + han(b.basis);
@@ -87,5 +89,10 @@ export function lifeSize(full) {
   const body = full.chapters.flatMap((c) => c.sections.flatMap((s) => s.blocks)).reduce((n, b) => n + blockChars(b), 0);
   return { life: body + full.elsewhere };
 }
-export const lifePeek = (full) => (full?.ready ? { ready: true, lines: full.lines, toc: full.toc } : { ready: false, lines: [], toc: [] });
-export const lifeFor = (full, skus) => (opensWith(new Set(skus), "life") ? full : lifePeek(full));
+export const lifePeek = (full) => (full?.ready ? { ready: true, lines: full.lines, toc: full.toc, topics: full.topics.map(({ title }) => ({ title })) } : { ready: false, lines: [], toc: [], topics: [] });
+export function lifeFor(full, skus) {
+  const set = new Set(skus);
+  if (opensWith(set, "life")) return full;
+  const peek = lifePeek(full);
+  return opensWith(set, "decade") && full?.ready ? { ...peek, topics: full.topics } : peek;
+}
