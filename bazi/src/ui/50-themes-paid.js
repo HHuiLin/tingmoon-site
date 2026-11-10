@@ -170,28 +170,9 @@ function Today({ paid }) {
   return html`<section id="today" className="today">
     <p className="today-head"><b>今天</b><span>${t.date} · <${Gz} s=${t.gz} />日</span>${t.weather && html`<span className=${"wx wx-" + t.hits}>${t.weather}</span>`}</p>
     <p className="today-say">${t.note}</p>
-    <p className="cap">按你的命盘和今天算。第二天更新。</p>
   </section>`;
 }
 
-// 完整版还没解锁时，这块按账号状态说下一步该做什么
-function UnlockAction() {
-  return null;
-}
-
-function FullVersion() {
-  return null;
-}
-
-// 选一种难事：按你的命盘，你最常用的几种想法会怎么看。
-// 免费版每张命盘能选一种（话在服务器上生成，页面源代码里没有）；买了完整版以后随便切换。
-// 选过哪一种记在这个标签页里（sessionStorage），刷新后还是那一种；读写失败就当没选过
-const SCENE_KEY = "bazi-scene";
-const sceneLoad = (id) => { try { return JSON.parse(sessionStorage.getItem(SCENE_KEY) || "{}")[id] || null; } catch { return null; } };
-const sceneSave = (id, key) => { try { const all = JSON.parse(sessionStorage.getItem(SCENE_KEY) || "{}"); all[id] = key; sessionStorage.setItem(SCENE_KEY, JSON.stringify(all)); } catch {} };
-function ScenePicker() {
-  return null;
-}
 
 // 难的时候：很多人是在不顺时来看命盘的。按格局说容易被什么卡住、先做什么；按喜用神说怎么回血；再看现在这段大运（engine/themes.js 的 comfortFree）
 function Comfort({ data, rep }) {

@@ -1,3 +1,4 @@
+import { withCode } from "../../../server/error-codes.js";
 // /api/account/<动作>：注册、登录、看额度、下单。具体做法都在 paid/account.js。
 // 除了 me 和 grant，都要开放后才能用（paid/account.js 的 accountOpen）；没开时 me 只回 open: false，页面和现在一样。
 
@@ -9,7 +10,7 @@ import { createSkuOrder, claimSkuOrder, cancelSkuOrder, skuStatus, pendingSkuOrd
 import { originOkFor, corsHeaders } from "../../../server/origin.js";
 
 const MAX_BODY = 2048;
-const reply = (status, body, cookie) => new Response(JSON.stringify(body), {
+const reply = (status, body, cookie) => new Response(JSON.stringify(withCode(status, body)), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...(cookie ? { "set-cookie": cookie } : {}) },
 });
 const isCode = (s) => typeof s === "string" && /^\d{6}$/.test(s);

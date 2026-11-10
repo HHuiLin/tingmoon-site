@@ -11,7 +11,8 @@
 | `account.js` | 账号和额度：登录状态、密码、验证码、订单、加减额度 |
 | `themes-full.js` | 第一个模块：四个生活主题的完整版 |
 | `plate-full.js` | 模块 `plate`：¥9.9 完整命盘的解释文字 |
-| `content/` | 写好的固定文字，每条有 `id`、`body`、`src`、`ok`。没审定的不上线，规则见 `content/index.js` 和 `tools/check-content.mjs` |
+| `content/` | 写好的固定文字，这是唯一的来源。每条有 `id`、`body`、`src`、`ok`，没审定的不上线。审稿用 `tools/content-md.mjs` 导出、导入和审定，规则见 `content/index.js` 和 `tools/check-content.mjs` |
+| `yearbook.js` | 模块 `sample`（免费样章）和 `yearBook`（整本年书） |
 | `../functions/api/content/[module].js` | 统一入口 `POST /api/content/<模块>`：检查命盘格式 → 检查权限 → 生成内容 |
 
 免费内容在 `engine/themes.js`（公开）。完整版的文字只在这里，页面源代码里看不到。

@@ -22,7 +22,7 @@ export const MODULES = {
   },
   plate: { title: "完整命盘", build: plateFull, forSkus: plateFor, peek: platePeek, size: plateSize },
   yearBook: { title: "2027 丁未年书", build: yearbookFull, forSkus: yearbookFor, peek: yearbookPeek, size: yearbookSize },
-  yearbook: { title: "年书样章", free: true, open: true, build: yearbookSample },
+  sample: { title: "年书样章", free: true, open: true, build: yearbookSample },
   // 免费：不顺的时候选一种难事，看你最常用的几种想法怎么说。文字放在服务器上，页面源代码里看不到；
   // 每张命盘只让选一次是页面上限制的，懂技术的人能多请求几次拿到其余几种，以后可以按账号和 chartKey 限次
   scene: {

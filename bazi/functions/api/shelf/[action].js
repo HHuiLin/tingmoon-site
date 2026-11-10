@@ -1,3 +1,4 @@
+import { withCode } from "../../../server/error-codes.js";
 // /api/shelf/<动作>：书房的读后感和讨论区。
 // 读（list）不用登录；写都要登录，账号就是全站那一个。
 // 机器先看一遍（server/shelf-guard.js）：直接上架 / 拿不准进“待看” / 直接退回。
@@ -12,7 +13,7 @@ const MAX_BODY = 4096;
 const DAY = 86400000, HOUR = 3600000;
 const REPORT_FOLD = 3; // 几个不同的人举报就折叠
 const SLOW = "操作太频繁，过一会儿再试";
-const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+const reply = (status, body) => new Response(JSON.stringify(withCode(status, body)), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const iso = () => new Date().toISOString();
 
 // 每个动作：每个账号每天/每小时最多几次。[次数, 窗口毫秒]

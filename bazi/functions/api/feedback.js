@@ -1,3 +1,4 @@
+import { withCode } from "../../server/error-codes.js";
 // POST /api/feedback：收下试算页每一节的“和你对得上吗”反馈，存进 D1（绑定名 DB）。
 // 只收固定的几个选项，别的一律拒绝；不存出生信息、不存 IP。
 // 部署在 Cloudflare Pages 上时自动生效（functions/ 目录就是 Pages Functions）。
@@ -8,7 +9,7 @@ import { originOk } from "../../server/origin.js";
 import { loggedIn } from "../../paid/entitlement.js";
 import { clientIp, overLimit } from "../../paid/account.js";
 
-export const PARTS = ["summary", "stages", "year", "themes", "voices", "comfort", "combos", "council", "months", "pair"];
+export const PARTS = ["summary", "stages", "year", "themes", "voices", "comfort", "combos", "council", "months", "pair", "sample"];
 export const ANSWERS = ["yes", "half", "no"];
 export const REASONS = ["说得太笼统", "具体内容不对", "没看懂", "出生时间可能不准"];
 const MAX_BODY = 1024;
@@ -18,7 +19,7 @@ export const DAILY_MAX = 2000;
 const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const reply = (status, error) => error
-  ? new Response(JSON.stringify({ error }), { status, headers: { "content-type": "application/json; charset=utf-8" } })
+  ? new Response(JSON.stringify(withCode(status, { error })), { status, headers: { "content-type": "application/json; charset=utf-8" } })
   : new Response(null, { status });
 
 // 返回出错原因；没问题返回 null

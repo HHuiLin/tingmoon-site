@@ -13,6 +13,8 @@ import { onRequestPost as contentPost } from "../functions/api/content/[module].
 import { createSkuOrder, grantSkuOrder, skuMine, spendBookGift } from "../paid/sku-pay.js";
 import { chartKeyOf } from "../paid/entitlement.js";
 import { yearbookSample } from "../paid/yearbook.js";
+import { ERROR_PREFIXES, withCode } from "../server/error-codes.js";
+import { approve, merge, parse, render } from "./content-md.mjs";
 import { repOfChart } from "../engine/pair.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -134,7 +136,7 @@ ok("十个日干的壬寅月都已审定，能上线", stems.every((d) => {
   const c = { ...CHART, pillars: { ...CHART.pillars, day: { gan: d[0], zhi: d[1] } } };
   return yearbookSample(repOfChart(c), "男", c, { nowUs: inYin })?.blocks?.length === 4;
 }));
-ok("样章本机预览能看", (await post("yearbook", {}, { ...env, PAID_PREVIEW: "1" })).json.content?.blocks?.length === 4);
+ok("样章本机预览能看", (await post("sample", {}, { ...env, PAID_PREVIEW: "1" })).json.content?.blocks?.length === 4);
 const fakeRep = repOfChart(CHART);
 const sampleAt = (y, m, d) => yearbookSample(fakeRep, "男", CHART, { preview: true, nowUs: Date.UTC(y, m - 1, d, 4) * 1000 });
 ok("样章跟着当下的节气月", sampleAt(2026, 11, 10).gz === "己亥" && sampleAt(2026, 12, 20).gz === "庚子" && sampleAt(2027, 1, 20).gz === "辛丑" && sampleAt(2027, 3, 20).gz === "癸卯");
@@ -149,10 +151,10 @@ const listKid = themesFull(repOfChart({ ...CHART, birthYear: 2015 }), "男", { .
 ok("少年不读成年版的每月一句", listKid.every((m) => { const [g, z] = gzGods(dayGan, m.gz); const e = contentEntry(`month.${z}.${g}.one`); return !e || !m.note.startsWith(e.body.replace(/。$/, "")); }));
 ok("少年和长者不读成年版", yearbookSample(fakeRep, "男", { ...CHART, birthYear: 2015 }, { preview: true }) === null && yearbookSample(fakeRep, "男", { ...CHART, birthYear: 1950 }, { preview: true }) === null);
 const openEnv = { ...env, ACCOUNT_OPEN: "1", RESEND_API_KEY: "x", MAIL_FROM: "x@example.test" };
-ok("开放登录后样章仍不用登录", (await post("yearbook", {}, openEnv)).status === 200);
+ok("开放登录后样章仍不用登录", (await post("sample", {}, openEnv)).status === 200);
 const sceneOpen = await post("scene", { scene: "work" }, openEnv);
 ok("开放登录后选难事仍要登录", sceneOpen.status === 402 && sceneOpen.json.need === "login", JSON.stringify(sceneOpen.json));
-ok("难事的限选不影响样章", MODULES.scene.onePick === true && !MODULES.yearbook.onePick);
+ok("难事的限选不影响样章", MODULES.scene.onePick === true && !MODULES.sample.onePick);
 
 // 整本年书
 const bookOrder = (who, sku, e = env, k = key) => createSkuOrder(e, { sku, chartKey: k, holder: who });
@@ -183,6 +185,28 @@ const gifted = await spendBookGift(env, { holder: B3, chartKey: key });
 ok("领到后这张盘能读，不能再领", gifted.mine.charts[key].yearBook === 1 && gifted.mine.bookGift === false && (await post("yearBook", { holder: B3 })).json.content.adult === true);
 ok("第二张盘领不了", (await spendBookGift(env, { holder: B3, chartKey: key2 })).status === 402);
 ok("没买年会员领不了", (await spendBookGift(env, { holder: B4, chartKey: key })).status === 402);
+
+// 接口错误的固定代码
+const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === "node_modules" || e.name === "content" ? [] : walk(join(d, e.name))) : e.name.endsWith(".js") ? [join(d, e.name)] : []));
+const literals = [...new Set(["functions", "paid", "server"].flatMap((d) => walk(join(root, d))).flatMap((f) => [...readFileSync(f, "utf8").matchAll(/error: "([^"]+)"/g)].map((m) => m[1])))];
+const noCode = literals.filter((x) => !ERROR_PREFIXES.some(([p]) => x.startsWith(p)));
+ok("每个接口错误都有固定代码", literals.length > 60 && noCode.length === 0, noCode.join("、"));
+ok("错误带代码，正常返回不变", withCode(429, { error: "操作太频繁，过一会儿再试" }).code === "rate_limited" && withCode(200, { a: 1 }).code === undefined && withCode(418, { error: "别的" }).code === "error");
+const coded = await post("plate", { holder: undefined });
+ok("接口实际返回代码", coded.json.code === "sku_required" && coded.json.need === "sku", JSON.stringify(coded.json));
+
+// 审稿工具
+for (const layer of Object.values(LAYERS)) {
+  const back = merge(layer.entries, parse(render(layer.entries)));
+  ok(`${layer.title} 导出再导入没有变化`, back.changed.length === 0, back.changed.slice(0, 3).join(" "));
+}
+const toEdit = [{ id: "x.a", body: "第一段。\n\n第二段。", do: ["甲", "乙"], skip: ["丙"], src: "测试", ok: true }, { id: "x.b", body: "不动的。", src: "测试", ok: true }];
+const edited = merge(toEdit, parse(render(toEdit).replace("第二段", "改过的第二段")));
+ok("改过的条目取消审定，其余不动", edited.changed.join() === "x.a" && edited.list[0].ok === false && edited.list[0].body.includes("改过") && edited.list[1].ok === true && edited.list[0].do.length === 2);
+let threw = false;
+try { merge(toEdit, [{ id: "没有这条", body: "x" }]); } catch { threw = true; }
+ok("对不上的条目不写入", threw);
+ok("可以只审定一部分", approve([{ id: "a.1", ok: false }, { id: "b.1", ok: false }], ["a."]).map((e) => e.ok).join() === "true,false");
 
 // 完整命盘搬到服务器
 const page =readFileSync(join(root, "try.html"), "utf8");

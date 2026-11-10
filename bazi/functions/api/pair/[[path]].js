@@ -1,3 +1,4 @@
+import { withCode } from "../../../server/error-codes.js";
 // 合盘的详细解读是付费内容：POST /api/pair/full（本机填的两个人）和 POST /api/pair/<id>/full（邀请链接的两个人）都先过 paid/entitlement.js，
 // 没解锁返回 402；解锁（spend: true）扣一段合盘额度或 10 积分，解锁后这一对一直能看。免费部分（搭配类型、两张命盘）在页面里直接算。
 // /api/pair：合盘邀请。A 发起（POST /api/pair），B 打开链接看称呼（GET /api/pair/<id>）、填完加入（POST /api/pair/<id>/join），
@@ -17,7 +18,7 @@ const MAX_BODY = 4096;
 const DAY = 86400000;
 const KEEP = 30 * DAY;
 const RELATIONS = ["lover", "friend", "family", "work"];
-const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+const reply = (status, body) => new Response(JSON.stringify(withCode(status, body)), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const SLOW = "操作太频繁，过一会儿再试";
 
 const sha256 = async (text) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, "0")).join("");

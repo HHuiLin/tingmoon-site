@@ -9,9 +9,10 @@ import { GAN, ZHI } from "../../../engine/bazi-core.js";
 import { clientIp, overLimit, freeScenePick } from "../../../paid/account.js";
 import { paidSkus } from "../../../paid/sku-pay.js";
 import { originOk } from "../../../server/origin.js";
+import { withCode } from "../../../server/error-codes.js";
 
 const MAX_BODY = 4096;
-const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+const reply = (status, body) => new Response(JSON.stringify(withCode(status, body)), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
 const isGz = (s) => typeof s === "string" && s.length === 2 && GAN.includes(s[0]) && ZHI.includes(s[1]);
 const isPillar = (q) => q && typeof q === "object" && typeof q.gan === "string" && typeof q.zhi === "string" && isGz(q.gan + q.zhi);

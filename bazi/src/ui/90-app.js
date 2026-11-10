@@ -29,7 +29,6 @@ function Report({ data, page, go }) {
       <${YearBookEntry} data=${data} rep=${rep} go=${go} />
       <${Themes} paid=${paid} />
       <${Comfort} data=${data} rep=${rep} />
-      <${FullVersion} data=${data} rep=${rep} paid=${paid} />
     </div>`}
     ${seen.has("book") && html`<div className="page" hidden=${page !== "book"}><${YearBookPage} data=${data} rep=${rep} go=${go} /></div>`}
     ${seen.has("pair") && html`<div className="page" hidden=${page !== "pair"}><${PairPage} data=${data} rep=${rep} go=${go} /></div>`}

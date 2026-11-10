@@ -10,7 +10,7 @@ export const CATALOG = {
   yearBook: { name: "2027 丁未年书", fen: 12800, early: { fen: 9800, until: "2027-02-03" }, second: 8800, from: "2027-01-01", open: "看这一年", pay: "这一本" },
   pair: { name: "合盘", fen: 2990, open: "看合盘", pay: "合盘" },
   month: { name: "月会员", fen: 3990, days: 30, open: "30 天", pay: "30 天", perks: ["today", "near", "months", "decade"] },
-  yearMember: { name: "年会员", fen: 29800, days: 365, pay: "1 年", perks: ["today", "near", "months", "early"] },
+  yearMember: { name: "年会员", fen: 29800, days: 365, pay: "1 年", perks: ["today", "near", "months", "book", "early"] },
   family3: { name: "全部大运 × 3", fen: 12900, slots: 3, pay: "家人包" },
   family5: { name: "全部大运 × 5", fen: 19900, slots: 5, pay: "家人包" },
 };
@@ -34,4 +34,4 @@ export function priceOf(id, { nowMs = Date.now(), second = false } = {}) {
   return sku.early && bjDate(nowMs) <= sku.early.until ? sku.early.fen : sku.fen;
 }
 export const opensWith = (owned, id) => (OPEN_BY[id] || []).some((sku) => owned.has(sku));
-export const MEMBER_PERKS = [["today", "今天"], ["near", "近期关系"], ["months", "今年每个月"], ["decade", "现在这段"], ["early", "新功能先开放"]];
+export const MEMBER_PERKS = [["today", "今天"], ["near", "近期关系"], ["months", "今年每个月"], ["decade", "现在这段"], ["book", "2027 年书一本"], ["early", "新功能先开放"]];

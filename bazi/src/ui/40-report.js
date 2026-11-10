@@ -574,7 +574,7 @@ function SampleMonth({ data, rep, s }) {
     <h2>${s.gz}月</h2>
     <${Card}>
       <${MonthBody} rep=${rep} s=${s} />
-      ${!data.sample && html`<${Feedback} data=${data} part="months" question="这个月，和你对得上吗？" />`}
+      ${!data.sample && html`<${Feedback} data=${data} part="sample" question="这个月，和你对得上吗？" />`}
     <//>
   </section>`;
 }
@@ -584,7 +584,7 @@ function ThisMonth({ data, rep }) {
   useEffect(() => {
     let stop = false;
     setSample(null);
-    fetchContent("yearbook", chartOf(data, rep), "样章").then((c) => { if (!stop) setSample(c || null); }).catch(() => {});
+    fetchContent("sample", chartOf(data, rep), "样章").then((c) => { if (!stop) setSample(c || null); }).catch(() => {});
     return () => { stop = true; };
   }, [rep]);
   if (sample) return html`<${SampleMonth} data=${data} rep=${rep} s=${sample} />`;

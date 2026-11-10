@@ -1,4 +1,4 @@
-// 模块 yearbook：年书的样章，免费，跟着当下这个节气月走。
+// 模块 sample：年书的样章，免费，跟着当下这个节气月走。
 // 这个月的组合没有文字或没审定时返回 null，页面仍显示原来的这个月；少年和长者还没有这一版，也返回 null。
 import { liuyueOf } from "../engine/luck.js";
 import { liunianYearOf } from "../engine/bazi.js";
