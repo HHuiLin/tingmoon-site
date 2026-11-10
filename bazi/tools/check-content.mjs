@@ -15,6 +15,8 @@ const SEASONS = ["春天", "夏天", "秋天", "冬天", "早春", "盛夏", "�
 const STRIP = /[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]|[甲乙丙丁戊己庚辛壬癸][木火土金水]|\d+|[一二三四五六七八九十]+月[一二三四五六七八九十]*日?/g;
 const sentences = (s) => s.replace(STRIP, "").split(/[。！？\n]+/).map((x) => x.replace(/[，、：；“”\s]/g, "")).filter((x) => x.length >= 4);
 
+const textOf = (e) => [e.body, ...(e.do || []), ...(e.skip || [])].filter(Boolean).join("\n");
+
 export function makeCharts(n = CHARTS) {
   let seed = 20261110;
   const R = (k) => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed % k; };
@@ -39,9 +41,10 @@ export function checkContent(layers = LAYERS, charts = makeCharts()) {
       const allow = e.allow || [];
       if (!e.src || !String(e.src).trim()) push("来源为空", e.id);
       if (!e.body || !String(e.body).trim()) push("正文为空", e.id);
-      const body = String(e.body || "");
+      const body = textOf(e);
       for (const w of BANNED) if (body.includes(w)) push("禁用词", `${e.id}：${w}`);
-      for (const w of BODY_VERBS) if (body.includes(w) && !allow.includes(w)) push("身体感动词", `${e.id}：${w}`);
+      const plain = body.replace(/筛选/g, ""); // 方案规定过程用“筛选”
+      for (const w of BODY_VERBS) if (plain.includes(w) && !allow.includes(w)) push("身体感动词", `${e.id}：${w}`);
       for (const w of LABELS) if (body.includes(w)) push("负面标签", `${e.id}：${w}`);
       if (layer.noSeason) for (const w of SEASONS) if (body.includes(w)) push("季节词", `${e.id}：${w}`);
     }
@@ -78,7 +81,7 @@ export function checkContent(layers = LAYERS, charts = makeCharts()) {
       list.forEach((ids) => {
         const set = new Set();
         let chars = 0;
-        for (const id of ids || []) for (const s of sentences(all.get(id)?.body || "")) if (!set.has(s)) { set.add(s); chars += s.length; }
+        for (const id of ids || []) for (const s of sentences(all.has(id) ? textOf(all.get(id)) : "")) if (!set.has(s)) { set.add(s); chars += s.length; }
         if (chars) books.push({ set, chars });
       });
       let sum = 0, cnt = 0;
@@ -89,6 +92,7 @@ export function checkContent(layers = LAYERS, charts = makeCharts()) {
         sum += same / Math.min(a.chars, b.chars);
         cnt += 1;
       }
+      if (layer.fixed?.includes(chapter)) continue; // 所有人读同一份的固定页，不算重合
       const rate = cnt ? sum / cnt : 0;
       notes.push(`${layer.title} · ${chapter}：两盘重合 ${(rate * 100).toFixed(1)}%`);
       if (rate > OVERLAP_MAX) push("重合超过 40%", `${layer.title} · ${chapter} ${(rate * 100).toFixed(1)}%`);

@@ -552,7 +552,36 @@ function Stages({ data, rep, paid }) {
   </section>`;
 }
 
-function ThisMonth({ rep }) {
+// 年书样章：有文字时这一节就是整月正文，靠内容本身介绍年书
+function SampleMonth({ data, rep, s }) {
+  const day = rep.table.find((t) => t.key === "day");
+  const f = fortune(rep, s.gz, gzGods(day.gan, s.gz).join(" · "));
+  const col = (title, items) => html`<div><h4>${title}</h4><ul>${items.map((x, i) => html`<li key=${i}>${x}</li>`)}</ul></div>`;
+  return html`
+  <section id="month">
+    <h2>${s.gz}月</h2>
+    <${Card}>
+      <p className="cap"><${Weather} f=${f} />${s.range}</p>
+      <p className="yr-say">${s.one}</p>
+      ${s.blocks.map((b) => html`<div className="full-theme" key=${b.key}>
+        <h3>${b.title}</h3>
+        <p className="ft-deep">${b.body}</p>
+        <div className="near-two">${s.doFirst ? [col("可以做", b.do), col("先别做", b.skip)] : [col("先别做", b.skip), col("可以做", b.do)]}</div>
+      </div>`)}
+      ${!data.sample && html`<${Feedback} data=${data} part="months" question="这个月，和你对得上吗？" />`}
+    <//>
+  </section>`;
+}
+
+function ThisMonth({ data, rep }) {
+  const [sample, setSample] = useState(null);
+  useEffect(() => {
+    let stop = false;
+    setSample(null);
+    fetchContent("yearbook", chartOf(data, rep), "样章").then((c) => { if (!stop) setSample(c || null); }).catch(() => {});
+    return () => { stop = true; };
+  }, [rep]);
+  if (sample) return html`<${SampleMonth} data=${data} rep=${rep} s=${sample} />`;
   const months = liuyueOf(rep.year.year);
   const nowUs = Date.now() * 1000;
   const m = months.reduce((cur, x) => (x.startUs <= nowUs ? x : cur), months[0]);

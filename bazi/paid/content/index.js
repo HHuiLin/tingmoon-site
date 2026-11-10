@@ -4,13 +4,17 @@
 // 加一层素材：在这里登记一项，pick 按命盘返回 { 章节: [id, ...] }。检查规则见 tools/check-content.mjs。
 // release 打开后，这一层用到的每个 id 都要有文字且已审定，否则 npm test 不通过。
 
-import { FAMILY_OF, familyStrength } from "../../engine/themes.js";
+import { FAMILY_OF, ageBand as _ageBand, chongWith, familyStrength, gzGods, heWith } from "../../engine/themes.js";
+import { KE, ganEl, zhiEl } from "../../engine/report.js";
+import { liuyueOf } from "../../engine/luck.js";
 // id 规则：rizhu.<日柱>；yueling.<日干>.<月支>，喜用段 yueling.xiyong.<月令十神>.<强|弱>，文字里的 {喜用} 由报告填入；
 // shishen.<柱>.<十神>；life.<话题>.<分组>，每组三段，段落之间空一行，第一段可以露给 ¥29.9。
 import rizhu from "./rizhu.json" with { type: "json" };
 import yueling from "./yueling.json" with { type: "json" };
 import shishen from "./shishen.json" with { type: "json" };
 import life from "./life.json" with { type: "json" };
+import month from "./month.json" with { type: "json" };
+import yearbook from "./yearbook.json" with { type: "json" };
 
 const cell = (rep, key) => rep.table.find((t) => t.key === key);
 const known = (t) => t && !t.unknown;
@@ -59,6 +63,74 @@ function pickLife(rep, { age } = {}) {
   return out;
 }
 
+// 2027 丁未年的 12 个月。年书先做成年版（18–59 岁），其他年龄不读这两层。
+const BOOK_YEAR = 2027;
+const adult = (ctx) => ctx?.age === undefined || (ctx.age >= 18 && ctx.age < 60);
+function bookMonths(rep) {
+  const day = cell(rep, "day");
+  const fav = rep.xiyong.elements;
+  return liuyueOf(BOOK_YEAR).map(({ gz }) => {
+    const [gan, zhi] = gzGods(day.gan, gz);
+    const hits = [ganEl(gz[0]), zhiEl(gz[1])].filter((e) => fav.includes(e)).length;
+    return { gz, gan, zhi, hits };
+  });
+}
+const BLOCK_KEYS = ["one", "career", "wealth", "love", "health"];
+function pickMonths(rep, ctx) {
+  if (!adult(ctx)) return {};
+  return { "12 个月": bookMonths(rep).flatMap((m) => BLOCK_KEYS.map((b) => `month.${m.zhi}.${m.gan}.${b}`)) };
+}
+
+// 关键节点读 4 段：2 段变动，2 段助力。一本里同一段不出现两次。
+function pickNodes(rep) {
+  const list = bookMonths(rep);
+  const day = cell(rep, "day"), mz = cell(rep, "month").zhi, yz = cell(rep, "year").zhi;
+  const clash = (m) => ganEl(m.gz[0]) !== ganEl(day.gan) && (KE[ganEl(m.gz[0])] === ganEl(day.gan) || KE[ganEl(day.gan)] === ganEl(m.gz[0])) && chongWith(m.gz[1], day.zhi);
+  const CHANGE = [["反吟", clash], ["伏吟", (m) => m.gz === day.gan + day.zhi], ["冲日", (m) => chongWith(m.gz[1], day.zhi)], ["冲月", (m) => chongWith(m.gz[1], mz)], ["冲年", (m) => chongWith(m.gz[1], yz)]];
+  const used = new Set(), ids = [];
+  const take = (id, ...months) => { ids.push(id); months.forEach((m) => used.add(m.gz)); };
+  const free = (m) => !used.has(m.gz);
+  for (const [kind, hit] of CHANGE) {
+    for (const m of list) {
+      if (ids.length >= 2 || !free(m) || !hit(m)) continue;
+      const id = kind === "冲年" ? "yb.node.冲年" : `yb.node.${kind}.${m.hits ? "喜" : "忌"}`;
+      if (!ids.includes(id)) take(id, m);
+    }
+  }
+  const help = () => ids.filter((x) => /连续|顺手|合日|合月|平稳/.test(x)).length;
+  list.forEach((m, i) => {
+    const next = list[i + 1];
+    if (help() < 2 && next && free(m) && free(next) && m.hits === 2 && next.hits === 2) {
+      const id = `yb.node.连续.${FAMILY_OF[m.zhi]}`;
+      if (!ids.includes(id)) take(id, m, next);
+    }
+  });
+  const ONE = [["yb.node.顺手", (m) => m.hits === 2], ["yb.node.合日", (m) => heWith(m.gz[1], day.zhi)], ["yb.node.合月", (m) => heWith(m.gz[1], mz)], ["yb.node.平稳", () => true]];
+  for (const [id, hit] of ONE) {
+    if (help() >= 2 || ids.includes(id)) continue;
+    const m = list.find((x) => free(x) && hit(x));
+    if (m) take(id, m);
+  }
+  return ids;
+}
+
+function pickBook(rep, ctx) {
+  if (!adult(ctx)) return {};
+  const day = cell(rep, "day");
+  const yearFam = FAMILY_OF[gzGods(day.gan, "丁未")[1]];
+  const out = {
+    全年总论: [`yb.year.${day.gan}`, `yb.strength.${rep.xiyong.verdict}`],
+    关键节点: pickNodes(rep),
+    年初年中年底: ["yb.page.年初", "yb.page.年中", "yb.page.年底", `yb.ask.${day.gan}`],
+  };
+  if (rep.nowStep) {
+    const stepFam = FAMILY_OF[gzGods(day.gan, rep.nowStep.gz)[1]];
+    out.全年总论.push(`yb.decade.${stepFam}`);
+    out.这一年在这步大运里 = [`yb.pair.${stepFam}.${yearFam}`];
+  }
+  return out;
+}
+
 export const LAYERS = {
   rizhu: {
     title: "60 日柱", entries: rizhu, release: false,
@@ -73,12 +145,15 @@ export const LAYERS = {
   },
   shishen: { title: "十神落四柱", entries: shishen, release: false, pick: pickShishen },
   life: { title: "你的一生", entries: life, release: false, pick: pickLife },
+  month: { title: "年书流月", entries: month, release: false, noSeason: true, pick: pickMonths },
+  yearbook: { title: "年书其余章节", entries: yearbook, release: false, fixed: ["年初年中年底"], pick: pickBook },
 };
 
 const INDEX = new Map(Object.values(LAYERS).flatMap((l) => l.entries.map((e) => [e.id, e])));
 
-// 线上取文字只走这里：没审定的条目当作没有
-export const reviewed = (id) => {
+// 线上取文字只走这里：没审定的条目当作没有。preview 只在本机预览时打开。
+export const contentEntry = (id, { preview = false } = {}) => {
   const e = INDEX.get(id);
-  return e && e.ok ? e : null;
+  return e && (e.ok || preview) ? e : null;
 };
+export const reviewed = (id) => contentEntry(id);

@@ -7,10 +7,12 @@ import { checkContent, makeCharts } from "./check-content.mjs";
 import { CATALOG, OPEN_BY, opensWith } from "../engine/catalog.js";
 import { themesFor } from "../paid/themes-full.js";
 import { MODULES } from "../paid/registry.js";
-import { reviewed } from "../paid/content/index.js";
+import { LAYERS, contentEntry, reviewed } from "../paid/content/index.js";
 import { onRequestPost as contentPost } from "../functions/api/content/[module].js";
 import { createSkuOrder, grantSkuOrder } from "../paid/sku-pay.js";
 import { chartKeyOf } from "../paid/entitlement.js";
+import { yearbookSample } from "../paid/yearbook.js";
+import { repOfChart } from "../engine/pair.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 let failed = 0;
@@ -122,8 +124,27 @@ ok("本机预览给全文和字数", preview.status === 200 && preview.json.cont
 ok("没登记的模块还是 404", (await post("nothing")).status === 404);
 delete MODULES.__test;
 
+// 年书样章
+const pending = LAYERS.month.entries.find((e) => !e.ok);
+ok("没审定的流月取不到", !pending || contentEntry(pending.id) === null);
+const stems = ["甲子", "乙丑", "丙寅", "丁卯", "戊辰", "己巳", "庚午", "辛未", "壬申", "癸酉"];
+const beforeSpring = Date.UTC(2026, 10, 10, 4) * 1000;
+ok("十个日干的壬寅月都已审定，能上线", stems.every((d) => {
+  const c = { ...CHART, pillars: { ...CHART.pillars, day: { gan: d[0], zhi: d[1] } } };
+  return yearbookSample(repOfChart(c), "男", c, { nowUs: beforeSpring })?.blocks?.length === 4;
+}));
+ok("样章本机预览能看", (await post("yearbook", {}, { ...env, PAID_PREVIEW: "1" })).json.content?.blocks?.length === 4);
+const fakeRep = repOfChart(CHART);
+const sampleAt = (y, m, d) => yearbookSample(fakeRep, "男", CHART, { preview: true, nowUs: Date.UTC(y, m - 1, d, 4) * 1000 });
+ok("立春前固定读壬寅月", sampleAt(2026, 11, 10).gz === "壬寅" && sampleAt(2027, 1, 20).gz === "壬寅");
+ok("立春后跟着当前月", sampleAt(2027, 3, 20).gz === "癸卯" && sampleAt(2027, 6, 20).gz === "丙午");
+ok("2028 年立春后没有样章", sampleAt(2028, 3, 1) === null);
+ok("样章带日期和一句", /^2 月 \d+ 日 – 3 月 \d+ 日$/.test(sampleAt(2026, 11, 10).range) && sampleAt(2026, 11, 10).one.length > 0);
+ok("少年和长者不读成年版", yearbookSample(fakeRep, "男", { ...CHART, birthYear: 2015 }, { preview: true }) === null && yearbookSample(fakeRep, "男", { ...CHART, birthYear: 1950 }, { preview: true }) === null);
+ok("难事的限选不影响样章", MODULES.scene.onePick === true && !MODULES.yearbook.onePick);
+
 // 完整命盘搬到服务器
-const page = readFileSync(join(root, "try.html"), "utf8");
+const page =readFileSync(join(root, "try.html"), "utf8");
 ok("页面里搜不到完整命盘的解释", ["这一块里同辈多", "遇到难处别一个人扛", "两个天干互相吸引", "牵到日柱", "年干看小时候"].every((w) => !page.includes(w)));
 const platePeekRes = await post("plate", { peek: true, holder: undefined });
 ok("完整命盘没开通只有首句和字数", platePeekRes.status === 200 && platePeekRes.json.peek === true && platePeekRes.json.content.lines.length > 0
