@@ -5,6 +5,7 @@
 
 import { GAN, ZHI, solarTermUs, usToBeijing, dayGz } from "../engine/bazi-core.js";
 import { opensWith } from "../engine/catalog.js";
+import { contentEntry } from "./content/index.js";
 import { plateFull, plateChars } from "./plate-full.js";
 import { signals, themesFree, comfortFree, godVoices, SCENE_ASK, SCENE_KEYS, ageBand, FAMILY_OF, FAMILY_PLAIN, POS_MEAN, PALACE, heWith, chongWith, gzGods, ganEl, zhiEl } from "../engine/themes.js";
 import { firstSay } from "./peek.js";
@@ -552,7 +553,9 @@ function months(rep, band = "adult") {
     const hits = [ge, ze].filter((e) => fav.includes(e)).length;
     const a = DO[gg][fav.includes(ge) ? 1 : 0], b = DO[zg][fav.includes(ze) ? 1 : 0];
     // 地支是这个月的主气，先说；天干的再补一句
-    const notes = [a === b ? a : `${b}。另外，${a}`];
+    // 成年用审定过的“每月一句”；这个组合还没有文字时沿用原来的说法
+    const one = band === "adult" ? contentEntry(`month.${zg}.${gg}.one`)?.body.replace(/。$/, "") : null;
+    const notes = [one || (a === b ? a : `${b}。另外，${a}`)];
     if (chongWith(gz[1], day.zhi)) notes.push(MONTH_CHONG[band][0]);
     if (chongWith(gz[1], monthZhi)) notes.push(MONTH_CHONG[band][1]);
     const end = start[i + 1] - 86400e6; // 下一个节气的前一天
