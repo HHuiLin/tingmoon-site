@@ -5,10 +5,69 @@ import { liunianYearOf } from "../engine/bazi.js";
 import { usToBeijing } from "../engine/bazi-core.js";
 import { ageBand, gzGods } from "../engine/themes.js";
 import { ganEl, zhiEl } from "../engine/report.js";
-import { contentEntry } from "./content/index.js";
+import { opensWith } from "../engine/catalog.js";
+import { bookNodes, contentEntry, pickBook } from "./content/index.js";
+import { firstSay } from "./peek.js";
 
 const BLOCKS = [["career", "事业"], ["wealth", "财富"], ["love", "感情"], ["health", "健康"]];
 const DAY_US = 86400e6;
+
+const BOOK_YEAR = 2027;
+const md = (m) => `${m.month} 月 ${m.day} 日`;
+const dayBefore = (us) => usToBeijing(us - DAY_US);
+
+// 一个月的版式：样章和整本共用
+function monthPage(rep, m, nextStartUs, opts) {
+  const day = rep.table.find((t) => t.key === "day");
+  const [gan, zhi] = gzGods(day.gan, m.gz);
+  const base = `month.${zhi}.${gan}`;
+  const one = contentEntry(`${base}.one`, opts);
+  const blocks = BLOCKS.map(([key, title]) => {
+    const e = contentEntry(`${base}.${key}`, opts);
+    return e && { key, title, body: e.body, do: e.do, skip: e.skip };
+  });
+  if (!one || blocks.some((b) => !b)) return null;
+  const fav = rep.xiyong.elements;
+  const helped = [ganEl(m.gz[0]), zhiEl(m.gz[1])].some((e) => fav.includes(e));
+  return { gz: m.gz, range: `${md(m)} – ${md(dayBefore(nextStartUs))}`, one: one.body, blocks, doFirst: helped };
+}
+
+const han = (s) => (String(s || "").match(/[\u4e00-\u9fff]/g) || []).length;
+
+// 整本：¥128。全部文字都审定过才返回内容，少年和长者没有这一版。
+export function yearbookFull(rep, sex, chart, { preview = false } = {}) {
+  const age = chart.currentYear - chart.birthYear;
+  if (ageBand(chart.birthYear, chart.currentYear) !== "adult") return { adult: false };
+  const opts = { preview };
+  const text = (id) => contentEntry(id, opts)?.body || "";
+  const months = liuyueOf(BOOK_YEAR);
+  const after = liuyueOf(BOOK_YEAR + 1)[0];
+  const startOf = (i) => (months[i] || after).startUs;
+  const pages = months.map((m, i) => monthPage(rep, m, startOf(i + 1), opts));
+  const picks = pickBook(rep, { age });
+  const nodes = bookNodes(rep).map((n) => {
+    const a = months.findIndex((m) => m.gz === n.months[0]);
+    const b = months.findIndex((m) => m.gz === n.months[n.months.length - 1]);
+    return { text: text(n.id), range: `${md(months[a])} – ${md(dayBefore(startOf(b + 1)))}` };
+  });
+  const overview = picks.全年总论.map(text);
+  const step = (picks.这一年在这步大运里 || []).map(text);
+  const day = rep.table.find((t) => t.key === "day");
+  const ask = text(`yb.ask.${day.gan}`);
+  const start = text("yb.page.年初"), middle = text("yb.page.年中"), end = text("yb.page.年底");
+  if (pages.some((p) => !p) || nodes.some((n) => !n.text) || overview.some((x) => !x) || !start || !middle || !end || !ask) return { adult: false };
+  const lines = [...overview, ...pages.slice(0, 3).map((m) => m.one)].map(firstSay).filter(Boolean);
+  return { adult: true, gz: "丁未", year: BOOK_YEAR, start, overview, step, nodes, months: pages, middle, end, ask, lines };
+}
+
+export function yearbookSize(full) {
+  if (!full?.adult) return { yearBook: 0 };
+  const bits = [full.start, ...full.overview, ...full.step, ...full.nodes.map((n) => n.text), full.middle, full.end, full.ask];
+  for (const m of full.months) { bits.push(m.one); for (const b of m.blocks) bits.push(b.body, ...b.do, ...b.skip); }
+  return { yearBook: bits.reduce((n, x) => n + han(x), 0) };
+}
+export const yearbookPeek = (full) => ({ lines: full?.lines || [] });
+export const yearbookFor = (full, skus) => (opensWith(new Set(skus), "yearBook") ? full : yearbookPeek(full));
 
 export function yearbookSample(rep, sex, chart, { preview = false, nowUs = Date.now() * 1000 } = {}) {
   if (ageBand(chart.birthYear, chart.currentYear) !== "adult") return null;
@@ -16,18 +75,5 @@ export function yearbookSample(rep, sex, chart, { preview = false, nowUs = Date.
   const months = liuyueOf(year);
   const after = liuyueOf(year + 1)[0];
   const i = months.reduce((cur, m, n) => (m.startUs <= nowUs ? n : cur), 0);
-  const m = months[i];
-  const day = rep.table.find((t) => t.key === "day");
-  const [gan, zhi] = gzGods(day.gan, m.gz);
-  const base = `month.${zhi}.${gan}`;
-  const one = contentEntry(`${base}.one`, { preview });
-  const blocks = BLOCKS.map(([key, title]) => {
-    const e = contentEntry(`${base}.${key}`, { preview });
-    return e && { key, title, body: e.body, do: e.do, skip: e.skip };
-  });
-  if (!one || blocks.some((b) => !b)) return null;
-  const last = usToBeijing((months[i + 1] || after).startUs - DAY_US);
-  const fav = rep.xiyong.elements;
-  const helped = [ganEl(m.gz[0]), zhiEl(m.gz[1])].some((e) => fav.includes(e));
-  return { gz: m.gz, range: `${m.month} 月 ${m.day} 日 – ${last.month} 月 ${last.day} 日`, one: one.body, blocks, doFirst: helped };
+  return monthPage(rep, months[i], (months[i + 1] || after).startUs, { preview });
 }

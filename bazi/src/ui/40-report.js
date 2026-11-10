@@ -553,21 +553,27 @@ function Stages({ data, rep, paid }) {
 }
 
 // 年书样章：有文字时这一节就是整月正文，靠内容本身介绍年书
-function SampleMonth({ data, rep, s }) {
+function MonthBody({ rep, s }) {
   const day = rep.table.find((t) => t.key === "day");
   const f = fortune(rep, s.gz, gzGods(day.gan, s.gz).join(" · "));
-  const col = (title, items) => html`<div><h4>${title}</h4><ul>${items.map((x, i) => html`<li key=${i}>${x}</li>`)}</ul></div>`;
+  const col = (title, items) => html`<div key=${title}><h4>${title}</h4><ul>${items.map((x, i) => html`<li key=${i}>${x}</li>`)}</ul></div>`;
+  return html`<${React.Fragment}>
+    <p className="cap"><${Weather} f=${f} />${s.range}</p>
+    <p className="yr-say">${s.one}</p>
+    ${s.blocks.map((b) => html`<div className="full-theme" key=${b.key}>
+      <h3>${b.title}</h3>
+      <p className="ft-deep">${b.body}</p>
+      <div className="near-two">${s.doFirst ? [col("可以做", b.do), col("先别做", b.skip)] : [col("先别做", b.skip), col("可以做", b.do)]}</div>
+    </div>`)}
+  <//>`;
+}
+
+function SampleMonth({ data, rep, s }) {
   return html`
   <section id="month">
     <h2>${s.gz}月</h2>
     <${Card}>
-      <p className="cap"><${Weather} f=${f} />${s.range}</p>
-      <p className="yr-say">${s.one}</p>
-      ${s.blocks.map((b) => html`<div className="full-theme" key=${b.key}>
-        <h3>${b.title}</h3>
-        <p className="ft-deep">${b.body}</p>
-        <div className="near-two">${s.doFirst ? [col("可以做", b.do), col("先别做", b.skip)] : [col("先别做", b.skip), col("可以做", b.do)]}</div>
-      </div>`)}
+      <${MonthBody} rep=${rep} s=${s} />
       ${!data.sample && html`<${Feedback} data=${data} part="months" question="这个月，和你对得上吗？" />`}
     <//>
   </section>`;
@@ -594,6 +600,83 @@ function ThisMonth({ data, rep }) {
       <p className="yr-say"><${Weather} f=${f} />${f.text}</p>
     <//>
   </section>`;
+}
+
+// 整本年书的入口：样章下面一个按钮，买过就是一个进去读的按钮
+function useYearBookKey(data, rep) {
+  const [key, setKey] = useState(null);
+  useEffect(() => {
+    let stop = false;
+    chartKeyInBrowser(chartOf(data, rep)).then((k) => { if (!stop) setKey(k); });
+    return () => { stop = true; };
+  }, [rep]);
+  return key;
+}
+function YearBookEntry({ data, rep, go }) {
+  useOwnTick();
+  const key = useYearBookKey(data, rep);
+  const on = !!(key && covers(ownRead(), key, "yearBook"));
+  const adult = ageBand(data.result.solarDate.year, data.result.currentYear) === "adult";
+  const open = adult && !data.sample && bookOnSale();
+  useEffect(() => {
+    if (!open || !key || on) return;
+    let stop = false;
+    fetchContent("yearBook", { ...chartOf(data, rep), peek: true }, "年书").then((c) => {
+      if (!stop && c?.lines?.length) publishPeek("yearBook", { lines: c.lines, size: c.size, said: freeSaid(rep) });
+    }).catch(() => {});
+    return () => { stop = true; };
+  }, [key, on, rep, open]);
+  if (!open && !on) return null;
+  return html`<section id="yearbook">
+    <h2>2027 丁未</h2>
+    ${on ? html`<${Button} block size="large" onClick=${() => go("book")}>读这一本<//>`
+      : html`<${BuyRow} id="yearBook" extra=${{ onPaid: async () => { if (key) grantOwn("yearBook", key); } }} />`}
+  </section>`;
+}
+
+const paras = (text) => String(text || "").split(/\n\n+/).filter(Boolean);
+const Paras = ({ text }) => paras(text).map((x, i) => html`<p key=${i} className="ft-deep">${x}</p>`);
+function printBook() {
+  const h = document.documentElement;
+  const old = h.getAttribute("data-theme");
+  h.setAttribute("data-theme", "light");
+  const back = () => { if (old === null) h.removeAttribute("data-theme"); else h.setAttribute("data-theme", old); removeEventListener("afterprint", back); };
+  addEventListener("afterprint", back);
+  window.print();
+}
+function YearBookPage({ data, rep, go }) {
+  const tick = useOwnTick();
+  const key = useYearBookKey(data, rep);
+  const on = !!(key && covers(ownRead(), key, "yearBook"));
+  const [book, setBook] = useState(null);
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    if (!on) return;
+    let stop = false;
+    setErr("");
+    fetchContent("yearBook", { ...chartOf(data, rep), holder: payHolder() }, "年书").then((c) => { if (!stop) setBook(c); }).catch((e) => { if (!stop) setErr(e.message); });
+    return () => { stop = true; };
+  }, [key, on, rep, tick]);
+  if (!on) return html`<section><h2>2027 丁未</h2><${Button} block onClick=${() => go("main")}>回到命盘<//></section>`;
+  if (err) return html`<section><p className="cap">${err}</p></section>`;
+  if (!book?.adult) return null;
+  return html`<div className="yb">
+    <section><h2>2027 丁未</h2>
+      <${Card}><h3>年初</h3><${Paras} text=${book.start} /><//>
+    </section>
+    <section><h2>这一年</h2><${Card}>
+      ${[...book.overview, ...book.step].map((x, i) => html`<${Paras} key=${i} text=${x} />`)}
+    <//></section>
+    <section><h2>关键节点</h2><${Card}>
+      ${book.nodes.map((n, i) => html`<div className="full-theme" key=${i}><p className="cap">${n.range}</p><p className="ft-deep">${n.text}</p></div>`)}
+    <//></section>
+    ${book.months.map((m, i) => html`<${React.Fragment} key=${m.gz}>
+      <section><h2>${m.gz}月</h2><${Card}><${MonthBody} rep=${rep} s=${m} /><//></section>
+      ${i === 5 && html`<section><h2>年中</h2><${Card}><${Paras} text=${book.middle} /><//></section>`}
+    <//>`)}
+    <section><h2>年底</h2><${Card}><${Paras} text=${book.end} /><p className="ft-deep">${book.ask}</p><//></section>
+    <div className="no-print"><${Button} block size="large" onClick=${printBook}>导出 PDF<//></div>
+  </div>`;
 }
 
 function ThisYear({ data, rep, paid }) {

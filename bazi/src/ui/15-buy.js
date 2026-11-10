@@ -50,7 +50,7 @@ function applyMine(mine) {
   if (!mine || typeof mine !== "object") return;
   const charts = mine.charts && typeof mine.charts === "object" ? mine.charts : {};
   const pairs = mine.pairs && typeof mine.pairs === "object" ? mine.pairs : {};
-  ownWrite({ memberUntil: Number(mine.memberUntil) || 0, tier: mine.tier || "", slotsLeft: Number(mine.slotsLeft) || 0, slotsTotal: Number(mine.slotsTotal) || 0, charts, pairs });
+  ownWrite({ memberUntil: Number(mine.memberUntil) || 0, tier: mine.tier || "", slotsLeft: Number(mine.slotsLeft) || 0, slotsTotal: Number(mine.slotsTotal) || 0, charts, pairs, bookGift: !!mine.bookGift });
 }
 async function syncOwn() {
   const gen = ++mineGen;
@@ -102,10 +102,18 @@ const priceLabel = (id) => {
   const sku = SKUS[id];
   if (sku.days === 30) return yuan(sku.fen) + " / 30 天";
   if (sku.days === 365) return yuan(sku.fen) + " / 1 年";
+  if (sku.early) {
+    const fen = priceOf(id, { second: bookSecond() });
+    if (fen !== sku.early.fen) return yuan(fen);
+    const [, m, d] = sku.early.until.split("-").map(Number);
+    return `${yuan(fen)}（原价 ${yuan(sku.fen)}，到 ${m} 月 ${d} 日）`;
+  }
   return yuan(sku.fen);
 };
+const bookSecond = () => Object.values(ownRead().charts || {}).some((c) => c.yearBook);
+const bookOnSale = () => ["localhost", "127.0.0.1"].includes(location.hostname) || saleOpen("yearBook");
 
-const ONCE = ["plate", "year", "themes", "decade", "book", "pair"];
+const ONCE = ["plate", "year", "themes", "decade", "book", "pair", "yearBook"];
 // 单次的阶梯：下面一档包含上面所有档。今年每个月、四主题买「现在这段大运」就有。
 const LADDER = ["plate", "decade", "book"];
 // 开通时从勾旁边散开的小纸屑。只这一下，颜色只用纸色、朱、墨色。
@@ -127,7 +135,7 @@ function SkuPack({ id, on, pick, have, within, apart }) {
   return html`<button type="button" role="radio" aria-checked=${have ? false : on} aria-label=${`${sku.name} ${have ? "已有" : yuan(sku.fen)}${sku.has ? `，含${sku.has}` : ""}`} className=${"acct-pack" + (apart ? " pack-apart" : "") + (within ? " pack-within" : "")} disabled=${have || undefined} onClick=${() => { if (!have) pick(id); }}>
     <i aria-hidden="true"></i>
     <span><b>${sku.name}</b></span>
-    <em>${have ? "已有" : yuan(sku.fen)}</em>
+    <em>${have ? "已有" : sku.early ? priceLabel(id) : yuan(sku.fen)}</em>
   </button>`;
 }
 
@@ -248,7 +256,7 @@ function PayBands({ layers }) {
 }
 const peekBus = new Set();
 // 八字、合盘、近期关系各留各的开头。合成一份的话，后到的会把前一个盖成假横线。
-const peekNow = { chart: null, pair: null, month: null, plate: null };
+const peekNow = { chart: null, pair: null, month: null, plate: null, yearBook: null };
 function publishPeek(slot, full) { peekNow[slot] = full; peekBus.forEach((fn) => fn()); }
 function usePeek(slot) {
   const [n, setN] = useState(0);
@@ -372,7 +380,7 @@ function gateBlocks(id, full) {
     // 每一段的事业和免费大运同一句意思。遮挡用感情，免费时间表上没有这层。
     return pack((full.stages || []).filter((s) => !s.now && (s.love || s.career)).slice(0, 4).map((s) => `${s.ages}　${s.love || s.career}`));
   }
-  if (id === "pair" || id === "plate") {
+  if (id === "pair" || id === "plate" || id === "yearBook") {
     return pack((full.lines || []).filter((x) => typeof x === "string" && x));
   }
   if (id === "month") {
@@ -451,7 +459,7 @@ function BuyRow({ id, owned, extra }) {
   const picked = useWall();
   useOwnTick();
   const [busy, setBusy] = useState(false);
-  const peek = usePeek(id === "pair" ? "pair" : id === "month" ? "month" : id === "plate" ? "plate" : "chart");
+  const peek = usePeek(["pair", "month", "plate", "yearBook"].includes(id) ? id : "chart");
   if (owned) return null;
   const skuId = id === "today" ? "month" : id;
   const sku = SKUS[skuId];
@@ -460,13 +468,14 @@ function BuyRow({ id, owned, extra }) {
   const price = sku.days === 30 ? yuan(sku.fen) : priceLabel(skuId);
   const raw = Number(peek?.size?.[id === "today" || id === "month" ? "month" : id]);
   const chars = Number.isFinite(raw) && raw > 0 ? Math.round(raw) : 0;
-  const label = left > 0 ? `用家人包 · 剩 ${left} 张` : `${sku.open || sku.name}${chars ? ` · ${chars} 字` : ""} · ${price}`;
+  const gift = id === "yearBook" && ownRead().bookGift;
+  const label = gift ? "用年会员领这一本" : left > 0 ? `用家人包 · 剩 ${left} 张` : `${sku.open || sku.name}${chars ? ` · ${chars} 字` : ""} · ${price}`;
   const spend = async () => {
     if (busy || !paidReg?.chart) return;
     setBusy(true);
     try {
       const chartKey = await chartKeyInBrowser(paidReg.chart);
-      applyMine((await accountApi("sku-slot", { holder: payHolder(), chartKey })).mine);
+      applyMine((await accountApi(gift ? "sku-gift" : "sku-slot", { holder: payHolder(), chartKey })).mine);
       await paidReg.load();
     } catch (e) {
       if (/用完|还没有/.test(e?.message || "")) acct.openBuy(skuId, extra);
@@ -475,7 +484,7 @@ function BuyRow({ id, owned, extra }) {
   };
   return html`<div className="pay-cover" data-wall=${wall}>
     <${PayGhost} id=${id} wall=${wall} peek=${peek} />
-    <button type="button" className="pay-open" disabled=${busy || undefined} onClick=${() => { if (left > 0) spend(); else acct.openBuy(skuId, extra); }}>${label}</button>
+    <button type="button" className="pay-open" disabled=${busy || undefined} onClick=${() => { if (left > 0 || gift) spend(); else acct.openBuy(skuId, extra); }}>${label}</button>
   </div>`;
 }
 
@@ -623,7 +632,7 @@ function BuyDialog() {
   const sku = SKUS[pick];
   const done = phase === "done";
   const waiting = phase === "wait";
-  const fen = slip?.fen ?? sku.fen;
+  const fen = slip?.fen ?? (sku.early ? priceOf("yearBook", { second: bookSecond() }) : sku.fen);
   return html`<div className=${"buy-dlg" + (done ? " is-done" : "")}>
     <div className="buy-ss" style=${maskStyle("shanshui-card.webp", "right top")} aria-hidden="true"></div>
     <h2 className="acct-title">${find ? "找回订单" : step === 1 ? "定价" : done ? "已开通" : (direct ? (SKUS[o.id].pay || "付款") : "付款")}</h2>
@@ -642,6 +651,7 @@ function BuyDialog() {
             <div className="pack-ladder">
               ${LADDER.map((id, n) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} have=${have(id)} within=${n < LADDER.indexOf(pick)} />`)}
             </div>
+            ${bookOnSale() && paidReg?.chart && ageBand(paidReg.chart.birthYear, paidReg.chart.currentYear) === "adult" && html`<${SkuPack} key="yearBook" id="yearBook" apart=${true} on=${pick === "yearBook"} pick=${setPick} have=${have("yearBook")} />`}
             <${SkuPack} key="pair" id="pair" apart=${true} on=${pick === "pair"} pick=${setPick} />
             <${SkuPack} key="family3" id="family3" apart=${true} on=${pick === "family3"} pick=${setPick} />
             <${SkuPack} key="family5" id="family5" on=${pick === "family5"} pick=${setPick} />

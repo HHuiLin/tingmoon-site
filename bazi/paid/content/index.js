@@ -87,8 +87,8 @@ function pickNodes(rep) {
   const day = cell(rep, "day"), mz = cell(rep, "month").zhi, yz = cell(rep, "year").zhi;
   const clash = (m) => ganEl(m.gz[0]) !== ganEl(day.gan) && (KE[ganEl(m.gz[0])] === ganEl(day.gan) || KE[ganEl(day.gan)] === ganEl(m.gz[0])) && chongWith(m.gz[1], day.zhi);
   const CHANGE = [["反吟", clash], ["伏吟", (m) => m.gz === day.gan + day.zhi], ["冲日", (m) => chongWith(m.gz[1], day.zhi)], ["冲月", (m) => chongWith(m.gz[1], mz)], ["冲年", (m) => chongWith(m.gz[1], yz)]];
-  const used = new Set(), ids = [];
-  const take = (id, ...months) => { ids.push(id); months.forEach((m) => used.add(m.gz)); };
+  const used = new Set(), ids = [], picks = [];
+  const take = (id, ...months) => { ids.push(id); picks.push({ id, months: months.map((m) => m.gz) }); months.forEach((m) => used.add(m.gz)); };
   const free = (m) => !used.has(m.gz);
   for (const [kind, hit] of CHANGE) {
     for (const m of list) {
@@ -111,16 +111,17 @@ function pickNodes(rep) {
     const m = list.find((x) => free(x) && hit(x));
     if (m) take(id, m);
   }
-  return ids;
+  return picks;
 }
+export const bookNodes = pickNodes;
 
-function pickBook(rep, ctx) {
+export function pickBook(rep, ctx) {
   if (!adult(ctx)) return {};
   const day = cell(rep, "day");
   const yearFam = FAMILY_OF[gzGods(day.gan, "丁未")[1]];
   const out = {
     全年总论: [`yb.year.${day.gan}`, `yb.strength.${rep.xiyong.verdict}`],
-    关键节点: pickNodes(rep),
+    关键节点: pickNodes(rep).map((x) => x.id),
     年初年中年底: ["yb.page.年初", "yb.page.年中", "yb.page.年底", `yb.ask.${day.gan}`],
   };
   if (rep.nowStep) {

@@ -1302,6 +1302,12 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
    不要再给某个元素单独写 scrollbar-width: thin（会让它冒出一条滚动条）。 */
 * { scrollbar-width: none; -ms-overflow-style: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+/* 导出 PDF：只留正文，颜色由打印前切到的浅色主题决定。 */
+@media print {
+  .bar, .page-tabs-in, .wall-pick, .no-print, footer { display: none !important; }
+  .yb section { break-inside: auto; }
+  .yb h2 { break-after: avoid; }
+}
 /* 样式打包：结束 */
 </style>
 </head>
@@ -1386,7 +1392,7 @@ async function loadEngine() {
   }
 }
 const {
-  CATALOG, OPEN_BY, opensWith, TERMS, MEMBER_PERKS, paiPan, CITIES, REGIONS, GAN, ZHI, lunarToSolar, removeChinaDst,
+  CATALOG, OPEN_BY, opensWith, saleOpen, priceOf, TERMS, MEMBER_PERKS, paiPan, CITIES, REGIONS, GAN, ZHI, lunarToSolar, removeChinaDst,
   buildReport, ganEl, zhiEl, ELEMENTS, SHENG, KE, SHENG_PICTURE, KE_PICTURE,
   themesFree, THEMES, gzGods, chongWith, comfortFree, godVoices, SCENE_ASK, SCENE_KEYS, ageBand,
   pairMatch, repOfChart, VOICES, PAIR_RELATIONS, shishenOf, CANGGAN, liuyueOf, monthIndexAt, luckRelations, liunianGz,
@@ -1899,7 +1905,7 @@ function applyMine(mine) {
   if (!mine || typeof mine !== "object") return;
   const charts = mine.charts && typeof mine.charts === "object" ? mine.charts : {};
   const pairs = mine.pairs && typeof mine.pairs === "object" ? mine.pairs : {};
-  ownWrite({ memberUntil: Number(mine.memberUntil) || 0, tier: mine.tier || "", slotsLeft: Number(mine.slotsLeft) || 0, slotsTotal: Number(mine.slotsTotal) || 0, charts, pairs });
+  ownWrite({ memberUntil: Number(mine.memberUntil) || 0, tier: mine.tier || "", slotsLeft: Number(mine.slotsLeft) || 0, slotsTotal: Number(mine.slotsTotal) || 0, charts, pairs, bookGift: !!mine.bookGift });
 }
 async function syncOwn() {
   const gen = ++mineGen;
@@ -1951,10 +1957,18 @@ const priceLabel = (id) => {
   const sku = SKUS[id];
   if (sku.days === 30) return yuan(sku.fen) + " / 30 天";
   if (sku.days === 365) return yuan(sku.fen) + " / 1 年";
+  if (sku.early) {
+    const fen = priceOf(id, { second: bookSecond() });
+    if (fen !== sku.early.fen) return yuan(fen);
+    const [, m, d] = sku.early.until.split("-").map(Number);
+    return `${yuan(fen)}（原价 ${yuan(sku.fen)}，到 ${m} 月 ${d} 日）`;
+  }
   return yuan(sku.fen);
 };
+const bookSecond = () => Object.values(ownRead().charts || {}).some((c) => c.yearBook);
+const bookOnSale = () => ["localhost", "127.0.0.1"].includes(location.hostname) || saleOpen("yearBook");
 
-const ONCE = ["plate", "year", "themes", "decade", "book", "pair"];
+const ONCE = ["plate", "year", "themes", "decade", "book", "pair", "yearBook"];
 // 单次的阶梯：下面一档包含上面所有档。今年每个月、四主题买「现在这段大运」就有。
 const LADDER = ["plate", "decade", "book"];
 // 开通时从勾旁边散开的小纸屑。只这一下，颜色只用纸色、朱、墨色。
@@ -1976,7 +1990,7 @@ function SkuPack({ id, on, pick, have, within, apart }) {
   return html`<button type="button" role="radio" aria-checked=${have ? false : on} aria-label=${`${sku.name} ${have ? "已有" : yuan(sku.fen)}${sku.has ? `，含${sku.has}` : ""}`} className=${"acct-pack" + (apart ? " pack-apart" : "") + (within ? " pack-within" : "")} disabled=${have || undefined} onClick=${() => { if (!have) pick(id); }}>
     <i aria-hidden="true"></i>
     <span><b>${sku.name}</b></span>
-    <em>${have ? "已有" : yuan(sku.fen)}</em>
+    <em>${have ? "已有" : sku.early ? priceLabel(id) : yuan(sku.fen)}</em>
   </button>`;
 }
 
@@ -2097,7 +2111,7 @@ function PayBands({ layers }) {
 }
 const peekBus = new Set();
 // 八字、合盘、近期关系各留各的开头。合成一份的话，后到的会把前一个盖成假横线。
-const peekNow = { chart: null, pair: null, month: null, plate: null };
+const peekNow = { chart: null, pair: null, month: null, plate: null, yearBook: null };
 function publishPeek(slot, full) { peekNow[slot] = full; peekBus.forEach((fn) => fn()); }
 function usePeek(slot) {
   const [n, setN] = useState(0);
@@ -2221,7 +2235,7 @@ function gateBlocks(id, full) {
     // 每一段的事业和免费大运同一句意思。遮挡用感情，免费时间表上没有这层。
     return pack((full.stages || []).filter((s) => !s.now && (s.love || s.career)).slice(0, 4).map((s) => `${s.ages}　${s.love || s.career}`));
   }
-  if (id === "pair" || id === "plate") {
+  if (id === "pair" || id === "plate" || id === "yearBook") {
     return pack((full.lines || []).filter((x) => typeof x === "string" && x));
   }
   if (id === "month") {
@@ -2300,7 +2314,7 @@ function BuyRow({ id, owned, extra }) {
   const picked = useWall();
   useOwnTick();
   const [busy, setBusy] = useState(false);
-  const peek = usePeek(id === "pair" ? "pair" : id === "month" ? "month" : id === "plate" ? "plate" : "chart");
+  const peek = usePeek(["pair", "month", "plate", "yearBook"].includes(id) ? id : "chart");
   if (owned) return null;
   const skuId = id === "today" ? "month" : id;
   const sku = SKUS[skuId];
@@ -2309,13 +2323,14 @@ function BuyRow({ id, owned, extra }) {
   const price = sku.days === 30 ? yuan(sku.fen) : priceLabel(skuId);
   const raw = Number(peek?.size?.[id === "today" || id === "month" ? "month" : id]);
   const chars = Number.isFinite(raw) && raw > 0 ? Math.round(raw) : 0;
-  const label = left > 0 ? `用家人包 · 剩 ${left} 张` : `${sku.open || sku.name}${chars ? ` · ${chars} 字` : ""} · ${price}`;
+  const gift = id === "yearBook" && ownRead().bookGift;
+  const label = gift ? "用年会员领这一本" : left > 0 ? `用家人包 · 剩 ${left} 张` : `${sku.open || sku.name}${chars ? ` · ${chars} 字` : ""} · ${price}`;
   const spend = async () => {
     if (busy || !paidReg?.chart) return;
     setBusy(true);
     try {
       const chartKey = await chartKeyInBrowser(paidReg.chart);
-      applyMine((await accountApi("sku-slot", { holder: payHolder(), chartKey })).mine);
+      applyMine((await accountApi(gift ? "sku-gift" : "sku-slot", { holder: payHolder(), chartKey })).mine);
       await paidReg.load();
     } catch (e) {
       if (/用完|还没有/.test(e?.message || "")) acct.openBuy(skuId, extra);
@@ -2324,7 +2339,7 @@ function BuyRow({ id, owned, extra }) {
   };
   return html`<div className="pay-cover" data-wall=${wall}>
     <${PayGhost} id=${id} wall=${wall} peek=${peek} />
-    <button type="button" className="pay-open" disabled=${busy || undefined} onClick=${() => { if (left > 0) spend(); else acct.openBuy(skuId, extra); }}>${label}</button>
+    <button type="button" className="pay-open" disabled=${busy || undefined} onClick=${() => { if (left > 0 || gift) spend(); else acct.openBuy(skuId, extra); }}>${label}</button>
   </div>`;
 }
 
@@ -2472,7 +2487,7 @@ function BuyDialog() {
   const sku = SKUS[pick];
   const done = phase === "done";
   const waiting = phase === "wait";
-  const fen = slip?.fen ?? sku.fen;
+  const fen = slip?.fen ?? (sku.early ? priceOf("yearBook", { second: bookSecond() }) : sku.fen);
   return html`<div className=${"buy-dlg" + (done ? " is-done" : "")}>
     <div className="buy-ss" style=${maskStyle("shanshui-card.webp", "right top")} aria-hidden="true"></div>
     <h2 className="acct-title">${find ? "找回订单" : step === 1 ? "定价" : done ? "已开通" : (direct ? (SKUS[o.id].pay || "付款") : "付款")}</h2>
@@ -2491,6 +2506,7 @@ function BuyDialog() {
             <div className="pack-ladder">
               ${LADDER.map((id, n) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} have=${have(id)} within=${n < LADDER.indexOf(pick)} />`)}
             </div>
+            ${bookOnSale() && paidReg?.chart && ageBand(paidReg.chart.birthYear, paidReg.chart.currentYear) === "adult" && html`<${SkuPack} key="yearBook" id="yearBook" apart=${true} on=${pick === "yearBook"} pick=${setPick} have=${have("yearBook")} />`}
             <${SkuPack} key="pair" id="pair" apart=${true} on=${pick === "pair"} pick=${setPick} />
             <${SkuPack} key="family3" id="family3" apart=${true} on=${pick === "family3"} pick=${setPick} />
             <${SkuPack} key="family5" id="family5" on=${pick === "family5"} pick=${setPick} />
@@ -3771,21 +3787,27 @@ function Stages({ data, rep, paid }) {
 }
 
 // 年书样章：有文字时这一节就是整月正文，靠内容本身介绍年书
-function SampleMonth({ data, rep, s }) {
+function MonthBody({ rep, s }) {
   const day = rep.table.find((t) => t.key === "day");
   const f = fortune(rep, s.gz, gzGods(day.gan, s.gz).join(" · "));
-  const col = (title, items) => html`<div><h4>${title}</h4><ul>${items.map((x, i) => html`<li key=${i}>${x}</li>`)}</ul></div>`;
+  const col = (title, items) => html`<div key=${title}><h4>${title}</h4><ul>${items.map((x, i) => html`<li key=${i}>${x}</li>`)}</ul></div>`;
+  return html`<${React.Fragment}>
+    <p className="cap"><${Weather} f=${f} />${s.range}</p>
+    <p className="yr-say">${s.one}</p>
+    ${s.blocks.map((b) => html`<div className="full-theme" key=${b.key}>
+      <h3>${b.title}</h3>
+      <p className="ft-deep">${b.body}</p>
+      <div className="near-two">${s.doFirst ? [col("可以做", b.do), col("先别做", b.skip)] : [col("先别做", b.skip), col("可以做", b.do)]}</div>
+    </div>`)}
+  <//>`;
+}
+
+function SampleMonth({ data, rep, s }) {
   return html`
   <section id="month">
     <h2>${s.gz}月</h2>
     <${Card}>
-      <p className="cap"><${Weather} f=${f} />${s.range}</p>
-      <p className="yr-say">${s.one}</p>
-      ${s.blocks.map((b) => html`<div className="full-theme" key=${b.key}>
-        <h3>${b.title}</h3>
-        <p className="ft-deep">${b.body}</p>
-        <div className="near-two">${s.doFirst ? [col("可以做", b.do), col("先别做", b.skip)] : [col("先别做", b.skip), col("可以做", b.do)]}</div>
-      </div>`)}
+      <${MonthBody} rep=${rep} s=${s} />
       ${!data.sample && html`<${Feedback} data=${data} part="months" question="这个月，和你对得上吗？" />`}
     <//>
   </section>`;
@@ -3812,6 +3834,83 @@ function ThisMonth({ data, rep }) {
       <p className="yr-say"><${Weather} f=${f} />${f.text}</p>
     <//>
   </section>`;
+}
+
+// 整本年书的入口：样章下面一个按钮，买过就是一个进去读的按钮
+function useYearBookKey(data, rep) {
+  const [key, setKey] = useState(null);
+  useEffect(() => {
+    let stop = false;
+    chartKeyInBrowser(chartOf(data, rep)).then((k) => { if (!stop) setKey(k); });
+    return () => { stop = true; };
+  }, [rep]);
+  return key;
+}
+function YearBookEntry({ data, rep, go }) {
+  useOwnTick();
+  const key = useYearBookKey(data, rep);
+  const on = !!(key && covers(ownRead(), key, "yearBook"));
+  const adult = ageBand(data.result.solarDate.year, data.result.currentYear) === "adult";
+  const open = adult && !data.sample && bookOnSale();
+  useEffect(() => {
+    if (!open || !key || on) return;
+    let stop = false;
+    fetchContent("yearBook", { ...chartOf(data, rep), peek: true }, "年书").then((c) => {
+      if (!stop && c?.lines?.length) publishPeek("yearBook", { lines: c.lines, size: c.size, said: freeSaid(rep) });
+    }).catch(() => {});
+    return () => { stop = true; };
+  }, [key, on, rep, open]);
+  if (!open && !on) return null;
+  return html`<section id="yearbook">
+    <h2>2027 丁未</h2>
+    ${on ? html`<${Button} block size="large" onClick=${() => go("book")}>读这一本<//>`
+      : html`<${BuyRow} id="yearBook" extra=${{ onPaid: async () => { if (key) grantOwn("yearBook", key); } }} />`}
+  </section>`;
+}
+
+const paras = (text) => String(text || "").split(/\n\n+/).filter(Boolean);
+const Paras = ({ text }) => paras(text).map((x, i) => html`<p key=${i} className="ft-deep">${x}</p>`);
+function printBook() {
+  const h = document.documentElement;
+  const old = h.getAttribute("data-theme");
+  h.setAttribute("data-theme", "light");
+  const back = () => { if (old === null) h.removeAttribute("data-theme"); else h.setAttribute("data-theme", old); removeEventListener("afterprint", back); };
+  addEventListener("afterprint", back);
+  window.print();
+}
+function YearBookPage({ data, rep, go }) {
+  const tick = useOwnTick();
+  const key = useYearBookKey(data, rep);
+  const on = !!(key && covers(ownRead(), key, "yearBook"));
+  const [book, setBook] = useState(null);
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    if (!on) return;
+    let stop = false;
+    setErr("");
+    fetchContent("yearBook", { ...chartOf(data, rep), holder: payHolder() }, "年书").then((c) => { if (!stop) setBook(c); }).catch((e) => { if (!stop) setErr(e.message); });
+    return () => { stop = true; };
+  }, [key, on, rep, tick]);
+  if (!on) return html`<section><h2>2027 丁未</h2><${Button} block onClick=${() => go("main")}>回到命盘<//></section>`;
+  if (err) return html`<section><p className="cap">${err}</p></section>`;
+  if (!book?.adult) return null;
+  return html`<div className="yb">
+    <section><h2>2027 丁未</h2>
+      <${Card}><h3>年初</h3><${Paras} text=${book.start} /><//>
+    </section>
+    <section><h2>这一年</h2><${Card}>
+      ${[...book.overview, ...book.step].map((x, i) => html`<${Paras} key=${i} text=${x} />`)}
+    <//></section>
+    <section><h2>关键节点</h2><${Card}>
+      ${book.nodes.map((n, i) => html`<div className="full-theme" key=${i}><p className="cap">${n.range}</p><p className="ft-deep">${n.text}</p></div>`)}
+    <//></section>
+    ${book.months.map((m, i) => html`<${React.Fragment} key=${m.gz}>
+      <section><h2>${m.gz}月</h2><${Card}><${MonthBody} rep=${rep} s=${m} /><//></section>
+      ${i === 5 && html`<section><h2>年中</h2><${Card}><${Paras} text=${book.middle} /><//></section>`}
+    <//>`)}
+    <section><h2>年底</h2><${Card}><${Paras} text=${book.end} /><p className="ft-deep">${book.ask}</p><//></section>
+    <div className="no-print"><${Button} block size="large" onClick=${printBook}>导出 PDF<//></div>
+  </div>`;
 }
 
 function ThisYear({ data, rep, paid }) {
@@ -5286,10 +5385,12 @@ function Report({ data, page, go }) {
       <${Stages} data=${data} rep=${rep} paid=${paid} />
       <${ThisYear} data=${data} rep=${rep} paid=${paid} />
       <${ThisMonth} data=${data} rep=${rep} />
+      <${YearBookEntry} data=${data} rep=${rep} go=${go} />
       <${Themes} paid=${paid} />
       <${Comfort} data=${data} rep=${rep} />
       <${FullVersion} data=${data} rep=${rep} paid=${paid} />
     </div>`}
+    ${seen.has("book") && html`<div className="page" hidden=${page !== "book"}><${YearBookPage} data=${data} rep=${rep} go=${go} /></div>`}
     ${seen.has("pair") && html`<div className="page" hidden=${page !== "pair"}><${PairPage} data=${data} rep=${rep} go=${go} /></div>`}
     ${seen.has("near") && html`<div className="page" hidden=${page !== "near"}><${NearPage} data=${data} rep=${rep} /></div>`}
     ${seen.has("chart") && html`<div className="page" hidden=${page !== "chart"}><${ChartPage} data=${data} rep=${rep} /></div>`}
@@ -5305,7 +5406,7 @@ function Report({ data, page, go }) {
 // 出生信息不进网址，转发链接不会带出别人的生日。浏览器的返回键能回到上一页
 // ---------------------------------------------------------------------------
 const PAGES = [{ key: "main", title: "八字测算" }, { key: "chart", title: "完整命盘" }, { key: "luck", title: "大运流年" }, { key: "pair", title: "合盘" }, { key: "near", title: "近期关系" }];
-const pageOfUrl = () => (location.hash === "#chart" ? "chart" : location.hash === "#luck" ? "luck" : location.hash === "#near" ? "near" : /^#pair(\/|$)/.test(location.hash) ? "pair" : "main");
+const pageOfUrl = () => (location.hash === "#book" ? "book" : location.hash === "#chart" ? "chart" : location.hash === "#luck" ? "luck" : location.hash === "#near" ? "near" : /^#pair(\/|$)/.test(location.hash) ? "pair" : "main");
 
 // 报告哪一块显示出错时，只把报告换成一句提示，顶部栏和表单照常能用；不然 React 会把整页清空，只剩底色
 // 换了一张命盘（reset 变了）就再试一次
@@ -5460,6 +5561,8 @@ const CATALOG = {
   themes: { name: "事业、财运、感情、人际", fen: 1990 },
   decade: { name: "现在这段大运", fen: 2990, open: "看这一段", pay: "这一段", has: "完整命盘、今年每个月、事业、财运、感情、人际" },
   book: { name: "全部大运", fen: 5990, open: "看每一段", pay: "每一段", has: "现在这段大运的全部内容，再加每一段大运" },
+  // early：预售价和最后一天（北京时间）。second：同一账号再买一本。from：开卖日。
+  yearBook: { name: "2027 丁未年书", fen: 12800, early: { fen: 9800, until: "2027-02-03" }, second: 8800, from: "2027-01-01", open: "看这一年", pay: "这一本" },
   pair: { name: "合盘", fen: 2990, open: "看合盘", pay: "合盘" },
   month: { name: "月会员", fen: 3990, days: 30, open: "30 天", pay: "30 天", perks: ["today", "near", "months", "decade"] },
   yearMember: { name: "年会员", fen: 29800, days: 365, pay: "1 年", perks: ["today", "near", "months", "early"] },
@@ -5476,11 +5579,19 @@ const OPEN_BY = {
   today: ["month", "yearMember"],
   month: ["month", "yearMember"],
   pair: ["pair"],
+  yearBook: ["yearBook"],
 };
+const bjDate = (ms) => new Date(ms + 8 * 3600e3).toISOString().slice(0, 10);
+const saleOpen = (id, nowMs = Date.now()) => !CATALOG[id]?.from || bjDate(nowMs) >= CATALOG[id].from;
+function priceOf(id, { nowMs = Date.now(), second = false } = {}) {
+  const sku = CATALOG[id];
+  if (second && sku.second) return sku.second;
+  return sku.early && bjDate(nowMs) <= sku.early.until ? sku.early.fen : sku.fen;
+}
 const opensWith = (owned, id) => (OPEN_BY[id] || []).some((sku) => owned.has(sku));
 const MEMBER_PERKS = [["today", "今天"], ["near", "近期关系"], ["months", "今年每个月"], ["decade", "现在这段"], ["early", "新功能先开放"]];
 
-return { CATALOG, OPEN_BY, opensWith, MEMBER_PERKS };
+return { CATALOG, OPEN_BY, saleOpen, priceOf, opensWith, MEMBER_PERKS };
 })();
 M["terms"] = (() => {
 // 术语解释，免费内容。页面和服务器（算字数）都读这一份。

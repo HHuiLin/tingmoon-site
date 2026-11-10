@@ -14,7 +14,7 @@ async function loadEngine() {
   }
 }
 const {
-  CATALOG, OPEN_BY, opensWith, TERMS, MEMBER_PERKS, paiPan, CITIES, REGIONS, GAN, ZHI, lunarToSolar, removeChinaDst,
+  CATALOG, OPEN_BY, opensWith, saleOpen, priceOf, TERMS, MEMBER_PERKS, paiPan, CITIES, REGIONS, GAN, ZHI, lunarToSolar, removeChinaDst,
   buildReport, ganEl, zhiEl, ELEMENTS, SHENG, KE, SHENG_PICTURE, KE_PICTURE,
   themesFree, THEMES, gzGods, chongWith, comfortFree, godVoices, SCENE_ASK, SCENE_KEYS, ageBand,
   pairMatch, repOfChart, VOICES, PAIR_RELATIONS, shishenOf, CANGGAN, liuyueOf, monthIndexAt, luckRelations, liunianGz,

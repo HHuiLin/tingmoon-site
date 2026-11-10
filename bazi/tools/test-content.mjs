@@ -10,7 +10,7 @@ import { gzGods } from "../engine/themes.js";
 import { MODULES } from "../paid/registry.js";
 import { LAYERS, contentEntry, reviewed } from "../paid/content/index.js";
 import { onRequestPost as contentPost } from "../functions/api/content/[module].js";
-import { createSkuOrder, grantSkuOrder } from "../paid/sku-pay.js";
+import { createSkuOrder, grantSkuOrder, skuMine, spendBookGift } from "../paid/sku-pay.js";
 import { chartKeyOf } from "../paid/entitlement.js";
 import { yearbookSample } from "../paid/yearbook.js";
 import { repOfChart } from "../engine/pair.js";
@@ -153,6 +153,36 @@ ok("开放登录后样章仍不用登录", (await post("yearbook", {}, openEnv))
 const sceneOpen = await post("scene", { scene: "work" }, openEnv);
 ok("开放登录后选难事仍要登录", sceneOpen.status === 402 && sceneOpen.json.need === "login", JSON.stringify(sceneOpen.json));
 ok("难事的限选不影响样章", MODULES.scene.onePick === true && !MODULES.yearbook.onePick);
+
+// 整本年书
+const bookOrder = (who, sku, e = env, k = key) => createSkuOrder(e, { sku, chartKey: k, holder: who });
+const at = (ms) => ({ ...env, TEST_NOW_MS: String(ms) });
+const bj = (d) => Date.parse(d + "T12:00:00+08:00");
+const B1 = "a1".repeat(16), B2 = "b2".repeat(16), B3 = "c3".repeat(16), B4 = "d4".repeat(16);
+ok("开卖日之前不能下单", (await bookOrder(B1, "yearBook", at(bj("2026-12-31")))).status === 400);
+const early = await bookOrder(B1, "yearBook", at(bj("2027-02-03")));
+ok("截止日当天还是预售价", early.order?.fen === 9800, JSON.stringify(early));
+const normal = await bookOrder(B2, "yearBook", at(bj("2027-02-04")));
+ok("截止日之后恢复原价", normal.order?.fen === 12800, JSON.stringify(normal));
+await grantSkuOrder(env, early.order.id);
+const key2 = "e5".repeat(32);
+const secondBook = await bookOrder(B1, "yearBook", at(bj("2027-03-01")), key2);
+ok("同一账号第二本 ¥88", secondBook.order?.fen === 8800, JSON.stringify(secondBook));
+const fullDayun = [["丁卯", 5], ["戊辰", 15], ["己巳", 25], ["庚午", 35], ["辛未", 45]].map(([gz, startAge]) => ({ gz, startAge }));
+const bookFull = await post("yearBook", { holder: B1, dayun: fullDayun });
+const bf = bookFull.json.content;
+ok("买过能读整本", bookFull.status === 200 && bf.adult === true && bf.months.length === 12 && bf.months.every((m) => m.blocks.length === 4) && bf.nodes.length >= 2 && bf.nodes.length <= 4 && bf.overview.length === 3 && bf.step.length === 1 && bf.start && bf.middle && bf.end && bf.ask, JSON.stringify(bookFull.json).slice(0, 300));
+ok("整本不少于 1 万字", bf.size.yearBook >= 7000 && bf.size.yearBook < 20000, String(bf.size.yearBook));
+const bookPeek = await post("yearBook", { holder: undefined, peek: true });
+ok("没买只有开头和字数", bookPeek.status === 200 && bookPeek.json.content.lines.length > 0 && bookPeek.json.content.lines.every((l) => l.length <= 48) && !bookPeek.json.content.months && bookPeek.json.content.size.yearBook > 0);
+ok("没买不给全文", (await post("yearBook", { holder: undefined })).json.need === "sku");
+ok("少年没有这一本", (await post("yearBook", { peek: true, birthYear: 2015, holder: undefined })).json.content.lines.length === 0);
+const member = await bookOrder(B3, "yearMember"); await grantSkuOrder(env, member.order.id);
+ok("年会员可以领一本", (await skuMine(env, { holder: B3 })).mine.bookGift === true);
+const gifted = await spendBookGift(env, { holder: B3, chartKey: key });
+ok("领到后这张盘能读，不能再领", gifted.mine.charts[key].yearBook === 1 && gifted.mine.bookGift === false && (await post("yearBook", { holder: B3 })).json.content.adult === true);
+ok("第二张盘领不了", (await spendBookGift(env, { holder: B3, chartKey: key2 })).status === 402);
+ok("没买年会员领不了", (await spendBookGift(env, { holder: B4, chartKey: key })).status === 402);
 
 // 完整命盘搬到服务器
 const page =readFileSync(join(root, "try.html"), "utf8");

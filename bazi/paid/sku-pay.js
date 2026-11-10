@@ -3,7 +3,7 @@
 // 每台浏览器有自己的凭证，服务器只存摘要。换设备时凭订单号认领同一组购买，不用再买一次。
 import { overLimit } from "./account.js";
 import { allocOrderId, normOrderId } from "./order-id.js";
-import { CATALOG } from "../engine/catalog.js";
+import { CATALOG, priceOf, saleOpen } from "../engine/catalog.js";
 
 export const SKU_PACKS = Object.fromEntries(Object.entries(CATALOG).map(([id, p]) => [id, { name: p.name, fen: p.fen, member: !!p.days, slots: p.slots }]));
 
@@ -78,12 +78,16 @@ export async function createSkuOrder(env, { sku, chartKey, holder }) {
   if (!Object.hasOwn(SKU_PACKS, sku ?? "")) return { status: 400, error: "没有这个选项" };
   const who = await holderPurse(env, holder);
   if (!who || !keyOk(chartKey)) return { status: 400, error: "格式不对" };
+  const now = Number(env.TEST_NOW_MS) || Date.now();
+  if (env.PAID_PREVIEW !== "1" && !saleOpen(sku, now)) return { status: 400, error: "这一项还没有开始" };
+  const second = CATALOG[sku].second ? !!(await env.DB.prepare("SELECT 1 AS n FROM sku_orders WHERE holder_hash = ? AND sku = ? AND status = 'paid' AND IFNULL(chart_key, '') <> IFNULL(?, '')").bind(who.purse, sku, chartKey || null).first()) : false;
+  const fen = priceOf(sku, { nowMs: now, second });
   // 家人包买的是次数，用的时候才选命盘，不绑在下单时这一张上。
   const key = SKU_PACKS[sku].slots ? null : chartKey || null;
   const hash = who.purse;
   if (await overLimit(env, "sku-order-h", who.hash, 10)) return { status: 429, error: "操作太频繁，过一会儿再试" };
   const old = await env.DB.prepare("SELECT id, sku, amount_fen, chart_key, status, claimed_at FROM sku_orders WHERE holder_hash = ? AND sku = ? AND IFNULL(chart_key, '') = IFNULL(?, '') AND status = 'pending' ORDER BY created_at DESC LIMIT 1").bind(hash, sku, key).first();
-  if (old && normOrderId(old.id)) return { order: view(old) };
+  if (old && normOrderId(old.id) && old.amount_fen === fen) return { order: view(old) };
   if (old && !old.claimed_at) await env.DB.prepare("DELETE FROM sku_orders WHERE id = ? AND claimed_at IS NULL AND status = 'pending'").bind(old.id).run();
   const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM sku_orders WHERE holder_hash = ? AND status = 'pending' AND created_at > ?").bind(hash, iso(Date.now() - DAY)).first();
   if (n >= 5) return { status: 429, error: "没付的订单太多了。先取消不要的，或等我处理" };
@@ -92,8 +96,8 @@ export async function createSkuOrder(env, { sku, chartKey, holder }) {
     const id = await allocOrderId(env);
     if (!id) return { status: 500, error: "没生成订单号，再试一次" };
     try {
-      await env.DB.prepare("INSERT INTO sku_orders (id, holder_hash, sku, amount_fen, chart_key, status, created_at) VALUES (?, ?, ?, ?, ?, 'pending', ?)").bind(id, hash, sku, pack.fen, key, iso()).run();
-      return { order: view({ id, sku, amount_fen: pack.fen, chart_key: key, status: "pending", claimed_at: null }) };
+      await env.DB.prepare("INSERT INTO sku_orders (id, holder_hash, sku, amount_fen, chart_key, status, created_at) VALUES (?, ?, ?, ?, ?, 'pending', ?)").bind(id, hash, sku, fen, key, iso()).run();
+      return { order: view({ id, sku, amount_fen: fen, chart_key: key, status: "pending", claimed_at: null }) };
     } catch (e) {
       if (!/UNIQUE|constraint/i.test(String(e))) throw e;
     }
@@ -190,7 +194,7 @@ export async function holderHasPaid(env, holder, skus, chartKeys) {
 export async function skuMine(env, { holder } = {}) {
   const who = await holderPurse(env, holder);
   if (!who) return { status: 400, error: "格式不对" };
-  const { results } = await env.DB.prepare("SELECT id, sku, chart_key, paid_at FROM sku_orders WHERE holder_hash = ? AND status = 'paid' ORDER BY paid_at").bind(who.purse).all();
+  const { results } = await env.DB.prepare("SELECT id, sku, chart_key, paid_at, amount_fen FROM sku_orders WHERE holder_hash = ? AND status = 'paid' ORDER BY paid_at").bind(who.purse).all();
   const charts = {};
   const pairs = {};
   for (const row of results) {
@@ -204,7 +208,23 @@ export async function skuMine(env, { holder } = {}) {
   const tierName = { month: "month", yearMember: "year" };
   const tier = mem.until > Date.now() && mem.sku ? (tierName[mem.sku] || "") : "";
   const slotsTotal = results.reduce((n, r) => n + (SKU_PACKS[r.sku]?.slots || 0), 0);
-  return { mine: { memberUntil: mem.until, tier, slotsLeft: Math.max(0, slotsTotal - used.results.length), slotsTotal, charts, pairs } };
+  return { mine: { memberUntil: mem.until, tier, slotsLeft: Math.max(0, slotsTotal - used.results.length), slotsTotal, charts, pairs, bookGift: bookGiftLeft(results) } };
+}
+
+// ¥298 年会员含本人年书一本，用的时候选哪张盘。同一账号只送一次；领到的是一张 0 元的已开通订单。
+const bookGiftLeft = (rows) => rows.some((r) => r.sku === "yearMember" && r.amount_fen === 29800) && !rows.some((r) => r.sku === "yearBook" && r.amount_fen === 0);
+export async function spendBookGift(env, { holder, chartKey }) {
+  const who = await holderPurse(env, holder);
+  if (!who || !keyOk(chartKey) || !chartKey) return { status: 400, error: "格式不对" };
+  if (await overLimit(env, "sku-gift", who.hash, 30)) return { status: 429, error: "操作太频繁，过一会儿再试" };
+  const { results } = await env.DB.prepare("SELECT sku, chart_key, amount_fen FROM sku_orders WHERE holder_hash = ? AND status = 'paid'").bind(who.purse).all();
+  if (results.some((r) => r.sku === "yearBook" && r.chart_key === chartKey)) return skuMine(env, { holder });
+  if (!bookGiftLeft(results)) return { status: 402, error: "没有可以领的年书" };
+  const id = await allocOrderId(env);
+  if (!id) return { status: 500, error: "没生成订单号，再试一次" };
+  const t = iso();
+  await env.DB.prepare("INSERT INTO sku_orders (id, holder_hash, sku, amount_fen, chart_key, status, created_at, paid_at) VALUES (?, ?, 'yearBook', 0, ?, 'paid', ?, ?)").bind(id, who.purse, chartKey, t, t).run();
+  return skuMine(env, { holder });
 }
 
 // 家人包：用一张额度，换这张盘的全部大运。不设期限，用过的一直能看，同一张不重复扣。

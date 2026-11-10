@@ -6,6 +6,8 @@ export const CATALOG = {
   themes: { name: "事业、财运、感情、人际", fen: 1990 },
   decade: { name: "现在这段大运", fen: 2990, open: "看这一段", pay: "这一段", has: "完整命盘、今年每个月、事业、财运、感情、人际" },
   book: { name: "全部大运", fen: 5990, open: "看每一段", pay: "每一段", has: "现在这段大运的全部内容，再加每一段大运" },
+  // early：预售价和最后一天（北京时间）。second：同一账号再买一本。from：开卖日。
+  yearBook: { name: "2027 丁未年书", fen: 12800, early: { fen: 9800, until: "2027-02-03" }, second: 8800, from: "2027-01-01", open: "看这一年", pay: "这一本" },
   pair: { name: "合盘", fen: 2990, open: "看合盘", pay: "合盘" },
   month: { name: "月会员", fen: 3990, days: 30, open: "30 天", pay: "30 天", perks: ["today", "near", "months", "decade"] },
   yearMember: { name: "年会员", fen: 29800, days: 365, pay: "1 年", perks: ["today", "near", "months", "early"] },
@@ -22,6 +24,14 @@ export const OPEN_BY = {
   today: ["month", "yearMember"],
   month: ["month", "yearMember"],
   pair: ["pair"],
+  yearBook: ["yearBook"],
 };
+const bjDate = (ms) => new Date(ms + 8 * 3600e3).toISOString().slice(0, 10);
+export const saleOpen = (id, nowMs = Date.now()) => !CATALOG[id]?.from || bjDate(nowMs) >= CATALOG[id].from;
+export function priceOf(id, { nowMs = Date.now(), second = false } = {}) {
+  const sku = CATALOG[id];
+  if (second && sku.second) return sku.second;
+  return sku.early && bjDate(nowMs) <= sku.early.until ? sku.early.fen : sku.fen;
+}
 export const opensWith = (owned, id) => (OPEN_BY[id] || []).some((sku) => owned.has(sku));
 export const MEMBER_PERKS = [["today", "今天"], ["near", "近期关系"], ["months", "今年每个月"], ["decade", "现在这段"], ["early", "新功能先开放"]];

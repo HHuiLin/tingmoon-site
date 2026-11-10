@@ -10,7 +10,7 @@
 //   没有 cost 的模块只能按项目开通，没开通时接口回 need: "sku"
 
 import { themesFull, sceneOne, themesFor, themesPeek, paidSize } from "./themes-full.js";
-import { yearbookSample } from "./yearbook.js";
+import { yearbookSample, yearbookFull, yearbookFor, yearbookPeek, yearbookSize } from "./yearbook.js";
 import { plateFull, plateFor, platePeek, plateSize } from "./plate-full.js";
 import { COSTS } from "./account.js";
 
@@ -21,6 +21,7 @@ export const MODULES = {
     build: themesFull, forSkus: themesFor, peek: themesPeek, size: paidSize,
   },
   plate: { title: "完整命盘", build: plateFull, forSkus: plateFor, peek: platePeek, size: plateSize },
+  yearBook: { title: "2027 丁未年书", build: yearbookFull, forSkus: yearbookFor, peek: yearbookPeek, size: yearbookSize },
   yearbook: { title: "年书样章", free: true, open: true, build: yearbookSample },
   // 免费：不顺的时候选一种难事，看你最常用的几种想法怎么说。文字放在服务器上，页面源代码里看不到；
   // 每张命盘只让选一次是页面上限制的，懂技术的人能多请求几次拿到其余几种，以后可以按账号和 chartKey 限次

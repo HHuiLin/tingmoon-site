@@ -1,0 +1,6 @@
+/* 导出 PDF：只留正文，颜色由打印前切到的浅色主题决定。 */
+@media print {
+  .bar, .page-tabs-in, .wall-pick, .no-print, footer { display: none !important; }
+  .yb section { break-inside: auto; }
+  .yb h2 { break-after: avoid; }
+}
