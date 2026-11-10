@@ -81,7 +81,8 @@ export async function createSkuOrder(env, { sku, chartKey, holder }) {
   const now = Number(env.TEST_NOW_MS) || Date.now();
   if (env.PAID_PREVIEW !== "1" && !saleOpen(sku, now)) return { status: 400, error: "这一项还没有开始" };
   const second = CATALOG[sku].second ? !!(await env.DB.prepare("SELECT 1 AS n FROM sku_orders WHERE holder_hash = ? AND sku = ? AND status = 'paid' AND IFNULL(chart_key, '') <> IFNULL(?, '')").bind(who.purse, sku, chartKey || null).first()) : false;
-  const fen = priceOf(sku, { nowMs: now, second });
+  const upgrade = CATALOG[sku].up && chartKey ? (await paidSkus(env, holder, chartKey)).some((s) => CATALOG[sku].up.from.includes(s)) : false;
+  const fen = priceOf(sku, { nowMs: now, second, upgrade });
   // 家人包买的是次数，用的时候才选命盘，不绑在下单时这一张上。
   const key = SKU_PACKS[sku].slots ? null : chartKey || null;
   const hash = who.purse;

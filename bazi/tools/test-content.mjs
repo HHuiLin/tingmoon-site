@@ -17,6 +17,8 @@ import { pairWeeks } from "../paid/pair-full.js";
 import { ERROR_PREFIXES, withCode } from "../server/error-codes.js";
 import { approve, merge, parse, render } from "./content-md.mjs";
 import { repOfChart } from "../engine/pair.js";
+import { paiPan } from "../engine/bazi.js";
+import { lifeFull, lifeSize } from "../paid/life-book.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 let failed = 0;
@@ -202,6 +204,40 @@ const bookPeek = await post("yearBook", { holder: undefined, peek: true });
 ok("没买只有开头和字数", bookPeek.status === 200 && bookPeek.json.content.lines.length > 0 && bookPeek.json.content.lines.every((l) => l.length <= 48) && !bookPeek.json.content.months && bookPeek.json.content.size.yearBook > 0);
 ok("没买不给全文", (await post("yearBook", { holder: undefined })).json.need === "sku");
 ok("少年没有这一本", (await post("yearBook", { peek: true, birthYear: 2015, holder: undefined })).json.content.lines.length === 0);
+// 一生命书
+const lifeOpen = env;
+const L1 = "e1".repeat(16), L2 = "f2".repeat(16);
+ok("一生命书原价 ¥198", (await bookOrder(L1, "life", lifeOpen)).order?.fen === 19800);
+const lifeBase = await bookOrder(L2, "book"); await grantSkuOrder(env, lifeBase.order.id);
+const lifeUp = await bookOrder(L2, "life", lifeOpen);
+ok("买过全部大运补差价 ¥138.1", lifeUp.order?.fen === 13810, JSON.stringify(lifeUp));
+ok("差价只算同一张盘", (await bookOrder(L2, "life", lifeOpen, "e5".repeat(32))).order?.fen === 19800);
+const lifePeeked = (await post("life", { peek: true, holder: undefined, dayun: fullDayun })).json.content;
+ok("没买一生命书只有开头、目录和字数", lifePeeked.lines.length > 0 && lifePeeked.lines.every((l) => l.length <= 48) && lifePeeked.toc.length === 4 && !lifePeeked.chapters && lifePeeked.size.life > 0);
+ok("没买一生命书不给全文", (await post("life", { holder: undefined, dayun: fullDayun })).json.need === "sku");
+ok("只买全部大运读不到一生命书", !(await post("life", { holder: L2, dayun: fullDayun })).json.content?.chapters);
+await grantSkuOrder(env, lifeUp.order.id);
+const lifeRead = (await post("life", { holder: L2, dayun: fullDayun })).json.content;
+ok("买过按四章读整本", lifeRead.chapters?.map((c) => c.title).join() === "这是你,你的一生,一生的路,总论" && lifeRead.chapters[2].sections.length === fullDayun.length, JSON.stringify(lifeRead.chapters?.map((c) => c.title)));
+ok("每段正文都是字符串", lifeRead.chapters.flatMap((c) => c.sections.flatMap((s) => s.blocks)).every((b) => b.text === undefined || typeof b.text === "string"));
+ok("正文里没有没填的占位符", !JSON.stringify(lifeRead.chapters).includes("{喜用}"));
+const lifeSample = (n) => {
+  let seed = 20261110;
+  const R = (k) => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed % k; };
+  const picks = [];
+  for (let i = 0; i < n; i++) {
+    const y = 1950 + R(75), sex = i % 2 ? "男" : "女";
+    const r = paiPan({ calendar: "solar", year: y, month: 1 + R(12), day: 1 + R(28), time: { hour: R(24), minute: R(60) }, sex, city: null, now: { year: 2026 } });
+    const x = r.result || r, pk = (q) => ({ gan: q.gan, zhi: q.zhi });
+    const c = { sex, pillars: { year: pk(x.pillars.year), month: pk(x.pillars.month), day: pk(x.pillars.day), hour: pk(x.pillars.hour) }, birthYear: y, currentYear: 2026, currentGz: "丙午",
+      dayun: (x.dayun?.steps || x.dayun).filter((d) => d.startAge !== undefined).map((d) => ({ gz: d.gz, startAge: d.startAge, startYear: d.startYear, startMonth: d.startMonth, startDay: d.startDay })) };
+    picks.push(lifeSize(lifeFull(repOfChart(c), sex, c)).life);
+  }
+  return picks;
+};
+const lifeSizes = lifeSample(500);
+ok("500 张知道时辰的盘每本不少于 1.5 万字", Math.min(...lifeSizes) >= 15000, String(Math.min(...lifeSizes)));
+ok("一生命书能打开低档内容", ["plate", "year", "themes", "decade", "book"].every((id) => opensWith(new Set(["life"]), id)) && !opensWith(new Set(["book"]), "life"));
 const member = await bookOrder(B3, "yearMember"); await grantSkuOrder(env, member.order.id);
 ok("年会员可以领一本", (await skuMine(env, { holder: B3 })).mine.bookGift === true);
 const gifted = await spendBookGift(env, { holder: B3, chartKey: key });

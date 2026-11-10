@@ -38,7 +38,7 @@ export function relations(me) {
     { key: "keMe", label: "约束你", element: keMe, picture: KE_PICTURE[keMe],
       meaning: "约束你的力量：规矩、责任；女命里也看伴侣", names: "正官、七杀" },
     { key: "meKe", label: "你掌控", element: KE[me], picture: KE_PICTURE[me],
-      meaning: "你能掌控的东西：钱、资源", names: "正财、偏财" },
+      meaning: "你能掌控的东西：财富、资源", names: "正财、偏财" },
   ];
 }
 

@@ -6,6 +6,8 @@ export const CATALOG = {
   themes: { name: "事业、财运、感情、人际", fen: 1990 },
   decade: { name: "现在这段大运", fen: 2990, open: "看这一段", pay: "这一段", has: "完整命盘、今年每个月、事业、财运、感情、人际" },
   book: { name: "全部大运", fen: 5990, open: "看每一段", pay: "每一段", has: "现在这段大运的全部内容，再加每一段大运" },
+  // up：买过 from 里任一项的同一张盘，按这个价补差价。
+  life: { name: "一生命书", fen: 19800, up: { fen: 13810, from: ["book"] }, open: "看一生", pay: "这一本", has: "全部大运的全部内容，再加这是你、你的一生、一生的路和总论" },
   // early：预售价和最后一天（北京时间）。second：同一账号再买一本。from：开卖日。
   yearBook: { name: "2027 丁未年书", fen: 12800, early: { fen: 9800, until: "2027-02-03" }, second: 8800, from: "2027-01-01", open: "看这一年", pay: "这一本" },
   pair: { name: "合盘", fen: 2990, open: "看合盘", pay: "合盘" },
@@ -16,11 +18,12 @@ export const CATALOG = {
 };
 // 每项内容能被哪些项目打开，页面和服务器都读这一份。today 和 month 是会员内容，不单独卖。
 export const OPEN_BY = {
-  plate: ["plate", "themes", "decade", "book", "month"],
-  year: ["year", "themes", "decade", "book", "month", "yearMember"],
-  themes: ["themes", "decade", "book", "month"],
-  decade: ["decade", "book", "month"],
-  book: ["book"],
+  plate: ["plate", "themes", "decade", "book", "life", "month"],
+  year: ["year", "themes", "decade", "book", "life", "month", "yearMember"],
+  themes: ["themes", "decade", "book", "life", "month"],
+  decade: ["decade", "book", "life", "month"],
+  book: ["book", "life"],
+  life: ["life"],
   today: ["month", "yearMember"],
   month: ["month", "yearMember"],
   pair: ["pair"],
@@ -28,8 +31,9 @@ export const OPEN_BY = {
 };
 const bjDate = (ms) => new Date(ms + 8 * 3600e3).toISOString().slice(0, 10);
 export const saleOpen = (id, nowMs = Date.now()) => !CATALOG[id]?.from || bjDate(nowMs) >= CATALOG[id].from;
-export function priceOf(id, { nowMs = Date.now(), second = false } = {}) {
+export function priceOf(id, { nowMs = Date.now(), second = false, upgrade = false } = {}) {
   const sku = CATALOG[id];
+  if (upgrade && sku.up) return sku.up.fen;
   if (second && sku.second) return sku.second;
   return sku.early && bjDate(nowMs) <= sku.early.until ? sku.early.fen : sku.fen;
 }

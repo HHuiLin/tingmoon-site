@@ -32,6 +32,7 @@ function Report({ data, page, go }) {
       <${Comfort} data=${data} rep=${rep} />
     </div>`}
     ${seen.has("book") && html`<div className="page" hidden=${page !== "book"}><${YearBookPage} data=${data} rep=${rep} go=${go} /></div>`}
+    ${seen.has("life") && html`<div className="page" hidden=${page !== "life"}><${LifePage} data=${data} rep=${rep} go=${go} /></div>`}
     ${seen.has("pair") && html`<div className="page" hidden=${page !== "pair"}><${PairPage} data=${data} rep=${rep} go=${go} /></div>`}
     ${seen.has("near") && html`<div className="page" hidden=${page !== "near"}><${NearPage} data=${data} rep=${rep} /></div>`}
     ${seen.has("chart") && html`<div className="page" hidden=${page !== "chart"}><${ChartPage} data=${data} rep=${rep} /></div>`}
@@ -46,8 +47,8 @@ function Report({ data, page, go }) {
 // 在这一页时，八字测算的标签亮着，点它回去
 // 出生信息不进网址，转发链接不会带出别人的生日。浏览器的返回键能回到上一页
 // ---------------------------------------------------------------------------
-const PAGES = [{ key: "main", title: "八字测算" }, { key: "chart", title: "完整命盘" }, { key: "luck", title: "大运流年" }, { key: "pair", title: "合盘" }, { key: "near", title: "近期关系" }];
-const pageOfUrl = () => (location.hash === "#book" ? "book" : location.hash === "#chart" ? "chart" : location.hash === "#luck" ? "luck" : location.hash === "#near" ? "near" : /^#pair(\/|$)/.test(location.hash) ? "pair" : "main");
+const PAGES = [{ key: "main", title: "八字测算" }, { key: "chart", title: "完整命盘" }, { key: "life", title: "一生" }, { key: "luck", title: "大运流年" }, { key: "pair", title: "合盘" }, { key: "near", title: "近期关系" }];
+const pageOfUrl = () => (location.hash === "#book" ? "book" : location.hash === "#life" && lifeOnSale() ? "life" : location.hash === "#chart" ? "chart" : location.hash === "#luck" ? "luck" : location.hash === "#near" ? "near" : /^#pair(\/|$)/.test(location.hash) ? "pair" : "main");
 
 // 报告哪一块显示出错时，只把报告换成一句提示，顶部栏和表单照常能用；不然 React 会把整页清空，只剩底色
 // 换了一张命盘（reset 变了）就再试一次
@@ -66,7 +67,7 @@ class Guard extends React.Component {
 // 两页是并列的，用标签页切换（不用面包屑：面包屑表示上下级）
 function PageTabs({ page, go }) {
   return html`<div className="page-tabs-in">
-    <${Tabs} className="page-tabs" activeKey=${page} onTabClick=${go} items=${PAGES.map((p) => ({ key: p.key, label: p.title }))} />
+    <${Tabs} className="page-tabs" activeKey=${page} onTabClick=${go} items=${PAGES.filter((p) => p.key !== "life" || lifeOnSale()).map((p) => ({ key: p.key, label: p.title }))} />
   </div>`;
 }
 

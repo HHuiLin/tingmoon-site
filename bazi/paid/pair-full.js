@@ -125,7 +125,7 @@ function phrase(r) {
   if (r.kind === "管") return r.dir === "ab" ? "你更常定方向" : "TA 更常定方向";
   return KIND_PHRASE[r.kind];
 }
-const OPEN_HEAD = { year: "家里的做法", month: "做事和花钱", hour: "以后怎么过" };
+const OPEN_HEAD = { year: "家里的做法", month: "做事和花费", hour: "以后怎么过" };
 const OPEN_ACT = {
   year: {
     冲: "你说你家的习惯，再听 TA 的。", 刑: "话重了先停。你一句，再听 TA 一句。", 害: "你先说出在意的那一件。", 破: "安排变了，当天说。",

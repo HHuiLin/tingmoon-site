@@ -98,8 +98,11 @@ function grantOwn(id, key) {
 // 正在看的这张盘。付款成功后从这里把正文取回来
 let paidReg = null;
 
+let liveKey = null;
+const upgradable = (id) => !!(SKUS[id]?.up && liveKey && SKUS[id].up.from.some((s) => ownRead().charts?.[liveKey]?.[s]));
 const priceLabel = (id) => {
   const sku = SKUS[id];
+  if (upgradable(id)) return yuan(sku.up.fen);
   if (sku.days === 30) return yuan(sku.fen) + " / 30 天";
   if (sku.days === 365) return yuan(sku.fen) + " / 1 年";
   if (sku.early) {
@@ -112,10 +115,11 @@ const priceLabel = (id) => {
 };
 const bookSecond = () => Object.values(ownRead().charts || {}).some((c) => c.yearBook);
 const bookOnSale = () => ["localhost", "127.0.0.1"].includes(location.hostname) || saleOpen("yearBook");
+const lifeOnSale = () => ["localhost", "127.0.0.1"].includes(location.hostname) || saleOpen("life");
 
-const ONCE = ["plate", "year", "themes", "decade", "book", "pair", "yearBook"];
+const ONCE = ["plate", "year", "themes", "decade", "book", "life", "pair", "yearBook"];
 // 单次的阶梯：下面一档包含上面所有档。今年每个月、四主题买「现在这段大运」就有。
-const LADDER = ["plate", "decade", "book"];
+const ladderNow = () => (lifeOnSale() ? ["plate", "decade", "book", "life"] : ["plate", "decade", "book"]);
 // 开通时从勾旁边散开的小纸屑。只这一下，颜色只用纸色、朱、墨色。
 const FLECK = [
   ["-18px", "-42px", "-28deg", "0ms"],
@@ -132,10 +136,10 @@ const FLECK = [
 
 function SkuPack({ id, on, pick, have, within, apart }) {
   const sku = SKUS[id];
-  return html`<button type="button" role="radio" aria-checked=${have ? false : on} aria-label=${`${sku.name} ${have ? "已有" : yuan(sku.fen)}${sku.has ? `，含${sku.has}` : ""}`} className=${"acct-pack" + (apart ? " pack-apart" : "") + (within ? " pack-within" : "")} disabled=${have || undefined} onClick=${() => { if (!have) pick(id); }}>
+  return html`<button type="button" role="radio" aria-checked=${have ? false : on} aria-label=${`${sku.name} ${have ? "已有" : priceLabel(id)}${sku.has ? `，含${sku.has}` : ""}`} className=${"acct-pack" + (apart ? " pack-apart" : "") + (within ? " pack-within" : "")} disabled=${have || undefined} onClick=${() => { if (!have) pick(id); }}>
     <i aria-hidden="true"></i>
     <span><b>${sku.name}</b></span>
-    <em>${have ? "已有" : sku.early ? priceLabel(id) : yuan(sku.fen)}</em>
+    <em>${have ? "已有" : sku.early || sku.up ? priceLabel(id) : yuan(sku.fen)}</em>
   </button>`;
 }
 
@@ -256,7 +260,7 @@ function PayBands({ layers }) {
 }
 const peekBus = new Set();
 // 八字、合盘、近期关系各留各的开头。合成一份的话，后到的会把前一个盖成假横线。
-const peekNow = { chart: null, pair: null, month: null, plate: null, yearBook: null };
+const peekNow = { chart: null, pair: null, month: null, plate: null, yearBook: null, life: null };
 function publishPeek(slot, full) { peekNow[slot] = full; peekBus.forEach((fn) => fn()); }
 function usePeek(slot) {
   const [n, setN] = useState(0);
@@ -380,7 +384,7 @@ function gateBlocks(id, full) {
     // 每一段的事业和免费大运同一句意思。遮挡用感情，免费时间表上没有这层。
     return pack((full.stages || []).filter((s) => !s.now && (s.love || s.career)).slice(0, 4).map((s) => `${s.ages}　${s.love || s.career}`));
   }
-  if (id === "pair" || id === "plate" || id === "yearBook") {
+  if (id === "pair" || id === "plate" || id === "yearBook" || id === "life") {
     return pack((full.lines || []).filter((x) => typeof x === "string" && x));
   }
   if (id === "month") {
@@ -459,7 +463,7 @@ function BuyRow({ id, owned, extra }) {
   const picked = useWall();
   useOwnTick();
   const [busy, setBusy] = useState(false);
-  const peek = usePeek(["pair", "month", "plate", "yearBook"].includes(id) ? id : "chart");
+  const peek = usePeek(["pair", "month", "plate", "yearBook", "life"].includes(id) ? id : "chart");
   if (owned) return null;
   const skuId = id === "today" ? "month" : id;
   const sku = SKUS[skuId];
@@ -523,7 +527,7 @@ function BuyDialog() {
   useEffect(() => {
     if (!paidReg?.chart) { setChartKey(null); return; }
     let stop = false;
-    chartKeyInBrowser(paidReg.chart).then((k) => { if (!stop) setChartKey(k); });
+    chartKeyInBrowser(paidReg.chart).then((k) => { if (!stop) { liveKey = k; setChartKey(k); } });
     return () => { stop = true; };
   }, [o?.id, tick]);
   const have = (id) => !!(chartKey && id !== "pair" && ONCE.includes(id) && covers(ownRead(), chartKey, id));
@@ -632,7 +636,7 @@ function BuyDialog() {
   const sku = SKUS[pick];
   const done = phase === "done";
   const waiting = phase === "wait";
-  const fen = slip?.fen ?? (sku.early ? priceOf("yearBook", { second: bookSecond() }) : sku.fen);
+  const fen = slip?.fen ?? (sku.early ? priceOf("yearBook", { second: bookSecond() }) : upgradable(pick) ? sku.up.fen : sku.fen);
   return html`<div className=${"buy-dlg" + (done ? " is-done" : "")}>
     <div className="buy-ss" style=${maskStyle("shanshui-card.webp", "right top")} aria-hidden="true"></div>
     <h2 className="acct-title">${find ? "找回订单" : step === 1 ? "定价" : done ? "已开通" : (direct ? (SKUS[o.id].pay || "付款") : "付款")}</h2>
@@ -649,7 +653,7 @@ function BuyDialog() {
         <div className="bu-fade" key=${tab}>
           ${tab === "member" ? html`<${MemberCompare} pick=${pick} setPick=${setPick} />` : html`<div className="acct-packs" role="radiogroup" aria-label="单次">
             <div className="pack-ladder">
-              ${LADDER.map((id, n) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} have=${have(id)} within=${n < LADDER.indexOf(pick)} />`)}
+              ${ladderNow().map((id, n) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} have=${have(id)} within=${n < ladderNow().indexOf(pick)} />`)}
             </div>
             ${bookOnSale() && paidReg?.chart && ageBand(paidReg.chart.birthYear, paidReg.chart.currentYear) === "adult" && html`<${SkuPack} key="yearBook" id="yearBook" apart=${true} on=${pick === "yearBook"} pick=${setPick} have=${have("yearBook")} />`}
             <${SkuPack} key="pair" id="pair" apart=${true} on=${pick === "pair"} pick=${setPick} />

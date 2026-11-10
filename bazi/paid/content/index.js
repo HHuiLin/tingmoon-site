@@ -15,6 +15,8 @@ import shishen from "./shishen.json" with { type: "json" };
 import life from "./life.json" with { type: "json" };
 import month from "./month.json" with { type: "json" };
 import yearbook from "./yearbook.json" with { type: "json" };
+import dayun from "./dayun.json" with { type: "json" };
+import zonglun from "./zonglun.json" with { type: "json" };
 
 const cell = (rep, key) => rep.table.find((t) => t.key === key);
 const known = (t) => t && !t.unknown;
@@ -60,7 +62,24 @@ function pickLife(rep, { age } = {}) {
     out.晚年 = [`life.晚年.${g}`];
     if (age === undefined || age >= 18) out.子女 = [`life.子女.${g}`];
   }
+  const dayFam = FAMILY_OF[cell(rep, "day").cangShishen[0]];
+  if (age === undefined || age >= 18) out.伴侣 = [`life.伴侣.${dayFam}`];
+  else {
+    out.学校和老师 = [`life.学校和老师.${FAMILY_OF[month.cangShishen[0]]}`];
+    out.心事 = [`life.心事.${dayFam}`];
+  }
   return out;
+}
+
+// 八步大运：主体按干神和支神取，最后一段按支神和这步大运中点的年龄段取。
+function pickDayun(rep) {
+  const day = cell(rep, "day");
+  return { 一生的路: rep.dayun.flatMap((d) => {
+    const [g, z] = gzGods(day.gan, d.gz);
+    const mid = d.startAge + 5;
+    const band = mid < 18 ? "少年" : mid >= 60 ? "长者" : "成年";
+    return [`dayun.${g}.${z}`, `dayun.tail.${band}.${z}`];
+  }) };
 }
 
 // 2027 丁未年的 12 个月。年书先做成年版（18–59 岁），其他年龄不读这两层。
@@ -138,14 +157,16 @@ export const LAYERS = {
     pick: (rep) => { const d = cell(rep, "day"); return { 日柱: [`rizhu.${d.gan}${d.zhi}`] }; },
   },
   yueling: {
-    title: "日干配月令", entries: yueling, release: false,
+    title: "日干配月令", entries: yueling, release: true,
     pick: (rep) => {
       const d = cell(rep, "day"), m = cell(rep, "month"), s = strength(rep.xiyong.verdict);
       return { 日干配月令: [`yueling.${d.gan}.${m.zhi}`, s === "极端" ? "yueling.xiyong.极端" : `yueling.xiyong.${m.cangShishen[0]}.${s}`] };
     },
   },
-  shishen: { title: "十神落四柱", entries: shishen, release: false, pick: pickShishen },
-  life: { title: "你的一生", entries: life, release: false, pick: pickLife },
+  shishen: { title: "十神落四柱", entries: shishen, release: true, pick: pickShishen },
+  life: { title: "你的一生", entries: life, release: true, pick: pickLife },
+  dayun: { title: "一生的路", entries: dayun, release: true, pick: pickDayun },
+  zonglun: { title: "一生总论", entries: zonglun, release: true, pick: (rep) => ({ 一生总论: [`zonglun.${rep.geju.god}`] }) },
   month: { title: "年书流月", entries: month, release: true, noSeason: true, pick: pickMonths },
   yearbook: { title: "年书其余章节", entries: yearbook, release: true, fixed: ["年初年中年底"], pick: pickBook },
 };

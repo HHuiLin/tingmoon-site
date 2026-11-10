@@ -1280,11 +1280,93 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
    不要再给某个元素单独写 scrollbar-width: thin（会让它冒出一条滚动条）。 */
 * { scrollbar-width: none; -ms-overflow-style: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+/* 一生命书：动效组件和书页。颜色、字体都读 sheji.css。 */
+.rise i { display: inline-block; font-style: normal; }
+.rise-wait { opacity: 0; }
+
+.sa-row { border-top: 1px solid var(--line); }
+.sa-row:last-child { border-bottom: 1px solid var(--line); }
+.sa-head { width: 100%; min-height: 56px; padding: 0 2px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: none; border: 0; color: var(--ink); font: inherit; font-family: var(--serif); font-size: 1.15rem; letter-spacing: .08em; cursor: pointer; }
+.sa-head:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; border-radius: 4px; }
+.sa-chev { width: 16px; height: 16px; fill: none; stroke: var(--ink-mute); stroke-width: 1.4; transition: transform .42s cubic-bezier(.16, 1, .3, 1); }
+.sa-row.on .sa-chev { transform: rotate(180deg); }
+.sa-panel { height: 0; overflow: hidden; visibility: hidden; }
+.sa-row.on .sa-panel { height: auto; visibility: visible; }
+
+.st { position: relative; display: flex; flex: 1; min-width: 0; }
+.st button { position: relative; z-index: 1; flex: 1; min-height: 44px; padding: 0 4px; background: none; border: 0; color: var(--ink-mute); font: inherit; font-size: .9rem; white-space: nowrap; cursor: pointer; transition: color .2s ease; }
+.st button[aria-current] { color: var(--ink); }
+.st button:focus-visible { outline: 2px solid var(--copper); outline-offset: -2px; border-radius: 4px; }
+.st-bar { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--copper); }
+
+.sh { margin: auto 0 0; padding: 0; width: 100%; max-width: none; max-height: 78dvh; border: 0; border-radius: 16px 16px 0 0; background: var(--card); color: var(--ink); }
+.sh::backdrop { background: rgba(var(--ink-rgb), .32); animation: sh-in .25s ease; transition: opacity .25s ease; }
+.sh.out::backdrop { opacity: 0; }
+@keyframes sh-in { from { opacity: 0; } }
+html:has(.sh[open]) { overflow: hidden; }
+.sh-in { max-height: 78dvh; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px max(24px, env(safe-area-inset-bottom, 0px)); }
+.sh-grip { position: sticky; top: 0; z-index: 1; display: flex; justify-content: center; padding: 10px 0 14px; margin: 0 -20px; background: var(--card); touch-action: none; cursor: grab; }
+.sh-grip i { width: 36px; height: 4px; border-radius: 2px; background: var(--line); }
+.sh-ch + .sh-ch { margin-top: 18px; }
+.sh-ch h3 { font-size: 1rem; letter-spacing: .08em; color: var(--ink-mute); margin-bottom: 4px; }
+.sh-ch button { display: flex; width: 100%; align-items: center; gap: 10px; min-height: 44px; padding: 0 8px; margin: 0 -8px; background: none; border: 0; border-radius: 8px; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.sh-ch button:hover { background: var(--copper-soft); }
+.sh-ch button[aria-current] { color: var(--copper); }
+.sh-ch button b { font-family: var(--serif); font-weight: 500; letter-spacing: .08em; }
+.sh-ch button:focus-visible { outline: 2px solid var(--copper); outline-offset: -2px; }
+@media (min-width: 720px) {
+  .sh { margin: 0 0 0 auto; width: 340px; height: 100dvh; max-height: none; border-radius: 0; }
+  .sh-in { max-height: none; height: 100%; padding-top: 24px; }
+  .sh-grip { display: none; }
+}
+
+.lb-top { padding-top: 12px; }
+.lb-book { position: relative; overflow: hidden; display: flex; gap: 28px; align-items: flex-start; min-height: 280px; padding: 28px; background: var(--card); border: 1px solid var(--line); border-radius: 4px; }
+.lb-ss { position: absolute; inset: 0; background: var(--ink); opacity: .1; pointer-events: none; }
+.lb-sign { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 18px 12px 14px; border: 1px solid var(--line); background: var(--paper); }
+.lb-title { writing-mode: vertical-rl; font-size: 1.9rem; font-weight: 700; letter-spacing: .28em; line-height: 1.2; }
+.lb-seal { width: 34px; height: 34px; object-fit: contain; }
+.lb-gz { position: relative; display: flex; flex-direction: row-reverse; gap: 14px; margin-left: auto; font-family: var(--serif); font-size: 1.2rem; }
+.lb-gz span { writing-mode: vertical-rl; letter-spacing: .24em; }
+.lb-shop .pay-cover { margin-top: 20px; }
+.lb-list { list-style: none; margin: 0; padding: 0 2px 16px; }
+.lb-list li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; color: var(--ink-soft); }
+.lb-list li.now span { color: var(--copper); }
+.lb-list b { font-family: var(--serif); font-weight: 500; letter-spacing: .08em; }
+
+html:has(.page:not([hidden]) > .lb) .bar { background: var(--paper); }
+.lb-nav { position: sticky; top: var(--bar-h); z-index: 4; display: flex; align-items: center; gap: 4px; margin-top: 20px; background: var(--paper); border-bottom: 1px solid var(--line); }
+.lb-open { flex: none; min-height: 44px; padding: 0 2px 0 12px; background: none; border: 0; border-left: 1px solid var(--line); color: var(--copper); font: inherit; font-size: .9rem; white-space: nowrap; cursor: pointer; }
+.lb-open:focus-visible { outline: 2px solid var(--copper); outline-offset: -2px; }
+.lb-line { position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; overflow: hidden; }
+.lb-line i { display: block; height: 100%; background: var(--ink-mute); transform: scaleX(0); transform-origin: left; }
+.lb-ch { scroll-margin-top: calc(var(--bar-h) + 28px); }
+.lb-ch > h2 { font-size: 1.7rem; letter-spacing: .12em; margin-bottom: 8px; }
+.lb-sec { padding-top: 28px; scroll-margin-top: calc(var(--bar-h) + 44px); }
+.lb-sec h3 { display: flex; align-items: baseline; gap: 10px; font-size: 1.2rem; letter-spacing: .06em; color: var(--copper); margin-bottom: 10px; }
+.lb-sec h3 b { font-weight: 500; letter-spacing: .08em; }
+.lb-sec h4 { font-family: var(--serif); font-size: 1rem; font-weight: 600; color: var(--ink); letter-spacing: .06em; margin: 22px 0 2px; }
+.lb-sec p { font-family: var(--serif); font-size: 1.06rem; line-height: 2.05; color: var(--ink-soft); margin-top: 12px; }
+.lb-sec h4 + p { margin-top: 4px; }
+.lb-sec ul { margin: 8px 0 0; padding-left: 1.2em; font-family: var(--serif); line-height: 2; color: var(--ink-soft); }
+.lb-sec.now { position: relative; }
+.lb-sec.now::before { content: ""; position: absolute; left: -14px; top: 32px; bottom: 0; width: 2px; background: var(--copper); opacity: .55; }
+.lb-end { margin-top: 56px; }
+@media (max-width: 599px) {
+  .lb-book { padding: 20px; gap: 16px; min-height: 240px; }
+  .lb-title { font-size: 1.6rem; }
+  .lb-gz { font-size: 1.05rem; gap: 10px; }
+  .st button { font-size: .84rem; padding: 0 2px; }
+}
+@media (prefers-reduced-motion: reduce) { .sa-chev, .st button { transition: none; } .sh::backdrop { animation: none; transition: none; } }
 /* 导出 PDF：只留正文，颜色由打印前切到的浅色主题决定。 */
 @media print {
   .bar, .page-tabs-in, .wall-pick, .no-print, footer { display: none !important; }
   .yb section { break-inside: auto; }
-  .yb h2 { break-after: avoid; }
+  .yb h2, .lb-ch > h2, .lb-sec h3, .lb-sec h4 { break-after: avoid; }
+  .lb-ch { break-before: page; }
+  .rise-wait { opacity: 1 !important; }
+  .lb-sec.now::before { display: none; }
 }
 /* 样式打包：结束 */
 </style>
@@ -1939,8 +2021,11 @@ function grantOwn(id, key) {
 // 正在看的这张盘。付款成功后从这里把正文取回来
 let paidReg = null;
 
+let liveKey = null;
+const upgradable = (id) => !!(SKUS[id]?.up && liveKey && SKUS[id].up.from.some((s) => ownRead().charts?.[liveKey]?.[s]));
 const priceLabel = (id) => {
   const sku = SKUS[id];
+  if (upgradable(id)) return yuan(sku.up.fen);
   if (sku.days === 30) return yuan(sku.fen) + " / 30 天";
   if (sku.days === 365) return yuan(sku.fen) + " / 1 年";
   if (sku.early) {
@@ -1953,10 +2038,11 @@ const priceLabel = (id) => {
 };
 const bookSecond = () => Object.values(ownRead().charts || {}).some((c) => c.yearBook);
 const bookOnSale = () => ["localhost", "127.0.0.1"].includes(location.hostname) || saleOpen("yearBook");
+const lifeOnSale = () => ["localhost", "127.0.0.1"].includes(location.hostname) || saleOpen("life");
 
-const ONCE = ["plate", "year", "themes", "decade", "book", "pair", "yearBook"];
+const ONCE = ["plate", "year", "themes", "decade", "book", "life", "pair", "yearBook"];
 // 单次的阶梯：下面一档包含上面所有档。今年每个月、四主题买「现在这段大运」就有。
-const LADDER = ["plate", "decade", "book"];
+const ladderNow = () => (lifeOnSale() ? ["plate", "decade", "book", "life"] : ["plate", "decade", "book"]);
 // 开通时从勾旁边散开的小纸屑。只这一下，颜色只用纸色、朱、墨色。
 const FLECK = [
   ["-18px", "-42px", "-28deg", "0ms"],
@@ -1973,10 +2059,10 @@ const FLECK = [
 
 function SkuPack({ id, on, pick, have, within, apart }) {
   const sku = SKUS[id];
-  return html`<button type="button" role="radio" aria-checked=${have ? false : on} aria-label=${`${sku.name} ${have ? "已有" : yuan(sku.fen)}${sku.has ? `，含${sku.has}` : ""}`} className=${"acct-pack" + (apart ? " pack-apart" : "") + (within ? " pack-within" : "")} disabled=${have || undefined} onClick=${() => { if (!have) pick(id); }}>
+  return html`<button type="button" role="radio" aria-checked=${have ? false : on} aria-label=${`${sku.name} ${have ? "已有" : priceLabel(id)}${sku.has ? `，含${sku.has}` : ""}`} className=${"acct-pack" + (apart ? " pack-apart" : "") + (within ? " pack-within" : "")} disabled=${have || undefined} onClick=${() => { if (!have) pick(id); }}>
     <i aria-hidden="true"></i>
     <span><b>${sku.name}</b></span>
-    <em>${have ? "已有" : sku.early ? priceLabel(id) : yuan(sku.fen)}</em>
+    <em>${have ? "已有" : sku.early || sku.up ? priceLabel(id) : yuan(sku.fen)}</em>
   </button>`;
 }
 
@@ -2097,7 +2183,7 @@ function PayBands({ layers }) {
 }
 const peekBus = new Set();
 // 八字、合盘、近期关系各留各的开头。合成一份的话，后到的会把前一个盖成假横线。
-const peekNow = { chart: null, pair: null, month: null, plate: null, yearBook: null };
+const peekNow = { chart: null, pair: null, month: null, plate: null, yearBook: null, life: null };
 function publishPeek(slot, full) { peekNow[slot] = full; peekBus.forEach((fn) => fn()); }
 function usePeek(slot) {
   const [n, setN] = useState(0);
@@ -2221,7 +2307,7 @@ function gateBlocks(id, full) {
     // 每一段的事业和免费大运同一句意思。遮挡用感情，免费时间表上没有这层。
     return pack((full.stages || []).filter((s) => !s.now && (s.love || s.career)).slice(0, 4).map((s) => `${s.ages}　${s.love || s.career}`));
   }
-  if (id === "pair" || id === "plate" || id === "yearBook") {
+  if (id === "pair" || id === "plate" || id === "yearBook" || id === "life") {
     return pack((full.lines || []).filter((x) => typeof x === "string" && x));
   }
   if (id === "month") {
@@ -2300,7 +2386,7 @@ function BuyRow({ id, owned, extra }) {
   const picked = useWall();
   useOwnTick();
   const [busy, setBusy] = useState(false);
-  const peek = usePeek(["pair", "month", "plate", "yearBook"].includes(id) ? id : "chart");
+  const peek = usePeek(["pair", "month", "plate", "yearBook", "life"].includes(id) ? id : "chart");
   if (owned) return null;
   const skuId = id === "today" ? "month" : id;
   const sku = SKUS[skuId];
@@ -2364,7 +2450,7 @@ function BuyDialog() {
   useEffect(() => {
     if (!paidReg?.chart) { setChartKey(null); return; }
     let stop = false;
-    chartKeyInBrowser(paidReg.chart).then((k) => { if (!stop) setChartKey(k); });
+    chartKeyInBrowser(paidReg.chart).then((k) => { if (!stop) { liveKey = k; setChartKey(k); } });
     return () => { stop = true; };
   }, [o?.id, tick]);
   const have = (id) => !!(chartKey && id !== "pair" && ONCE.includes(id) && covers(ownRead(), chartKey, id));
@@ -2473,7 +2559,7 @@ function BuyDialog() {
   const sku = SKUS[pick];
   const done = phase === "done";
   const waiting = phase === "wait";
-  const fen = slip?.fen ?? (sku.early ? priceOf("yearBook", { second: bookSecond() }) : sku.fen);
+  const fen = slip?.fen ?? (sku.early ? priceOf("yearBook", { second: bookSecond() }) : upgradable(pick) ? sku.up.fen : sku.fen);
   return html`<div className=${"buy-dlg" + (done ? " is-done" : "")}>
     <div className="buy-ss" style=${maskStyle("shanshui-card.webp", "right top")} aria-hidden="true"></div>
     <h2 className="acct-title">${find ? "找回订单" : step === 1 ? "定价" : done ? "已开通" : (direct ? (SKUS[o.id].pay || "付款") : "付款")}</h2>
@@ -2490,7 +2576,7 @@ function BuyDialog() {
         <div className="bu-fade" key=${tab}>
           ${tab === "member" ? html`<${MemberCompare} pick=${pick} setPick=${setPick} />` : html`<div className="acct-packs" role="radiogroup" aria-label="单次">
             <div className="pack-ladder">
-              ${LADDER.map((id, n) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} have=${have(id)} within=${n < LADDER.indexOf(pick)} />`)}
+              ${ladderNow().map((id, n) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} have=${have(id)} within=${n < ladderNow().indexOf(pick)} />`)}
             </div>
             ${bookOnSale() && paidReg?.chart && ageBand(paidReg.chart.birthYear, paidReg.chart.currentYear) === "adult" && html`<${SkuPack} key="yearBook" id="yearBook" apart=${true} on=${pick === "yearBook"} pick=${setPick} have=${have("yearBook")} />`}
             <${SkuPack} key="pair" id="pair" apart=${true} on=${pick === "pair"} pick=${setPick} />
@@ -3219,6 +3305,161 @@ const BirthForm = React.memo(function BirthForm({ onResult, ta = false, onCancel
 });
 
 // ---------------------------------------------------------------------------
+// 动效：按 beUI（beui.dev）的组件和弹簧参数移植。站点不用 Motion 和 Tailwind，弹簧曲线换算成 CSS linear()，随页面打包。
+// 弹性比原版收小：书页要安静，正文不动，只有标题、目录和指示条有动效。系统设置了减少动效时全部跳过。
+// ---------------------------------------------------------------------------
+const SPRING = {
+  panel: { stiffness: 420, damping: 40, mass: 0.5 },
+  glide: { stiffness: 245, damping: 36, mass: 1 },
+  text: { stiffness: 140, damping: 26, mass: 1.2 },
+  open: { duration: 0.58, bounce: 0.08 },
+  close: { duration: 0.46, bounce: 0 },
+};
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const springMemo = new Map();
+function spring(cfg) {
+  if (springMemo.has(cfg)) return springMemo.get(cfg);
+  const zeta = cfg.duration ? 1 - cfg.bounce : cfg.damping / (2 * Math.sqrt(cfg.stiffness * cfg.mass));
+  const w = cfg.duration ? 6.9 / (Math.min(zeta, 1) * cfg.duration) : Math.sqrt(cfg.stiffness / cfg.mass);
+  let at, settle;
+  if (zeta < 1) {
+    const wd = w * Math.sqrt(1 - zeta * zeta);
+    at = (t) => 1 - Math.exp(-zeta * w * t) * (Math.cos(wd * t) + (zeta * w / wd) * Math.sin(wd * t));
+    settle = 6.9 / (zeta * w);
+  } else if (zeta === 1) {
+    at = (t) => 1 - Math.exp(-w * t) * (1 + w * t);
+    settle = 9 / w;
+  } else {
+    const r = Math.sqrt(zeta * zeta - 1), a = w * (zeta - r), b = w * (zeta + r);
+    at = (t) => 1 - (b * Math.exp(-a * t) - a * Math.exp(-b * t)) / (b - a);
+    settle = 6.9 / a;
+  }
+  const secs = cfg.duration || Math.min(settle, 1.1);
+  const points = Array.from({ length: 41 }, (_, i) => (i === 40 ? 1 : at((i / 40) * secs)).toFixed(4));
+  const easing = CSS.supports("transition-timing-function", "linear(0, 1)") ? `linear(${points.join(",")})` : "cubic-bezier(.16, 1, .3, 1)";
+  const out = { duration: Math.round(secs * 1000), easing };
+  springMemo.set(cfg, out);
+  return out;
+}
+
+// beUI Text Animation：逐字浮现。inView 时等滚到才开始。
+function TextReveal({ as = "span", text, className, inView = false }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || calm()) return;
+    const play = () => {
+      el.classList.remove("rise-wait");
+      el.querySelectorAll("i").forEach((c, n) => c.animate(
+        [{ opacity: 0, transform: "translateY(40%)", filter: "blur(4px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }],
+        { ...spring(SPRING.text), delay: n * 60, fill: "backwards" },
+      ));
+    };
+    if (!inView) { play(); return; }
+    if (el.getBoundingClientRect().top < innerHeight) return;
+    el.classList.add("rise-wait");
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); play(); } }, { threshold: 0.4 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [text, inView]);
+  return React.createElement(as, { ref, className: ["rise", className].filter(Boolean).join(" "), "aria-label": text },
+    [...text].map((c, n) => html`<i key=${n} aria-hidden="true">${c}</i>`));
+}
+
+// beUI Bouncy Accordion：同时只开一项，高度走弹簧。
+function AccordionRow({ item, on, toggle, panelId }) {
+  const panel = useRef(null);
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    if (first.current) { first.current = false; return; }
+    const el = panel.current;
+    if (!el || calm()) return;
+    const h = `${el.firstElementChild.offsetHeight}px`;
+    el.animate(
+      on ? [{ height: "0px", visibility: "visible" }, { height: h, visibility: "visible" }] : [{ height: h, visibility: "visible" }, { height: "0px", visibility: "visible" }],
+      spring(on ? SPRING.open : SPRING.close),
+    );
+  }, [on]);
+  return html`<div className=${"sa-row" + (on ? " on" : "")}>
+    <h3><button type="button" className="sa-head" aria-expanded=${on} aria-controls=${panelId} onClick=${toggle}>
+      <span>${item.title}</span>
+      <svg className="sa-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg>
+    </button></h3>
+    <div className="sa-panel" id=${panelId} ref=${panel}><div>${item.body}</div></div>
+  </div>`;
+}
+function Accordion({ items, first }) {
+  const [open, setOpen] = useState(first ?? null);
+  const base = React.useId();
+  return html`<div className="sa">${items.map((item) => html`<${AccordionRow} key=${item.id} item=${item} on=${open === item.id}
+    panelId=${base + item.id} toggle=${() => setOpen(open === item.id ? null : item.id)} />`)}</div>`;
+}
+
+// beUI Tabs 的弹簧指示条，这里用作章节导航。
+function SpringTabs({ items, value, onPick, label }) {
+  const wrap = useRef(null);
+  const bar = useRef(null);
+  useLayoutEffect(() => {
+    const place = () => {
+      const on = wrap.current?.querySelector("[aria-current='true']");
+      if (!on || !on.offsetWidth) return;
+      bar.current.style.width = `${on.offsetWidth}px`;
+      bar.current.style.transform = `translateX(${on.offsetLeft}px)`;
+    };
+    place();
+    if (!calm() && !bar.current.style.transition) {
+      const { duration, easing } = spring(SPRING.glide);
+      requestAnimationFrame(() => { if (bar.current) bar.current.style.transition = `transform ${duration}ms ${easing}, width ${duration}ms ${easing}`; });
+    }
+    const ro = new ResizeObserver(place);
+    ro.observe(wrap.current);
+    return () => ro.disconnect();
+  }, [value]);
+  return html`<nav className="st" ref=${wrap} aria-label=${label}>
+    <span className="st-bar" ref=${bar} aria-hidden="true"></span>
+    ${items.map((x) => html`<button type="button" key=${x.id} aria-current=${value === x.id ? "true" : undefined} onClick=${() => onPick(x.id)}>${x.title}</button>`)}
+  </nav>`;
+}
+
+// beUI Bottom Sheet 和 Drawer：手机从下面上来，可以往下拖关掉；宽屏从右边进来。用原生 dialog，焦点和 Esc 由浏览器管。
+const sheetOff = () => (matchMedia("(min-width: 720px)").matches ? "translateX(100%)" : "translateY(100%)");
+function SpringSheet({ open, onClose, onGone, label, children }) {
+  const ref = useRef(null);
+  const drag = useRef(null);
+  useLayoutEffect(() => {
+    const d = ref.current;
+    if (open && !d.open) {
+      d.classList.remove("out");
+      d.showModal();
+      if (!calm()) d.animate([{ transform: sheetOff() }, { transform: "none" }], spring(SPRING.panel));
+    } else if (!open && d.open) {
+      d.classList.add("out");
+      const end = () => { d.style.transform = ""; d.close(); onGone?.(); };
+      if (calm()) { end(); return; }
+      const from = getComputedStyle(d).transform;
+      d.animate([{ transform: from === "none" ? "none" : from }, { transform: sheetOff() }], { ...spring(SPRING.close), fill: "forwards" }).finished.then((a) => { end(); a.cancel(); });
+    }
+  }, [open]);
+  const down = (e) => { drag.current = { y: e.clientY, t: e.timeStamp }; e.currentTarget.setPointerCapture(e.pointerId); };
+  const move = (e) => { if (drag.current) ref.current.style.transform = `translateY(${Math.max(0, e.clientY - drag.current.y)}px)`; };
+  const up = (e) => {
+    if (!drag.current) return;
+    const dy = e.clientY - drag.current.y, v = dy / Math.max(1, e.timeStamp - drag.current.t);
+    drag.current = null;
+    if (dy > 90 || v > 0.6) { onClose(); return; }
+    const from = ref.current.style.transform;
+    ref.current.style.transform = "";
+    if (from && !calm()) ref.current.animate([{ transform: from }, { transform: "none" }], spring(SPRING.panel));
+  };
+  return html`<dialog className="sh no-print" ref=${ref} aria-label=${label}
+    onCancel=${(e) => { e.preventDefault(); onClose(); }} onClick=${(e) => { if (e.target === ref.current) onClose(); }}>
+    <div className="sh-in">
+      <div className="sh-grip" aria-hidden="true" onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}><i></i></div>
+      ${children}
+    </div>
+  </dialog>`;
+}
+// ---------------------------------------------------------------------------
 // 报告各节
 // ---------------------------------------------------------------------------
 const POS_LABEL = { year: "年", month: "月", day: "日", hour: "时" };
@@ -3245,27 +3486,27 @@ const STEM_IMAGE = {
 const GEJU_TEXT = {
   正官: { title: "规矩里长出来的体面", trait: "做事有分寸、守承诺，容易在组织里被看见、被托付。", ask: "规矩给你体面，也可能成了束缚。你会为了稳妥，放过一次想冒的险吗？" },
   七杀: { title: "压力越大，越能打", trait: "敢扛事、能拍板，难关会把你逼成能镇住场面的人。", ask: "可弦一直绷着也会累。你能允许自己偶尔松一口气吗？" },
-  正财: { title: "踏实挣来的才安心", trait: "看重实在的回报，钱和日子都过得有数。", ask: "稳是你的底气，也可能是你的边界。你会为一个没把握的机会多走一步吗？" },
-  偏财: { title: "机会来了，你接得住", trait: "对钱和人脉都敏感，出手大方，会抓机会。", ask: "来得快的也去得快。你会给自己留一份不动的底吗？" },
+  正财: { title: "踏实得来的才安心", trait: "看重实在的回报，财富和日子都过得有数。", ask: "稳是你的底气，也可能是你的边界。你会为一个没把握的机会多走一步吗？" },
+  偏财: { title: "机会来了，你接得住", trait: "对财富和人脉都敏感，待人大方，会抓机会。", ask: "来得快的也去得快。你会给自己留一份不动的底吗？" },
   正印: { title: "被好好托着的人", trait: "有人照应、肯学习，心里有安全感。", ask: "被照顾惯了，也容易等别人推一把。你会自己先迈出那一步吗？" },
   偏印: { title: "想得深，走自己的路", trait: "直觉强，爱钻研冷门的东西，常有别人想不到的点子。", ask: "也容易想得多、做得少。你会把脑子里的东西拿出来试一试吗？" },
   食神: { title: "会享受，也会创造", trait: "性子松弛，有口福也有手艺，做喜欢的事时最出彩。", ask: "舒服久了，动力会慢下来。你会为了更好的作品逼自己一把吗？" },
   伤官: { title: "才华就是你的锋芒", trait: "聪明、敢说、不服管，表达和创作是你的天赋。", ask: "锋芒太露也容易得罪人。你会为了把事做成，收一收棱角吗？" },
   比肩: { title: "靠自己站起来的人", trait: "独立、有主见，不太依赖别人，越做越稳。", ask: "什么都自己扛也累。你愿意把一部分交给别人吗？" },
-  劫财: { title: "心里有股不服输的劲", trait: "冲劲足、好胜心强，认准的事拼到底。", ask: "劲太猛时，钱和关系都容易受累。你会在冲之前先停一秒吗？" },
+  劫财: { title: "心里有股不服输的劲", trait: "冲劲足、好胜心强，认准的事拼到底。", ask: "太着急时，财富和关系都容易受影响。你会在冲之前先停一秒吗？" },
 };
 const COMBO_TEXT = {
   官印相生: "身边又有印星托着，容易得到认可和帮助。",
-  财官相生: "钱和事业能互相带动，挣来的也容易守住。",
-  财官双美: "钱和事业能互相带动，挣来的也容易守住。",
+  财官相生: "财富和事业能互相带动，得到的也容易守住。",
+  财官双美: "财富和事业能互相带动，得到的也容易守住。",
   杀印相生: "压力能慢慢化成本事，难的局面里也找得到办法。",
   食神制杀: "能用才华和手艺化解压力，遇强不慌。",
-  食伤生财: "点子和手艺能直接变成钱。",
-  食神生财: "手艺和口碑会慢慢变成钱。",
+  食伤生财: "点子和手艺能直接带来收入。",
+  食神生财: "手艺和口碑会慢慢带来收入。",
   伤官佩印: "锋芒有学识托着，聪明用得更稳。",
   伤官生财: "才华能变现，适合靠本事吃饭。",
   建禄用官: "自立之后也守规矩，容易被委以重任。",
-  建禄用财: "靠自己的双手挣钱，越干越有底。",
+  建禄用财: "靠自己的双手获得收入，越做越有底。",
   羊刃驾杀: "狠劲有地方用，压力越大越能镇住场面。",
   羊刃用官: "冲劲有规矩约束，是能担事的人。",
 };
@@ -3674,8 +3915,8 @@ const GOD_PLAIN = {
   劫财: "同辈往来多，适合比拼实力，也要留意开销",
   食神: "适合发挥手艺，日子过得舒心",
   伤官: "想表达、想突破，要拿捏好和规矩的分寸",
-  正财: "踏实挣钱，把日子经营好",
-  偏财: "机会和外快多，也敢出手",
+  正财: "踏实积累，把日子经营好",
+  偏财: "机会和额外收入多，也敢尝试",
   正官: "规矩、职位和责任变重",
   七杀: "挑战多，也是扛事成长的时候",
   正印: "有人照应，适合学习、充电",
@@ -3684,7 +3925,7 @@ const GOD_PLAIN = {
 // 这一段该收着的时候，“敢出手”“比拼”这类话要换成收着的说法，和“宜蓄力”对得上。
 const GOD_HOLD = {
   劫财: "同辈往来多，先顾好自己的节奏，也要留意开销",
-  偏财: "机会和外快看着多，先挑着接，不急着出手",
+  偏财: "机会和额外收入看着多，先挑着接，不急着出手",
 };
 const WEATHER = ["宜蓄力", "宜稳进", "宜进取"];
 function fortune(rep, gz, shishen) {
@@ -3701,10 +3942,10 @@ const Weather = ({ f }) => f.weather && html`<span className=${"wx wx-" + f.hits
 // 同一档的大运建议全都一样，所以改成逐段不同。事业、感情逐段的说法在付费完整版里（paid/themes-full.js）
 const GOD_DO = {
   比肩: ["凡事别全揽在自己身上，学会分给别人", "适合独立做事，也适合和伙伴一起闯"],
-  劫财: ["合伙、借钱先把规矩说清，守住钱包", "适合合伙、比拼实力，竞争反而推你往前"],
-  食神: ["舒服的时候别停太久，给自己定个小目标", "适合发挥手艺、做作品，慢慢攒口碑"],
+  劫财: ["合伙、借钱先把规矩说清，守住财富", "适合合伙、比拼实力，竞争反而推你往前"],
+  食神: ["舒服的时候别停太久，给自己定个小目标", "适合发挥手艺、做作品，慢慢积累口碑"],
   伤官: ["想法多时挑一个做到底，和上级说话先缓一缓", "适合换赛道、做创意、大胆表达"],
-  正财: ["钱上求稳，先存一份不动的底", "适合踏实挣钱，给几年后的日子做打算"],
+  正财: ["财富上求稳，先存一份不动的底", "适合踏实积累，给几年后的日子做打算"],
   偏财: ["机会多也要挑，大额决定隔一晚再定", "机会来了可以接，副业、合作都可以试试"],
   正官: ["规矩和要求会变多，把分内事做稳就是成绩", "适合争取晋升、考证，承担更大的责任"],
   七杀: ["压力会变大，最重的事找人分担，别一个人硬扛", "适合接难做的事、带团队，压力会逼出本事"],
@@ -3779,7 +4020,7 @@ function Stages({ data, rep, paid }) {
     <${Timeline} className="dayun" items=${items} />
     ${paid.owned("book") ? html`<${PaidBook} data=${data} paid=${paid} />` : html`<${BuyRow} id="book" />`}
     <${Basis} label="看大运怎么排">
-      ${data.input.sex}命，出生年天干“<${Gz} s=${r.pillars.year.gan} />”属${"甲丙戊庚壬".includes(r.pillars.year.gan) ? "阳" : "阴"}，大运${r.forward ? "顺着往后排" : "倒着往前排"}。从出生时刻${r.forward ? "往后数到下一个" : "往前数到上一个"}节气，按每 3 天折算 1 岁，${r.qiyun.text}（约 ${r.qiyun.age} 岁）起运，起运日期是 ${r.qiyun.year} 年 ${r.qiyun.month} 月 ${r.qiyun.day} 日。岁数都按虚岁算，出生那年算 1 岁。每段旁边的小字是这组干支对你来说是哪种十神，天干在前，地支在后。${rep.xiyong.elements.length ? `每段开头的小标签，看的是这一段的天干、地支是不是你的喜用神（${rep.xiyong.elements.join("、")}）：两个都是，助力多，宜进取；一个是，助力和消耗各半，宜稳进；都不是，宜蓄力。宜蓄力不是运气差，是做事要多下些功夫，适合打基础、攒实力。` : ""}
+      ${data.input.sex}命，出生年天干“<${Gz} s=${r.pillars.year.gan} />”属${"甲丙戊庚壬".includes(r.pillars.year.gan) ? "阳" : "阴"}，大运${r.forward ? "顺着往后排" : "倒着往前排"}。从出生时刻${r.forward ? "往后数到下一个" : "往前数到上一个"}节气，按每 3 天折算 1 岁，${r.qiyun.text}（约 ${r.qiyun.age} 岁）起运，起运日期是 ${r.qiyun.year} 年 ${r.qiyun.month} 月 ${r.qiyun.day} 日。岁数都按虚岁算，出生那年算 1 岁。每段旁边的小字是这组干支对你来说是哪种十神，天干在前，地支在后。${rep.xiyong.elements.length ? `每段开头的小标签，看的是这一段的天干、地支是不是你的喜用神（${rep.xiyong.elements.join("、")}）：两个都是，助力多，宜进取；一个是，助力和消耗各半，宜稳进；都不是，宜蓄力。宜蓄力不是运气差，是做事要多下些功夫，适合打基础、积累实力。` : ""}
     <//>
     ${!data.sample && rep.nowStep?.index > 1 && html`<${Feedback} data=${data} part="stages" question="已经走过的几段，和你的经历对得上吗？" />`}
   </section>`;
@@ -3840,7 +4081,7 @@ function useYearBookKey(data, rep) {
   const [key, setKey] = useState(null);
   useEffect(() => {
     let stop = false;
-    chartKeyInBrowser(chartOf(data, rep)).then((k) => { if (!stop) setKey(k); });
+    chartKeyInBrowser(chartOf(data, rep)).then((k) => { if (!stop) { liveKey = k; setKey(k); } });
     return () => { stop = true; };
   }, [rep]);
   return key;
@@ -3934,6 +4175,148 @@ function ThisYear({ data, rep, paid }) {
   </section>`;
 }
 
+// ---------------------------------------------------------------------------
+// 一生命书：没买时是商品页，买了是阅读页。同一个网址 #life。
+// ---------------------------------------------------------------------------
+const LIFE_AT = "bazi-life-at-";
+const jumpTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" });
+
+function LifeCover({ rep }) {
+  const day = rep.table.find((t) => t.key === "day");
+  const [sf, , , rot] = SHARE_SEAL[day.gan];
+  const pillars = rep.table.filter((t) => !t.unknown);
+  return html`<div className="lb-book">
+    <div className="lb-ss" style=${maskStyle("shanshui-card.webp", "right bottom")} aria-hidden="true"></div>
+    <div className="lb-sign">
+      <${TextReveal} as="h1" className="lb-title" text="一生命书" />
+      <img className="lb-seal" src=${`share/seal-${sf}.png`} alt="" style=${{ transform: `rotate(${rot}deg)` }} />
+    </div>
+    <p className="lb-gz" aria-label=${"四柱 " + pillars.map((t) => t.gan + t.zhi).join(" ")}>
+      ${pillars.map((t) => html`<span key=${t.key} aria-hidden="true"><${Gz} s=${t.gan + t.zhi} /></span>`)}
+    </p>
+  </div>`;
+}
+
+function LifeShop({ data, rep, go, chartKey }) {
+  const [peek, setPeek] = useState(null);
+  useEffect(() => {
+    let stop = false;
+    fetchContent("life", { ...chartOf(data, rep), peek: true }, "一生命书").then((c) => {
+      if (stop || !c) return;
+      setPeek(c);
+      publishPeek("life", { lines: c.lines, size: c.size, said: freeSaid(rep) });
+    }).catch(() => {});
+    return () => { stop = true; };
+  }, [rep]);
+  return html`<div className="lb-shop">
+    <section className="lb-top">
+      <${LifeCover} rep=${rep} />
+      ${data.sample
+        ? html`<${Button} block size="large" onClick=${() => go("main")}>回到命盘<//>`
+        : html`<${BuyRow} id="life" extra=${{ onPaid: async () => { if (chartKey) grantOwn("life", chartKey); } }} />`}
+    </section>
+    ${peek?.toc?.length > 0 && html`<section>
+      <${Accordion} first=${peek.toc[0].id} items=${peek.toc.map((c) => ({
+        id: c.id, title: c.title,
+        body: html`<ul className="lb-list">${c.items.map((x, i) => html`<li key=${i} className=${x.now ? "now" : ""}><span>${x.title}</span>${x.gz && html`<b><${Gz} s=${x.gz} /></b>`}</li>`)}</ul>`,
+      }))} />
+    </section>`}
+  </div>`;
+}
+
+function LifeBlock({ b }) {
+  if (b.basis) return html`<${Basis}>${b.basis}<//>`;
+  return html`<${React.Fragment}>
+    ${b.h && html`<h4>${b.h}</h4>`}
+    ${b.text && paras(b.text).map((x, i) => html`<p key=${i}>${x}</p>`)}
+    ${b.list && html`<ul>${b.list.map((x, i) => html`<li key=${i}>${x}。</li>`)}</ul>`}
+  <//>`;
+}
+
+function LifeReader({ data, rep, chartKey, tick }) {
+  const [book, setBook] = useState(null);
+  const [err, setErr] = useState("");
+  const [at, setAt] = useState("");
+  const [toc, setToc] = useState(false);
+  const root = useRef(null);
+  const line = useRef(null);
+  const nav = useRef(null);
+  const pending = useRef(null);
+  useEffect(() => {
+    let stop = false;
+    setErr("");
+    fetchContent("life", { ...chartOf(data, rep), holder: payHolder() }, "一生命书").then((c) => { if (!stop) setBook(c); }).catch((e) => { if (!stop) setErr(e.message); });
+    return () => { stop = true; };
+  }, [chartKey, rep, tick]);
+
+  // 读到哪：滚动时更新进度条和章节，下次打开回到这一节。
+  useEffect(() => {
+    if (!book?.ready) return;
+    const el = root.current;
+    const secs = [...el.querySelectorAll(".lb-sec")];
+    const io = new IntersectionObserver((list) => {
+      const hit = list.find((e) => e.isIntersecting);
+      if (!hit || !el.offsetParent) return;
+      setAt(hit.target.id);
+      try { localStorage.setItem(LIFE_AT + chartKey, hit.target.id); } catch {}
+    }, { rootMargin: "-30% 0px -65% 0px" });
+    secs.forEach((s) => io.observe(s));
+    let raf = 0;
+    const paint = () => {
+      raf = 0;
+      if (!el.offsetParent || !line.current) return;
+      const r = el.getBoundingClientRect();
+      line.current.style.transform = `scaleX(${Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight)))})`;
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(paint); };
+    const seat = () => { if (nav.current) nav.current.style.top = `${document.querySelector(".bar")?.offsetHeight || 0}px`; onScroll(); };
+    const barBox = new ResizeObserver(seat);
+    const barEl = document.querySelector(".bar");
+    if (barEl) barBox.observe(barEl);
+    seat();
+    addEventListener("scroll", onScroll, { passive: true });
+    let saved = null;
+    try { saved = localStorage.getItem(LIFE_AT + chartKey); } catch {}
+    if (saved && el.offsetParent && scrollY < 200) document.getElementById(saved)?.scrollIntoView({ block: "start" });
+    return () => { io.disconnect(); cancelAnimationFrame(raf); removeEventListener("scroll", onScroll); barBox.disconnect(); };
+  }, [book, chartKey]);
+
+  if (err) return html`<section><p className="cap">${err}</p></section>`;
+  if (!book?.ready) return null;
+  const chapter = book.chapters.find((c) => c.sections.some((s) => s.id === at)) || book.chapters[0];
+  const pick = (id) => { pending.current = id; setToc(false); };
+  return html`<div className="lb" ref=${root}>
+    <header className="lb-top"><${LifeCover} rep=${rep} /></header>
+    <div className="lb-nav no-print" ref=${nav}>
+      <${SpringTabs} label="章节" items=${book.chapters} value=${chapter.id} onPick=${jumpTo} />
+      <button type="button" className="lb-open" onClick=${() => setToc(true)}>目录</button>
+      <span className="lb-line" aria-hidden="true"><i ref=${line}></i></span>
+    </div>
+    ${book.chapters.map((c) => html`<section key=${c.id} id=${c.id} className="lb-ch">
+      <${TextReveal} as="h2" inView=${true} text=${c.title} />
+      ${c.sections.map((s) => html`<article key=${s.id} id=${s.id} className=${"lb-sec" + (s.now ? " now" : "")}>
+        <h3>${s.title}${s.gz && html`<b><${Gz} s=${s.gz} /></b>`}${s.now && html`<span className="cap">现在</span>`}</h3>
+        ${s.blocks.map((b, i) => html`<${LifeBlock} key=${i} b=${b} />`)}
+      </article>`)}
+    </section>`)}
+    <div className="no-print lb-end"><${Button} block size="large" onClick=${printBook}>导出 PDF<//></div>
+    <${SpringSheet} open=${toc} label="目录" onClose=${() => setToc(false)} onGone=${() => { if (pending.current) { jumpTo(pending.current); pending.current = null; } }}>
+      ${book.chapters.map((c) => html`<div className="sh-ch" key=${c.id}>
+        <h3>${c.title}</h3>
+        ${c.sections.map((s) => html`<button type="button" key=${s.id} aria-current=${s.id === at ? "true" : undefined} className=${s.now ? "now" : ""} onClick=${() => pick(s.id)}>${s.title}${s.gz && html`<b><${Gz} s=${s.gz} /></b>`}</button>`)}
+      </div>`)}
+    <//>
+  </div>`;
+}
+
+function LifePage({ data, rep, go }) {
+  const tick = useOwnTick();
+  const chartKey = useYearBookKey(data, rep);
+  if (!chartKey) return null;
+  return covers(ownRead(), chartKey, "life")
+    ? html`<${LifeReader} data=${data} rep=${rep} chartKey=${chartKey} tick=${tick} />`
+    : html`<${LifeShop} data=${data} rep=${rep} go=${go} chartKey=${chartKey} />`;
+}
 // ---------------------------------------------------------------------------
 // 四主题和十二个月跟着「现在这段大运」。没买之前这两节不单独出现。
 // ---------------------------------------------------------------------------
@@ -4887,7 +5270,7 @@ function PairPage({ data, rep, go }) {
 // 每张图的内容。图是发给别人看的：不写“我的日主是……”这种自我介绍，开头就是一句被说中的话，结尾问对方“你是哪一种”
 // 竖排标题按意思断开，一列最多 7 个字；没登记的按逗号断，再不行从中间断
 const VERT_BREAK = {
-  规矩里长出来的体面: ["规矩里", "长出来的体面"], 踏实挣来的才安心: ["踏实挣来的", "才安心"],
+  规矩里长出来的体面: ["规矩里", "长出来的体面"], 踏实得来的才安心: ["踏实得来的", "才安心"],
   才华就是你的锋芒: ["才华", "就是你的锋芒"], 靠自己站起来的人: ["靠自己", "站起来的人"], 心里有股不服输的劲: ["心里有股", "不服输的劲"],
 };
 function vertCols(t) {
@@ -5422,6 +5805,7 @@ function Report({ data, page, go }) {
       <${Comfort} data=${data} rep=${rep} />
     </div>`}
     ${seen.has("book") && html`<div className="page" hidden=${page !== "book"}><${YearBookPage} data=${data} rep=${rep} go=${go} /></div>`}
+    ${seen.has("life") && html`<div className="page" hidden=${page !== "life"}><${LifePage} data=${data} rep=${rep} go=${go} /></div>`}
     ${seen.has("pair") && html`<div className="page" hidden=${page !== "pair"}><${PairPage} data=${data} rep=${rep} go=${go} /></div>`}
     ${seen.has("near") && html`<div className="page" hidden=${page !== "near"}><${NearPage} data=${data} rep=${rep} /></div>`}
     ${seen.has("chart") && html`<div className="page" hidden=${page !== "chart"}><${ChartPage} data=${data} rep=${rep} /></div>`}
@@ -5436,8 +5820,8 @@ function Report({ data, page, go }) {
 // 在这一页时，八字测算的标签亮着，点它回去
 // 出生信息不进网址，转发链接不会带出别人的生日。浏览器的返回键能回到上一页
 // ---------------------------------------------------------------------------
-const PAGES = [{ key: "main", title: "八字测算" }, { key: "chart", title: "完整命盘" }, { key: "luck", title: "大运流年" }, { key: "pair", title: "合盘" }, { key: "near", title: "近期关系" }];
-const pageOfUrl = () => (location.hash === "#book" ? "book" : location.hash === "#chart" ? "chart" : location.hash === "#luck" ? "luck" : location.hash === "#near" ? "near" : /^#pair(\/|$)/.test(location.hash) ? "pair" : "main");
+const PAGES = [{ key: "main", title: "八字测算" }, { key: "chart", title: "完整命盘" }, { key: "life", title: "一生" }, { key: "luck", title: "大运流年" }, { key: "pair", title: "合盘" }, { key: "near", title: "近期关系" }];
+const pageOfUrl = () => (location.hash === "#book" ? "book" : location.hash === "#life" && lifeOnSale() ? "life" : location.hash === "#chart" ? "chart" : location.hash === "#luck" ? "luck" : location.hash === "#near" ? "near" : /^#pair(\/|$)/.test(location.hash) ? "pair" : "main");
 
 // 报告哪一块显示出错时，只把报告换成一句提示，顶部栏和表单照常能用；不然 React 会把整页清空，只剩底色
 // 换了一张命盘（reset 变了）就再试一次
@@ -5456,7 +5840,7 @@ class Guard extends React.Component {
 // 两页是并列的，用标签页切换（不用面包屑：面包屑表示上下级）
 function PageTabs({ page, go }) {
   return html`<div className="page-tabs-in">
-    <${Tabs} className="page-tabs" activeKey=${page} onTabClick=${go} items=${PAGES.map((p) => ({ key: p.key, label: p.title }))} />
+    <${Tabs} className="page-tabs" activeKey=${page} onTabClick=${go} items=${PAGES.filter((p) => p.key !== "life" || lifeOnSale()).map((p) => ({ key: p.key, label: p.title }))} />
   </div>`;
 }
 
@@ -5594,6 +5978,8 @@ const CATALOG = {
   themes: { name: "事业、财运、感情、人际", fen: 1990 },
   decade: { name: "现在这段大运", fen: 2990, open: "看这一段", pay: "这一段", has: "完整命盘、今年每个月、事业、财运、感情、人际" },
   book: { name: "全部大运", fen: 5990, open: "看每一段", pay: "每一段", has: "现在这段大运的全部内容，再加每一段大运" },
+  // up：买过 from 里任一项的同一张盘，按这个价补差价。
+  life: { name: "一生命书", fen: 19800, up: { fen: 13810, from: ["book"] }, open: "看一生", pay: "这一本", has: "全部大运的全部内容，再加这是你、你的一生、一生的路和总论" },
   // early：预售价和最后一天（北京时间）。second：同一账号再买一本。from：开卖日。
   yearBook: { name: "2027 丁未年书", fen: 12800, early: { fen: 9800, until: "2027-02-03" }, second: 8800, from: "2027-01-01", open: "看这一年", pay: "这一本" },
   pair: { name: "合盘", fen: 2990, open: "看合盘", pay: "合盘" },
@@ -5604,11 +5990,12 @@ const CATALOG = {
 };
 // 每项内容能被哪些项目打开，页面和服务器都读这一份。today 和 month 是会员内容，不单独卖。
 const OPEN_BY = {
-  plate: ["plate", "themes", "decade", "book", "month"],
-  year: ["year", "themes", "decade", "book", "month", "yearMember"],
-  themes: ["themes", "decade", "book", "month"],
-  decade: ["decade", "book", "month"],
-  book: ["book"],
+  plate: ["plate", "themes", "decade", "book", "life", "month"],
+  year: ["year", "themes", "decade", "book", "life", "month", "yearMember"],
+  themes: ["themes", "decade", "book", "life", "month"],
+  decade: ["decade", "book", "life", "month"],
+  book: ["book", "life"],
+  life: ["life"],
   today: ["month", "yearMember"],
   month: ["month", "yearMember"],
   pair: ["pair"],
@@ -5616,8 +6003,9 @@ const OPEN_BY = {
 };
 const bjDate = (ms) => new Date(ms + 8 * 3600e3).toISOString().slice(0, 10);
 const saleOpen = (id, nowMs = Date.now()) => !CATALOG[id]?.from || bjDate(nowMs) >= CATALOG[id].from;
-function priceOf(id, { nowMs = Date.now(), second = false } = {}) {
+function priceOf(id, { nowMs = Date.now(), second = false, upgrade = false } = {}) {
   const sku = CATALOG[id];
+  if (upgrade && sku.up) return sku.up.fen;
   if (second && sku.second) return sku.second;
   return sku.early && bjDate(nowMs) <= sku.early.until ? sku.early.fen : sku.fen;
 }
@@ -5673,7 +6061,7 @@ const TERMS = {
   "日柱": "出生那天的干支。天干是你自己（日主），地支是日支，对应你最亲近的日常生活。",
   "日支": "日柱的地支。传统上对应“自己和身边最近的人”，所以看合盘时，两个人的日支合不合、冲不冲，最能看出日常相处的感觉。",
   "年柱": "出生年的干支。传统上对应早年的家庭环境和成长背景。",
-  "月柱": "出生月的干支。传统上对应做事方式、工作和对钱的看法。",
+  "月柱": "出生月的干支。传统上对应做事方式、工作和对财富的看法。",
   "时柱": "出生时辰的干支。传统上对应对未来的打算、晚辈和中年以后的生活。没填出生时间，就没有这一柱。",
   "纳音": "给每一对干支起的五行名字，比如“白蜡金”“井泉水”。传统上用年柱的纳音看一个人的底色，是个参考，不是主要依据。",
   "生肖": "出生年的地支对应的动物。看生肖之间合不合、冲不冲，是最通俗的一种合盘。",
@@ -5682,7 +6070,7 @@ const TERMS = {
   "劫财": "和你同五行、阴阳相反的字，像又亲又爱较劲的伙伴。代表义气、冲劲，也代表争。",
   "食神": "你生出来的、阴阳和你相同的字。代表享受、才华、从容地表达自己。",
   "伤官": "你生出来的、阴阳和你相反的字。代表聪明、直接、有话直说，也容易说得太直。",
-  "正财": "你能掌控的、阴阳相反的字。代表踏实、有计划、靠本事挣来的东西。",
+  "正财": "你能掌控的、阴阳相反的字。代表踏实、有计划、靠本事得来的东西。",
   "偏财": "你能掌控的、阴阳相同的字。代表机会、人脉、大方和灵活。",
   "正官": "约束你的、阴阳相反的字。代表规矩、责任、稳重，也代表让你端正起来的人。",
   "七杀": "约束你的、阴阳相同的字。代表压力、魄力，逼你拿出本事的力量。",
@@ -14485,7 +14873,7 @@ function relations(me) {
     { key: "keMe", label: "约束你", element: keMe, picture: KE_PICTURE[keMe],
       meaning: "约束你的力量：规矩、责任；女命里也看伴侣", names: "正官、七杀" },
     { key: "meKe", label: "你掌控", element: KE[me], picture: KE_PICTURE[me],
-      meaning: "你能掌控的东西：钱、资源", names: "正财、偏财" },
+      meaning: "你能掌控的东西：财富、资源", names: "正财、偏财" },
   ];
 }
 
@@ -14827,17 +15215,17 @@ function careerFree(s) {
 function wealthFree(s) {
   const c = s.fam.财;
   if (c.level === "无") return {
-    line: "命盘里财星不明显。钱不是你最先追的东西，收入多半跟着本事和专业来。",
-    more: ["这不代表缺钱，只是钱很少是你做决定的第一理由，你更在意值不值得、喜不喜欢。",
-      "可以试试：把本事做深，再找一个愿意为它付钱的地方，收入会跟着来。"],
+    line: "命盘里财星不明显。财富不是你最先追求的东西，收入多半跟着本事和专业来。",
+    more: ["这不代表财务紧张，只是财富很少是你做决定的第一理由，你更在意值不值得、喜不喜欢。",
+      "可以试试：把本事做深，再找一个愿意为它支付的地方，收入会跟着来。"],
     sign: "四柱的天干和藏干里都没有正财、偏财",
   };
   const kind = c.zheng >= c.pian
-    ? "正财为主，收入偏向稳定、踏实挣来。"
+    ? "正财为主，收入偏向稳定、踏实得来。"
     : "偏财为主，机会型的收入多，适合多条腿走路。";
   const more = c.zheng >= c.pian
-    ? ["平时你花钱有数，更信一分一分攒下来的，心里踏实。", "可以试试：每月先存下固定的一份再花，日子越过越有底。"]
-    : ["平时你对机会敏感，也舍得花，钱来得快，有时去得也快。", "可以试试：每笔意外的进账先留一部分不动，给自己攒一个底。"];
+    ? ["平时你花费有数，更信一分一分积累下来的，心里踏实。", "可以试试：每月先存下固定的一份再花，日子越过越有底。"]
+    : ["平时你对机会敏感，也舍得花，财富来得快，有时去得也快。", "可以试试：每笔意外的进账先留一部分不动，给自己积累一个底。"];
   const pos = c.tou[0] || c.where[0];
   return {
     line: `${kind}财星落在${pos}，传统上对应${POS_MEAN[pos]}。`,
@@ -14866,7 +15254,7 @@ const PALACE_NEED = {
   劫财: ["你在关系里需要一点自己的空间，太黏反而透不过气。", "可以试试：约好各自的时间和一起的时间，不用每件事都捆在一起。"],
   食神: ["你在关系里最需要舒服、自在，一起吃饭散步就很满足。", "可以试试：把日常的小事过出仪式感，比轰轰烈烈更养感情。"],
   伤官: ["你在关系里需要被听见，想法被认真对待。", "可以试试：有不满时先说感受再说道理，对方更容易接住。"],
-  正财: ["你在关系里最需要踏实，一起把日子过稳。", "可以试试：和另一半一起规划钱和生活，安全感会多很多。"],
+  正财: ["你在关系里最需要踏实，一起把日子过稳。", "可以试试：和另一半一起规划财务和生活，安全感会多很多。"],
   偏财: ["你在关系里需要新鲜感和一起玩的乐趣。", "可以试试：隔一阵一起做件没做过的事，关系会一直有活力。"],
   正官: ["你在关系里最需要靠得住，说到做到的人让你安心。", "可以试试：把彼此的期待说清楚，少一些猜，多一些约定。"],
   七杀: ["你在关系里容易被有魄力的人吸引，也需要被保护的感觉。", "可以试试：两个人都强的时候，轮流退一步，关系才不会只剩较劲。"],
@@ -14891,7 +15279,7 @@ const PEOPLE_STYLE = {
 };
 
 const PEOPLE_DAY = {
-  比劫: ["你和朋友之间讲义气，朋友有事你会站出来，反过来也一样。", "可以试试：钱和事上的合作先写清楚，交情才能长久。"],
+  比劫: ["你和朋友之间讲义气，朋友有事你会站出来，反过来也一样。", "可以试试：财务和事情上的合作先写清楚，交情才能长久。"],
   印: ["你身边常有愿意照顾你、指点你的人，你也容易信任年长的人。", "可以试试：遇到拿不准的事，主动去问一个你敬重的前辈。"],
   食伤: ["你说话有意思，容易让人放松，很多人愿意跟你聊。", "可以试试：多带一带比你晚来的人，你的好人缘会变成好口碑。"],
   官杀: ["你和人相处讲分寸，在长辈、上级面前容易留下可靠的印象。", "可以试试：私下也多和同辈来往，别让关系只剩上下级。"],
@@ -14954,7 +15342,7 @@ const RESTORE = {
 
 const WEATHER = ["宜蓄力", "宜稳进", "宜进取"];
 const NOW_TEXT = [
-  (n) => `你现在走在 ${n}。同样的事要多花些力气，适合打基础、攒实力。做得慢不代表做得不好，现在攒下的本事、身体和人脉，下一段都用得上。`,
+  (n) => `你现在走在 ${n}。同样的事要多花些力气，适合打基础、积累实力。做得慢不代表做得不好，现在积累的本事、身体和人脉，下一段都用得上。`,
   (n) => `你现在走在 ${n}。助力和消耗各占一半。忙不过来时，先守住最要紧的一两件事，其余的可以慢一点。`,
   (n) => `你现在走在 ${n}。这段大环境帮你，眼下卡住多半是一时的，缓过来后值得接着往前走。`,
 ];
@@ -14989,11 +15377,11 @@ const GOD_ORDER = ["比肩", "劫财", "食神", "伤官", "正财", "偏财", "
 // tag：这种倾向的短说法（说习惯，不说“某某样的人”）；good / over：用得好时、用过头时
 const VOICES = {
   比肩: { tag: "靠自己", good: "独立、有主见，事情交给你很放心", over: "什么都自己扛，累了也不开口" },
-  劫财: { tag: "不服输", good: "行动快、敢争取，认准的事能拼到底", over: "一冲动就花钱、拍板，事后才算账" },
+  劫财: { tag: "不服输", good: "行动快、敢争取，认准的事能拼到底", over: "一冲动就消费、拍板，事后才算账" },
   食神: { tag: "会享受", good: "松弛、有品味，做喜欢的事时最有灵感", over: "舒服久了不想动，事情一拖再拖" },
   伤官: { tag: "有话直说", good: "聪明、敢说，一眼看出问题在哪", over: "话说得太直，伤了人自己还没察觉" },
-  正财: { tag: "算得清账", good: "务实、有计划，钱和日子都过得有数", over: "太求稳，机会来了也不敢接" },
-  偏财: { tag: "人脉广", good: "大方、会来事，总能找到帮得上忙的人", over: "摊子铺得太大，钱和精力跟不上" },
+  正财: { tag: "算得清账", good: "务实、有计划，财富和日子都过得有数", over: "太求稳，机会来了也不敢接" },
+  偏财: { tag: "人脉广", good: "大方、会来事，总能找到帮得上忙的人", over: "摊子铺得太大，财力和精力跟不上" },
   正官: { tag: "讲分寸", good: "稳重、守信，关键时候让人放心", over: "太在意规矩和别人的评价，活得有点累" },
   七杀: { tag: "敢拍板", good: "果断、扛得住，越急越能稳住场面", over: "对自己和别人都要求太狠，不给人喘气的空间" },
   正印: { tag: "会照顾人", good: "温暖、包容，身边的人愿意靠近你", over: "总等别人推一把，自己迟迟不动" },
