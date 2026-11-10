@@ -5,7 +5,7 @@ async function loadEngine() {
   const local = ["localhost", "127.0.0.1"].includes(location.hostname);
   if (!local && window.BaziEngine) return Object.assign({}, ...Object.entries(window.BaziEngine).filter(([k]) => k !== "tyme4ts").map(([, v]) => v));
   try {
-    const mods = await Promise.all(["bazi", "cities", "regions", "bazi-core", "solar-time", "report", "themes", "pair", "luck"]
+    const mods = await Promise.all(["catalog", "bazi", "cities", "regions", "bazi-core", "solar-time", "report", "themes", "pair", "luck"]
       .map((n) => import(`./engine/${n}.js`)));
     return Object.assign({}, ...mods);
   } catch (e) {
@@ -14,7 +14,7 @@ async function loadEngine() {
   }
 }
 const {
-  paiPan, CITIES, REGIONS, GAN, ZHI, lunarToSolar, removeChinaDst,
+  CATALOG, MEMBER_PERKS, paiPan, CITIES, REGIONS, GAN, ZHI, lunarToSolar, removeChinaDst,
   buildReport, ganEl, zhiEl, ELEMENTS, SHENG, KE, SHENG_PICTURE, KE_PICTURE,
   themesFree, THEMES, gzGods, chongWith, comfortFree, godVoices, SCENE_ASK, SCENE_KEYS, ageBand,
   pairMatch, repOfChart, VOICES, PAIR_RELATIONS, shishenOf, CANGGAN, liuyueOf, monthIndexAt, luckRelations, liunianGz,

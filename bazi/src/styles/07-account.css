@@ -134,9 +134,8 @@
 }
 .buy-dlg { --card: max(4px, calc(var(--shell) - var(--inset) - var(--edge))); position: relative; }
 .buy-ss { position: absolute; right: 0; top: 0; width: 58%; height: 132px; background: var(--ink-2); opacity: .14; pointer-events: none; }
-.buy-dlg .acct-title, .buy-dlg .bu-steps, .buy-dlg .bu-panel { position: relative; }
+.buy-dlg .acct-title, .buy-dlg .bu-panel { position: relative; }
 .buy-dlg .acct-title { margin: 0; }
-.buy-dlg .bu-steps { margin-top: 16px; gap: 8px; }
 .buy-dlg .bu-panel { margin-top: 16px; gap: 16px; }
 .buy-dlg .bu-fade { display: grid; gap: 8px; }
 .buy-dlg .acct-status { margin: 0; font-weight: 400; color: var(--ink-2); }
@@ -147,7 +146,6 @@
 .buy-dlg .acct-pack { align-items: start; }
 .buy-dlg .acct-pack i { margin-top: 3px; }
 .buy-dlg .acct-pack em { align-self: start; }
-.buy-dlg .pack-early { grid-column: 2 / 3; color: var(--ink-2); font-weight: 400; line-height: 1.5; }
 .buy-dlg .acct-pack.pack-apart { margin-top: 14px; }
 .buy-dlg .acct-packs { gap: 8px; margin-bottom: 0; }
 .buy-dlg .acct-pack { border-radius: var(--card); background: var(--surface); padding: 12px; gap: 12px; }
@@ -165,7 +163,6 @@
 .buy-dlg .bu-sum { position: relative; overflow: visible; border-radius: var(--card); background: var(--surface); border-style: dashed; border-color: color-mix(in srgb, var(--copper) 45%, var(--line)); padding: 12px; align-items: center; transition: background-color .35s ease, border-color .35s ease; }
 .buy-dlg .bu-sum .acct-amount { font-size: 1.75rem; }
 .buy-dlg .bu-sum.is-done { border-style: solid; background: var(--copper-soft); border-color: color-mix(in srgb, var(--copper) 35%, var(--line)); }
-.buy-dlg.is-done .bu-steps li:last-child svg { stroke-dasharray: 24; animation: bu-draw .4s ease-out both; }
 .buy-mark { width: 28px; height: 28px; flex: none; }
 .buy-mark circle, .buy-mark path { fill: none; stroke: var(--copper); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .buy-mark circle { stroke-dasharray: 70; stroke-dashoffset: 70; animation: buy-ring .45s ease-out forwards; }
@@ -188,7 +185,7 @@
   .buy-dlg .bu-sum { transition: none; }
   .buy-fleck { display: none; }
 }
-.buy-dlg .bu-bar { position: static; margin-top: 0; padding: 16px 0 0; gap: 8px; background: var(--paper); }
+.buy-dlg .bu-bar { margin-top: 0; padding: 16px 0 4px; gap: 8px; background: var(--paper); }
 .buy-dlg .acct-title { padding-right: 3.5em; }
 .acct-modal .ant-modal-close { width: auto; height: auto; padding: 6px 8px; color: var(--ink); font-size: .95rem; line-height: 1.4; }
 .acct-modal .ant-modal-close:hover { color: var(--ink); background: transparent; }
@@ -197,7 +194,6 @@
 .buy-dlg .pay-oid-num:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .buy-dlg .bu-bar .bu-primary { min-width: 148px; }
 .buy-dlg .bu-medium { border-radius: var(--card); }
-.buy-dlg .bu-step b { border-radius: 12px; }
 .buy-dlg .bu-primary { color: var(--copper); background: var(--copper-soft); border-color: color-mix(in srgb, var(--copper) 35%, transparent); box-shadow: none; letter-spacing: .08em; }
 .buy-dlg .bu-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--copper-soft) 70%, var(--copper) 18%); color: var(--copper); }
 .buy-dlg .bu-step[data-state="now"] b { background: var(--copper-soft); color: var(--copper); border-color: color-mix(in srgb, var(--copper) 45%, var(--line)); transform: none; }
@@ -225,16 +221,9 @@
 .buy-dlg .bu-step:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .buy-dlg .pay-qr { width: min(240px, 100%); margin: 0 auto; border-radius: var(--card); overflow: hidden; line-height: 0; background: #fff; }
 .buy-dlg .pay-qr img { display: block; width: 100%; height: auto; }
-.buy-dlg .pay-guide { margin: 0; padding-left: 1.25em; font-size: .92rem; color: var(--ink-2); line-height: 1.75; }
-.buy-dlg .pay-guide + .cap { margin: 0; }
 .buy-dlg .pay-oid { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 10px 12px; border-radius: var(--card); background: var(--surface); border: 1px dashed color-mix(in srgb, var(--copper) 45%, var(--line)); }
 .buy-dlg .pay-oid span { display: grid; gap: 2px; min-width: 0; }
 .buy-dlg .pay-oid b { font-family: var(--serif); font-size: 1.15rem; letter-spacing: .06em; color: var(--copper); font-weight: 700; user-select: all; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.buy-dlg .pay-keep { display: grid; gap: 8px; }
-.buy-dlg .pay-why-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.buy-dlg .pay-why { margin: 0; color: var(--copper); font-weight: 600; line-height: 1.5; }
-.buy-dlg .pay-why-row .bu-btn { flex: none; }
-.buy-dlg .pay-keep > .cap { margin: 0; }
 .buy-dlg .pay-oid small { color: var(--copper); font-weight: 600; }
 .buy-dlg .pay-find { display: grid; gap: 8px; }
 .buy-dlg .pay-find .ant-input { letter-spacing: .08em; }
@@ -303,4 +292,25 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 .full-stages .st-age { color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .full-stages .st-age b { display: block; font-family: var(--serif); color: var(--ink); letter-spacing: .08em; }
 @media (max-width: 599px) { .full-stages .st { grid-template-columns: minmax(0, 1fr); } }
-
+/* 单次的阶梯：连成一摞，选下面一档时，上面被包含的几档一起染色。 */
+.buy-dlg .pack-ladder { display: grid; }
+.buy-dlg .pack-ladder .acct-pack { border-radius: 0; margin-top: -1px; }
+.buy-dlg .pack-ladder .acct-pack:first-child { border-radius: var(--card) var(--card) 0 0; margin-top: 0; }
+.buy-dlg .pack-ladder .acct-pack:last-child { border-radius: 0 0 var(--card) var(--card); }
+.buy-dlg .pack-ladder .acct-pack.pack-within { background: color-mix(in srgb, var(--copper-soft) 55%, var(--surface)); }
+.buy-dlg .pack-ladder .acct-pack[aria-checked="true"] { position: relative; z-index: 1; }
+/* 会员：列头和对照格用同一套列宽。 */
+.buy-dlg .mem-grid { display: grid; grid-template-columns: minmax(5.5em, 1fr) repeat(2, minmax(0, 1.3fr)); gap: 0 8px; align-items: center; }
+.buy-dlg .mem-heads { display: contents; }
+.buy-dlg .mem-head { display: grid; gap: 2px; justify-items: center; padding: 12px 4px; font: inherit; color: var(--ink); cursor: pointer; border: 1px solid var(--line); border-radius: var(--card); background: var(--surface); }
+.buy-dlg .mem-head em { font-style: normal; font-family: var(--serif); color: var(--copper); font-variant-numeric: tabular-nums; }
+.buy-dlg .mem-head[aria-checked="true"] { background: var(--copper-soft); border-color: color-mix(in srgb, var(--copper) 50%, var(--line)); }
+.buy-dlg .mem-head:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+.buy-dlg .mem-perk { padding: 10px 0; color: var(--ink); border-bottom: 1px solid var(--line); }
+.buy-dlg .mem-cell { display: flex; align-self: stretch; align-items: center; justify-content: center; color: var(--ink-3); border-bottom: 1px solid var(--line); }
+.buy-dlg .mem-cell svg { width: 18px; height: 18px; }
+.buy-dlg .mem-cell.on { color: var(--copper); }
+.buy-dlg .pay-scan { margin: 0; text-align: center; }
+.buy-dlg .pay-oid .cap { flex: none; }
+.pay-mail { display: flex; align-items: center; gap: 8px; }
+.pay-mail .bu-btn { flex: none; }

@@ -494,10 +494,10 @@ function checkBirth(v, ta) {
   if (!v.date) miss.push("出生日期");
   if ((v.timeMode === "clock" && !v.clock) || (v.timeMode === "shichen" && !v.shichen) || !v.timeMode) miss.push("出生时间");
   if (!v.sex) miss.push("性别");
-  if (!v.city) miss.push("出生地");
+  // 出生地只用来校正“知道几点”的真太阳时。只知道时辰或不知道时间，用不上。
+  if (v.timeMode === "clock" && !v.city) miss.push("出生地");
   if (!miss.length) return;
   let msg = `还没选${who}${miss.join("、")}`;
-  if (v.timeMode === "clock" && !v.city && miss.length === 1) msg += "。不知道出生地，可以改选“只知道时辰”";
   throw new Error(msg);
 }
 
@@ -614,10 +614,10 @@ const BirthForm = React.memo(function BirthForm({ onResult, ta = false, onCancel
         <${Form.Item} name="sex" noStyle><${SexField} /><//>
       </div>
 
-      <${PlaceBlock} ta=${ta} abroad=${watched.abroad} timeMode=${watched.timeMode} dst=${dst} />
+      ${watched.timeMode === "clock" && html`<${PlaceBlock} ta=${ta} abroad=${watched.abroad} timeMode=${watched.timeMode} dst=${dst} />`}
 
       <div className="submit-row">
-        <${Button} color="primary" variant="filled" htmlType="submit" size="large" block=${!ta}>${submit || (ta ? "看我们的合盘" : "排出我的命盘")}<//>
+        <${Button} color="primary" variant="filled" htmlType="submit" size="large" block=${!ta} aria-label=${submit || (ta ? "看我们的合盘" : "排出我的命盘")}>${submit || (ta ? "看我们的合盘" : "排出我的命盘")}<//>
         ${ta && onCancel && html`<${Button} size="large" onClick=${onCancel}>取消<//>`}
       </div>
       ${error && html`<${Alert} type="error" message=${error} showIcon style=${{ marginTop: 16 }} />`}

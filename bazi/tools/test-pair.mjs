@@ -201,8 +201,8 @@ test("遮挡只留开头几句，不带后文和每一天", () => {
   const p = pairPeek(r);
   const all = r.sections.flatMap((s) => s.paras);
   assert.deepEqual(Object.keys(p), ["lines"]);
-  assert.ok(p.lines.length >= 1 && p.lines.length <= 5);
-  assert.equal(p.lines[0], all[0]);
+  assert.ok(p.lines.length >= 1 && p.lines.length <= 3);
+  assert.ok(p.lines[0].length >= 8 && p.lines[0].length < all[0].length && all[0].startsWith(p.lines[0]));
   assert.ok(all.length > p.lines.length);
   assert.equal(p.lines.includes(all.at(-1)), false);
   const w = weeksPeek(pairWeeks(people[0], people[1], "lover", { year: 2026, month: 11, day: 4 }));

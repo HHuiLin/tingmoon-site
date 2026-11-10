@@ -5,6 +5,7 @@
 
 import { GAN, ZHI, solarTermUs, usToBeijing, dayGz } from "../engine/bazi-core.js";
 import { signals, themesFree, comfortFree, godVoices, SCENE_ASK, SCENE_KEYS, ageBand, FAMILY_OF, FAMILY_PLAIN, POS_MEAN, PALACE, heWith, chongWith, gzGods, ganEl, zhiEl } from "../engine/themes.js";
+import { firstSay } from "./peek.js";
 
 // ---------------------------------------------------------------------------
 // 每个主题“不顺的时候”：按命盘给的具体办法。很多人是在难的时候来看的，这一块要写得像有人陪着想
@@ -718,32 +719,27 @@ export function paidSize(full) {
   };
 }
 
-// 没付款时页面只漏出开头。不带建议、长信。今天只留那两三句短话，不带日期。
 function peekTheme(t) {
-  return { deep: (t?.deep || []).slice(0, 1), year: t?.year || "" };
+  return { deep: (t?.deep || []).slice(0, 1).map(firstSay), year: "" };
 }
 function peekStage(s) {
-  return { ages: s.ages, gz: s.gz, now: !!s.now, career: s.career || "", love: s.love || "", mind: s.mind || "" };
+  return { ages: s.ages, gz: s.gz, now: !!s.now, career: firstSay(s.career), love: firstSay(s.love), mind: firstSay(s.mind) };
 }
 function peekToday(t) {
-  const note = String(t?.note || "").trim();
+  const note = firstSay(t?.note);
   return note ? { note } : null;
 }
 export function themesPeek(full) {
-  const stages = [];
-  for (const s of full.stages || []) {
-    if (!s?.career) continue;
-    if (s.now) stages.unshift(peekStage(s));
-    else stages.push(peekStage(s));
-  }
+  const written = (full.stages || []).filter((s) => s?.career);
+  const stages = [...written.filter((s) => s.now), ...written.filter((s) => !s.now).slice(0, 2)].map(peekStage);
   const today = peekToday(full.today);
   return {
     career: peekTheme(full.career),
     wealth: peekTheme(full.wealth),
     love: peekTheme(full.love),
     people: peekTheme(full.people),
-    months: { list: (full.months?.list || []).slice(0, 5).map((row) => ({ gz: row.gz, from: row.from, to: row.to, now: !!row.now, note: row.note || "" })) },
-    stages: stages.slice(0, 4),
+    months: { list: (full.months?.list || []).slice(0, 3).map((row) => ({ gz: row.gz, from: row.from, to: row.to, now: !!row.now, note: firstSay(row.note) })) },
+    stages,
     ...(today ? { today } : {}),
   };
 }
@@ -751,11 +747,13 @@ export function themesPeek(full) {
 // 按已经开通的项目给正文。高档含低档，和页面上的 covers 一致。没买的部分仍只留开头。
 export function themesFor(full, skus) {
   const set = new Set(skus);
+  const month = set.has("month");
+  const legacy = set.has("yearMember");
   const book = set.has("book");
-  const decade = book || set.has("decade");
+  const decade = book || month || set.has("decade");
   const themes = decade || set.has("themes");
-  const year = themes || set.has("year") || set.has("month") || set.has("yearMember");
-  const member = set.has("month") || set.has("yearMember");
+  const year = themes || legacy || set.has("year");
+  const member = month || legacy;
   const out = themesPeek(full);
   if (year && full.months) out.months = full.months;
   if (member && full.today) out.today = full.today;

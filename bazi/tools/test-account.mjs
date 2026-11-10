@@ -16,7 +16,7 @@ for (const stmt of readdirSync(join(root, "migrations")).filter((f) => f.endsWit
   .flatMap((f) => readFileSync(join(root, "migrations", f), "utf8").replace(/--.*$/gm, "").split(";")).map((s) => s.trim()).filter(Boolean)) {
   await DB.prepare(stmt).run();
 }
-const env = { DB, ACCOUNT_OPEN: "1", MAIL_DEV: "1", ADMIN_TOKEN: "test-admin" };
+const env = { DB, ACCOUNT_OPEN: "1", MAIL_DEV: "1", ADMIN_TOKEN: "test-admin", LEGACY_PACKS: "1" };
 
 let codes = [];
 const log = console.log;

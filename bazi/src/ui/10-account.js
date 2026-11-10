@@ -77,7 +77,7 @@ function useAccountState() {
       if (t === "logout") { mineClear(); location.reload(); } // 退出后把这台设备上刚排的命盘也清掉
     };
     window.addEventListener("tm-id", onId);
-    TmId.onBuy = () => setModal({ kind: "credits" });
+    TmId.onBuy = () => setOffer({ id: "catalog" }); // 旧的次数和积分套餐停售，买东西统一走定价
     return () => { window.removeEventListener("tm-id", onId); TmId.onBuy = null; };
   }, []);
   // 买额度先不做。地址上带着 ?mai=1 时只把参数去掉，不弹登录
@@ -92,7 +92,7 @@ function useAccountState() {
     const t = setTimeout(() => setNote(null), 2600);
     return () => clearTimeout(t);
   }, [note]);
-  return { ...st, refresh, modal, setModal, note, setNote, offer, askLogin: (reason) => TmId.login(reason), openPanel: () => TmId.panel(), openCredits: () => setModal({ kind: "credits" }), openBuy: (id, extra) => setOffer({ id, ...(extra || {}) }), closeBuy: () => setOffer(null) };
+  return { ...st, refresh, modal, setModal, note, setNote, offer, askLogin: (reason) => TmId.login(reason), openPanel: () => TmId.panel(), openCredits: () => setOffer({ id: "catalog" }), openBuy: (id, extra) => setOffer({ id, ...(extra || {}) }), closeBuy: () => setOffer(null) };
 }
 const yuan = (fen) => "¥" + (fen / 100).toFixed(fen % 100 ? (fen % 10 ? 2 : 1) : 0);
 // 和服务器 paid/entitlement.js 的 chartKeyOf 算法一样：只用来判断这张命盘解锁过没有
@@ -160,7 +160,8 @@ function PackRow({ id, p, on, pick, first, perUse, single }) {
 const Ico = ({ d }) => html`<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d=${d} /></svg>`;
 const ICON = { left: "M12 4l-6 6 6 6M6 10h10", right: "M8 4l6 6-6 6M14 10H4", check: "M4 10.5l4 4 8-9", refresh: "M16 10a6 6 0 1 1-2-4.5M16 3v4h-4" };
 function Bu({ variant = "secondary", size = "medium", icon, after, loading, children, className = "", ...rest }) {
-  return html`<button type="button" className=${`bu-btn bu-${variant} bu-${size} ${className}`} aria-busy=${loading || undefined} disabled=${loading || rest.disabled} ...${rest}>
+  const name = [children].flat().filter((c) => typeof c === "string").join("").trim();
+  return html`<button type="button" aria-label=${name || undefined} className=${`bu-btn bu-${variant} bu-${size} ${className}`} aria-busy=${loading || undefined} disabled=${loading || rest.disabled} ...${rest}>
     ${loading ? html`<i className="bu-spin" aria-hidden="true"></i>` : icon && html`<${Ico} d=${ICON[icon]} />`}
     <span className="bu-label">${children}</span>
     ${after && !loading && html`<${Ico} d=${ICON[after]} />`}

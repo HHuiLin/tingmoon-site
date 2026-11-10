@@ -1,0 +1,15 @@
+// 价目只写在这里。页面和服务器都读这一份，改价格、名称、包含关系只改这里。
+// open：付费按钮上的动作。pay：付款页标题。has：写给读屏和代理的包含关系，页面上靠阶梯排列表达。
+export const CATALOG = {
+  plate: { name: "完整命盘", fen: 990, open: "看这张盘", pay: "这张盘" },
+  year: { name: "今年每个月", fen: 990 },
+  themes: { name: "事业、财运、感情、人际", fen: 1990 },
+  decade: { name: "现在这段大运", fen: 2990, open: "看这一段", pay: "这一段", has: "完整命盘、今年每个月、事业、财运、感情、人际" },
+  book: { name: "全部大运", fen: 5990, open: "看每一段", pay: "每一段", has: "现在这段大运的全部内容，再加每一段大运" },
+  pair: { name: "合盘", fen: 2990, open: "看合盘", pay: "合盘" },
+  month: { name: "月会员", fen: 3990, days: 30, open: "30 天", pay: "30 天", perks: ["today", "near", "months", "decade"] },
+  yearMember: { name: "年会员", fen: 29800, days: 365, pay: "1 年", perks: ["today", "near", "months", "early"] },
+  family3: { name: "全部大运 × 3", fen: 12900, slots: 3, pay: "家人包" },
+  family5: { name: "全部大运 × 5", fen: 19900, slots: 5, pay: "家人包" },
+};
+export const MEMBER_PERKS = [["today", "今天"], ["near", "近期关系"], ["months", "今年每个月"], ["decade", "现在这段"], ["early", "新功能先开放"]];

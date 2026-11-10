@@ -445,11 +445,17 @@ const GOD_PLAIN = {
   正印: "有人照应，适合学习、充电",
   偏印: "想独处、钻研，换个角度想事",
 };
+// 这一段该收着的时候，“敢出手”“比拼”这类话要换成收着的说法，和“宜蓄力”对得上。
+const GOD_HOLD = {
+  劫财: "同辈往来多，先顾好自己的节奏，也要留意开销",
+  偏财: "机会和外快看着多，先挑着接，不急着出手",
+};
 const WEATHER = ["宜蓄力", "宜稳进", "宜进取"];
 function fortune(rep, gz, shishen) {
   const fav = rep.xiyong.elements;
   const hits = [ganEl(gz[0]), zhiEl(gz[1])].filter((e) => fav.includes(e)).length;
-  const themes = [...new Set(shishen.split(" · ").map((n) => GOD_PLAIN[n]))];
+  const hold = fav.length > 0 && hits === 0;
+  const themes = [...new Set(shishen.split(" · ").map((n) => (hold && GOD_HOLD[n]) || GOD_PLAIN[n]))];
   return { weather: fav.length ? WEATHER[hits] : null, hits, text: themes.join("；") + "。" };
 }
 const Weather = ({ f }) => f.weather && html`<span className=${"wx wx-" + f.hits}>${f.weather}</span>`;

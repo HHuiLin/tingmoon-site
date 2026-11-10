@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { Miniflare } from "miniflare";
 import { buildUi } from "./build-ui.mjs";
 import { onRequestPost } from "../functions/api/feedback.js";
+import { onRequestPost as funnelPost } from "../functions/api/funnel.js";
 import { onRequestPost as contentPost } from "../functions/api/content/[module].js";
 import { onRequest as accountRequest } from "../functions/api/account/[action].js";
 import { onRequest as pairRequest } from "../functions/api/pair/[[path]].js";
@@ -60,7 +61,7 @@ createServer(async (req, res) => {
     res.writeHead(r.status, Object.fromEntries(r.headers)).end(Buffer.from(await r.arrayBuffer()));
     return;
   }
-  if (url.pathname === "/api/feedback" || content || account) {
+  if (url.pathname === "/api/feedback" || url.pathname === "/api/funnel" || content || account) {
     if (req.method !== "POST" && !account) { res.writeHead(405).end(); return; }
     const chunks = [];
     for await (const c of req) chunks.push(c);
@@ -69,6 +70,8 @@ createServer(async (req, res) => {
       ? await accountRequest({ request, env: ENV, params: { action: account[1] } })
       : content
       ? await contentPost({ request, env: ENV, params: { module: content[1] } })
+      : url.pathname === "/api/funnel"
+      ? await funnelPost({ request, env: { DB } })
       : await onRequestPost({ request, env: { DB } });
     res.writeHead(r.status, Object.fromEntries(r.headers)).end(Buffer.from(await r.arrayBuffer()));
     return;

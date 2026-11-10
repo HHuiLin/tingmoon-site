@@ -13,3 +13,14 @@ FROM feedback GROUP BY part, answer ORDER BY part, answer;
 -- 每一节：对不上的原因各多少次
 SELECT CASE f.part WHEN 'summary' THEN '性格' WHEN 'stages' THEN '走过的大运' WHEN 'year' THEN '今年' WHEN 'themes' THEN '四个生活主题' WHEN 'voices' THEN '10 种倾向' WHEN 'comfort' THEN '不顺的时候' WHEN 'combos' THEN '完整版·十神组合' WHEN 'council' THEN '完整版·遇到难事' WHEN 'months' THEN '完整版·今年 12 个月' WHEN 'pair' THEN '和一个人比一比' ELSE part END AS 段落, r.value AS 原因, COUNT(*) AS 次数
 FROM feedback f, json_each(f.reasons) r GROUP BY f.part, r.value ORDER BY f.part, 次数 DESC;
+
+-- 匿名漏斗：最近 14 天，每一步有多少台浏览器走到（同一台每天每步只算一次）
+SELECT day AS 日期,
+  SUM(CASE event WHEN 'new' THEN n ELSE 0 END) AS 新来,
+  SUM(CASE WHEN event IN ('back_7','back_30','back_old') THEN n ELSE 0 END) AS 回来,
+  SUM(CASE event WHEN 'report' THEN n ELSE 0 END) AS 排盘,
+  SUM(CASE event WHEN 'price_open' THEN n ELSE 0 END) AS 看价格,
+  SUM(CASE event WHEN 'pay_step' THEN n ELSE 0 END) AS 到付款页,
+  SUM(CASE event WHEN 'paid_click' THEN n ELSE 0 END) AS 点已付款,
+  SUM(CASE event WHEN 'opened' THEN n ELSE 0 END) AS 已开通
+FROM funnel_daily GROUP BY day ORDER BY day DESC LIMIT 14;

@@ -1,18 +1,36 @@
-// 价钱只写在这里。命盘上的按钮、顶上的「定价」，都读这一份。
+// 命盘上的按钮、顶上的「定价」，都读 engine/catalog.js。
 // 高档含低档：每段大运含四主题、完整命盘、眼下十年和十二个月；十年含四主题、完整命盘和十二个月。
 // 今年每个月、四主题不再单独卖。已经买过的，还能看。
-// 会员看会变的：今天、今年每个月、近期关系。年会员这一段里，新功能先开放。
-// 不包含完整命盘、四主题、十年、每段大运、合盘长文。
-const SKUS = {
-  plate: { name: "完整命盘", fen: 990 },
-  year: { name: "今年每个月", fen: 990 },
-  themes: { name: "事业、财运、感情、人际", fen: 1990 },
-  decade: { name: "现在这段大运", fen: 2990 },
-  book: { name: "全部大运", fen: 5990 },
-  pair: { name: "合盘", fen: 2990 },
-  month: { name: "月会员", fen: 3990, days: 30 },
-  yearMember: { name: "年会员", fen: 39900, days: 365 },
-};
+// 月会员：今天、近期关系、现在这段（含完整命盘、今年每个月、四主题）。30 天里换一张盘也能看。
+// 年会员：今天、今年每个月、近期关系，管一年。会员期内新功能先开放，页面上用 html[data-early] 认。
+// 家人包：一次买几张额度，一张换一张盘的「全部大运」。不设期限，用过的一直能看。合盘不含。
+const SKUS = CATALOG; // 价目在 engine/catalog.js，页面和服务器共用
+// 漏斗：只记“今天这一步发生过”，不带身份和命盘。同一台浏览器同一步每天只报一次。
+const FUNNEL_KEY = "bazi-funnel-v1";
+const LAST_SEEN = "bazi-last-seen";
+const bjDay = (t = Date.now()) => new Date(t + 8 * 3600e3).toISOString().slice(0, 10);
+function track(e) {
+  try {
+    const day = bjDay();
+    let s = JSON.parse(localStorage.getItem(FUNNEL_KEY) || "{}");
+    if (s.day !== day) s = { day, seen: {} };
+    if (s.seen[e]) return;
+    s.seen[e] = 1;
+    localStorage.setItem(FUNNEL_KEY, JSON.stringify(s));
+    fetch("/api/funnel", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ e }), keepalive: true }).catch(() => {});
+  } catch {}
+}
+// 回访按“隔了多少天”分档，这台浏览器只留最后来的日期。
+(function funnelVisit() {
+  try {
+    const today = bjDay(), last = localStorage.getItem(LAST_SEEN);
+    if (last === today) return;
+    localStorage.setItem(LAST_SEEN, today);
+    if (!last) { track("new"); return; }
+    const gap = Math.round((Date.parse(today) - Date.parse(last)) / 86400000);
+    track(gap <= 7 ? "back_7" : gap <= 30 ? "back_30" : "back_old");
+  } catch {}
+})();
 const OWN_KEY = "bazi-own-v1";
 // 这里只是缓存。本机预览先清掉，避免上次留下的开通盖住这一次；接着再向服务器对。
 if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
@@ -21,11 +39,10 @@ if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
 const ownBus = new Set();
 const ownRead = () => { try { return JSON.parse(localStorage.getItem(OWN_KEY)) || {}; } catch { return {}; } };
 const memberOn = (s) => (s.memberUntil || 0) > Date.now();
-// 年会员这一段还没过，新功能先开放。月会员没有。页面上用 html[data-early] 认。
-const earlyOn = (s = ownRead()) => memberOn(s) && !!s.early;
+const tierOf = (s) => (memberOn(s) ? (s.tier || "") : "");
 const ownWrite = (s) => {
   try { localStorage.setItem(OWN_KEY, JSON.stringify(s)); } catch {}
-  document.documentElement.toggleAttribute("data-early", earlyOn(s));
+  document.documentElement.toggleAttribute("data-early", tierOf(s) === "year");
   ownBus.forEach((fn) => fn());
 };
 let mineGen = 0;
@@ -33,7 +50,7 @@ function applyMine(mine) {
   if (!mine || typeof mine !== "object") return;
   const charts = mine.charts && typeof mine.charts === "object" ? mine.charts : {};
   const pairs = mine.pairs && typeof mine.pairs === "object" ? mine.pairs : {};
-  ownWrite({ memberUntil: Number(mine.memberUntil) || 0, early: !!mine.early, charts, pairs });
+  ownWrite({ memberUntil: Number(mine.memberUntil) || 0, tier: mine.tier || "", slotsLeft: Number(mine.slotsLeft) || 0, slotsTotal: Number(mine.slotsTotal) || 0, charts, pairs });
 }
 async function syncOwn() {
   const gen = ++mineGen;
@@ -51,12 +68,14 @@ function useOwnTick() {
 }
 function covers(s, key, id) {
   const c = (s.charts || {})[key] || {};
-  const member = memberOn(s);
-  if (id === "today" || id === "month" || id === "yearMember") return member;
-  if (id === "plate") return !!(c.plate || c.themes || c.decade || c.book);
-  if (id === "year") return member || !!(c.year || c.themes || c.decade || c.book);
-  if (id === "themes") return !!(c.themes || c.decade || c.book);
-  if (id === "decade") return !!(c.decade || c.book);
+  const tier = tierOf(s);
+  const month = tier === "month";
+  const legacy = tier === "year";
+  if (id === "today" || id === "month") return month || legacy;
+  if (id === "plate") return month || !!(c.plate || c.themes || c.decade || c.book);
+  if (id === "year") return month || legacy || !!(c.year || c.themes || c.decade || c.book);
+  if (id === "themes") return month || !!(c.themes || c.decade || c.book);
+  if (id === "decade") return month || !!(c.decade || c.book);
   if (id === "book") return !!c.book;
   if (id === "pair") return !!(s.pairs || {})[key];
   return false;
@@ -65,9 +84,13 @@ function grantOwn(id, key) {
   const s = ownRead();
   const sku = SKUS[id];
   if (sku?.days) {
+    const live = (s.memberUntil || 0) > Date.now();
     const base = Math.max(Date.now(), s.memberUntil || 0);
     s.memberUntil = base + sku.days * 86400000;
-    if (id === "yearMember") s.early = true;
+    if (!live) s.tier = id === "yearMember" ? "year" : "month";
+  } else if (sku?.slots) {
+    s.slotsLeft = (s.slotsLeft || 0) + sku.slots;
+    s.slotsTotal = (s.slotsTotal || 0) + sku.slots;
   } else if (id === "pair") {
     s.pairs = { ...(s.pairs || {}), [key]: 1 };
   } else if (key) {
@@ -88,16 +111,8 @@ const priceLabel = (id) => {
 };
 
 const ONCE = ["plate", "year", "themes", "decade", "book", "pair"];
-// 价目里卖的单次。今年每个月、四主题买「现在这段大运」就有。
-const SELL = ["plate", "decade", "book"];
-const WITH = {
-  decade: "完整命盘、今年每个月、事业、财运、感情、人际",
-  book: "现在这段大运",
-};
-const OPEN_WORD = {
-  plate: "看这张盘", decade: "看这一段", book: "看每一段", pair: "看合盘", month: "30 天", today: "30 天",
-};
-const PAY_TITLE = { plate: "这张盘", decade: "这一段", book: "每一段", pair: "合盘", month: "30 天" };
+// 单次的阶梯：下面一档包含上面所有档。今年每个月、四主题买「现在这段大运」就有。
+const LADDER = ["plate", "decade", "book"];
 // 开通时从勾旁边散开的小纸屑。只这一下，颜色只用纸色、朱、墨色。
 const FLECK = [
   ["-18px", "-42px", "-28deg", "0ms"],
@@ -112,14 +127,30 @@ const FLECK = [
   ["92px", "-24px", "-8deg", "25ms"],
 ];
 
-function SkuPack({ id, on, pick, have, note, apart }) {
+function SkuPack({ id, on, pick, have, within, apart }) {
   const sku = SKUS[id];
-  return html`<button type="button" role="radio" aria-checked=${have ? false : on} className=${"acct-pack" + (apart ? " pack-apart" : "")} disabled=${have || undefined} onClick=${() => { if (!have) pick(id); }}>
+  return html`<button type="button" role="radio" aria-checked=${have ? false : on} aria-label=${`${sku.name} ${have ? "已有" : yuan(sku.fen)}${sku.has ? `，含${sku.has}` : ""}`} className=${"acct-pack" + (apart ? " pack-apart" : "") + (within ? " pack-within" : "")} disabled=${have || undefined} onClick=${() => { if (!have) pick(id); }}>
     <i aria-hidden="true"></i>
-    <span><b>${sku.name}</b>${sku.days && html`<small className="cap">${sku.days === 30 ? "30 天" : "1 年"}</small>`}</span>
+    <span><b>${sku.name}</b></span>
     <em>${have ? "已有" : yuan(sku.fen)}</em>
-    ${note && html`<span className="pack-early">${note}</span>`}
   </button>`;
+}
+
+// 会员：两列对照，有的项打勾。点列头选这一档。
+function MemberCompare({ pick, setPick }) {
+  const ids = ["month", "yearMember"];
+  return html`<div className="mem-grid">
+    <span aria-hidden="true"></span>
+    <div className="mem-heads" role="radiogroup" aria-label="会员">
+      ${ids.map((id) => html`<button type="button" key=${id} role="radio" aria-checked=${pick === id} aria-label=${`${SKUS[id].name} ${yuan(SKUS[id].fen)}，${SKUS[id].pay}`} className="mem-head" onClick=${() => setPick(id)}>
+        <b>${SKUS[id].name}</b><em>${yuan(SKUS[id].fen)}</em><span className="cap">${SKUS[id].pay}</span>
+      </button>`)}
+    </div>
+    ${MEMBER_PERKS.map(([k, label]) => html`<${React.Fragment} key=${k}>
+      <span className="mem-perk">${label}</span>
+      ${ids.map((id) => html`<span key=${id} className=${"mem-cell" + (pick === id ? " on" : "")} role="img" aria-label=${SKUS[id].perks.includes(k) ? "有" : "没有"}>${SKUS[id].perks.includes(k) ? html`<${Ico} d=${ICON.check} />` : "—"}</span>`)}
+    <//>`)}
+  </div>`;
 }
 
 // 付款不登录。这台浏览器留一串凭证，服务器只存它的摘要。换设备用订单号认领，见查订单。
@@ -141,7 +172,11 @@ const waitRead = () => { try { return JSON.parse(sessionStorage.getItem(PAY_WAIT
 const waitWrite = (v) => { try { if (v) sessionStorage.setItem(PAY_WAIT, JSON.stringify(v)); else sessionStorage.removeItem(PAY_WAIT); } catch {} };
 function takeBack(id, key) {
   const s = ownRead();
-  if (SKUS[id]?.days) { s.memberUntil = 0; s.early = false; }
+  if (SKUS[id]?.days) { s.memberUntil = 0; s.tier = ""; }
+  else if (SKUS[id]?.slots) {
+    s.slotsLeft = Math.max(0, (s.slotsLeft || 0) - SKUS[id].slots);
+    s.slotsTotal = Math.max(0, (s.slotsTotal || 0) - SKUS[id].slots);
+  }
   else if (id === "pair") { if (s.pairs && key) delete s.pairs[key]; }
   else if (key && s.charts?.[key]) delete s.charts[key][id];
   ownWrite(s);
@@ -320,8 +355,7 @@ function gateBlocks(id, full) {
   if (!full) return null;
   const said = full.said || freeSaid(paidReg?.rep);
   const pack = (lines) => {
-    const kept = freshLines(lines, said).slice(0, 5);
-    return kept.length ? [{ lead: kept[0], rest: kept.slice(1) }] : null;
+    return [{ lead: freshLines(lines, said)[0] || "", fill: 3 }];
   };
   if (id === "decade") {
     const s = full.stages?.find((x) => x.now) || full.stages?.[0];
@@ -351,10 +385,8 @@ function gateBlocks(id, full) {
   }
   if (id === "today") {
     const body = unlike(full.today?.note, said);
-    if (!body) return null;
-    const parts = body.split(/(?<=。)/).map((s) => s.trim()).filter(Boolean);
-    if (parts.length >= 2) return [{ lead: parts[0], rest: parts.slice(1) }];
-    const head = splitLead(parts[0] || body);
+    if (!body) return [{ lead: "", fill: 1 }];
+    const head = splitLead(body);
     let lead = head.lead;
     let rest = [head.more].filter(Boolean);
     if (!rest.length && lead.length > 16) {
@@ -364,7 +396,7 @@ function gateBlocks(id, full) {
       lead = lead.slice(0, at);
     }
     if (rest.length) lead = lead.replace(/[，；]+$/, "。");
-    return [{ lead, rest }];
+    return [{ lead, rest, fill: 1 }];
   }
   return null;
 }
@@ -375,8 +407,8 @@ function GateFace({ block }) {
   const head = splitLead(block.lead);
   const more = [head.more, ...(block.rest || [])].filter(Boolean);
   return html`<div className="pay-copy">
-    <p className="pay-lead">${head.lead}</p>
-    ${more.length ? html`<div className="pay-rest">${more.map((t, i) => html`<p key=${i}>${t}</p>`)}</div>` : null}
+    ${head.lead && html`<p className="pay-lead">${head.lead}</p>`}
+    <div className="pay-rest">${more.map((t, i) => html`<p key=${i}>${t}</p>`)}${[...Array(block.fill || 0).keys()].map((i) => html`<p key=${"f" + i} className="pay-fill"></p>`)}</div>
   </div>`;
 }
 function PayFace({ n, wall }) {
@@ -422,18 +454,33 @@ function WallPick() {
 function BuyRow({ id, owned, extra }) {
   const acct = useContext(AcctCtx);
   const picked = useWall();
+  useOwnTick();
+  const [busy, setBusy] = useState(false);
   const peek = usePeek(id === "pair" ? "pair" : id === "month" ? "month" : id === "plate" ? "plate" : "chart");
   if (owned) return null;
   const skuId = id === "today" ? "month" : id;
   const sku = SKUS[skuId];
   const wall = wallHost() ? picked : "gate";
+  const left = id === "book" ? ownRead().slotsLeft || 0 : 0;
   const price = sku.days === 30 ? yuan(sku.fen) : priceLabel(skuId);
   const raw = Number(peek?.size?.[id === "today" || id === "month" ? "month" : id]);
   const chars = Number.isFinite(raw) && raw > 0 ? Math.round(raw) : 0;
-  const label = `${OPEN_WORD[id] || sku.name}${chars ? ` · ${chars} 字` : ""} · ${price}`;
+  const label = left > 0 ? `用家人包 · 剩 ${left} 张` : `${sku.open || sku.name}${chars ? ` · ${chars} 字` : ""} · ${price}`;
+  const spend = async () => {
+    if (busy || !paidReg?.chart) return;
+    setBusy(true);
+    try {
+      const chartKey = await chartKeyInBrowser(paidReg.chart);
+      applyMine((await accountApi("sku-slot", { holder: payHolder(), chartKey })).mine);
+      await paidReg.load();
+    } catch (e) {
+      if (/用完|还没有/.test(e?.message || "")) acct.openBuy(skuId, extra);
+    }
+    setBusy(false);
+  };
   return html`<div className="pay-cover" data-wall=${wall}>
     <${PayGhost} id=${id} wall=${wall} peek=${peek} />
-    <button type="button" className="pay-open" onClick=${() => acct.openBuy(skuId, extra)}>${label}</button>
+    <button type="button" className="pay-open" disabled=${busy || undefined} onClick=${() => { if (left > 0) spend(); else acct.openBuy(skuId, extra); }}>${label}</button>
   </div>`;
 }
 
@@ -449,8 +496,10 @@ function BuyDialog() {
   const o = acct.offer;
   const direct = o && SKUS[o.id];
   const [step, setStep] = useState(1);
-  const [tab, setTab] = useState(!direct || SKUS[o?.id]?.days ? "member" : "once");
-  const [pick, setPick] = useState(direct ? o.id : "month");
+  const [tab, setTab] = useState(direct && SKUS[o?.id]?.days ? "member" : "once");
+  const [pick, setPick] = useState(direct ? o.id : "decade");
+  const [mail, setMail] = useState("");
+  const [mailOk, setMailOk] = useState(false);
   const [dir, setDir] = useState("fwd");
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState("idle");
@@ -478,8 +527,10 @@ function BuyDialog() {
   useEffect(() => {
     const one = o && SKUS[o.id];
     setStep(1); // 先选定价。确认以后才生成订单，点价钱不会直接出二维码
-    setTab(!one || SKUS[o.id].days ? "member" : "once");
-    setPick(one ? o.id : "month"); // 从某一行进来时，这一项先选上。定价打开时停在月会员
+    if (o) track("price_open");
+    setMail(""); setMailOk(false);
+    setTab(one && SKUS[o.id].days ? "member" : "once");
+    setPick(one ? o.id : onceOpen()); // 从某一行进来时，这一项先选上。定价打开时停在单次
     setDir("fwd"); setBusy(false); setPhase("idle"); setErr(null); setSlip(null); setArm(false); setTip(null);
     setCancelled(null);
     setFind(false); setQ(""); setFound(null);
@@ -489,6 +540,7 @@ function BuyDialog() {
   useEffect(() => {
     if (step !== 2 || phase === "done") return;
     if (paidReg?.chart && !chartKey) return;
+    track("pay_step");
     let stop = false;
     setBusy(true); setErr(null);
     (async () => {
@@ -520,6 +572,7 @@ function BuyDialog() {
     const t = setInterval(tickWait, 4000);
     return () => { stop = true; clearInterval(t); };
   }, [phase]);
+  useEffect(() => { if (phase === "done") track("opened"); }, [phase]);
   if (!o) return null;
   const go = (n) => { if (busy || phase === "done" || phase === "wait") return; setDir(n > step ? "fwd" : "back"); setStep(n); setErr(null); setArm(false); };
   const switchTab = (t) => { setTab(t); setPick(t === "member" ? "month" : onceOpen()); };
@@ -542,6 +595,7 @@ function BuyDialog() {
     setBusy(true); setErr(null);
     try {
       await accountApi("sku-paid", { id: slip.id, holder: payHolder() });
+      track("paid_click");
       waitWrite({ id: slip.id, holder: payHolder(), sku: pick, chartKey: slip.chartKey });
       if (o.onPaid) payHook = { id: slip.id, fn: o.onPaid };
       setSlip({ ...slip, claimedAt: new Date().toISOString() });
@@ -560,6 +614,12 @@ function BuyDialog() {
     } catch (e) { setErr(e.message); setArm(false); }
     setBusy(false);
   };
+  const saveMail = async () => {
+    if (!mail.trim() || mailOk) return;
+    setErr(null);
+    try { await accountApi("sku-email", { holder: payHolder(), email: mail }); setMailOk(true); }
+    catch (e) { setErr(e.message); }
+  };
   const openFind = () => { setFind(true); setErr(null); setFound(null); setTip(null); };
   const copyId = async () => {
     try { await navigator.clipboard.writeText(slip.id); setTip(done ? "已复制。换设备时用它找回订单" : "已复制。付款备注里也填这个号"); }
@@ -571,8 +631,7 @@ function BuyDialog() {
   const fen = slip?.fen ?? sku.fen;
   return html`<div className=${"buy-dlg" + (done ? " is-done" : "")}>
     <div className="buy-ss" style=${maskStyle("shanshui-card.webp", "right top")} aria-hidden="true"></div>
-    <h2 className="acct-title">${find ? "找回订单" : step === 1 ? "定价" : done ? "已开通" : (direct ? (PAY_TITLE[o.id] || "付款") : "付款")}</h2>
-    ${find ? null : html`<${Steps} step=${step} canPay=${step === 2} settled=${done} go=${go} a="选择" />`}
+    <h2 className="acct-title">${find ? "找回订单" : step === 1 ? "定价" : done ? "已开通" : (direct ? (SKUS[o.id].pay || "付款") : "付款")}</h2>
     <div className=${"bu-panel bu-" + dir} key=${find ? "find" : step}>
       ${find ? html`<div className="pay-find">
         <${Input} autoFocus value=${q} placeholder="订单号" aria-label="订单号" maxLength=${32} onChange=${(e) => setQ(e.target.value)} onPressEnter=${() => { if (!busy) look(); }} />
@@ -584,11 +643,13 @@ function BuyDialog() {
         ${cancelled && html`<p className="cap" role="status">${cancelled}</p>`}
         <${Segmented} block value=${tab} onChange=${switchTab} options=${[{ label: "会员", value: "member" }, { label: "单次", value: "once" }]} />
         <div className="bu-fade" key=${tab}>
-          ${tab === "member" ? html`<div className="acct-packs" role="radiogroup" aria-label="会员">
-              ${["month", "yearMember"].map((id) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} note=${id === "month" ? "今天、今年每个月、近期关系" : "管一年，新功能先开放"} />`)}
-            </div>` : html`<div className="acct-packs" role="radiogroup" aria-label="单次">
-            ${SELL.map((id) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} have=${have(id)} note=${WITH[id] || ""} />`)}
+          ${tab === "member" ? html`<${MemberCompare} pick=${pick} setPick=${setPick} />` : html`<div className="acct-packs" role="radiogroup" aria-label="单次">
+            <div className="pack-ladder">
+              ${LADDER.map((id, n) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} have=${have(id)} within=${n < LADDER.indexOf(pick)} />`)}
+            </div>
             <${SkuPack} key="pair" id="pair" apart=${true} on=${pick === "pair"} pick=${setPick} />
+            <${SkuPack} key="family3" id="family3" apart=${true} on=${pick === "family3"} pick=${setPick} />
+            <${SkuPack} key="family5" id="family5" on=${pick === "family5"} pick=${setPick} />
           </div>`}
         </div>
       <//>` : html`<${React.Fragment}>
@@ -601,27 +662,21 @@ function BuyDialog() {
         <span><b>${done ? "已开通" : sku.name}</b>${done && html`<span className="cap">${sku.name}</span>`}</span>
         <b className="acct-amount">${yuan(fen)}</b>
       </div>
-        ${slip && html`<div className="pay-keep">
-          <div className="pay-why-row">
-            <p className="pay-why">保存订单号，换设备时，用它找回订单。</p>
-            <${Bu} variant="ghost" size="xs" onClick=${openFind}>找回订单<//>
-          </div>
-          <div className="pay-oid">
-            <button type="button" className="pay-oid-num" onClick=${copyId}>${slip.id}</button>
-            <${Bu} variant="ghost" size="xs" onClick=${copyId}>复制<//>
-          </div>
+        ${!done && html`<div className="pay-qr"><img src=${acct.payQr || "share/alipay-qr.png"} alt="支付宝收款码" /></div>
+        <p className="cap pay-scan">用支付宝扫码。只有一部手机就先截图，再从相册扫。</p>`}
+        ${slip && html`<div className="pay-oid">
+          <span className="cap">${done ? "订单号" : "付款备注"}</span>
+          <button type="button" className="pay-oid-num" onClick=${copyId}>${slip.id}</button>
+          <${Bu} variant="ghost" size="xs" onClick=${copyId}>复制<//>
         </div>`}
+        ${done && slip && html`<p className="cap">换设备时，用订单号找回。</p>`}
         ${!done && !slip && html`<p className="cap">${err ? "订单号没出来" : "正在生成订单号"}</p>`}
         ${tip && html`<p className="cap" role="status">${tip}</p>`}
-        ${!done && html`<${React.Fragment}>
-          <div className="pay-qr"><img src=${acct.payQr || "share/alipay-qr.png"} alt="支付宝收款码" /></div>
-          <ol className="pay-guide">
-            <li>用另一部手机打开支付宝，点右上角「扫一扫」，对准这个码。只有这一部手机：先截图，再在扫一扫里选「相册」。</li>
-            <li>金额填 ${yuan(fen)}。备注里填上面的订单号。</li>
-            <li>付好后点「我已付款」。还不付，点「取消订单」。</li>
-          </ol>
-          <p className="cap">点过「我已付款」就不能自己取消。每天 8:00–22:00，机器人自动复核。核对到账后才开通。</p>
-        <//>`}
+        ${waiting && html`<p className="cap" role="status">每天 8:00–22:00 核对，到账后开通。</p>`}
+        ${(waiting || done) && html`<div className="pay-mail">
+          <${Input} type="email" inputMode="email" autoComplete="email" maxLength=${120} placeholder="邮箱" aria-label="邮箱" value=${mail} disabled=${mailOk} onChange=${(e) => setMail(e.target.value)} onPressEnter=${saveMail} />
+          <${Bu} variant="ghost" size="small" disabled=${mailOk || !mail.trim()} onClick=${saveMail}>${mailOk ? "已记下" : sku.days ? "到期提醒我" : "换大运时提醒我"}<//>
+        </div>`}
       <//>`}
       ${err && html`<${Alert} type="error" message=${err} showIcon />`}
       <div className="bu-bar">

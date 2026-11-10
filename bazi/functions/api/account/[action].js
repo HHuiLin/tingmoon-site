@@ -5,7 +5,7 @@ import {
   PACKS, COSTS, SUPPORT_URL, giftOn, giveWelcome, accountOpen, normEmail, passBad, newPass, passOk, loginLocked, noteLogin, loginBlocked, noteLoginFail, clearLoginFails, sendNotice, endOtherSessions, startSession, endSession, currentUser,
   sendCode, useCode, createOrder, grantOrder, revokeOrder, claimOrder, cancelOrder, pendingOrders, findOrder, clientIp, overLimit, accountView, sameSecret, recordInvite, redeemInvite,
 } from "../../../paid/account.js";
-import { createSkuOrder, claimSkuOrder, cancelSkuOrder, skuStatus, pendingSkuOrders, findSkuOrder, grantSkuOrder, closeSkuOrder, normSkuId, lookupSkuOrder, skuMine } from "../../../paid/sku-pay.js";
+import { createSkuOrder, claimSkuOrder, cancelSkuOrder, skuStatus, pendingSkuOrders, findSkuOrder, grantSkuOrder, closeSkuOrder, normSkuId, lookupSkuOrder, skuMine, spendSlot, saveSkuEmail } from "../../../paid/sku-pay.js";
 import { originOkFor, corsHeaders } from "../../../server/origin.js";
 
 const MAX_BODY = 2048;
@@ -141,6 +141,8 @@ const ACTIONS = {
     return reply(200, { ok: true, count: await endOtherSessions(env, request, user.id) });
   },
   async order({ env, request, body }) {
+    // 旧的次数和积分套餐不再卖。已经买过的次数照常能用，见 entitlement.js。
+    if (env.LEGACY_PACKS !== "1") return reply(410, { error: "这些套餐已经停售", need: "catalog" });
     const user = await currentUser(env, request);
     if (!user) return reply(401, { error: "先登录，才能买额度" });
     if (!Object.hasOwn(PACKS, body.pack ?? "")) return reply(400, { error: "没有这个选项" });
@@ -224,12 +226,12 @@ async function handle({ request, env, params }) {
     }
     return reply(200, { granted: await grantOrder(env, id) });
   }
-  if (action === "sku-order" || action === "sku-paid" || action === "sku-cancel" || action === "sku-status" || action === "sku-lookup" || action === "sku-mine") {
+  if (action === "sku-order" || action === "sku-paid" || action === "sku-cancel" || action === "sku-status" || action === "sku-lookup" || action === "sku-mine" || action === "sku-slot" || action === "sku-email") {
     if (!originOkFor(request, env)) return reply(403, { error: "来源不对" });
     if (!env.DB) return reply(503, { error: "暂时下不了单" });
     const room = action === "sku-lookup" ? 30 : action === "sku-status" || action === "sku-mine" ? 120 : 20;
     if (await overLimit(env, action, clientIp(request) || "local", room)) return reply(429, { error: SLOW });
-    const run = action === "sku-order" ? createSkuOrder : action === "sku-paid" ? claimSkuOrder : action === "sku-cancel" ? cancelSkuOrder : action === "sku-lookup" ? lookupSkuOrder : action === "sku-mine" ? skuMine : skuStatus;
+    const run = action === "sku-order" ? createSkuOrder : action === "sku-paid" ? claimSkuOrder : action === "sku-cancel" ? cancelSkuOrder : action === "sku-lookup" ? lookupSkuOrder : action === "sku-mine" ? skuMine : action === "sku-slot" ? spendSlot : action === "sku-email" ? saveSkuEmail : skuStatus;
     const r = await run(env, body);
     return r.error ? reply(r.status || 400, { error: r.error }) : reply(200, r);
   }

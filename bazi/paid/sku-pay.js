@@ -1,22 +1,16 @@
 // 不登录的付款：下单、客人说付了、取消、核对后开通、撤回、用订单号换设备。
-// 价钱只认这里。页面上的价钱要和这一份一样，测试会对照。
+// 价钱只认 engine/catalog.js，页面和这里读同一份。
 // 每台浏览器有自己的凭证，服务器只存摘要。换设备时凭订单号认领同一组购买，不用再买一次。
 import { overLimit } from "./account.js";
 import { allocOrderId, normOrderId } from "./order-id.js";
+import { CATALOG } from "../engine/catalog.js";
 
-export const SKU_PACKS = {
-  plate: { name: "完整命盘", fen: 990 },
-  year: { name: "今年每个月", fen: 990 },
-  themes: { name: "事业、财运、感情、人际", fen: 1990 },
-  decade: { name: "现在这段大运", fen: 2990 },
-  book: { name: "全部大运", fen: 5990 },
-  pair: { name: "合盘", fen: 2990 },
-  month: { name: "月会员", fen: 3990, member: true },
-  yearMember: { name: "年会员", fen: 39900, member: true },
-};
+export const SKU_PACKS = Object.fromEntries(Object.entries(CATALOG).map(([id, p]) => [id, { name: p.name, fen: p.fen, member: !!p.days, slots: p.slots }]));
 
 const DAY = 86400000;
-const MEMBER_DAYS = { month: 30, yearMember: 365 };
+const MEMBER_DAYS = Object.fromEntries(Object.entries(CATALOG).filter(([, p]) => p.days).map(([id, p]) => [id, p.days]));
+const FAMILY_SQL = Object.keys(SKU_PACKS).filter((k) => SKU_PACKS[k].slots).map((k) => `'${k}'`).join(", ");
+const MEMBER_SQL = Object.keys(MEMBER_DAYS).map((k) => `'${k}'`).join(", ");
 const iso = (t = Date.now()) => new Date(t).toISOString();
 const sha256 = async (text) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 const holderOk = (h) => typeof h === "string" && /^[0-9a-f]{32}$/.test(h);
@@ -31,19 +25,22 @@ async function holderPurse(env, holder) {
 }
 
 // 会员从开通那天起算，续费接在还没到期的后面。和页面上的天数一致。
-// 年会员那一段里，新功能先开放。月会员、以及年会员还没轮到或已经过了的日子，没有这项。
+// 现在这段是正在生效的那一档。后面排着的，要等前面到期才算。
 function memberState(rows, now = Date.now()) {
   let until = 0;
-  let early = false;
+  let sku = "";
+  let start = 0;
+  let id = "";
   const list = rows.filter((r) => MEMBER_DAYS[r.sku] && r.paid_at).sort((a, b) => String(a.paid_at).localeCompare(String(b.paid_at)));
   for (const row of list) {
     const paid = Date.parse(row.paid_at);
     if (!Number.isFinite(paid)) continue;
-    const start = Math.max(until, paid);
-    until = start + MEMBER_DAYS[row.sku] * DAY;
-    if (row.sku === "yearMember" && now >= start && now < until) early = true;
+    const from = Math.max(until, paid);
+    const end = from + MEMBER_DAYS[row.sku] * DAY;
+    if (now >= from && now < end) { sku = row.sku; start = from; id = row.id || ""; }
+    until = end;
   }
-  return { until, early };
+  return { until, sku, start, id };
 }
 
 // 凭一张已开通的订单，把这台设备并进那一组。原来的设备还能看，之后两边新买的也在一起。
@@ -52,6 +49,10 @@ async function joinPurse(env, who, orderPurse) {
   await env.DB.batch([
     env.DB.prepare("INSERT INTO sku_links (holder_hash, purse) VALUES (?, ?) ON CONFLICT(holder_hash) DO UPDATE SET purse = excluded.purse").bind(who.purse, orderPurse),
     env.DB.prepare("UPDATE sku_orders SET holder_hash = ? WHERE holder_hash = ?").bind(orderPurse, who.purse),
+    env.DB.prepare("INSERT INTO sku_slots (holder_hash, chart_key, order_id, created_at) SELECT ?, chart_key, order_id, created_at FROM sku_slots WHERE holder_hash = ? ON CONFLICT(holder_hash, chart_key) DO NOTHING").bind(orderPurse, who.purse),
+    env.DB.prepare("DELETE FROM sku_slots WHERE holder_hash = ?").bind(who.purse),
+    env.DB.prepare("INSERT INTO sku_contacts (holder_hash, email, created_at, updated_at) SELECT ?, email, created_at, updated_at FROM sku_contacts WHERE holder_hash = ? ON CONFLICT(holder_hash) DO NOTHING").bind(orderPurse, who.purse),
+    env.DB.prepare("DELETE FROM sku_contacts WHERE holder_hash = ?").bind(who.purse),
     env.DB.prepare("UPDATE sku_links SET purse = ? WHERE purse = ?").bind(orderPurse, who.purse),
   ]);
 }
@@ -77,7 +78,8 @@ export async function createSkuOrder(env, { sku, chartKey, holder }) {
   if (!Object.hasOwn(SKU_PACKS, sku ?? "")) return { status: 400, error: "没有这个选项" };
   const who = await holderPurse(env, holder);
   if (!who || !keyOk(chartKey)) return { status: 400, error: "格式不对" };
-  const key = chartKey || null;
+  // 家人包买的是次数，用的时候才选命盘，不绑在下单时这一张上。
+  const key = SKU_PACKS[sku].slots ? null : chartKey || null;
   const hash = who.purse;
   if (await overLimit(env, "sku-order-h", who.hash, 10)) return { status: 429, error: "操作太频繁，过一会儿再试" };
   const old = await env.DB.prepare("SELECT id, sku, amount_fen, chart_key, status, claimed_at FROM sku_orders WHERE holder_hash = ? AND sku = ? AND IFNULL(chart_key, '') = IFNULL(?, '') AND status = 'pending' ORDER BY created_at DESC LIMIT 1").bind(hash, sku, key).first();
@@ -155,9 +157,12 @@ export async function pendingSkuOrders(env) {
 export async function paidSkus(env, holder, chartKey) {
   const who = await holderPurse(env, holder);
   if (!who) return [];
-  const { results } = await env.DB.prepare("SELECT sku, paid_at FROM sku_orders WHERE holder_hash = ? AND status = 'paid' AND (sku IN ('month', 'yearMember') OR chart_key = ?)").bind(who.purse, chartKey || "").all();
-  const live = memberState(results).until > Date.now();
-  return [...new Set(results.filter((r) => !MEMBER_DAYS[r.sku] || live).map((r) => r.sku))];
+  const { results } = await env.DB.prepare(`SELECT id, sku, paid_at FROM sku_orders WHERE holder_hash = ? AND status = 'paid' AND (sku IN (${MEMBER_SQL}) OR chart_key = ?)`).bind(who.purse, chartKey || "").all();
+  const mem = memberState(results);
+  const skus = results.filter((r) => !MEMBER_DAYS[r.sku]).map((r) => r.sku);
+  if (chartKey && await env.DB.prepare("SELECT 1 AS n FROM sku_slots WHERE holder_hash = ? AND chart_key = ?").bind(who.purse, chartKey).first()) skus.push("book");
+  if (mem.until > Date.now() && mem.sku) skus.push(mem.sku);
+  return [...new Set(skus)];
 }
 
 // 这台浏览器有没有买过这些项目里的一个。chartKeys 给出才按命盘对，不给就只认人。
@@ -166,20 +171,26 @@ export async function holderHasPaid(env, holder, skus, chartKeys) {
   if (!who || !Array.isArray(skus) || !skus.length) return false;
   const keys = Array.isArray(chartKeys) ? chartKeys.filter((k) => typeof k === "string" && /^[0-9a-f]{64}$/.test(k)) : null;
   if (keys && !keys.length) return false;
-  const skuMarks = skus.map(() => "?").join(",");
-  const keySql = keys ? ` AND chart_key IN (${keys.map(() => "?").join(",")})` : "";
-  const { results } = await env.DB.prepare(`SELECT sku, paid_at FROM sku_orders WHERE holder_hash = ? AND status = 'paid' AND sku IN (${skuMarks})${keySql}`).bind(who.purse, ...skus, ...(keys || [])).all();
-  if (results.some((r) => !MEMBER_DAYS[r.sku])) return true;
-  if (!results.length) return false;
-  const members = await env.DB.prepare("SELECT sku, paid_at FROM sku_orders WHERE holder_hash = ? AND status = 'paid' AND sku IN ('month', 'yearMember') ORDER BY paid_at").bind(who.purse).all();
-  return memberState(members.results).until > Date.now();
+  const once = skus.filter((s) => !MEMBER_DAYS[s]);
+  const member = skus.filter((s) => MEMBER_DAYS[s]);
+  if (once.length) {
+    const skuMarks = once.map(() => "?").join(",");
+    const keySql = keys ? ` AND chart_key IN (${keys.map(() => "?").join(",")})` : "";
+    const { results } = await env.DB.prepare(`SELECT sku FROM sku_orders WHERE holder_hash = ? AND status = 'paid' AND sku IN (${skuMarks})${keySql}`).bind(who.purse, ...once, ...(keys || [])).all();
+    if (results.length) return true;
+  }
+  if (!member.length) return false;
+  const { results } = await env.DB.prepare(`SELECT sku, paid_at FROM sku_orders WHERE holder_hash = ? AND status = 'paid' AND sku IN (${MEMBER_SQL}) ORDER BY paid_at`).bind(who.purse).all();
+  const mem = memberState(results);
+  if (!(mem.until > Date.now()) || !mem.sku) return false;
+  return member.includes(mem.sku);
 }
 
 // 打开页面时对一下：这台设备已经开通了什么。会员给到期时间，单次按命盘记。
 export async function skuMine(env, { holder } = {}) {
   const who = await holderPurse(env, holder);
   if (!who) return { status: 400, error: "格式不对" };
-  const { results } = await env.DB.prepare("SELECT sku, chart_key, paid_at FROM sku_orders WHERE holder_hash = ? AND status = 'paid' ORDER BY paid_at").bind(who.purse).all();
+  const { results } = await env.DB.prepare("SELECT id, sku, chart_key, paid_at FROM sku_orders WHERE holder_hash = ? AND status = 'paid' ORDER BY paid_at").bind(who.purse).all();
   const charts = {};
   const pairs = {};
   for (const row of results) {
@@ -187,8 +198,48 @@ export async function skuMine(env, { holder } = {}) {
     if (row.sku === "pair") pairs[row.chart_key] = 1;
     else charts[row.chart_key] = { ...(charts[row.chart_key] || {}), [row.sku]: 1 };
   }
+  const used = await env.DB.prepare("SELECT chart_key FROM sku_slots WHERE holder_hash = ?").bind(who.purse).all();
+  for (const row of used.results) charts[row.chart_key] = { ...(charts[row.chart_key] || {}), book: 1 };
   const mem = memberState(results);
-  return { mine: { memberUntil: mem.until, early: mem.early, charts, pairs } };
+  const tierName = { month: "month", yearMember: "year" };
+  const tier = mem.until > Date.now() && mem.sku ? (tierName[mem.sku] || "") : "";
+  const slotsTotal = results.reduce((n, r) => n + (SKU_PACKS[r.sku]?.slots || 0), 0);
+  return { mine: { memberUntil: mem.until, tier, slotsLeft: Math.max(0, slotsTotal - used.results.length), slotsTotal, charts, pairs } };
+}
+
+// 家人包：用一张额度，换这张盘的全部大运。不设期限，用过的一直能看，同一张不重复扣。
+export async function spendSlot(env, { holder, chartKey }) {
+  const who = await holderPurse(env, holder);
+  if (!who || !keyOk(chartKey) || !chartKey) return { status: 400, error: "格式不对" };
+  if (await overLimit(env, "sku-slot", who.hash, 30)) return { status: 429, error: "操作太频繁，过一会儿再试" };
+  const bought = await env.DB.prepare("SELECT 1 AS n FROM sku_orders WHERE holder_hash = ? AND status = 'paid' AND sku = 'book' AND chart_key = ?").bind(who.purse, chartKey).first();
+  const had = await env.DB.prepare("SELECT 1 AS n FROM sku_slots WHERE holder_hash = ? AND chart_key = ?").bind(who.purse, chartKey).first();
+  if (bought || had) return skuMine(env, { holder });
+  const { results } = await env.DB.prepare(`SELECT id, sku FROM sku_orders WHERE holder_hash = ? AND status = 'paid' AND sku IN (${FAMILY_SQL}) ORDER BY paid_at`).bind(who.purse).all();
+  if (!results.length) return { status: 402, error: "还没有家人包" };
+  const spent = await env.DB.prepare("SELECT order_id, COUNT(*) AS n FROM sku_slots WHERE holder_hash = ? GROUP BY order_id").bind(who.purse).all();
+  const usedOf = Object.fromEntries(spent.results.map((r) => [r.order_id, r.n]));
+  const order = results.find((r) => (usedOf[r.id] || 0) < SKU_PACKS[r.sku].slots);
+  if (!order) return { status: 402, error: "家人包用完了" };
+  await env.DB.prepare("INSERT INTO sku_slots (holder_hash, chart_key, order_id, created_at) VALUES (?, ?, ?, ?)").bind(who.purse, chartKey, order.id, iso()).run();
+  return skuMine(env, { holder });
+}
+
+// 付款时自愿留的邮箱，只用来发开通、到期和节气提醒。传空就是不要了，直接删掉。
+const MAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export async function saveSkuEmail(env, { holder, email }) {
+  const who = await holderPurse(env, holder);
+  if (!who || typeof email !== "string") return { status: 400, error: "格式不对" };
+  if (await overLimit(env, "sku-email", who.hash, 10)) return { status: 429, error: "操作太频繁，过一会儿再试" };
+  const mail = email.trim().toLowerCase();
+  if (!mail) {
+    await env.DB.prepare("DELETE FROM sku_contacts WHERE holder_hash = ?").bind(who.purse).run();
+    return { ok: true, saved: false };
+  }
+  if (mail.length > 120 || !MAIL_RE.test(mail)) return { status: 400, error: "邮箱格式不对" };
+  const now = iso();
+  await env.DB.prepare("INSERT INTO sku_contacts (holder_hash, email, created_at, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(holder_hash) DO UPDATE SET email = excluded.email, updated_at = excluded.updated_at").bind(who.purse, mail, now, now).run();
+  return { ok: true, saved: true };
 }
 
 // 订单号就是换设备的收据。查得到状态；已经开通的，把这台设备认进那一组购买。
@@ -228,5 +279,6 @@ export async function closeSkuOrder(env, orderId) {
     return { closed: true, sku: true };
   }
   const r = await env.DB.prepare("UPDATE sku_orders SET status = 'revoked' WHERE id = ? AND status = 'paid'").bind(id).run();
+  if (r.meta.changes === 1) await env.DB.prepare("DELETE FROM sku_slots WHERE order_id = ?").bind(id).run();
   return r.meta.changes === 1 ? { revoked: true, sku: true } : { already: true, sku: true };
 }

@@ -94,6 +94,7 @@ function App() {
   const onResult = useCallback((d) => {
     const first = !data;
     if (!d.sample) mineSave(d);
+    if (!d.sample && !d.restored) track("report");
     scrollOf.current = {};
     if (first && !d.sample && !d.restored) {
       // 网址停在“合盘首页”“完整命盘”这些页上时，第一次排完盘还是先看自己的八字；只有点邀请链接（#pair/编号）进来的，才直接进合盘

@@ -7,6 +7,7 @@ import { ganEl, zhiEl, SHENG, KE, showShishen } from "../engine/report.js";
 import { godVoices, heWith, chongWith, GOD_ORDER } from "../engine/themes.js";
 import { shenshaAll } from "../engine/shensha.js";
 import { pairMatch, dayRelation, yongshenComplement } from "../engine/pair.js";
+import { firstSay } from "./peek.js";
 
 // 年柱纳音：六十甲子两两一组，共 30 个名字
 const NAYIN = ["海中金", "炉中火", "大林木", "路旁土", "剑锋金", "山头火", "涧下水", "城头土", "白蜡金", "杨柳木",
@@ -476,7 +477,7 @@ export function pairWeeks(me, ta, relation = "friend", now) {
 
 // 没开通时只留每周一句，不带每一天、可以做、先别做。
 export function weeksPeek(weeks) {
-  return (weeks || []).slice(0, 3).map((w) => ({ label: w.label, read: typeof w.read === "string" ? w.read : "" }));
+  return (weeks || []).slice(0, 3).map((w) => ({ label: w.label, read: firstSay(w.read) }));
 }
 
 /**
@@ -689,14 +690,14 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
   };
 }
 
-// 没付款时只留长文开头几句，不带谁是谁、依据、大运和每一节的后文。
+// 没付款时只留前几段各一句，不带谁是谁、依据、大运和每一节的后文。
 export function pairPeek(detail) {
   const lines = [];
   for (const s of detail?.sections || []) {
     for (const p of s.paras || []) {
       if (typeof p !== "string" || !p.trim()) continue;
-      lines.push(p.trim());
-      if (lines.length >= 5) return { lines };
+      lines.push(firstSay(p));
+      if (lines.length >= 3) return { lines };
     }
   }
   return { lines };

@@ -31,7 +31,7 @@ globalThis.fetch = async (url, init) => {
 };
 const log = console.log;
 console.error = () => {};
-const env = { DB, ACCOUNT_OPEN: "1", RESEND_API_KEY: "test-key", MAIL_FROM: "白话命书 <noreply@mail.tingmoon.com>", ADMIN_TOKEN: "test-admin-token", NOTIFY_EMAIL: "owner@example.test", ALIPAY_QR: "share/alipay-qr.png", DAILY_MAIL_MAX: "100000" };
+const env = { DB, ACCOUNT_OPEN: "1", LEGACY_PACKS: "1", RESEND_API_KEY: "test-key", MAIL_FROM: "白话命书 <noreply@mail.tingmoon.com>", ADMIN_TOKEN: "test-admin-token", NOTIFY_EMAIL: "owner@example.test", ALIPAY_QR: "share/alipay-qr.png", DAILY_MAIL_MAX: "100000" };
 
 let failed = 0, total = 0;
 const ok = (name, cond) => { total++; log(`${cond ? "通过" : "失败"}  ${name}`); if (!cond) failed++; };

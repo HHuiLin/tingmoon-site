@@ -34,6 +34,7 @@
 .pay-cover[data-wall="gate"] .pay-block { min-height: 132px; }
 .pay-rest { margin-top: 8px; max-height: 5.4em; overflow: hidden; filter: blur(4px); }
 .pay-rest p { margin: 0 0 8px; }
+.pay-fill::before { content: "这里是付费内容，开通后显示完整的文字，开通以后可以一直看。"; }
 .pay-cards .pay-rest { max-height: 3.6em; }
 .pay-veil, .pay-bands, .pay-wash { position: absolute; inset: 0; pointer-events: none; }
 .pay-veil { top: 34%; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 46%); mask-image: linear-gradient(to bottom, transparent, #000 46%); }
