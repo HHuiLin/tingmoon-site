@@ -603,6 +603,8 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .today-head b { font-family: var(--serif); font-size: 1.15rem; color: var(--copper); letter-spacing: .12em; }
 .today-head .wx { margin-left: auto; margin-right: 0; }
 .today-say { font-size: 1.02rem; line-height: 1.8; }
+.today-links { display: flex; flex-wrap: wrap; gap: 2px 20px; margin-top: 12px; }
+.today-links .back-link { margin: 0; padding: 6px 0; }
 .cf-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .cf-chip { font: inherit; font-size: .9rem; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; transition: background-color .12s ease-out, border-color .12s ease-out; }
 .cf-chip:hover:not(:disabled) { border-color: var(--line); border-color: color-mix(in srgb, var(--copper) 50%, var(--line)); }
@@ -1938,6 +1940,7 @@ const SKUS = CATALOG; // 价目在 engine/catalog.js，页面和服务器共用
 // 漏斗：只记“今天这一步发生过”，不带身份和命盘。同一台浏览器同一步每天只报一次。
 const FUNNEL_KEY = "bazi-funnel-v1";
 const LAST_SEEN = "bazi-last-seen";
+const FIRST_SEEN = "bazi-first-seen";
 const bjDay = (t = Date.now()) => new Date(t + 8 * 3600e3).toISOString().slice(0, 10);
 function track(e) {
   try {
@@ -1954,6 +1957,8 @@ function track(e) {
 (function funnelVisit() {
   try {
     const today = bjDay(), last = localStorage.getItem(LAST_SEEN);
+    // 这个键上线前来过的不算新用户，记成 old，读出来算不出天数
+    if (!localStorage.getItem(FIRST_SEEN)) localStorage.setItem(FIRST_SEEN, last ? "old" : today);
     if (last === today) return;
     localStorage.setItem(LAST_SEEN, today);
     if (!last) { track("new"); return; }
@@ -1961,6 +1966,10 @@ function track(e) {
     track(gap <= 7 ? "back_7" : gap <= 30 ? "back_30" : "back_old");
   } catch {}
 })();
+// 新用户前 7 天直接看完整的“今天”，第 8 天才出现价格
+const inFirstWeek = () => {
+  try { const gap = (Date.parse(bjDay()) - Date.parse(localStorage.getItem(FIRST_SEEN))) / 86400000; return gap >= 0 && gap < 7; } catch { return false; }
+};
 const OWN_KEY = "bazi-own-v1";
 // 这里只是缓存。本机预览先清掉，避免上次留下的开通盖住这一次；接着再向服务器对。
 if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
@@ -4532,13 +4541,25 @@ function usePaid(data, rep) {
 }
 
 // 页面最上面的“今天”：买了完整版以后才有，每天打开都不一样
-function Today({ paid }) {
-  const t = paid.full?.today;
-  if (!paid.owned("today")) return html`<section id="today" className="today"><h2>今天</h2><${BuyRow} id="today" /></section>`;
-  if (!ready(paid, "today") || !t?.note) return null;
+function Today({ paid, data, rep }) {
+  const owned = paid.owned("today");
+  const firstWeek = !owned && inFirstWeek();
+  const [open, setOpen] = useState(null);
+  useEffect(() => {
+    if (!firstWeek) return;
+    let stop = false;
+    fetchContent("todayOpen", chartOf(data, rep), "今天").then((c) => { if (!stop) setOpen(c || false); }).catch(() => { if (!stop) setOpen(false); });
+    return () => { stop = true; };
+  }, [rep, firstWeek]);
+  if (!owned && (!firstWeek || open === false)) return html`<section id="today" className="today"><h2>今天</h2><${BuyRow} id="today" /></section>`;
+  if (owned && !ready(paid, "today")) return null;
+  const t = owned ? paid.full?.today : open;
+  if (!t?.note) return null;
   return html`<section id="today" className="today">
     <p className="today-head"><b>今天</b><span>${t.date} · <${Gz} s=${t.gz} />日</span>${t.weather && html`<span className=${"wx wx-" + t.hits}>${t.weather}</span>`}</p>
     <p className="today-say">${t.note}</p>
+    ${t.ask && html`<p className="sum-ask">${t.ask}</p>`}
+    <p className="today-links"><a className="back-link" href="https://tingmoon.com/yiyang.html#dangling-qu">颐养 · ${t.term}</a><a className="back-link" href=${"https://tingmoon.com/shufang.html#" + t.book.id}>书房 · ${t.book.name}</a></p>
   </section>`;
 }
 
@@ -5842,9 +5863,9 @@ function Report({ data, page, go }) {
   const onShare = data.sample ? null : (start) => setShare({ start });
   return html`<div className="report">
     ${seen.has("main") && html`<div className="page" hidden=${page !== "main"}>
-      ${paid.owned("today") && html`<${Today} paid=${paid} />`}
+      ${paid.owned("today") && html`<${Today} paid=${paid} data=${data} rep=${rep} />`}
       <${Cover} data=${data} rep=${rep} onShare=${onShare} go=${go} />
-      ${!paid.owned("today") && html`<${Today} paid=${paid} />`}
+      ${!paid.owned("today") && html`<${Today} paid=${paid} data=${data} rep=${rep} />`}
       <${Cycle} rep=${rep} />
       <${Voices} data=${data} rep=${rep} go=${go} onShare=${onShare} />
       <${Stages} data=${data} rep=${rep} paid=${paid} />
@@ -14137,6 +14158,9 @@ function formatLunar({ year, month, day, leap }) {
 
 // 某一天（公历）的日柱干支，比如 dayGz(2026, 10, 28) → "戊午"。给“今天”用
 const dayGz = (y, m, d) => SolarTime.fromYmdHms(y, m, d, 12, 0, 0).getSixtyCycleHour().getDay().getName();
+// 某一天所在的节气月干支、当下这一候和节气。给“今天”用
+const monthGzOf = (y, m, d) => SolarTime.fromYmdHms(y, m, d, 12, 0, 0).getSixtyCycleHour().getMonth().getName();
+const phenologyOf = (y, m, d) => { const s = SolarDay.fromYmd(y, m, d); return { hou: s.getPhenology().getName(), term: s.getTerm().getName() }; };
 
 function shishenOf(dayGan, otherGan) {
   const rel = ((Math.floor(otherGan / 2) - Math.floor(dayGan / 2)) % 5 + 5) % 5;
@@ -14292,7 +14316,7 @@ function computeCore({
   };
 }
 
-return { GAN, ZHI, GAN_WUXING, ZHI_WUXING, CANGGAN, beijingToUs, usToBeijing, dayNumber, fromDayNumber, solarTermUs, solarToLunar, lunarToSolar, formatLunar, dayGz, shishenOf, hourToShichen, nearShichenBoundary, liunianGz, computeCore };
+return { GAN, ZHI, GAN_WUXING, ZHI_WUXING, CANGGAN, beijingToUs, usToBeijing, dayNumber, fromDayNumber, solarTermUs, solarToLunar, lunarToSolar, formatLunar, dayGz, monthGzOf, phenologyOf, shishenOf, hourToShichen, nearShichenBoundary, liunianGz, computeCore };
 })();
 M["solar-time"] = (() => {
 // 把出生证上的钟表时间，换成出生地当地的太阳时间（真太阳时）。

@@ -5,7 +5,9 @@ import { fileURLToPath } from "node:url";
 import { Miniflare } from "miniflare";
 import { checkContent, makeCharts } from "./check-content.mjs";
 import { CATALOG, OPEN_BY, opensWith } from "../engine/catalog.js";
-import { themesFor, themesFull } from "../paid/themes-full.js";
+import { themesFor, themesFull, todayOf, dayOfYear } from "../paid/themes-full.js";
+import { Phenology } from "../engine/tyme4ts.js";
+import { BOOKS } from "../server/shelf-books.js";
 import { gzGods } from "../engine/themes.js";
 import { MODULES } from "../paid/registry.js";
 import { LAYERS, contentEntry, reviewed } from "../paid/content/index.js";
@@ -294,6 +296,21 @@ ok("月会员能看完整命盘", (await plateFor2(h3)).cards?.length > 0);
 ok("只有年会员仍只给开头", !(await plateFor2(h4)).cards);
 const bookSize = (await post("themes", { holder })).json.content.size;
 ok("全部大运的字数已含完整命盘", bookSize.book > 0 && bookSize.book - full1.size.plate > 0 && full1.size.plate > 0);
+
+// 今天
+{
+  const ids = (p) => [...LAYERS.todayHou.entries, ...LAYERS.todayGod.entries, ...LAYERS.todayAsk.entries].filter((e) => e.id.startsWith(p));
+  const asks = ids("today.ask.").map((e) => e.body);
+  ok("七十二候和排盘引擎的名字一一对应", Phenology.NAMES.every((n) => contentEntry(`today.hou.${n}`, { preview: true })) && ids("today.hou.").length === 72);
+  ok("干神配支神 100 组，一年 366 问，问题不重复", ids("today.god.").length === 100 && asks.length === 366 && new Set(asks).size === 366);
+  const { rep } = makeCharts(1)[0];
+  const year = Array.from({ length: 365 }, (_, i) => todayOf(rep, { preview: true, now: Date.UTC(2027, 0, 1, 4) + i * 86400000 }));
+  ok("一年内每天的正文加问题都不重样", new Set(year.map((t) => t.note + t.ask)).size === 365 && new Set(year.map((t) => t.ask)).size === 365);
+  ok("每天都有节气，书都在书单里", year.every((t) => t.term && BOOKS[t.book.id] === t.book.name));
+  const now = Date.UTC(2027, 2, 1, 4), live = todayOf(rep, { now });
+  ok("没审定的问题不上线", live.ask === contentEntry(`today.ask.${String(dayOfYear(2027, 3, 1)).padStart(3, "0")}`)?.body);
+  ok("前 7 天用的开放模块已登记，不走付费", MODULES.todayOpen.open && MODULES.todayOpen.free && !MODULES.todayOpen.forSkus);
+}
 
 await mf.dispose();
 console.log(failed ? `\n${failed} 项失败` : "\n全部通过");

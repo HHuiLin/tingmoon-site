@@ -19,9 +19,9 @@ function Report({ data, page, go }) {
   const onShare = data.sample ? null : (start) => setShare({ start });
   return html`<div className="report">
     ${seen.has("main") && html`<div className="page" hidden=${page !== "main"}>
-      ${paid.owned("today") && html`<${Today} paid=${paid} />`}
+      ${paid.owned("today") && html`<${Today} paid=${paid} data=${data} rep=${rep} />`}
       <${Cover} data=${data} rep=${rep} onShare=${onShare} go=${go} />
-      ${!paid.owned("today") && html`<${Today} paid=${paid} />`}
+      ${!paid.owned("today") && html`<${Today} paid=${paid} data=${data} rep=${rep} />`}
       <${Cycle} rep=${rep} />
       <${Voices} data=${data} rep=${rep} go=${go} onShare=${onShare} />
       <${Stages} data=${data} rep=${rep} paid=${paid} />

@@ -8,6 +8,7 @@ const SKUS = CATALOG; // 价目在 engine/catalog.js，页面和服务器共用
 // 漏斗：只记“今天这一步发生过”，不带身份和命盘。同一台浏览器同一步每天只报一次。
 const FUNNEL_KEY = "bazi-funnel-v1";
 const LAST_SEEN = "bazi-last-seen";
+const FIRST_SEEN = "bazi-first-seen";
 const bjDay = (t = Date.now()) => new Date(t + 8 * 3600e3).toISOString().slice(0, 10);
 function track(e) {
   try {
@@ -24,6 +25,8 @@ function track(e) {
 (function funnelVisit() {
   try {
     const today = bjDay(), last = localStorage.getItem(LAST_SEEN);
+    // 这个键上线前来过的不算新用户，记成 old，读出来算不出天数
+    if (!localStorage.getItem(FIRST_SEEN)) localStorage.setItem(FIRST_SEEN, last ? "old" : today);
     if (last === today) return;
     localStorage.setItem(LAST_SEEN, today);
     if (!last) { track("new"); return; }
@@ -31,6 +34,10 @@ function track(e) {
     track(gap <= 7 ? "back_7" : gap <= 30 ? "back_30" : "back_old");
   } catch {}
 })();
+// 新用户前 7 天直接看完整的“今天”，第 8 天才出现价格
+const inFirstWeek = () => {
+  try { const gap = (Date.parse(bjDay()) - Date.parse(localStorage.getItem(FIRST_SEEN))) / 86400000; return gap >= 0 && gap < 7; } catch { return false; }
+};
 const OWN_KEY = "bazi-own-v1";
 // 这里只是缓存。本机预览先清掉，避免上次留下的开通盖住这一次；接着再向服务器对。
 if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {

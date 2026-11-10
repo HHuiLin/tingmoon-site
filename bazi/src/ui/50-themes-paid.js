@@ -163,13 +163,25 @@ function usePaid(data, rep) {
 }
 
 // 页面最上面的“今天”：买了完整版以后才有，每天打开都不一样
-function Today({ paid }) {
-  const t = paid.full?.today;
-  if (!paid.owned("today")) return html`<section id="today" className="today"><h2>今天</h2><${BuyRow} id="today" /></section>`;
-  if (!ready(paid, "today") || !t?.note) return null;
+function Today({ paid, data, rep }) {
+  const owned = paid.owned("today");
+  const firstWeek = !owned && inFirstWeek();
+  const [open, setOpen] = useState(null);
+  useEffect(() => {
+    if (!firstWeek) return;
+    let stop = false;
+    fetchContent("todayOpen", chartOf(data, rep), "今天").then((c) => { if (!stop) setOpen(c || false); }).catch(() => { if (!stop) setOpen(false); });
+    return () => { stop = true; };
+  }, [rep, firstWeek]);
+  if (!owned && (!firstWeek || open === false)) return html`<section id="today" className="today"><h2>今天</h2><${BuyRow} id="today" /></section>`;
+  if (owned && !ready(paid, "today")) return null;
+  const t = owned ? paid.full?.today : open;
+  if (!t?.note) return null;
   return html`<section id="today" className="today">
     <p className="today-head"><b>今天</b><span>${t.date} · <${Gz} s=${t.gz} />日</span>${t.weather && html`<span className=${"wx wx-" + t.hits}>${t.weather}</span>`}</p>
     <p className="today-say">${t.note}</p>
+    ${t.ask && html`<p className="sum-ask">${t.ask}</p>`}
+    <p className="today-links"><a className="back-link" href="https://tingmoon.com/yiyang.html#dangling-qu">颐养 · ${t.term}</a><a className="back-link" href=${"https://tingmoon.com/shufang.html#" + t.book.id}>书房 · ${t.book.name}</a></p>
   </section>`;
 }
 

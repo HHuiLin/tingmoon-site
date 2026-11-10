@@ -7,6 +7,7 @@
 import { FAMILY_OF, ageBand as _ageBand, chongWith, familyStrength, gzGods, heWith } from "../../engine/themes.js";
 import { KE, ganEl, zhiEl } from "../../engine/report.js";
 import { liuyueOf } from "../../engine/luck.js";
+import { GAN, ZHI, dayGz } from "../../engine/bazi-core.js";
 // id 规则：rizhu.<日柱>；yueling.<日干>.<月支>，喜用段 yueling.xiyong.<月令十神>.<强|弱>，文字里的 {喜用} 由报告填入；
 // shishen.<柱>.<十神>；life.<话题>.<分组>，每组三段，段落之间空一行，第一段可以露给 ¥29.9。
 import rizhu from "./rizhu.json" with { type: "json" };
@@ -17,6 +18,7 @@ import month from "./month.json" with { type: "json" };
 import yearbook from "./yearbook.json" with { type: "json" };
 import dayun from "./dayun.json" with { type: "json" };
 import zonglun from "./zonglun.json" with { type: "json" };
+import today from "./today.json" with { type: "json" };
 
 const cell = (rep, key) => rep.table.find((t) => t.key === key);
 const known = (t) => t && !t.unknown;
@@ -151,6 +153,18 @@ export function pickBook(rep, ctx) {
   return out;
 }
 
+// 今天：一候、干神配支神、一年每天一问。全年读的部分不比重合；干神支神另按同一周比。审定后把 TODAY_RELEASE 打开。
+const TODAY_RELEASE = true;
+const todayPart = (p) => today.filter((e) => e.id.startsWith(p));
+const allIds = (p) => () => ({ 全年: todayPart(p).map((e) => e.id) });
+const GZ60 = Array.from({ length: 60 }, (_, i) => GAN[i % 10] + ZHI[i % 12]);
+const WEEK_2027 = Array.from({ length: 7 }, (_, i) => dayGz(2027, 2, 4 + i));
+function pickTodayGod(rep) {
+  const dayGan = cell(rep, "day").gan;
+  const ids = (list) => [...new Set(list.map((gz) => `today.god.${gzGods(dayGan, gz).join(".")}`))];
+  return { 全年: ids(GZ60), 同一周: ids(WEEK_2027) };
+}
+
 export const LAYERS = {
   rizhu: {
     title: "60 日柱", entries: rizhu, release: true,
@@ -169,6 +183,9 @@ export const LAYERS = {
   zonglun: { title: "一生总论", entries: zonglun, release: true, pick: (rep) => ({ 一生总论: [`zonglun.${rep.geju.god}`] }) },
   month: { title: "年书流月", entries: month, release: true, noSeason: true, pick: pickMonths },
   yearbook: { title: "年书其余章节", entries: yearbook, release: true, fixed: ["年初年中年底"], pick: pickBook },
+  todayHou: { title: "今天 · 七十二候", entries: todayPart("today.hou."), release: TODAY_RELEASE, fixed: ["全年"], pick: allIds("today.hou.") },
+  todayGod: { title: "今天 · 干神配支神", entries: todayPart("today.god."), release: TODAY_RELEASE, noSeason: true, fixed: ["全年"], pick: pickTodayGod },
+  todayAsk: { title: "今天 · 每天一问", entries: todayPart("today.ask."), release: TODAY_RELEASE, fixed: ["全年"], pick: allIds("today.ask.") },
 };
 
 const INDEX = new Map(Object.values(LAYERS).flatMap((l) => l.entries.map((e) => [e.id, e])));

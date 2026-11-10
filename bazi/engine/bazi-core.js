@@ -168,6 +168,9 @@ export function formatLunar({ year, month, day, leap }) {
 
 // 某一天（公历）的日柱干支，比如 dayGz(2026, 10, 28) → "戊午"。给“今天”用
 export const dayGz = (y, m, d) => SolarTime.fromYmdHms(y, m, d, 12, 0, 0).getSixtyCycleHour().getDay().getName();
+// 某一天所在的节气月干支、当下这一候和节气。给“今天”用
+export const monthGzOf = (y, m, d) => SolarTime.fromYmdHms(y, m, d, 12, 0, 0).getSixtyCycleHour().getMonth().getName();
+export const phenologyOf = (y, m, d) => { const s = SolarDay.fromYmd(y, m, d); return { hou: s.getPhenology().getName(), term: s.getTerm().getName() }; };
 
 export function shishenOf(dayGan, otherGan) {
   const rel = ((Math.floor(otherGan / 2) - Math.floor(dayGan / 2)) % 5 + 5) % 5;

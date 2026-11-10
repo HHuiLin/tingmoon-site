@@ -3,7 +3,8 @@
 // 另给每 10 年的事业、感情和心态，以及“难的时候”的完整版（哪几段要多熬、怎么回血、写给你的话）。
 // 语气规矩同 engine/themes.js：只说倾向和建议，不打包票；不写健康和离婚、灾祸这类判断。
 
-import { GAN, ZHI, solarTermUs, usToBeijing, dayGz } from "../engine/bazi-core.js";
+import { GAN, ZHI, solarTermUs, usToBeijing, dayGz, monthGzOf, phenologyOf } from "../engine/bazi-core.js";
+import { BOOKS } from "../server/shelf-books.js";
 import { opensWith } from "../engine/catalog.js";
 import { contentEntry } from "./content/index.js";
 import { plateFull, plateChars } from "./plate-full.js";
@@ -646,21 +647,32 @@ const DAY_DO = {
   正印: ["容易想得多，先做一点再说", "适合学东西、看书，向人请教"],
   偏印: ["闷着的时候出去走走", "适合安静下来想事情，换个角度看"],
 };
-function today(rep) {
+// 书房按当月支神选一本。书号要在书单里，test-content 会查
+const MONTH_BOOK = { 比肩: "walden", 劫财: "shishuo", 食神: "xianqing", 伤官: "cihua", 正财: "fusheng", 偏财: "menghua", 正官: "laolao", 七杀: "yongqi", 正印: "renzhi", 偏印: "youji" };
+export const dayOfYear = (y, m, d) => Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 86400000) + 1;
+// 新文字审定后才出现（素材在 content/today.json）：这一候、当日干神和支神、一年每天一问。没审定的部分仍用下面 DAY_DO 的旧写法。
+export function todayOf(rep, { preview = false, now = Date.now() } = {}) {
   const fav = rep.xiyong.elements;
   const day = rep.table.find((t) => t.key === "day");
-  const b = usToBeijing(Date.now() * 1000);
+  const b = usToBeijing(now * 1000);
   const gz = dayGz(b.year, b.month, b.day);
   const [gg, zg] = gzGods(day.gan, gz);
   const [ge, ze] = [ganEl(gz[0]), zhiEl(gz[1])];
   const hits = [ge, ze].filter((e) => fav.includes(e)).length;
   const x = DAY_DO[zg][fav.includes(ze) ? 1 : 0], y = DAY_DO[gg][fav.includes(ge) ? 1 : 0];
-  const notes = [x === y ? x : `${x}。另外，${y}`];
-  if (chongWith(gz[1], day.zhi)) notes.push("今天和你的日支相冲，和亲近的人说话多留余地");
-  return { date: `${b.month} 月 ${b.day} 日`, gz, weather: fav.length ? WEATHER[hits] : null, hits, note: notes.join("。") + "。" };
+  const read = (id) => contentEntry(id, { preview })?.body;
+  const { hou, term } = phenologyOf(b.year, b.month, b.day);
+  const bookId = MONTH_BOOK[gzGods(day.gan, monthGzOf(b.year, b.month, b.day))[1]];
+  const note = [
+    read(`today.hou.${hou}`),
+    read(`today.god.${gg}.${zg}`) || (x === y ? x : `${x}。另外，${y}`) + "。",
+    chongWith(gz[1], day.zhi) && "今天和你的日支相冲，和亲近的人说话多留余地。",
+  ].filter(Boolean).join("");
+  const ask = read(`today.ask.${String(dayOfYear(b.year, b.month, b.day)).padStart(3, "0")}`);
+  return { date: `${b.month} 月 ${b.day} 日`, gz, weather: fav.length ? WEATHER[hits] : null, hits, note, ...(ask ? { ask } : {}), term, book: { id: bookId, name: BOOKS[bookId] } };
 }
 
-export function themesFull(rep, sex, chart) {
+export function themesFull(rep, sex, chart, { preview = false } = {}) {
   const s = signals(rep, sex);
   const out = {
     career: career(rep, s),
@@ -669,7 +681,7 @@ export function themesFull(rep, sex, chart) {
     people: people(rep, s),
     stages: stages(rep, s),
     comfort: comfort(rep, s),
-    today: today(rep),
+    today: todayOf(rep, { preview }),
     combos: combos(rep, s, bandOf(chart)),
     council: council(rep, bandOf(chart)),
     months: months(rep, bandOf(chart)),
@@ -711,7 +723,7 @@ export function paidSize(full) {
   const now = stages.find((s) => s.now) || stages[0];
   const themes = themeChars(full.career) + themeChars(full.wealth) + themeChars(full.love) + themeChars(full.people);
   const months = (full.months?.list || []).reduce((n, row) => n + hanCount(row.note) + hanCount(row.weather), 0);
-  const today = hanCount(full.today?.note);
+  const today = hanCount(full.today?.note) + hanCount(full.today?.ask);
   const bookBody = stages.reduce((n, s) => n + stageChars(s), 0)
     + (full.combos || []).reduce((n, c) => n + hanCount(c.what) + hanCount(c.life), 0)
     + hanCount(full.comfort?.letter);

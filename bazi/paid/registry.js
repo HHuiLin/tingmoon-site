@@ -9,7 +9,7 @@
 //   forSkus(full, skus)、peek(full)、size(full)：按单次项目开通的模块才有。分别给开通后的内容、没开通时露出的开头、付费按钮上的字数
 //   没有 cost 的模块只能按项目开通，没开通时接口回 need: "sku"
 
-import { themesFull, sceneOne, themesFor, themesPeek, paidSize } from "./themes-full.js";
+import { themesFull, sceneOne, themesFor, themesPeek, paidSize, todayOf } from "./themes-full.js";
 import { yearbookSample, yearbookFull, yearbookFor, yearbookPeek, yearbookSize } from "./yearbook.js";
 import { plateFull, plateFor, platePeek, plateSize } from "./plate-full.js";
 import { lifeFull, lifeFor, lifePeek, lifeSize } from "./life-book.js";
@@ -18,6 +18,8 @@ import { COSTS } from "./account.js";
 
 export const MODULES = {
   dayLine: { title: "日柱第一句", free: true, open: true, build: dayLine },
+  // 新用户前 7 天看完整的“今天”，天数由浏览器记。绕过去也只拿到当天一段
+  todayOpen: { title: "今天", free: true, open: true, build: (rep, sex, chart, opts) => todayOf(rep, opts) },
   themes: {
     title: "四个生活主题 · 完整版",
     cost: COSTS.themes.credits, points: COSTS.themes.points, kind: COSTS.themes.kind,

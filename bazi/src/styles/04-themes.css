@@ -109,6 +109,8 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .today-head b { font-family: var(--serif); font-size: 1.15rem; color: var(--copper); letter-spacing: .12em; }
 .today-head .wx { margin-left: auto; margin-right: 0; }
 .today-say { font-size: 1.02rem; line-height: 1.8; }
+.today-links { display: flex; flex-wrap: wrap; gap: 2px 20px; margin-top: 12px; }
+.today-links .back-link { margin: 0; padding: 6px 0; }
 .cf-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .cf-chip { font: inherit; font-size: .9rem; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; transition: background-color .12s ease-out, border-color .12s ease-out; }
 .cf-chip:hover:not(:disabled) { border-color: var(--line); border-color: color-mix(in srgb, var(--copper) 50%, var(--line)); }
