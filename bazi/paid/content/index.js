@@ -146,7 +146,7 @@ export const LAYERS = {
   shishen: { title: "十神落四柱", entries: shishen, release: false, pick: pickShishen },
   life: { title: "你的一生", entries: life, release: false, pick: pickLife },
   month: { title: "年书流月", entries: month, release: true, noSeason: true, pick: pickMonths },
-  yearbook: { title: "年书其余章节", entries: yearbook, release: false, fixed: ["年初年中年底"], pick: pickBook },
+  yearbook: { title: "年书其余章节", entries: yearbook, release: true, fixed: ["年初年中年底"], pick: pickBook },
 };
 
 const INDEX = new Map(Object.values(LAYERS).flatMap((l) => l.entries.map((e) => [e.id, e])));
