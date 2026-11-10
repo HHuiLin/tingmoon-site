@@ -427,13 +427,41 @@ function daySide(gz, who, pillar) {
   if (b) bits.push(`地支${gz[1]}和${who}的${pillar.zhi}${KIND_WORD[b]}，${DAY_MEAN[b]}`);
   return { tone: b ? "rough" : g || gh ? "good" : "calm", s: bits.length ? bits.join("，") : `和${who}的日柱没有明显的合与冲` };
 }
-function weekRead(mood, good, rough, days) {
+// 一周的总结按身份写。both、good、rough、none 是这一周的大致情况，后面几项接具体的日子。
+const WEEK_READ = {
+  lover: {
+    head: { good: "容易亲近的一周", rough: "需要多体谅的一周", calm: "平稳的一周" },
+    both: "这周有亲近的时候，也有需要多体谅的时候。", good: "这周两个人比较亲近。", rough: "这周有几处需要多体谅，其余时候和平常一样。", none: "这周两个人的相处和平常一样。",
+    near: "更容易亲近，想见面、想说的话可以放在这几天。", moreNear: "亲近的时候多，想见面、想说的话可以放在这一周。", rub: "容易闹别扭，重要的话换到旁边的日子。", moreRub: "容易闹别扭的时候多，重要的话先缓一缓。",
+    nearSoft: "相对好说话，想说开可以放在这几天。", rubSoft: "容易闹点别扭，这些时候先把眼前的事说完。", calm: "没有哪一天特别突出，按平常的节奏相处就好。",
+  },
+  friend: {
+    head: { good: "聊得来的一周", rough: "需要互相担待的一周", calm: "平稳的一周" },
+    both: "这周有聊得来的时候，也有需要互相担待的时候。", good: "这周和这位朋友比较聊得来。", rough: "这周有几处需要互相担待，其余时候和平常一样。", none: "这周和这位朋友的来往和平常一样。",
+    near: "更聊得来，想约见面或者谈点心里话，可以放在这几天。", moreNear: "聊得来的时候多，想约见面可以放在这一周。", rub: "容易话不投机，要紧的事换到旁边的日子。", moreRub: "话不投机的时候多，要紧的事先缓一缓。",
+    nearSoft: "相对聊得来，想说开可以放在这几天。", rubSoft: "可能话不投机，这些时候先聊点轻松的。", calm: "没有哪一天特别突出，想联系就联系。",
+  },
+  family: {
+    head: { good: "家里融洽的一周", rough: "需要多让一步的一周", calm: "平稳的一周" },
+    both: "这周有融洽的时候，也有需要多让一步的时候。", good: "这周家里的气氛比较融洽。", rough: "这周有几处需要多让一步，其余时候和平常一样。", none: "这周家里的相处和平常一样。",
+    near: "家里比较好说话，要商量的事可以放在这几天。", moreNear: "好说话的时候多，要商量的事可以放在这一周。", rub: "容易为小事争几句，要紧的事换到旁边的日子。", moreRub: "容易争几句的时候多，要紧的事先缓一缓。",
+    nearSoft: "相对好说话，要商量的事可以放在这几天。", rubSoft: "容易为家务小事争几句，这些时候先把眼前的事做完。", calm: "没有哪一天特别突出，照常过日子就好。",
+  },
+  work: {
+    head: { good: "配合顺的一周", rough: "需要多沟通的一周", calm: "平稳的一周" },
+    both: "这周有配合顺畅的时候，也有需要多沟通的时候。", good: "这周和这位同事配合比较顺。", rough: "这周有几处需要多沟通，其余时候和平常一样。", none: "这周和这位同事的配合和平常一样。",
+    near: "配合更顺，要对齐的事可以放在这几天。", moreNear: "配合顺的时候多，要对齐的事可以放在这一周。", rub: "容易在做法上有分歧，要紧的决定换到旁边的日子。", moreRub: "有分歧的时候多，要紧的决定先缓一缓。",
+    nearSoft: "沟通比较顺，要对齐的事可以放在这几天。", rubSoft: "做法上可能有分歧，这些时候先把各自的部分做完。", calm: "没有哪一天特别突出，按原来的安排推进就好。",
+  },
+};
+function weekRead(mood, good, rough, days, relation) {
+  const r = WEEK_READ[relation] || WEEK_READ.friend;
   const names = (tone) => days.filter((d) => d.tone === tone).map((d) => d.w);
   const near = names("good"), rub = names("rough");
-  const count = `这周和你们两人的日柱，碰上 ${good} 处靠近、${rough} 处摩擦。`;
-  if (mood === "good") return count + (near.length ? `${near.join("、")}更容易靠近，想见、想说的话可以放在这几天。` : "靠近的时候多，想见、想说的话可以放在这一周。") + (rub.length ? `${rub.join("、")}容易为小事顶一下，这些时候先把眼前的事说完。` : "");
-  if (mood === "rough") return count + (rub.length ? `${rub.join("、")}更容易起摩擦，重要的话换到旁边的日子。` : "摩擦的时候多，重要的话先缓一缓。") + (near.length ? `${near.join("、")}相对好说话，想说开可以放在这几天。` : "");
-  return count + "没有哪一天特别突出，按平常的节奏相处就好。";
+  const count = good && rough ? r.both : good ? r.good : rough ? r.rough : r.none;
+  if (mood === "good") return count + (near.length ? `${near.join("、")}${r.near}` : r.moreNear) + (rub.length ? `${rub.join("、")}${r.rubSoft}` : "");
+  if (mood === "rough") return count + (rub.length ? `${rub.join("、")}${r.rub}` : r.moreRub) + (near.length ? `${near.join("、")}${r.nearSoft}` : "");
+  return count + r.calm;
 }
 function weekCard(me, ta, startDn, label, relation = "friend") {
   const dm = me.table.find((t) => t.key === "day"), dt = ta.table.find((t) => t.key === "day");
@@ -456,7 +484,7 @@ function weekCard(me, ta, startDn, label, relation = "friend") {
   const t0 = new Date(startDn * 86400000), t6 = new Date((startDn + 6) * 86400000);
   const range = `${t0.getUTCMonth() + 1} 月 ${t0.getUTCDate()} 日 – ${t6.getUTCMonth() + 1} 月 ${t6.getUTCDate()} 日`;
   const mood = good >= 2 && good > rough ? "good" : rough >= 2 && rough > good ? "rough" : "calm";
-  const head = { good: "容易靠近的一周", rough: "容易起摩擦的一周", calm: "平稳的一周" }[mood];
+  const head = (WEEK_READ[relation] || WEEK_READ.friend).head[mood];
   const tip = {
     good: "想谈事情、约见面、说开心里话，可以放在这一周的相合日里。",
     rough: "容易为小事争起来。先说好“只谈事，不翻旧账”，相冲的日子少安排重要的谈话。",
@@ -464,7 +492,7 @@ function weekCard(me, ta, startDn, label, relation = "friend") {
   }[mood];
   const act = (WEEK_ACT[relation] || WEEK_ACT.friend)[mood];
   const pick = [...notes.filter((n) => n.ok === (mood !== "rough")), ...notes.filter((n) => n.ok === (mood === "rough"))].slice(0, 3).map((n) => n.s);
-  return { label, range, head, mood, tip, notes: pick, good, rough, read: weekRead(mood, good, rough, days), days, do: act.do, skip: act.skip };
+  return { label, range, head, mood, tip, notes: pick, good, rough, read: weekRead(mood, good, rough, days, relation), days, do: act.do, skip: act.skip };
 }
 function recentWeeks(me, ta, now, relation) {
   const dn = dayNumber(now.year, now.month, now.day), monday = dn - ((((dn + 4) % 7) + 6) % 7);

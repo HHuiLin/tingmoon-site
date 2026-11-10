@@ -344,15 +344,32 @@ function PairLuck({ d, tn, nm }) {
   </div>`;
 }
 
+// 一周七格：记号的颜色和形状都表示这一天的相处，点开某天才显示文字，默认今天
+const NEAR_TONE = { good: "靠近", calm: "平常", rough: "摩擦" };
+const bjToday = () => { const t = new Date(Date.now() + 8 * 3600e3); return `${t.getUTCMonth() + 1} 月 ${t.getUTCDate()} 日`; };
+function NearDays({ days, nm }) {
+  const today = days.findIndex((d) => d.date === bjToday());
+  const [pick, setPick] = useState(today >= 0 ? today : 0);
+  const d = days[pick] || days[0];
+  return html`<${React.Fragment}>
+    <div className="near-seven" role="group" aria-label="这一周">
+      ${days.map((x, i) => html`<button key=${x.date} type="button" className=${"lk-cell" + (i === pick ? " on" : "") + (i === today ? " now" : "")} aria-pressed=${i === pick} aria-label=${`${x.w}，${NEAR_TONE[x.tone] || "平常"}`} onClick=${() => setPick(i)}>
+        <span className="lk-top">${x.w}</span>
+        <span className="lk-gz"><span className=${"e-" + ganEl(x.gz[0])}>${x.gz[0]}</span><span className=${"e-" + zhiEl(x.gz[1])}>${x.gz[1]}</span></span>
+        <i className=${"near-mark " + x.tone} aria-hidden="true"></i>
+      </button>`)}
+    </div>
+    ${d && html`<p className="near-day"><${Rich} s=${nm(`${d.date}，${d.gz}日。${d.line}`)} /></p>`}
+  <//>`;
+}
+
 function NearWeeks({ weeks, nm }) {
   return html`<div className="pm-wk-list">
     ${weeks.map((w) => html`<div className=${"pm-week " + w.mood} key=${w.label}>
       <p className="pm-wk">${w.label}<small>${w.range}</small></p>
       <p className="pm-wh">${w.head}</p>
       <p><${Rich} s=${nm(w.read)} /></p>
-      <ul className="near-days">
-        ${w.days.map((d) => html`<li key=${d.date} className=${d.tone}><b>${d.w}</b><span><${Rich} s=${nm(`${d.date}，${d.gz}日。${d.line}`)} /></span></li>`)}
-      </ul>
+      <${NearDays} days=${w.days} nm=${nm} />
       <div className="near-two">
         <div><h4>可以做</h4><ul>${w.do.map((x) => html`<li key=${x}>${x}</li>`)}</ul></div>
         <div><h4>先别做</h4><ul>${w.skip.map((x) => html`<li key=${x}>${x}</li>`)}</ul></div>

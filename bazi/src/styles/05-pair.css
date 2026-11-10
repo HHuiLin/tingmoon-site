@@ -82,11 +82,12 @@
 .pm-ls { display: flex; flex-direction: column; align-items: center; min-width: 3.6rem; padding: 6px 4px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); line-height: 1.35; }
 .pm-ls small { font-size: .68rem; color: var(--ink-3); }
 .pm-ls.now { border-color: var(--copper); background: var(--copper-soft); }
-.near-days { list-style: none; margin: 12px 0 0; padding: 0; }
-.near-days li { display: grid; grid-template-columns: 2.6em minmax(0, 1fr); gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: .92rem; line-height: 1.65; }
-.near-days b { font-weight: 600; }
-.near-days .good b { color: var(--wood); }
-.near-days .rough b { color: var(--fire); }
+.near-seven { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 12px; }
+.near-seven .lk-cell { width: auto; padding: 8px 2px 9px; }
+.near-mark { width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; border: 1.5px solid var(--ink-3); }
+.near-mark.good { background: var(--wood); border-color: var(--wood); }
+.near-mark.rough { width: 12px; height: 2px; margin: 8px 0 3px; border: 0; border-radius: 1px; background: var(--fire); }
+.near-day { margin-top: 10px; font-size: .92rem; line-height: 1.7; }
 .near-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 .near-two > div { padding: 10px 12px; border-radius: 8px; background: var(--paper); border: 1px solid var(--line); }
 .near-two h4 { margin: 0 0 4px; font-size: .85rem; letter-spacing: .06em; color: var(--ink-3); }

@@ -93,7 +93,6 @@ function Feedback({ data, part, question, onShare }) {
     ${rec.reasons.includes("出生时间可能不准") && html`<p className="fb-tip">出生时间差十几分钟，时柱就可能变，性格和运势都会跟着变。可以改选“只知道时辰”，再排一次对比看看。</p>`}
   </div>`;
   return html`<div className="fb" role="group" aria-label=${question}>
-    <p className="fb-q">${question}</p>
     <div className="fb-opts">
       ${FB_ANSWERS.map((x) => html`<${Button} key=${x.v} size="small" color=${answer === x.v ? "primary" : "default"} variant=${answer === x.v ? "filled" : "outlined"} aria-pressed=${answer === x.v} onClick=${() => pick(x.v)}>${x.t}<//>`)}
     </div>
@@ -526,18 +525,15 @@ function Shelf({ rows, note }) {
 
 function Stages({ data, rep, paid }) {
   const r = data.result;
-  const nowIndex = rep.nowStep?.index;
   const items = rep.dayun.map((d) => {
-    const future = nowIndex != null && d.index > nowIndex;
-    const f = future ? null : fortune(rep, d.gz, d.shishen);
+    const f = fortune(rep, d.gz, d.shishen);
     return {
       key: d.index,
       color: d.isNow ? "var(--copper)" : "var(--ink-3)",
       className: d.isNow ? "now" : "",
       children: html`<h3><span className="age">${d.ages.replace("-", "–").replace("岁", " 岁")}</span><span className="gzs"><${Gz} s=${d.gz} /></span>${d.isNow && html`<${Tag} color="gold" bordered=${false}>现在<//>`}<span className="pro">${d.shishen}</span></h3>
-        ${f && html`<p className="dy-say"><${Weather} f=${f} />${f.text}</p>`}
-        ${d.isNow && html`<${PaidDecade} paid=${paid} />`}
-        ${future && html`<p className="cap">这一段还没走到，只排干支。</p>`}`,
+        <p className="dy-say"><${Weather} f=${f} />${f.text}</p>
+        ${d.isNow && html`<${PaidDecade} paid=${paid} />`}`,
     };
   });
   return html`

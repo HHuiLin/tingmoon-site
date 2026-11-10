@@ -13,6 +13,7 @@ import { onRequestPost as contentPost } from "../functions/api/content/[module].
 import { createSkuOrder, grantSkuOrder, skuMine, spendBookGift } from "../paid/sku-pay.js";
 import { chartKeyOf } from "../paid/entitlement.js";
 import { yearbookSample } from "../paid/yearbook.js";
+import { pairWeeks } from "../paid/pair-full.js";
 import { ERROR_PREFIXES, withCode } from "../server/error-codes.js";
 import { approve, merge, parse, render } from "./content-md.mjs";
 import { repOfChart } from "../engine/pair.js";
@@ -185,6 +186,11 @@ const gifted = await spendBookGift(env, { holder: B3, chartKey: key });
 ok("领到后这张盘能读，不能再领", gifted.mine.charts[key].yearBook === 1 && gifted.mine.bookGift === false && (await post("yearBook", { holder: B3 })).json.content.adult === true);
 ok("第二张盘领不了", (await spendBookGift(env, { holder: B3, chartKey: key2 })).status === 402);
 ok("没买年会员领不了", (await spendBookGift(env, { holder: B4, chartKey: key })).status === 402);
+
+// 近期关系按身份写
+const weekA = repOfChart(CHART), weekB = repOfChart({ ...CHART, pillars: { ...CHART.pillars, day: { gan: "癸", zhi: "酉" } } });
+const reads = ["lover", "friend", "family", "work"].map((r) => pairWeeks(weekA, weekB, r, { year: 2026, month: 11, day: 10 }).map((w) => w.read).join(""));
+ok("四种身份的一周总结都不一样", new Set(reads).size === 4);
 
 // 接口错误的固定代码
 const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === "node_modules" || e.name === "content" ? [] : walk(join(d, e.name))) : e.name.endsWith(".js") ? [join(d, e.name)] : []));
