@@ -6,8 +6,7 @@ export const CATALOG = {
   themes: { name: "事业、财运、感情、人际", fen: 1990 },
   decade: { name: "现在这段大运", fen: 2990, open: "看这一段", pay: "这一段", has: "完整命盘、今年每个月、事业、财运、感情、人际" },
   book: { name: "全部大运", fen: 5990, open: "看每一段", pay: "每一段", has: "现在这段大运的全部内容，再加每一段大运" },
-  // up：买过 from 里任一项的同一张盘，按这个价补差价。
-  life: { name: "一生命书", fen: 19800, up: { fen: 13810, from: ["book"] }, open: "看一生", pay: "这一本", has: "全部大运的全部内容，再加这是你、你的一生、一生的路和总论" },
+  life: { name: "一生命书", fen: 19800, open: "看一生", pay: "这一本", has: "全部大运的全部内容，再加这是你、你的一生、一生的路和总论" },
   // early：预售价和最后一天（北京时间）。second：同一账号再买一本。from：开卖日。
   yearBook: { name: "2027 丁未年书", fen: 12800, early: { fen: 9800, until: "2027-02-03" }, second: 8800, from: "2027-01-01", open: "看这一年", pay: "这一本" },
   pair: { name: "合盘", fen: 2990, open: "看合盘", pay: "合盘" },
@@ -36,9 +35,19 @@ export const OPEN_BY = {
 };
 const bjDate = (ms) => new Date(ms + 8 * 3600e3).toISOString().slice(0, 10);
 export const saleOpen = (id, nowMs = Date.now()) => !CATALOG[id]?.from || bjDate(nowMs) >= CATALOG[id].from;
-export function priceOf(id, { nowMs = Date.now(), second = false, upgrade = false } = {}) {
+// 单次的阶梯：后一档包含前面所有档。同一张盘买过低档，再买高档只付差价：原价减去已买最高那一档的原价。
+// 家人包用在这张盘上算全部大运。合盘、年书、家人包、会员不在阶梯上，不补差价。
+export const LADDER = ["plate", "decade", "book", "life"];
+export function upCredit(id, owned = []) {
+  const at = LADDER.indexOf(id);
+  for (let i = at - 1; i >= 0; i--) if (owned.includes(LADDER[i])) return CATALOG[LADDER[i]].fen;
+  return 0;
+}
+// owned：这张盘已经开通的项目（服务器从订单算，页面从本机记录算），用来算补差价
+export function priceOf(id, { nowMs = Date.now(), second = false, owned = [] } = {}) {
   const sku = CATALOG[id];
-  if (upgrade && sku.up) return sku.up.fen;
+  const credit = upCredit(id, owned);
+  if (credit) return sku.fen - credit;
   if (second && sku.second) return sku.second;
   return sku.early && bjDate(nowMs) <= sku.early.until ? sku.early.fen : sku.fen;
 }

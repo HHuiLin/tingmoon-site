@@ -109,10 +109,14 @@ function grantOwn(id, key) {
 let paidReg = null;
 
 let liveKey = null;
-const upgradable = (id) => !!(SKUS[id]?.up && liveKey && SKUS[id].up.from.some((s) => ownRead().charts?.[liveKey]?.[s]));
+// 认出正在看哪张盘以后，让价钱按钮重画一次：补差价要按这张盘算，不然先显示原价
+const setLiveKey = (k) => { if (k === liveKey) return; liveKey = k; ownBus.forEach((fn) => fn()); };
+// 补差价：这张盘买过阶梯上的低档，高档按差价卖（规则在 engine/catalog.js 的 LADDER）。按钮上直接是差价，不解释
+const upFen = (id) => (liveKey ? priceOf(id, { owned: Object.keys(ownRead().charts?.[liveKey] || {}) }) : SKUS[id].fen);
+const upgradable = (id) => !!SKUS[id] && !SKUS[id].early && !SKUS[id].days && upFen(id) < SKUS[id].fen;
 const priceLabel = (id) => {
   const sku = SKUS[id];
-  if (upgradable(id)) return yuan(sku.up.fen);
+  if (upgradable(id)) return yuan(upFen(id));
   if (sku.days === 30) return yuan(sku.fen) + " / 30 天";
   if (sku.days === 365) return yuan(sku.fen) + " / 1 年";
   if (sku.early) {
@@ -149,7 +153,7 @@ function SkuPack({ id, on, pick, have, within, apart }) {
   return html`<button type="button" role="radio" aria-checked=${have ? false : on} aria-label=${`${sku.name} ${have ? "已有" : priceLabel(id)}${sku.has ? `，含${sku.has}` : ""}`} className=${"acct-pack" + (apart ? " pack-apart" : "") + (within ? " pack-within" : "")} disabled=${have || undefined} onClick=${() => { if (!have) pick(id); }}>
     <i aria-hidden="true"></i>
     <span><b>${sku.name}</b></span>
-    <em>${have ? "已有" : sku.early || sku.up ? priceLabel(id) : yuan(sku.fen)}</em>
+    <em>${have ? "已有" : sku.early || upgradable(id) ? priceLabel(id) : yuan(sku.fen)}</em>
   </button>`;
 }
 
@@ -537,7 +541,7 @@ function BuyDialog() {
   useEffect(() => {
     if (!paidReg?.chart) { setChartKey(null); return; }
     let stop = false;
-    chartKeyInBrowser(paidReg.chart).then((k) => { if (!stop) { liveKey = k; setChartKey(k); } });
+    chartKeyInBrowser(paidReg.chart).then((k) => { if (!stop) { setLiveKey(k); setChartKey(k); } });
     return () => { stop = true; };
   }, [o?.id, tick]);
   const have = (id) => !!(chartKey && id !== "pair" && ONCE.includes(id) && covers(ownRead(), chartKey, id));
@@ -653,7 +657,7 @@ function BuyDialog() {
   const sku = SKUS[pick];
   const done = phase === "done";
   const waiting = phase === "wait";
-  const fen = slip?.fen ?? (sku.early ? priceOf("yearBook", { second: bookSecond() }) : upgradable(pick) ? sku.up.fen : sku.fen);
+  const fen = slip?.fen ?? (sku.early ? priceOf("yearBook", { second: bookSecond() }) : upgradable(pick) ? upFen(pick) : sku.fen);
   return html`<div className=${"buy-dlg" + (done ? " is-done" : "")}>
     <div className="buy-ss" style=${maskStyle("shanshui-card.webp", "right top")} aria-hidden="true"></div>
     <h2 className="acct-title">${find ? "找回订单" : step === 1 ? "定价" : done ? "已开通" : (direct ? (SKUS[o.id].pay || "付款") : "付款")}</h2>

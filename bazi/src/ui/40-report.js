@@ -621,7 +621,7 @@ function useYearBookKey(data, rep) {
   const [key, setKey] = useState(null);
   useEffect(() => {
     let stop = false;
-    chartKeyInBrowser(chartOf(data, rep)).then((k) => { if (!stop) { liveKey = k; setKey(k); } });
+    chartKeyInBrowser(chartOf(data, rep)).then((k) => { if (!stop) { setLiveKey(k); setKey(k); } });
     return () => { stop = true; };
   }, [rep]);
   return key;

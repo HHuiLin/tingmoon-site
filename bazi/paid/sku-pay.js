@@ -3,7 +3,7 @@
 // 每台浏览器有自己的凭证，服务器只存摘要。换设备时凭订单号认领同一组购买，不用再买一次。
 import { overLimit } from "./account.js";
 import { allocOrderId, normOrderId } from "./order-id.js";
-import { CATALOG, LEGACY, priceOf, saleOpen } from "../engine/catalog.js";
+import { CATALOG, LEGACY, LADDER, priceOf, saleOpen } from "../engine/catalog.js";
 
 export const SKU_PACKS = Object.fromEntries(Object.entries(CATALOG).map(([id, p]) => [id, { name: p.name, fen: p.fen, member: !!p.days, slots: p.slots }]));
 
@@ -82,8 +82,8 @@ export async function createSkuOrder(env, { sku, chartKey, holder }) {
   const now = Number(env.TEST_NOW_MS) || Date.now();
   if (env.PAID_PREVIEW !== "1" && !saleOpen(sku, now)) return { status: 400, error: "这一项还没有开始" };
   const second = CATALOG[sku].second ? !!(await env.DB.prepare("SELECT 1 AS n FROM sku_orders WHERE holder_hash = ? AND sku = ? AND status = 'paid' AND IFNULL(chart_key, '') <> IFNULL(?, '')").bind(who.purse, sku, chartKey || null).first()) : false;
-  const upgrade = CATALOG[sku].up && chartKey ? (await paidSkus(env, holder, chartKey)).some((s) => CATALOG[sku].up.from.includes(s)) : false;
-  const fen = priceOf(sku, { nowMs: now, second, upgrade });
+  const owned = LADDER.includes(sku) && chartKey ? await paidSkus(env, holder, chartKey) : [];
+  const fen = priceOf(sku, { nowMs: now, second, owned });
   // 家人包买的是次数，用的时候才选命盘，不绑在下单时这一张上。
   const key = SKU_PACKS[sku].slots ? null : chartKey || null;
   const hash = who.purse;
@@ -111,7 +111,7 @@ export async function createSkuOrder(env, { sku, chartKey, holder }) {
 export function priceNote(sku, fen) {
   const p = CATALOG[sku];
   if (!p) return "";
-  if (p.up?.fen === fen) return "补差价";
+  if (LADDER.includes(sku) && fen < p.fen) return "补差价";
   if (p.second === fen) return "第二本";
   if (p.early?.fen === fen) return "预售价";
   return "";

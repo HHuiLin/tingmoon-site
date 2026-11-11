@@ -215,6 +215,17 @@ const lifeBase = await bookOrder(L2, "book"); await grantSkuOrder(env, lifeBase.
 const lifeUp = await bookOrder(L2, "life", lifeOpen);
 ok("买过全部大运补差价 ¥138.1", lifeUp.order?.fen === 13810, JSON.stringify(lifeUp));
 ok("差价只算同一张盘", (await bookOrder(L2, "life", lifeOpen, "e5".repeat(32))).order?.fen === 19800);
+// 阶梯上每一档都能补差价：原价减去这张盘已买最高那一档的原价
+const U1 = "a7".repeat(16), U2 = "b7".repeat(16);
+const upPlate = await bookOrder(U1, "plate"); await grantSkuOrder(env, upPlate.order.id);
+ok("买过完整命盘，现在这段大运补差价 ¥20", (await bookOrder(U1, "decade")).order?.fen === 2000);
+ok("买过完整命盘，全部大运补差价 ¥50", (await bookOrder(U1, "book")).order?.fen === 5000);
+ok("买过完整命盘，一生命书补差价 ¥188.1", (await bookOrder(U1, "life", lifeOpen)).order?.fen === 18810);
+const upDecade = await bookOrder(U2, "decade"); await grantSkuOrder(env, upDecade.order.id);
+ok("买过现在这段大运，全部大运补差价 ¥30", (await bookOrder(U2, "book")).order?.fen === 3000);
+ok("买过现在这段大运，一生命书补差价 ¥168.1", (await bookOrder(U2, "life", lifeOpen)).order?.fen === 16810);
+ok("合盘不补差价", (await bookOrder(U2, "pair")).order?.fen === 2990);
+ok("完整命盘是最低一档，没有差价", (await bookOrder("c7".repeat(16), "plate")).order?.fen === 990);
 const lifePeeked = (await post("life", { peek: true, holder: undefined, dayun: fullDayun })).json.content;
 ok("没买一生命书只有开头、目录和字数", lifePeeked.lines.length > 0 && lifePeeked.lines.every((l) => l.length <= 48) && lifePeeked.toc.length === 4 && !lifePeeked.chapters && lifePeeked.size.life > 0);
 ok("没买一生命书不给全文", (await post("life", { holder: undefined, dayun: fullDayun })).json.need === "sku");

@@ -141,7 +141,7 @@ ok("过期的月会员不再算开通", !(await holderHasPaid({ DB }, expH, ["mo
 const live = (await hit("sku-order", { sku: "month", holder: expH }, { e: { DB } })).json.order;
 const liveGrant = (await hit("grant", { orderId: live.id }, { auth: env.ADMIN_TOKEN })).json;
 ok("开通会员时告诉机器人商品名和到期时间", liveGrant.granted === true && liveGrant.name === "月会员" && liveGrant.until > Date.now() + 29 * 86400000);
-ok("通知机器人时写明补差价、第二本和预售价", priceNote("life", 13810) === "补差价" && priceNote("yearBook", 8800) === "第二本" && priceNote("yearBook", 9800) === "预售价" && priceNote("month", 2490) === "");
+ok("通知机器人时写明补差价、第二本和预售价", priceNote("life", 13810) === "补差价" && priceNote("decade", 2000) === "补差价" && priceNote("book", 3000) === "补差价" && priceNote("decade", 2990) === "" && priceNote("pair", 2990) === "" && priceNote("yearBook", 8800) === "第二本" && priceNote("yearBook", 9800) === "预售价" && priceNote("month", 2490) === "");
 const paidAt = Date.parse((await DB.prepare("SELECT paid_at FROM sku_orders WHERE id = ?").bind(live.id).first()).paid_at);
 ok("月会员从开通那天算 30 天", (await hit("sku-mine", { holder: expH })).json.mine?.memberUntil === paidAt + 30 * 86400000 && (await hit("sku-mine", { holder: expH })).json.mine?.tier === "month");
 const monthSeen = (await read({ holder: expH })).json.content;
