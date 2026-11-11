@@ -85,3 +85,10 @@
 .shanshui { width: 100%; background: var(--ink-2); pointer-events: none; }
 .lock { position: relative; overflow: hidden; padding-bottom: 148px; }
 .lock-ss { position: absolute; left: 0; right: 0; bottom: 0; height: 140px; opacity: .75; }
+/* 本机出图页 /#haibao */
+.haibao { max-width: 72rem; margin: 0 auto; padding: 32px 16px 64px; }
+.haibao-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 24px; }
+.haibao figure { margin: 0; }
+.haibao img { width: 100%; display: block; border-radius: 6px; }
+.haibao figcaption { margin-top: 8px; font-size: .9rem; }
+.haibao a { color: var(--copper); }

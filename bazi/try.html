@@ -805,6 +805,13 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .shanshui { width: 100%; background: var(--ink-2); pointer-events: none; }
 .lock { position: relative; overflow: hidden; padding-bottom: 148px; }
 .lock-ss { position: absolute; left: 0; right: 0; bottom: 0; height: 140px; opacity: .75; }
+/* 本机出图页 /#haibao */
+.haibao { max-width: 72rem; margin: 0 auto; padding: 32px 16px 64px; }
+.haibao-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 24px; }
+.haibao figure { margin: 0; }
+.haibao img { width: 100%; display: block; border-radius: 6px; }
+.haibao figcaption { margin-top: 8px; font-size: .9rem; }
+.haibao a { color: var(--copper); }
 /* 账号和额度 */
 .acct-chip { position: relative; margin-left: auto; }
 .acct-chip b { font-weight: 700; color: var(--copper); }
@@ -5506,10 +5513,17 @@ function vertCols(t) {
 function shareCards(data, rep) {
   const g = rep.geju, gan = data.result.pillars.day.gan, t = GEJU_TEXT[g.god];
   return [
-    { key: "summary", label: "性格", gan, me: rep.me, title: t.title, text: t.trait + (g.combo ? COMBO_TEXT[g.combo] : ""),
-      hook: "扫码，看看你是哪一种", url: siteLink(), copy: `八字说我是“${t.title}”，有点准。你是哪一种？` },
+    { key: "summary", label: "性格", gan, me: rep.me, title: t.title, url: siteLink(), copy: `八字说我是“${t.title}”，有点准。你是哪一种？` },
   ];
 }
+
+// 十个日主各一张的海报（小红书、朋友圈的系列图）：一句话、日主印章、二维码，版式和上面的分享图是同一套。
+// 句子写的是这个日主的人，按逗号断成两列。二维码用不带邀请码的首页地址
+const STEM_LINE = {
+  甲: "站得直，也替人挡风", 乙: "看着柔软，其实很韧", 丙: "心热，照着身边的人", 丁: "不声不响，一直亮着", 戊: "话不多，靠得住",
+  己: "把身边的人，照顾好", 庚: "说到做到，讲义气", 辛: "讲究，也经得起打磨", 壬: "心宽，走得远", 癸: "细心，懂人不说破",
+};
+const stemCards = () => [...GAN].map((gan) => ({ key: gan, label: `日主-${gan}`, gan, me: ganEl(gan), title: STEM_LINE[gan], url: "https://bazi.tingmoon.com/" }));
 
 // 按字折行；标点不放到行首，挤在上一行末尾
 function wrapText(ctx, text, maxW) {
@@ -5523,9 +5537,9 @@ function wrapText(ctx, text, maxW) {
   return lines;
 }
 
-// 分享图的画法：国风底图 + 一句大字 + 一句性格 + 左下角日主印章 + 右下角二维码。
+// 分享图的画法：国风底图 + 一句大字 + 左下角日主印章 + 右下角二维码。只留这三样，不加小标题、说明和邀请语。
 // 底图按日主五行挑（share/art-*.jpg），印章按日主天干挑（share/seal-*.png，在 Figma「八字印章纹理」里一枚枚加的磨损）。
-// 图上不放“你会……吗？”这种问自己的话，只放对外展示的文案。颜色克制：大字用跟着底图走的哑色，金色只留给细线和小字。
+// 颜色克制：大字用跟着底图走的哑色。
 const SHARE_ART = {
   水: { src: "share/art-shui.jpg", txt: "#F9F4DC", gold: "#d2ae78", h1: "#EFEBDD", h2: "#CFCDC4" },
   木: { src: "share/art-mu.jpg", txt: "#F9F4DC", gold: "#d6b983", h1: "#EEF0DA", h2: "#C9D0B4" },
@@ -5570,24 +5584,13 @@ async function drawCard(card) {
   const spacing = (px) => { if ("letterSpacing" in x) x.letterSpacing = `${px}px`; };
   x.drawImage(bg, 0, 0, W, H);
 
-  // 左上：一道金线 + 小标题
-  x.fillStyle = A.gold; x.globalAlpha = 0.7; x.fillRect(M, 122, 56, 1.5); x.globalAlpha = 1;
-  x.font = `400 24px ${SERIF}`; spacing(8); x.textBaseline = "middle";
-  x.fillText(`八字　${card.label}`, M + 72, 123);
-
   // 大字：按意思断行，字号按最长那行算，不超出画面
   const lines = vertCols(card.title), most = Math.max(...lines.map((l) => l.length));
-  const FS = Math.min(122, Math.floor((W - M * 2) / (most * 1.1))), LH = FS * 1.35, top = 300;
+  const FS = Math.min(122, Math.floor((W - M * 2) / (most * 1.1))), LH = FS * 1.35, top = 240;
   const g = x.createLinearGradient(0, top, 0, top + LH * lines.length);
   g.addColorStop(0, A.h1); g.addColorStop(1, A.h2);
   x.fillStyle = g; x.font = `500 ${FS}px ${SERIF}`; spacing(FS * 0.08); x.textBaseline = "top";
   lines.forEach((l, k) => x.fillText(l, M - 4, top + k * LH));
-
-  // 一句性格
-  let y = top + LH * lines.length + 60;
-  x.fillStyle = A.txt; x.globalAlpha = 0.92; x.font = `400 30px ${SERIF}`; spacing(4);
-  for (const l of wrapText(x, card.text, 560)) { x.fillText(l, M + 2, y); y += 57; }
-  x.globalAlpha = 1;
 
   // 左下：日主印章，像落款
   x.save();
@@ -5596,8 +5599,8 @@ async function drawCard(card) {
   x.drawImage(seal, -sw / 2, -sh / 2, sw, sh);
   x.restore();
 
-  // 右下：二维码放在一张浅色小笺上，下面两行邀请 + 网址
-  const Q = 152, qx = W - M - Q, qy = H - 100 - 234;
+  // 右下：二维码放在一张浅色小笺上，和印章底边对齐
+  const Q = 168, qx = W - M - Q, qy = H - 90 - Q;
   x.fillStyle = "#F4ECDA"; x.beginPath(); x.roundRect(qx, qy, Q, Q, 6); x.fill();
   if (window.qrcode) {
     const q = qrcode(0, "M"); q.addData(card.url); q.make();
@@ -5605,12 +5608,24 @@ async function drawCard(card) {
     x.fillStyle = "#1E1E1E";
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) x.fillRect(qx + 10 + c * cell, qy + 10 + r * cell, cell + 0.4, cell + 0.4);
   }
-  x.textAlign = "center"; x.textBaseline = "top";
-  x.fillStyle = A.txt; x.globalAlpha = 0.88; x.font = `400 18px ${SERIF}`; spacing(2);
-  [card.hook.slice(0, 5), card.hook.slice(5)].forEach((l, k) => x.fillText(l, qx + Q / 2, qy + Q + 14 + k * 27));
-  x.globalAlpha = 1; x.fillStyle = A.gold; x.font = `400 14px Georgia, serif`; spacing(1);
-  x.fillText("bazi.tingmoon.com", qx + Q / 2, qy + Q + 14 + 2 * 27 + 6);
   return cv;
+}
+
+// 十张日主海报，只在本机打开（/#haibao），用来出系列图：每张能单独保存，文件名带日主
+function PosterSet() {
+  const [imgs, setImgs] = useState([]);
+  useEffect(() => {
+    let live = true;
+    (async () => { for (const c of stemCards()) { const cv = await drawCard(c); if (!live) return; setImgs((a) => [...a, { c, url: cv.toDataURL("image/png") }]); } })();
+    return () => { live = false; };
+  }, []);
+  return html`<main className="haibao">
+    <h1>日主海报</h1>
+    <div className="haibao-grid">${imgs.map(({ c, url }) => html`<figure key=${c.gan}>
+      <img src=${url} alt=${`${c.gan}：${c.title}`} />
+      <figcaption><a href=${url} download=${`临听月-日主-${c.gan}.png`}>保存${c.gan}</a></figcaption>
+    </figure>`)}</div>
+  </main>`;
 }
 
 const canShareFiles = (() => {
@@ -6202,7 +6217,9 @@ function App() {
   <//>`;
 }
 
-ReactDOM.createRoot(document.getElementById("root")).render(html`<${App} />`);
+// /#haibao：十张日主海报，只在本机给自己出图用，线上照常是试算页
+const posterOnly = ["localhost", "127.0.0.1"].includes(location.hostname) && location.hash === "#haibao";
+ReactDOM.createRoot(document.getElementById("root")).render(posterOnly ? html`<${PosterSet} />` : html`<${App} />`);
 // 界面脚本打包：结束
 </script>
 <!-- 引擎打包：开始（由 tools/inline-engine.mjs 生成，不要手改） -->

@@ -205,4 +205,6 @@ function App() {
   <//>`;
 }
 
-ReactDOM.createRoot(document.getElementById("root")).render(html`<${App} />`);
+// /#haibao：十张日主海报，只在本机给自己出图用，线上照常是试算页
+const posterOnly = ["localhost", "127.0.0.1"].includes(location.hostname) && location.hash === "#haibao";
+ReactDOM.createRoot(document.getElementById("root")).render(posterOnly ? html`<${PosterSet} />` : html`<${App} />`);
