@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Miniflare } from "miniflare";
 import { checkContent, makeCharts } from "./check-content.mjs";
-import { CATALOG, OPEN_BY, opensWith } from "../engine/catalog.js";
+import { CATALOG, LEGACY, OPEN_BY, opensWith } from "../engine/catalog.js";
 import { themesFor, themesFull, todayOf, dayOfYear } from "../paid/themes-full.js";
 import { Phenology } from "../engine/tyme4ts.js";
 import { BOOKS } from "../server/shelf-books.js";
@@ -74,9 +74,10 @@ ok("重合超过门槛能发现", sameEveryBook.some((p) => p.includes("重合�
 
 // 开通规则：把改动前的写法留在这里，所有组合都要一样
 const once = ["plate", "year", "themes", "decade", "book"];
+// 2026-11-11 起新开的月会员只含今天和近期关系；之前按 ¥39.9 开通的（monthOld）照旧
 const old = (c, tier, id) => {
-  const month = tier === "month", legacy = tier === "year";
-  if (id === "today" || id === "month") return month || legacy;
+  const month = tier === "monthOld", legacy = tier === "year";
+  if (id === "today" || id === "month") return month || legacy || tier === "month";
   if (id === "plate") return month || !!(c.plate || c.themes || c.decade || c.book);
   if (id === "year") return month || legacy || !!(c.year || c.themes || c.decade || c.book);
   if (id === "themes") return month || !!(c.themes || c.decade || c.book);
@@ -90,7 +91,7 @@ const covers = new Function("tierOf", "CATALOG", "opensWith", `${body}; return c
 let same = true;
 for (let mask = 0; mask < 32; mask++) {
   const c = Object.fromEntries(once.filter((_, i) => mask & (1 << i)).map((k) => [k, 1]));
-  for (const tier of ["free", "month", "year"]) {
+  for (const tier of ["free", "month", "monthOld", "year"]) {
     for (const id of [...once, "today", "month", "nothing"]) {
       if (covers({ tier, charts: { k: c } }, "k", id) !== old(c, tier, id)) same = false;
     }
@@ -98,7 +99,7 @@ for (let mask = 0; mask < 32; mask++) {
 }
 ok("页面的开通规则和改动前完全一致", same);
 ok("合盘按命盘单独算", covers({ pairs: { k: 1 } }, "k", "pair") === true && covers({ pairs: { k: 1 } }, "x", "pair") === false);
-ok("OPEN_BY 里的项目都在目录里", Object.values(OPEN_BY).flat().every((s) => CATALOG[s]));
+ok("OPEN_BY 里的项目都在目录里", Object.values(OPEN_BY).flat().every((s) => CATALOG[s] || LEGACY[s]));
 
 const full = {
   career: { a: "正文" }, wealth: { a: "正文" }, love: { a: "正文" }, people: { a: "正文" },
@@ -106,14 +107,14 @@ const full = {
   stages: [{ now: true, text: "这一段" }, { now: false, text: "另一段" }], combos: "组合", comfort: "长信",
 };
 let serverSame = true;
-const skuNames = [...once, "month", "yearMember"];
-for (let mask = 0; mask < 128; mask++) {
+const skuNames = [...once, "month", "monthOld", "yearMember"];
+for (let mask = 0; mask < 256; mask++) {
   const skus = skuNames.filter((_, i) => mask & (1 << i));
   const set = new Set(skus);
-  const month = set.has("month"), legacy = set.has("yearMember"), book = set.has("book");
+  const month = set.has("monthOld"), legacy = set.has("yearMember"), book = set.has("book");
   const decade = book || month || set.has("decade"), themes = decade || set.has("themes"), year = themes || legacy || set.has("year");
   const out = themesFor(full, skus);
-  const good = (out.months === full.months) === year && (out.today === full.today) === (month || legacy) && (out.career === full.career) === themes
+  const good = (out.months === full.months) === year && (out.today === full.today) === (month || legacy || set.has("month")) && (out.career === full.career) === themes
     && (out.combos === "组合") === book && (book ? out.stages === full.stages : decade ? out.stages.length === 1 && out.stages[0] === full.stages[0] : true);
   if (!good) serverSame = false;
 }
@@ -292,7 +293,12 @@ await buyAs(h1, "plate"); await buyAs(h2, "decade"); await buyAs(h3, "month"); a
 const full1 = await plateFor2(h1);
 ok("买过完整命盘看到全文", full1.cards?.[0]?.say && full1.cards[0].here && Array.isArray(full1.rels) && Array.isArray(full1.sha));
 ok("买过现在这段能看完整命盘", (await plateFor2(h2)).cards?.length > 0);
-ok("月会员能看完整命盘", (await plateFor2(h3)).cards?.length > 0);
+ok("¥24.9 月会员看不到完整命盘", !((await plateFor2(h3)).cards?.length > 0));
+const h5 = "55".repeat(16);
+const o5 = await createSkuOrder(env, { sku: "month", chartKey: key, holder: h5 });
+await env.DB.prepare("UPDATE sku_orders SET amount_fen = 3990 WHERE id = ?").bind(o5.order.id).run();
+await grantSkuOrder(env, o5.order.id);
+ok("¥39.9 开通的月会员照旧能看完整命盘", (await plateFor2(h5)).cards?.length > 0);
 ok("只有年会员仍只给开头", !(await plateFor2(h4)).cards);
 const bookSize = (await post("themes", { holder })).json.content.size;
 ok("全部大运的字数已含完整命盘", bookSize.book > 0 && bookSize.book - full1.size.plate > 0 && full1.size.plate > 0);

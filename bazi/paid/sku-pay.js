@@ -3,7 +3,7 @@
 // 每台浏览器有自己的凭证，服务器只存摘要。换设备时凭订单号认领同一组购买，不用再买一次。
 import { overLimit } from "./account.js";
 import { allocOrderId, normOrderId } from "./order-id.js";
-import { CATALOG, priceOf, saleOpen } from "../engine/catalog.js";
+import { CATALOG, LEGACY, priceOf, saleOpen } from "../engine/catalog.js";
 
 export const SKU_PACKS = Object.fromEntries(Object.entries(CATALOG).map(([id, p]) => [id, { name: p.name, fen: p.fen, member: !!p.days, slots: p.slots }]));
 
@@ -31,16 +31,17 @@ function memberState(rows, now = Date.now()) {
   let sku = "";
   let start = 0;
   let id = "";
+  let old = false;
   const list = rows.filter((r) => MEMBER_DAYS[r.sku] && r.paid_at).sort((a, b) => String(a.paid_at).localeCompare(String(b.paid_at)));
   for (const row of list) {
     const paid = Date.parse(row.paid_at);
     if (!Number.isFinite(paid)) continue;
     const from = Math.max(until, paid);
     const end = from + MEMBER_DAYS[row.sku] * DAY;
-    if (now >= from && now < end) { sku = row.sku; start = from; id = row.id || ""; }
+    if (now >= from && now < end) { sku = row.sku; start = from; id = row.id || ""; old = row.sku === "month" && row.amount_fen >= LEGACY.monthOld.fen; }
     until = end;
   }
-  return { until, sku, start, id };
+  return { until, sku, start, id, old };
 }
 
 // 凭一张已开通的订单，把这台设备并进那一组。原来的设备还能看，之后两边新买的也在一起。
@@ -162,11 +163,12 @@ export async function pendingSkuOrders(env) {
 export async function paidSkus(env, holder, chartKey) {
   const who = await holderPurse(env, holder);
   if (!who) return [];
-  const { results } = await env.DB.prepare(`SELECT id, sku, paid_at FROM sku_orders WHERE holder_hash = ? AND status = 'paid' AND (sku IN (${MEMBER_SQL}) OR chart_key = ?)`).bind(who.purse, chartKey || "").all();
+  const { results } = await env.DB.prepare(`SELECT id, sku, paid_at, amount_fen FROM sku_orders WHERE holder_hash = ? AND status = 'paid' AND (sku IN (${MEMBER_SQL}) OR chart_key = ?)`).bind(who.purse, chartKey || "").all();
   const mem = memberState(results);
   const skus = results.filter((r) => !MEMBER_DAYS[r.sku]).map((r) => r.sku);
   if (chartKey && await env.DB.prepare("SELECT 1 AS n FROM sku_slots WHERE holder_hash = ? AND chart_key = ?").bind(who.purse, chartKey).first()) skus.push("book");
   if (mem.until > Date.now() && mem.sku) skus.push(mem.sku);
+  if (mem.until > Date.now() && mem.old) skus.push("monthOld");
   return [...new Set(skus)];
 }
 
@@ -185,7 +187,7 @@ export async function holderHasPaid(env, holder, skus, chartKeys) {
     if (results.length) return true;
   }
   if (!member.length) return false;
-  const { results } = await env.DB.prepare(`SELECT sku, paid_at FROM sku_orders WHERE holder_hash = ? AND status = 'paid' AND sku IN (${MEMBER_SQL}) ORDER BY paid_at`).bind(who.purse).all();
+  const { results } = await env.DB.prepare(`SELECT sku, paid_at, amount_fen FROM sku_orders WHERE holder_hash = ? AND status = 'paid' AND sku IN (${MEMBER_SQL}) ORDER BY paid_at`).bind(who.purse).all();
   const mem = memberState(results);
   if (!(mem.until > Date.now()) || !mem.sku) return false;
   return member.includes(mem.sku);
@@ -207,7 +209,7 @@ export async function skuMine(env, { holder } = {}) {
   for (const row of used.results) charts[row.chart_key] = { ...(charts[row.chart_key] || {}), book: 1 };
   const mem = memberState(results);
   const tierName = { month: "month", yearMember: "year" };
-  const tier = mem.until > Date.now() && mem.sku ? (tierName[mem.sku] || "") : "";
+  const tier = mem.until > Date.now() && mem.sku ? (mem.old ? "monthOld" : tierName[mem.sku] || "") : "";
   const slotsTotal = results.reduce((n, r) => n + (SKU_PACKS[r.sku]?.slots || 0), 0);
   return { mine: { memberUntil: mem.until, tier, slotsLeft: Math.max(0, slotsTotal - used.results.length), slotsTotal, charts, pairs, bookGift: bookGiftLeft(results) } };
 }

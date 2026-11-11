@@ -79,7 +79,8 @@ function covers(s, key, id) {
   const chart = (s.charts || {})[key] || {};
   const owned = new Set(Object.keys(chart).filter((k) => chart[k] && !CATALOG[k]?.days));
   const tier = tierOf(s);
-  if (tier === "month") owned.add("month");
+  if (tier === "month" || tier === "monthOld") owned.add("month");
+  if (tier === "monthOld") owned.add("monthOld");
   if (tier === "year") owned.add("yearMember");
   if ((s.pairs || {})[key]) owned.add("pair");
   return opensWith(owned, id);
