@@ -6,7 +6,7 @@ import {
   PACKS, COSTS, SUPPORT_URL, giftOn, giveWelcome, accountOpen, normEmail, passBad, newPass, passOk, loginLocked, noteLogin, loginBlocked, noteLoginFail, clearLoginFails, sendNotice, endOtherSessions, startSession, endSession, currentUser,
   sendCode, useCode, createOrder, grantOrder, revokeOrder, claimOrder, cancelOrder, pendingOrders, findOrder, clientIp, overLimit, accountView, sameSecret, recordInvite, redeemInvite,
 } from "../../../paid/account.js";
-import { createSkuOrder, claimSkuOrder, cancelSkuOrder, skuStatus, pendingSkuOrders, findSkuOrder, grantSkuOrder, closeSkuOrder, normSkuId, lookupSkuOrder, skuMine, spendSlot, spendBookGift, saveSkuEmail, skuGrantInfo } from "../../../paid/sku-pay.js";
+import { createSkuOrder, claimSkuOrder, cancelSkuOrder, skuStatus, pendingSkuOrders, findSkuOrder, grantSkuOrder, closeSkuOrder, normSkuId, lookupSkuOrder, skuMine, spendSlot, spendBookGift, saveSkuEmail, skuGrantInfo, askLink } from "../../../paid/sku-pay.js";
 import { originOkFor, corsHeaders } from "../../../server/origin.js";
 
 const MAX_BODY = 2048;
@@ -235,6 +235,7 @@ async function handle({ request, env, params }) {
     if (await overLimit(env, action, clientIp(request) || "local", room)) return reply(429, { error: SLOW });
     const run = action === "sku-order" ? createSkuOrder : action === "sku-paid" ? claimSkuOrder : action === "sku-cancel" ? cancelSkuOrder : action === "sku-lookup" ? lookupSkuOrder : action === "sku-mine" ? skuMine : action === "sku-slot" ? spendSlot : action === "sku-gift" ? spendBookGift : action === "sku-email" ? saveSkuEmail : skuStatus;
     const r = await run(env, body);
+    if (r.order?.claimedAt && r.order.status === "pending" && action !== "sku-lookup") r.order.ask = await askLink(env, r.order.id);
     return r.error ? reply(r.status || 400, { error: r.error }) : reply(200, r);
   }
   if (!originOkFor(request, env)) return reply(403, { error: "来源不对" });

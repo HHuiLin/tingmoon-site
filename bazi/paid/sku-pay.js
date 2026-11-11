@@ -137,6 +137,17 @@ async function notify(env, row) {
   }
 }
 
+// 付款后等核对时给的 Telegram 链接：带上订单号和签名，机器人认出是这笔订单，不用再做验证题。
+// 签名用和机器人共用的 BAZI_BOT_SECRET；没设就只给普通链接。Telegram 的 start 参数最多 64 个字符。
+export async function askLink(env, orderId) {
+  const base = env.SUPPORT_URL || "https://t.me/LinTingMoon_bot";
+  if (!env.BAZI_BOT_SECRET || !/^TM[0-9A-Z]{6,30}$/.test(orderId)) return base;
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.BAZI_BOT_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`ask:${orderId}`)));
+  const sig = btoa(String.fromCharCode(...mac)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "").slice(0, 16);
+  return `${base}?start=o_${orderId}_${sig}`;
+}
+
 export async function claimSkuOrder(env, { id, holder }) {
   const row = await ownRow(env, id, holder);
   if (!row || row.status !== "pending") return { status: 404, error: "没有这张待付款的订单" };
@@ -145,7 +156,7 @@ export async function claimSkuOrder(env, { id, holder }) {
     const r = await env.DB.prepare("UPDATE sku_orders SET claimed_at = ? WHERE id = ? AND claimed_at IS NULL AND status = 'pending'").bind(now, row.id).run();
     if (r.meta.changes) await notify(env, row);
   }
-  return { ok: true };
+  return { ok: true, ask: await askLink(env, row.id) };
 }
 
 export async function cancelSkuOrder(env, { id, holder }) {
