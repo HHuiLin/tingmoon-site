@@ -12,7 +12,12 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const designCss = () => readFileSync(join(root, "../assets/sheji.css"), "utf8").replace(/\r/g, "");
 const DESIGN = { start: "/* 设计：开始（由 tools/build-ui.mjs 从 assets/sheji.css 拼入，不要手改） */", end: "/* 设计：结束 */" };
-const EXTRA = ["legal.html", "admin.html"];
+const EXTRA = ["legal.html", "admin.html", "ci.html"];
+// 词典页 ci.html 的词条从 engine/terms.js 写进去，是静态的：不开脚本、搜索引擎和代理也读得到。一个词一个锚点（/ci#日主）
+const { TERMS } = await import("../engine/terms.js");
+const TERM_MARK = { start: "<!-- 词条：开始（由 tools/build-ui.mjs 从 engine/terms.js 生成，不要手改） -->", end: "<!-- 词条：结束 -->" };
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const termList = () => Object.entries(TERMS).map(([k, v]) => `<dt id="${esc(k)}">${esc(k)}</dt><dd>${esc(v)}</dd>`).join("\n");
 
 // 每一段：标记开始、标记结束、来源目录。要再拆别的部分，就在这里加一项
 const PARTS = [
@@ -43,7 +48,12 @@ export function buildUi({ check = false } = {}) {
     const prev = readFileSync(extra, "utf8");
     const a = prev.indexOf(DESIGN.start), b = prev.indexOf(DESIGN.end);
     if (a < 0 || b < a) throw new Error(`${page} 里找不到设计标记`);
-    const next = prev.slice(0, a + DESIGN.start.length) + "\n" + designCss() + "\n" + prev.slice(b);
+    let next = prev.slice(0, a + DESIGN.start.length) + "\n" + designCss() + "\n" + prev.slice(b);
+    if (page === "ci.html") {
+      const c = next.indexOf(TERM_MARK.start), d = next.indexOf(TERM_MARK.end);
+      if (c < 0 || d < c) throw new Error("ci.html 里找不到词条标记");
+      next = next.slice(0, c + TERM_MARK.start.length) + "\n" + termList() + "\n" + next.slice(d);
+    }
     if (next !== prev) {
       changed = true;
       if (!check) writeFileSync(extra, next);

@@ -45,7 +45,6 @@
 }
 .chart .none { color: var(--ink-3); }
 /* 大运流年页：三排可横向滑动的格子（大运 / 流年 / 流月），选中的那格朱色浅底，“现在”那格带小标 */
-#luck .who { margin-bottom: 14px; }
 .lk-block { margin-top: 22px; }
 .lk-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 8px; font-size: 1rem; letter-spacing: .1em; }
 .lk-strip { display: flex; gap: 6px; overflow-x: auto; padding: 22px 1px 8px; -webkit-overflow-scrolling: touch; }

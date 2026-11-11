@@ -61,18 +61,6 @@ function pairMeOf(ta, data, rep) {
     return { data: d, rep: buildReport(d.result, d.result.solarDate.year, d.result.currentYear) };
   } catch { return { data, rep }; }
 }
-// 邀请里的那一对：近三周只在「近期关系」里看。合盘页不再放这一段。
-let inviteNear = null;
-const setInviteNear = (next) => { inviteNear = next; dispatchEvent(new Event("bazi-invite-near")); };
-function useInviteNear() {
-  const [v, setV] = useState(inviteNear);
-  useEffect(() => {
-    const f = () => setV(inviteNear);
-    addEventListener("bazi-invite-near", f);
-    return () => removeEventListener("bazi-invite-near", f);
-  }, []);
-  return v;
-}
 const pillarKey = (chart) => ["year", "month", "day", "hour"].map((k) => {
   const p = chart?.pillars?.[k];
   return p ? p.gan + p.zhi : "-";
@@ -195,7 +183,7 @@ function usePairFull({ req, keyOf, relation, reset, tn, said }) {
   return { d, state, load };
 }
 
-// 没解锁时看到的：四柱、五行、大运，下面是合盘长文的购买。近期关系在单独的标签里
+// 没解锁时看到的：四柱、五行、大运，下面是合盘长文的购买。近期关系在合盘最上面（NearBlock）
 function PairOpen({ me, ta, tn }) {
   const els = ["木", "火", "土", "金", "水"];
   const pct = (rep, e) => Math.round((rep.wuxing.find((x) => x.element === e)?.share || 0) * 100);
@@ -551,15 +539,9 @@ function PairInvite({ id, data, rep, open, go }) {
     setBusy(false);
   };
   useEffect(() => { if (again && acct.user) { setAgain(false); join(); } }, [again, !!acct.user]);
-  useEffect(() => {
-    if (st.phase !== "result" || !st.j) return;
-    const j = st.j;
-    const mineSide = j.who === "a" ? j.a : j.b, other = j.who === "a" ? j.b : j.a;
-    setInviteNear({ id, charts: { a: mineSide.chart, b: other.chart }, relation: j.relation, tn: (st.rec && st.rec.alias) || other.name });
-  }, [st.phase, id, st.j, st.rec && st.rec.alias]);
   const remove = async () => {
     if (!confirm("删除这个邀请？对方填的内容也会一起删除，两个人都看不到了。")) return;
-    try { await pairApi(`/${id}/delete`, { token: st.rec.token }); pairForget(id); if (inviteNear?.id === id) setInviteNear(null); open(null); } catch (e) { setErr(e.message); }
+    try { await pairApi(`/${id}/delete`, { token: st.rec.token }); pairForget(id); open(null); } catch (e) { setErr(e.message); }
   };
   const note = (children) => html`<div className="sample-note" style=${{ marginTop: 16 }}>${children}</div>`;
   const fillMine = () => go("main");
@@ -605,7 +587,8 @@ function PairInvite({ id, data, rep, open, go }) {
   // 对方没填称呼时，服务器给的是“你的朋友”“对方”这类默认的；这里允许自己起一个，只存在这台设备上，下次进来还在
   const alias = st.rec.alias || "";
   const saveAlias = (v) => { const rec = { ...st.rec, alias: v.trim().slice(0, 10) }; pairRemember(rec); setSt({ ...st, rec }); };
-  return html`<${PairResult} me=${personOfChart(mineSide.chart, "你")} ta=${personOfChart(other.chart, alias || other.name)} relation=${j.relation}
+  return html`<${React.Fragment}><${NearBlock} charts=${{ a: mineSide.chart, b: other.chart }} relation=${j.relation} tn=${alias || other.name} reset=${id + (alias || other.name)} />
+  <${PairResult} me=${personOfChart(mineSide.chart, "你")} ta=${personOfChart(other.chart, alias || other.name)} relation=${j.relation}
       req=${(spend, rel, peek) => pairApi(`/${id}/full`, { token: st.rec.token, relation: rel, spend, ...(peek ? { peek: true } : {}) })}
       keyOf=${async () => [await pairKey(mineSide.chart, other.chart), await sha256Hex("pair|invite|" + id), await chartKeyInBrowser(mineSide.chart), await chartKeyInBrowser(other.chart)]}
       top=${html`<${React.Fragment}>    <label className="pm-label" style=${{ margin: "0 0 14px" }}>给 TA 起个称呼（只存在这台设备上）
@@ -617,7 +600,7 @@ function PairInvite({ id, data, rep, open, go }) {
       ${j.who === "a" && html`<${Button} danger onClick=${remove}>删除这份合盘<//>`}
     </div>
     ${err && html`<${Alert} type="error" message=${err} showIcon style=${{ marginTop: 14 }} />`}
-  <//>`;
+  <//><//>`;
 }
 
 // 没有邀请编号时的合盘首页：选关系，选“TA 在身边”还是“TA 不在身边”
@@ -640,6 +623,8 @@ function PairHere({ data, rep, open, go }) {
     const me = pairMeOf(ta, data, rep);
     const chartA = chartOf(me.data, me.rep), chartB = chartOf(ta, taRep);
     return html`<${React.Fragment}><a className="back-link" href="#pair" onClick=${(e) => { e.preventDefault(); setMode(null); saveTa(null); scrollTo({ top: 0 }); }}>‹ 返回合盘首页</a>
+      <${NearBlock} charts=${{ a: chartA, b: chartB }} relation=${relation} tn=${ta.name?.trim() || "TA"}
+        reset=${[relation, pillarKey(chartA), ta.input.year, ta.input.month, ta.input.day, ta.input.sex, ta.input.time && ta.input.time.hour, ta.name].join("|")} />
       <${PairResult} me=${personOfData(me.data, me.rep, "你")} ta=${personOfData(ta, taRep, ta.name?.trim() || "TA")} relation=${relation} onRelation=${saveRel}
         top=${me.data !== data && html`<p className="cap">这份用的是 ${birthText(me.data.input)}的命盘</p>`}
         req=${(spend, rel, peek) => pairApi("/full", { relation: rel, a: chartA, b: chartB, spend, ...(peek ? { peek: true } : {}) })}
@@ -682,39 +667,13 @@ function PairList({ list, open, openTa, removeTa, meNow }) {
   </div>`;
 }
 
-function NearInvite({ invite }) {
-  return html`<${React.Fragment}>
-    <h3>${invite.tn}</h3>
-    <${NearBody} charts=${invite.charts} relation=${invite.relation} tn=${invite.tn} reset=${invite.id + invite.tn} />
-  <//>`;
-}
-
-function NearPage({ data, rep }) {
-  const { ta, relation, saveTa, saveRel } = usePairTa();
-  const invite = useInviteNear();
-  useRememberTa(ta, relation, data);
-  const toSide = () => document.querySelector(".side")?.scrollIntoView({ behavior: "smooth" });
-  if (data.sample) return html`<section id="near">
-    <h2>近期关系</h2>
-    <div className="sample-note" style=${{ marginTop: 16 }}>
-      <p>先排出你自己的命盘。</p>
-      <${Button} onClick=${toSide}>填我的出生信息<//>
-    </div>
-  </section>`;
-  const taRep = ta && buildReport(ta.result, ta.result.solarDate.year, ta.result.currentYear);
-  const me = pairMeOf(ta, data, rep);
-  const charts = taRep && { a: chartOf(me.data, me.rep), b: chartOf(ta, taRep) };
-  const showInvite = invite && !(charts && pillarKey(charts.b) === pillarKey(invite.charts.b));
-  const who = ta && [relation, pillarKey(charts.a), ta.input.year, ta.input.month, ta.input.day, ta.input.sex, ta.input.time && ta.input.time.hour, ta.name].join("|");
-  return html`<section id="near">
-    <h2>近期关系</h2>
-    ${charts ? html`<${React.Fragment}>
-      <${PairRelation} relation=${relation} onChange=${saveRel} label="按这种关系来读" />
-      <${NearBody} charts=${charts} relation=${relation} tn=${ta.name?.trim() || "TA"} reset=${who} />
-      <div className="pm-actions"><${Button} onClick=${() => saveTa(null)}>再看一个人<//></div>
-    <//>` : showInvite ? html`<${NearInvite} invite=${invite} />` : html`<${BirthForm} ta submit="看近期关系" onResult=${saveTa} />`}
-    ${charts && showInvite && html`<${NearInvite} invite=${invite} />`}
-  </section>`;
+// 近期关系放在合盘最上面：每周更新，回来看的人先看到它；下面的合盘长文读一遍就够。
+// 当面填的和打开的邀请都用这一块。关系、换人在下面的合盘里选
+function NearBlock({ charts, relation, tn, reset }) {
+  return html`<div id="near" className="near-part">
+    <h3>你和${tn}的近期关系</h3>
+    <${NearBody} charts=${charts} relation=${relation} tn=${tn} reset=${reset} />
+  </div>`;
 }
 
 function PairPage({ data, rep, go }) {

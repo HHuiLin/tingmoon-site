@@ -271,15 +271,17 @@ function ChartPage({ data, rep }) {
     { key: "cg", row: html`<${Term} t="藏干" />`, ...cell(hidden) },
     { key: "sha", row: html`<${Term} t="神煞" />`, ...cell(marks) },
   ];
-  // 表免费。藏干旁边是这一字的支神，神煞按这一柱列全。下面三块字是单次「完整命盘」。
+  // 表免费。藏干旁边是这一字的支神，神煞按这一柱列全。三块字是单次「完整命盘」，在页面最下面（ChartWordsPart）。
   return html`
   <section id="chart">
     <h2>完整命盘</h2>
     <${Who} data=${data} />
     <${Table} className="chart" size="small" bordered columns=${cols} dataSource=${rows} pagination=${false} tableLayout="fixed" />
-    <${ChartWords} data=${data} rep=${rep} />
   </section>`;
 }
+
+// 逐柱解释（单次「完整命盘」）：放在完整命盘页最下面，四柱表和大运流年在它上面。表和大运会常回来看，长文读一遍就够
+const ChartWordsPart = ({ data, rep }) => html`<section id="chart-words"><h2>逐柱解释</h2><${ChartWords} data=${data} rep=${rep} /></section>`;
 
 function PillarCard({ name, gz, el, god, say, here }) {
   const [more, setMore] = useState(false);

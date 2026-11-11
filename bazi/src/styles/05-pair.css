@@ -102,3 +102,6 @@
 .near-two li { margin-top: 4px; font-size: .9rem; line-height: 1.6; }
 @media (max-width: 599px) { .near-two { grid-template-columns: 1fr; } }
 .pm-basis { margin: 0; padding-left: 1.2em; }
+/* 合盘最上面的近期关系 */
+.near-part { margin: 16px 0 32px; scroll-margin-top: calc(var(--bar-h) + 16px); }
+.near-part > h3 { margin: 0 0 12px; }

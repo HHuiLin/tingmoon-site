@@ -1,0 +1,34 @@
+/* 百科（#baike）：七天和词典。手风琴、指示条的基础样式在 13-life-book.css（.sa、.st） */
+.bar-link { margin-left: auto; text-decoration: none; display: inline-flex; align-items: center; }
+.bar-link + .bar-acts { margin-left: 0; }
+.bar-link[aria-current] { background: var(--copper-soft); }
+#baike .st { max-width: 12rem; margin: 4px 0 8px; border-bottom: 1px solid var(--line-soft); }
+.bk-body { margin-top: 16px; }
+
+/* 七天 */
+.d7 { display: inline-flex; align-items: baseline; gap: 16px; font-size: 1.05rem; letter-spacing: .04em; }
+.d7-n { color: var(--ink-3); }
+.d7.done { color: var(--ink-3); }
+.sa-row.on .d7, .sa-row.on .d7-n { color: var(--copper); }
+.d7-body { padding: 0 2px 18px; line-height: 1.85; color: var(--ink-2); }
+.d7-body p, .d7-body ul { margin: 0 0 8px; }
+.d7-body ul { padding-left: 1.2em; }
+.d7-term { margin-right: .6em; font-family: var(--serif); color: var(--ink); }
+.d7-own { margin-top: 24px; display: grid; gap: 12px; justify-items: start; }
+.d7-own p { margin: 0; color: var(--ink-2); }
+
+/* 词典 */
+.ci-find { position: sticky; top: var(--bar-h); z-index: 2; display: block; padding: 8px 0 12px; background: var(--paper); }
+.ci-find input { box-sizing: border-box; width: 100%; height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font: inherit; }
+.ci-find input:focus-visible { outline: 2px solid var(--copper); outline-offset: 1px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ci { margin: 4px 0 0; }
+.ci dt { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line-soft); font-family: var(--serif); font-size: 1.1rem; font-weight: 700; color: var(--ink); scroll-margin-top: calc(var(--bar-h) + 72px); }
+.ci dt:first-child { margin-top: 0; padding-top: 4px; border-top: 0; }
+.ci dt.hit { color: var(--copper); }
+.ci dd { margin: 6px 0 0; line-height: 1.8; color: var(--ink-2); }
+.ci-none { color: var(--ink-3); }
+
+/* 报告里“看……怎么算”展开后末尾的“想系统学” */
+.basis-learn { margin: 8px 0 0; }
+.basis-learn a { color: var(--copper); }

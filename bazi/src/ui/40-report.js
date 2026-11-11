@@ -378,7 +378,7 @@ function Voices({ data, rep, go, onShare }) {
       </li>`)}
     </ul>
     <//>
-    <${Basis} label="看分量怎么算">
+    <${Basis} label="看分量怎么算" learn>
       <p>每种十神在命盘里出现多少：天干上的算 1 份；地支里藏的天干，主要的算 1 份、次要的算半份或三成。你自己（日柱的天干）不算。到 2 份算多，1 到 2 份算适中，不到 1 份算少，没有算无。</p>
       <p style=${{ marginTop: 6 }}>分量多不代表好，少也不代表缺点，只说明你更习惯哪种想法。</p>
       <p style=${{ marginTop: 6 }}>和开头的格局不一样也正常：格局只看出生月，定的是底色；这里数的是整张命盘，说的是你平时更常用哪种想法。</p>
@@ -418,7 +418,7 @@ function XiYong({ rep }) {
   const pc = (n) => Math.round(n * 100) + "%";
   const REL = { [x.me]: "和你同类", [x.shengMe]: "滋养你", [SHENG[x.me]]: "你产出", [KE[x.me]]: "你掌控" };
   // 原来“五行多少”一节的算法说明并到这里：圆里的百分比就是这样算出来的
-  const why = html`<${Basis} label="看喜用神怎么判断">
+  const why = html`<${Basis} label="看喜用神怎么判断" learn>
     <p>图里的百分比：天干每个算 1 份；地支看里面藏的天干，主要的算 1 份、次要的算半份或三成；月支代表出生的季节，再多算一半。不同流派算法不一样，只看谁多谁少。</p>
     <p style=${{ marginTop: 6, marginBottom: 8 }}>${rep.wuxing.filter((w) => w.where.length).map((w) => `${w.element}：${w.where.join("、")}`).join("；")}。</p>
     <div className="steps">
@@ -559,7 +559,7 @@ function Stages({ data, rep, paid }) {
     <h2>大运</h2>
     <${Timeline} className="dayun" items=${items} />
     ${paid.owned("book") ? html`<${PaidBook} data=${data} paid=${paid} />` : html`<${BuyRow} id="book" />`}
-    <${Basis} label="看大运怎么排">
+    <${Basis} label="看大运怎么排" learn>
       ${data.input.sex}命，出生年天干“<${Gz} s=${r.pillars.year.gan} />”属${"甲丙戊庚壬".includes(r.pillars.year.gan) ? "阳" : "阴"}，大运${r.forward ? "顺着往后排" : "倒着往前排"}。从出生时刻${r.forward ? "往后数到下一个" : "往前数到上一个"}节气，按每 3 天折算 1 岁，${r.qiyun.text}（约 ${r.qiyun.age} 岁）起运，起运日期是 ${r.qiyun.year} 年 ${r.qiyun.month} 月 ${r.qiyun.day} 日。岁数都按虚岁算，出生那年算 1 岁。每段旁边的小字是这组干支对你来说是哪种十神，天干在前，地支在后。${rep.xiyong.elements.length ? `每段开头的小标签，看的是这一段的天干、地支是不是你的喜用神（${rep.xiyong.elements.join("、")}）：两个都是，助力多，宜进取；一个是，助力和消耗各半，宜稳进；都不是，宜蓄力。宜蓄力不是运气差，是做事要多下些功夫，适合打基础、积累实力。` : ""}
     <//>
     ${!data.sample && rep.nowStep?.index > 1 && html`<${Feedback} data=${data} part="stages" question="已经走过的几段，和你的经历对得上吗？" />`}

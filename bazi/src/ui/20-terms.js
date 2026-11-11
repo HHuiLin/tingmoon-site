@@ -24,12 +24,13 @@ function Rich({ s }) {
 }
 
 // 手风琴：点整行展开 / 收起，高度顺滑地展开，箭头跟着转；展开后点里面的内容也会收起（里面的术语、链接、按钮照常点）
-function Basis({ children, label = "看依据" }) {
+// learn：末尾加一行“想系统学”，去百科的七天（#baike）。只放在报告里讲“怎么算”的几处
+function Basis({ children, label = "看依据", learn }) {
   const [open, setOpen] = useState(false);
   const shut = (e) => { if (!e.target.closest("button, a, input, .term")) setOpen(false); };
   return html`<div className=${"basis acc" + (open ? " on" : "")}>
     <button type="button" className="acc-head" aria-expanded=${open} onClick=${() => setOpen(!open)}><span>${label}</span><i className="basis-chev" aria-hidden="true" /></button>
-    <div className="acc-panel"><div className="acc-in"><div className="acc-box" onClick=${shut}>${children}</div></div></div>
+    <div className="acc-panel"><div className="acc-in"><div className="acc-box" onClick=${shut}>${children}${learn && html`<p className="basis-learn"><a href="#baike">想系统学</a></p>`}</div></div></div>
   </div>`;
 }
 

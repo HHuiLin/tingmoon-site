@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>八字词典 · 白话命书</title>
+<meta name="description" content="八字里常见的词，用白话解释：日主、五行、十神、大运、流年、藏干、格局、喜用神、神煞，以及合、冲、刑、害、破。">
+<link rel="canonical" href="https://bazi.tingmoon.com/ci">
+<!-- 网站图标：和主站一样的朱文印“听” -->
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+<style>
+/* 滚动条：全站一律隐藏，但照常能滚（滚轮、触摸、键盘、拖动页面都行），整页和内部小块都一样。
+   不要再给某个元素单独写 scrollbar-width: thin（会让它冒出一条滚动条）。 */
+* { scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
+</style>
+<style>
+/* 设计：开始（由 tools/build-ui.mjs 从 assets/sheji.css 拼入，不要手改） */
+/* 临听月的纸、墨、朱和字体。主站、八字站都从这一份读。
+   改颜色只改这里，然后在仓库根目录跑一次 node tools/build-ui.mjs。八字站会一起拼好。
+   旧名字照样能用：--surface、--ink-2、--ink-3、--copper、--zhaojian 都指向上面的颜色。 */
+
+:root {
+  --paper: #EFEAE0;
+  --paper-rgb: 239, 234, 224;
+  --card: #FBF8F1;
+  --card-rgb: 251, 248, 241;
+  --ink: #24221F;
+  --ink-soft: #3F3B36;
+  --ink-mute: #6B655C;
+  --line: #C9C2B6;
+  --line-soft: rgba(var(--ink-rgb), .12);
+  --zhu: #A8453A;
+  --shufang: #A88B5C;
+  --yiyang: #4A6272;
+  --xin: #6E7A6A;
+  --copper-soft: #F0E4DE;
+  --ink-rgb: 63, 59, 54;
+  --tex-rgb: 92, 55, 25;
+  --serif: "临听月宋", "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", serif;
+  --sans: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --surface: var(--card);
+  --ink-2: var(--ink-soft);
+  --ink-3: var(--ink-mute);
+  --zhaojian: var(--zhu);
+  --copper: var(--zhu);
+  --tian: var(--yiyang);
+  --shen: var(--shufang);
+  --zhu-wash: var(--copper-soft);
+  --wash: var(--copper-soft);
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]), :root:not([data-theme]).dengxia {
+    color-scheme: dark;
+    --paper: #14120F;
+    --paper-rgb: 20, 18, 15;
+    --card: #1C1915;
+    --card-rgb: 28, 25, 21;
+    --ink: #ECE5D6;
+    --ink-soft: #D3CBBB;
+    --ink-mute: #9D9586;
+    --line: #3B362E;
+    --zhu: #D4766A;
+    --shufang: #C4AA7A;
+    --yiyang: #8CA9BB;
+    --xin: #9AA897;
+    --copper-soft: #32241F;
+    --ink-rgb: 211, 203, 187;
+    --tex-rgb: 255, 235, 200;
+  }
+}
+
+@media all {
+  :root[data-theme="dark"], :root[data-theme="dark"].dengxia {
+    color-scheme: dark;
+    --paper: #14120F;
+    --paper-rgb: 20, 18, 15;
+    --card: #1C1915;
+    --card-rgb: 28, 25, 21;
+    --ink: #ECE5D6;
+    --ink-soft: #D3CBBB;
+    --ink-mute: #9D9586;
+    --line: #3B362E;
+    --zhu: #D4766A;
+    --shufang: #C4AA7A;
+    --yiyang: #8CA9BB;
+    --xin: #9AA897;
+    --copper-soft: #32241F;
+    --ink-rgb: 211, 203, 187;
+    --tex-rgb: 255, 235, 200;
+  }
+}
+
+/* 右上角浅色 / 深色 / 跟随系统。三个站的切换用同一份。 */
+.tm-qie { position: relative; display: inline-flex; align-items: center; padding: 2px; margin: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); -webkit-tap-highlight-color: transparent; }
+.tm-qie-kuai { position: absolute; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent); pointer-events: none; transition: transform .42s cubic-bezier(.4, 0, .2, 1), width .42s cubic-bezier(.4, 0, .2, 1); }
+.tm-qie button { position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--ink-mute); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tm-qie button[aria-checked="true"] { color: var(--ink); }
+.tm-qie button:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 2px; }
+.tm-qie svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 768px) { .tm-qie button { width: 32px; height: 32px; } }
+@media (prefers-reduced-motion: reduce) { .tm-qie-kuai { transition: none; } }
+header > .tm-qie { margin-left: auto; margin-right: 16px; }
+nav .tm-qie { margin-left: 2px; }
+
+/* 设计：结束 */
+html, body { background: var(--paper); margin: 0; }
+body { color: var(--ink-2); font-family: var(--sans); font-size: 16px; line-height: 1.85; -webkit-font-smoothing: antialiased; }
+main { max-width: 40rem; margin: 0 auto; padding: 32px max(16px, env(safe-area-inset-right, 0px)) 72px max(16px, env(safe-area-inset-left, 0px)); }
+h1 { font-family: var(--serif); color: var(--ink); line-height: 1.35; font-size: 1.7rem; margin: 8px 0 16px; }
+a { color: var(--copper); }
+p { margin: 0 0 8px; }
+.find { position: sticky; top: 0; z-index: 1; display: block; padding: 12px 0; background: var(--paper); }
+.find input { box-sizing: border-box; width: 100%; height: 44px; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0 14px; }
+.find input:focus-visible { outline: 2px solid var(--copper); outline-offset: 1px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+dl { margin: 8px 0 0; }
+dt { font-family: var(--serif); font-weight: 700; color: var(--ink); font-size: 1.1rem; padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--line-soft); scroll-margin-top: 72px; }
+dt:first-child { border-top: 0; margin-top: 0; }
+dt:target { color: var(--copper); }
+dd { margin: 6px 0 0; color: var(--ink-soft); }
+</style>
+<script src="vendor/fangfuzhi.js"></script>
+</head>
+<body>
+<main>
+<p><a href="./">‹ 回到白话命书</a></p>
+<h1>八字词典</h1>
+<label class="find"><span class="sr">查一个词</span><input id="q" type="search" placeholder="查一个词" autocomplete="off"></label>
+<dl id="ci">
+<!-- 词条：开始（由 tools/build-ui.mjs 从 engine/terms.js 生成，不要手改） -->
+<dt id="日主">日主</dt><dd>日柱的天干，代表你自己。整份报告都是从它出发，看别的字对你是帮还是耗。</dd>
+<dt id="五行">五行</dt><dd>木、火、土、金、水。古人用这 5 种东西之间谁养谁、谁管谁，来描述力量怎么流动。</dd>
+<dt id="十神">十神</dt><dd>按和你的关系给别的字起的名字：滋养你、你产出、约束你、你掌控、和你同类。每种再按阴阳分两个，一共 10 个。</dd>
+<dt id="大运">大运</dt><dd>按 10 年一段划分的人生阶段，每段有一组干支，像一段时间的大环境。</dd>
+<dt id="冲">冲</dt><dd>两个地支方向相对，比如子水和午火。传统上表示变动，变动也常带来转机。</dd>
+<dt id="真太阳时">真太阳时</dt><dd>按出生地经度校正后的实际时间。北京时间按东经 120° 算，越往西差得越多，新疆能差出 1 个时辰（2 小时）。</dd>
+<dt id="藏干">藏干</dt><dd>地支里藏着的天干。比如“未”是土，里面还藏着一点火和木。算五行多少时会算进去。</dd>
+<dt id="流年">流年</dt><dd>每一年自己的干支。今年和你命盘里的字怎么互动，就是这一年的“天气”。</dd>
+<dt id="干神">干神</dt><dd>天干对你（日主）来说是哪一种十神。</dd>
+<dt id="支神">支神</dt><dd>地支里藏的天干，对你（日主）来说各是哪一种十神。</dd>
+<dt id="神煞">神煞</dt><dd>古人从干支组合里归纳出来的一些记号，比如贵人、桃花、驿马。流派多、说法杂，当作性格和运势的提示看就好。</dd>
+<dt id="天乙贵人">天乙贵人</dt><dd>最常说的贵人星。遇到难处时，容易有人搭把手。</dd>
+<dt id="天德贵人">天德贵人</dt><dd>心地仁厚。传统上认为有它的人，遇事多能平稳度过。</dd>
+<dt id="月德贵人">月德贵人</dt><dd>和天德相近，性情温和，待人和善也容易被善待。</dd>
+<dt id="太极贵人">太极贵人</dt><dd>聪明好学，对哲学、玄学、宗教这类深的东西有兴趣。</dd>
+<dt id="文昌贵人">文昌贵人</dt><dd>读书、写作上有灵气，学东西快。</dd>
+<dt id="禄神">禄神</dt><dd>靠自己的本事容易站稳脚跟，日子有底。</dd>
+<dt id="将星">将星</dt><dd>有领导力，能管事、能服众。</dd>
+<dt id="华盖">华盖</dt><dd>清高、爱独处，有艺术或宗教方面的天分。</dd>
+<dt id="驿马">驿马</dt><dd>走动多，出差、搬家、出远门的机会多。</dd>
+<dt id="桃花">桃花</dt><dd>人缘好、异性缘好，也叫“咸池”。</dd>
+<dt id="红鸾">红鸾</dt><dd>主婚恋喜事。</dd>
+<dt id="羊刃">羊刃</dt><dd>性子刚、冲劲大。用得好是魄力，过头了容易冲动。</dd>
+<dt id="魁罡">魁罡</dt><dd>性格刚强果断，爱憎分明，不服软。</dd>
+<dt id="空亡">空亡</dt><dd>这一柱的力量变轻，相关的事要多花些心思去落实。</dd>
+<dt id="格局">格局</dt><dd>看出生月的地支里藏着哪种十神，哪个透到了天干上，就用它给整张命盘定个基调。月支是辰、戌、丑、未时，里面藏的东西杂，前面加“杂气”两个字。</dd>
+<dt id="外格">外格</dt><dd>主格局以外，日柱或时柱本身是某种特别的组合，古书单独给它起了名字。算是附加的小特点，不改变主格局。</dd>
+<dt id="魁罡格">魁罡格</dt><dd>日柱是庚辰、庚戌、壬辰、戊戌之一。性格刚强果断、有威严，不喜欢被人管。</dd>
+<dt id="日贵格">日贵格</dt><dd>日柱是丁酉、丁亥、癸巳、癸卯之一，自己坐着贵人。待人温和有气度，难处容易有人帮。</dd>
+<dt id="日德格">日德格</dt><dd>日柱是甲寅、丙辰、戊辰、庚辰、壬戌之一。心地宽厚、做事端正，容易得人信任。</dd>
+<dt id="日刃格">日刃格</dt><dd>日柱是丙午、戊午、壬子之一，自己坐着羊刃。性子刚、冲劲足，敢闯敢拼；出手前缓一缓，劲会用得更准。</dd>
+<dt id="金神格">金神格</dt><dd>日柱或时柱是乙丑、己巳、癸酉之一。性格硬、有决断，传统上说要遇到火来炼一炼才成器。</dd>
+<dt id="时上偏财">时上偏财</dt><dd>出生时辰的天干是偏财，而且命盘里只有这一个。善于抓机会，传统上说晚年和子女辈有财。</dd>
+<dt id="时上一位贵">时上一位贵</dt><dd>出生时辰的天干是七杀，而且命盘里只有这一个。压力集中在一处，处理得好反而成就大。</dd>
+<dt id="六阴朝阳">六阴朝阳</dt><dd>辛日生在戊子时。聪明清秀，传统上说适合靠头脑和文字吃饭。</dd>
+<dt id="天元一气">天元一气</dt><dd>四柱的天干是同一个字。性格纯粹，认准一个方向就不分心。</dd>
+<dt id="地支一气">地支一气</dt><dd>四柱的地支是同一个字。气势集中，适合一门心思做一件事。</dd>
+<dt id="得令">得令</dt><dd>出生月的地支代表你出生的季节。它的五行和你同类，或者生你，就叫得令：像顺着季节出生，底气更足，所以帮你的力量再加 5%。</dd>
+<dt id="不得令">不得令</dt><dd>出生月的地支代表你出生的季节。它的五行既不和你同类，也不生你，就叫不得令：季节没帮上你，所以不另外加。</dd>
+<dt id="喜用神">喜用神</dt><dd>对你命盘最有利的五行。你的力量太多，需要有地方用出去；太少，需要有人养、有人帮。起这个作用的五行就是喜用神。</dd>
+<dt id="日柱">日柱</dt><dd>出生那天的干支。天干是你自己（日主），地支是日支，对应你最亲近的日常生活。</dd>
+<dt id="日支">日支</dt><dd>日柱的地支。传统上对应“自己和身边最近的人”，所以看合盘时，两个人的日支合不合、冲不冲，最能看出日常相处的感觉。</dd>
+<dt id="年柱">年柱</dt><dd>出生年的干支。传统上对应早年的家庭环境和成长背景。</dd>
+<dt id="月柱">月柱</dt><dd>出生月的干支。传统上对应做事方式、工作和对财富的看法。</dd>
+<dt id="时柱">时柱</dt><dd>出生时辰的干支。传统上对应对未来的打算、晚辈和中年以后的生活。没填出生时间，就没有这一柱。</dd>
+<dt id="纳音">纳音</dt><dd>给每一对干支起的五行名字，比如“白蜡金”“井泉水”。传统上用年柱的纳音看一个人的底色，是个参考，不是主要依据。</dd>
+<dt id="生肖">生肖</dt><dd>出生年的地支对应的动物。看生肖之间合不合、冲不冲，是最通俗的一种合盘。</dd>
+<dt id="阴阳">阴阳</dt><dd>天干地支各分阴阳。这里数四柱八个字里阳多还是阴多：偏阳的人外放、主动，偏阴的人内敛、含蓄，均衡就是两样都有。</dd>
+<dt id="比肩">比肩</dt><dd>和你同五行、同阴阳的字，像并肩的同伴。代表自己人、独立，也代表平起平坐的竞争。</dd>
+<dt id="劫财">劫财</dt><dd>和你同五行、阴阳相反的字，像又亲又爱较劲的伙伴。代表义气、冲劲，也代表争。</dd>
+<dt id="食神">食神</dt><dd>你生出来的、阴阳和你相同的字。代表享受、才华、从容地表达自己。</dd>
+<dt id="伤官">伤官</dt><dd>你生出来的、阴阳和你相反的字。代表聪明、直接、有话直说，也容易说得太直。</dd>
+<dt id="正财">正财</dt><dd>你能掌控的、阴阳相反的字。代表踏实、有计划、靠本事得来的东西。</dd>
+<dt id="偏财">偏财</dt><dd>你能掌控的、阴阳相同的字。代表机会、人脉、大方和灵活。</dd>
+<dt id="正官">正官</dt><dd>约束你的、阴阳相反的字。代表规矩、责任、稳重，也代表让你端正起来的人。</dd>
+<dt id="七杀">七杀</dt><dd>约束你的、阴阳相同的字。代表压力、魄力，逼你拿出本事的力量。</dd>
+<dt id="正印">正印</dt><dd>滋养你的、阴阳相反的字。代表被照顾、学习、有依靠的感觉。</dd>
+<dt id="偏印">偏印</dt><dd>滋养你的、阴阳相同的字。代表悟性、爱琢磨，也代表想得深、不太外露。</dd>
+<dt id="比劫">比劫</dt><dd>比肩和劫财的合称，同类。</dd>
+<dt id="食伤">食伤</dt><dd>食神和伤官的合称，你产出的力量。</dd>
+<dt id="财星">财星</dt><dd>正财和偏财的合称，你能掌控的东西。传统上男命看财星代表伴侣。</dd>
+<dt id="官杀">官杀</dt><dd>正官和七杀的合称，约束你的力量。传统上女命看官杀代表伴侣。</dd>
+<dt id="伴侣星">伴侣星</dt><dd>传统上男命看财星、女命看官杀，代表命里的伴侣。对方的日主正好是这颗星，说明对方正落在你命里“伴侣”的位置上。</dd>
+<dt id="天干五合">天干五合</dt><dd>甲己、乙庚、丙辛、丁壬、戊癸，这五对天干会互相吸引。传统上叫“合”，像两个人被拉到一起，容易亲近。</dd>
+<dt id="相合">相合</dt><dd>两个字互相吸引、靠拢。传统上表示和谐、亲近。</dd>
+<dt id="六合">六合</dt><dd>地支里子丑、寅亥、卯戌、辰酉、巳申、午未这六对，会互相靠拢，传统上表示和谐、亲近。</dd>
+<dt id="合化">合化</dt><dd>两个字相合以后变成另一种五行。能不能真的“化”，要看出生月的支持，这里只看相合本身。</dd>
+<dt id="半合">半合</dt><dd>申子辰、寅午戌、巳酉丑、亥卯未是四个“三合局”，三个字齐了力量才完整。碰上其中两个，叫半合，像有共同的方向。</dd>
+<dt id="相冲">相冲</dt><dd>两个地支方向相对，比如子和午。传统上表示变动、碰撞，也常带来转机。</dd>
+<dt id="相刑">相刑</dt><dd>寅巳申、丑戌未、子卯这几组地支之间的“刑”，传统上表示磨擦、纠缠。不是坏事的预告，只说明相处里有容易磨人的地方。</dd>
+<dt id="相害">相害</dt><dd>子未、丑午、寅巳、卯辰、申亥、酉戌这几对，传统上叫“害”，表示暗暗的妨碍和在意，不吵起来，但会放在心里。</dd>
+<dt id="相破">相破</dt><dd>子酉、卯午、辰丑、未戌、寅亥、巳申这几对，传统上叫“破”，表示小的打乱、变动，力量比冲轻。</dd>
+<dt id="相生">相生</dt><dd>五行里一个养着另一个：木生火、火生土、土生金、金生水、水生木。放到两个人身上，是一方在滋养另一方。</dd>
+<dt id="合">合</dt><dd>两个字互相吸引、靠拢，传统上表示亲近、和谐。</dd>
+<dt id="刑">刑</dt><dd>地支之间的磨擦，传统上叫“刑”，说明相处里有容易磨人的地方。</dd>
+<dt id="害">害</dt><dd>地支之间暗暗的妨碍，传统上叫“害”，表示心里容易在意对方的小地方。</dd>
+<dt id="破">破</dt><dd>地支之间小的打乱，传统上叫“破”，力量比冲轻。</dd>
+<dt id="生">生</dt><dd>五行里一个养着另一个：木生火、火生土、土生金、金生水、水生木。放到两个人身上，是一方在滋养另一方。</dd>
+<dt id="管">管</dt><dd>五行里一个管着另一个：木管土、土管水、水管火、火管金、金管木，传统上叫“克”。这不是坏事：堤坝管着水，水才能灌溉。放到两个人身上，是一方更常给另一方定方向、立规矩。</dd>
+<dt id="同">同</dt><dd>两边是同一个字，或同一种五行。像照镜子，很懂对方，盲点也一样。</dd>
+<!-- 词条：结束 -->
+</dl>
+<p id="none" hidden>没有找到这个词。</p>
+</main>
+<script>
+// 输入时只留下词或解释里有这几个字的条目；不开脚本时全部词条照常显示
+(() => {
+  const q = document.getElementById("q"), none = document.getElementById("none");
+  const items = [...document.querySelectorAll("#ci dt")].map((dt) => ({ dt, dd: dt.nextElementSibling, text: dt.textContent + dt.nextElementSibling.textContent }));
+  q.addEventListener("input", () => {
+    const w = q.value.trim();
+    let n = 0;
+    for (const it of items) { const hit = !w || it.text.includes(w); it.dt.hidden = it.dd.hidden = !hit; n += hit; }
+    none.hidden = n > 0;
+  });
+})();
+</script>
+</body>
+</html>

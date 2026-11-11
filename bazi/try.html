@@ -715,6 +715,9 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .near-two li { margin-top: 4px; font-size: .9rem; line-height: 1.6; }
 @media (max-width: 599px) { .near-two { grid-template-columns: 1fr; } }
 .pm-basis { margin: 0; padding-left: 1.2em; }
+/* 合盘最上面的近期关系 */
+.near-part { margin: 16px 0 32px; scroll-margin-top: calc(var(--bar-h) + 16px); }
+.near-part > h3 { margin: 0 0 12px; }
 /* 填写信息的表单：标题和小开关同一行；没有命盘时整页只有这一块，居中 */
 .fl-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .fl { font-weight: 600; color: var(--ink); }
@@ -1165,7 +1168,6 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 }
 .chart .none { color: var(--ink-3); }
 /* 大运流年页：三排可横向滑动的格子（大运 / 流年 / 流月），选中的那格朱色浅底，“现在”那格带小标 */
-#luck .who { margin-bottom: 14px; }
 .lk-block { margin-top: 22px; }
 .lk-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 8px; font-size: 1rem; letter-spacing: .1em; }
 .lk-strip { display: flex; gap: 6px; overflow-x: auto; padding: 22px 1px 8px; -webkit-overflow-scrolling: touch; }
@@ -1368,6 +1370,40 @@ html:has(.page:not([hidden]) > .lb) .bar { background: var(--paper); }
   .st button { font-size: .84rem; padding: 0 2px; }
 }
 @media (prefers-reduced-motion: reduce) { .lb-go, .sa-chev, .st button { transition: none; } .lb-go:active { transform: none; } .sh::backdrop { animation: none; transition: none; } }
+/* 百科（#baike）：七天和词典。手风琴、指示条的基础样式在 13-life-book.css（.sa、.st） */
+.bar-link { margin-left: auto; text-decoration: none; display: inline-flex; align-items: center; }
+.bar-link + .bar-acts { margin-left: 0; }
+.bar-link[aria-current] { background: var(--copper-soft); }
+#baike .st { max-width: 12rem; margin: 4px 0 8px; border-bottom: 1px solid var(--line-soft); }
+.bk-body { margin-top: 16px; }
+
+/* 七天 */
+.d7 { display: inline-flex; align-items: baseline; gap: 16px; font-size: 1.05rem; letter-spacing: .04em; }
+.d7-n { color: var(--ink-3); }
+.d7.done { color: var(--ink-3); }
+.sa-row.on .d7, .sa-row.on .d7-n { color: var(--copper); }
+.d7-body { padding: 0 2px 18px; line-height: 1.85; color: var(--ink-2); }
+.d7-body p, .d7-body ul { margin: 0 0 8px; }
+.d7-body ul { padding-left: 1.2em; }
+.d7-term { margin-right: .6em; font-family: var(--serif); color: var(--ink); }
+.d7-own { margin-top: 24px; display: grid; gap: 12px; justify-items: start; }
+.d7-own p { margin: 0; color: var(--ink-2); }
+
+/* 词典 */
+.ci-find { position: sticky; top: var(--bar-h); z-index: 2; display: block; padding: 8px 0 12px; background: var(--paper); }
+.ci-find input { box-sizing: border-box; width: 100%; height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font: inherit; }
+.ci-find input:focus-visible { outline: 2px solid var(--copper); outline-offset: 1px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ci { margin: 4px 0 0; }
+.ci dt { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line-soft); font-family: var(--serif); font-size: 1.1rem; font-weight: 700; color: var(--ink); scroll-margin-top: calc(var(--bar-h) + 72px); }
+.ci dt:first-child { margin-top: 0; padding-top: 4px; border-top: 0; }
+.ci dt.hit { color: var(--copper); }
+.ci dd { margin: 6px 0 0; line-height: 1.8; color: var(--ink-2); }
+.ci-none { color: var(--ink-3); }
+
+/* 报告里“看……怎么算”展开后末尾的“想系统学” */
+.basis-learn { margin: 8px 0 0; }
+.basis-learn a { color: var(--copper); }
 /* 导出 PDF：只留正文，颜色由打印前切到的浅色主题决定。 */
 @media print {
   .bar, .page-tabs-in, .wall-pick, .no-print, footer { display: none !important; }
@@ -2691,12 +2727,13 @@ function Rich({ s }) {
 }
 
 // 手风琴：点整行展开 / 收起，高度顺滑地展开，箭头跟着转；展开后点里面的内容也会收起（里面的术语、链接、按钮照常点）
-function Basis({ children, label = "看依据" }) {
+// learn：末尾加一行“想系统学”，去百科的七天（#baike）。只放在报告里讲“怎么算”的几处
+function Basis({ children, label = "看依据", learn }) {
   const [open, setOpen] = useState(false);
   const shut = (e) => { if (!e.target.closest("button, a, input, .term")) setOpen(false); };
   return html`<div className=${"basis acc" + (open ? " on" : "")}>
     <button type="button" className="acc-head" aria-expanded=${open} onClick=${() => setOpen(!open)}><span>${label}</span><i className="basis-chev" aria-hidden="true" /></button>
-    <div className="acc-panel"><div className="acc-in"><div className="acc-box" onClick=${shut}>${children}</div></div></div>
+    <div className="acc-panel"><div className="acc-in"><div className="acc-box" onClick=${shut}>${children}${learn && html`<p className="basis-learn"><a href="#baike">想系统学</a></p>`}</div></div></div>
   </div>`;
 }
 
@@ -3867,7 +3904,7 @@ function Voices({ data, rep, go, onShare }) {
       </li>`)}
     </ul>
     <//>
-    <${Basis} label="看分量怎么算">
+    <${Basis} label="看分量怎么算" learn>
       <p>每种十神在命盘里出现多少：天干上的算 1 份；地支里藏的天干，主要的算 1 份、次要的算半份或三成。你自己（日柱的天干）不算。到 2 份算多，1 到 2 份算适中，不到 1 份算少，没有算无。</p>
       <p style=${{ marginTop: 6 }}>分量多不代表好，少也不代表缺点，只说明你更习惯哪种想法。</p>
       <p style=${{ marginTop: 6 }}>和开头的格局不一样也正常：格局只看出生月，定的是底色；这里数的是整张命盘，说的是你平时更常用哪种想法。</p>
@@ -3907,7 +3944,7 @@ function XiYong({ rep }) {
   const pc = (n) => Math.round(n * 100) + "%";
   const REL = { [x.me]: "和你同类", [x.shengMe]: "滋养你", [SHENG[x.me]]: "你产出", [KE[x.me]]: "你掌控" };
   // 原来“五行多少”一节的算法说明并到这里：圆里的百分比就是这样算出来的
-  const why = html`<${Basis} label="看喜用神怎么判断">
+  const why = html`<${Basis} label="看喜用神怎么判断" learn>
     <p>图里的百分比：天干每个算 1 份；地支看里面藏的天干，主要的算 1 份、次要的算半份或三成；月支代表出生的季节，再多算一半。不同流派算法不一样，只看谁多谁少。</p>
     <p style=${{ marginTop: 6, marginBottom: 8 }}>${rep.wuxing.filter((w) => w.where.length).map((w) => `${w.element}：${w.where.join("、")}`).join("；")}。</p>
     <div className="steps">
@@ -4048,7 +4085,7 @@ function Stages({ data, rep, paid }) {
     <h2>大运</h2>
     <${Timeline} className="dayun" items=${items} />
     ${paid.owned("book") ? html`<${PaidBook} data=${data} paid=${paid} />` : html`<${BuyRow} id="book" />`}
-    <${Basis} label="看大运怎么排">
+    <${Basis} label="看大运怎么排" learn>
       ${data.input.sex}命，出生年天干“<${Gz} s=${r.pillars.year.gan} />”属${"甲丙戊庚壬".includes(r.pillars.year.gan) ? "阳" : "阴"}，大运${r.forward ? "顺着往后排" : "倒着往前排"}。从出生时刻${r.forward ? "往后数到下一个" : "往前数到上一个"}节气，按每 3 天折算 1 岁，${r.qiyun.text}（约 ${r.qiyun.age} 岁）起运，起运日期是 ${r.qiyun.year} 年 ${r.qiyun.month} 月 ${r.qiyun.day} 日。岁数都按虚岁算，出生那年算 1 岁。每段旁边的小字是这组干支对你来说是哪种十神，天干在前，地支在后。${rep.xiyong.elements.length ? `每段开头的小标签，看的是这一段的天干、地支是不是你的喜用神（${rep.xiyong.elements.join("、")}）：两个都是，助力多，宜进取；一个是，助力和消耗各半，宜稳进；都不是，宜蓄力。宜蓄力不是运气差，是做事要多下些功夫，适合打基础、积累实力。` : ""}
     <//>
     ${!data.sample && rep.nowStep?.index > 1 && html`<${Feedback} data=${data} part="stages" question="已经走过的几段，和你的经历对得上吗？" />`}
@@ -4387,6 +4424,146 @@ function LifePage({ data, rep, go }) {
     : html`<${LifeShop} data=${data} rep=${rep} go=${go} chartKey=${chartKey} />`;
 }
 // ---------------------------------------------------------------------------
+// 百科（#baike）：七天入门和词典放在一页，顶栏“定价”旁边进来，没排盘也能看。免费。
+// 七天：每天一个词，排过盘就用这张盘举例；第一次打开的那天算第一天，记在这台设备上，今天那一行默认展开。
+// 词典：engine/terms.js 的全部词条，可以搜；#baike/日主 直接停在这个词。/ci 是同一份词条的静态页，给搜索引擎和代理读。
+// 动效用 35-motion.js 里按 beUI 移植的：标题逐字浮现、两栏的弹簧指示条、七天的单开手风琴。
+// ---------------------------------------------------------------------------
+const LEARN_KEY = "bazi-learn-start";
+const LEARN_POS = { year: "年", month: "月", day: "日", hour: "时" };
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+function learnDay() {
+  const today = ymd(new Date());
+  let start = today;
+  try {
+    start = localStorage.getItem(LEARN_KEY) || today;
+    if (start === today) localStorage.setItem(LEARN_KEY, today);
+  } catch {}
+  const days = Math.round((new Date(today) - new Date(start)) / 864e5);
+  return Math.max(0, Math.min(6, days));
+}
+
+// 每一课：标题、讲哪个词、这张盘上的例子（几句话，词典里的词会变成可以点开的解释）
+const LESSON_HEADS = [["哪个字是你", "日主"], ["五行谁养谁", "五行"], ["别的字对你是什么", "十神"], ["地支里藏着什么", "藏干"], ["十年一段的大运", "大运"], ["今年的天气", "流年"], ["读出自己的一句", "格局"]];
+function learnLessons(rep) {
+  if (!rep) return LESSON_HEADS.map(([title, term]) => ({ title, term, lines: [] }));
+  const t = Object.fromEntries(rep.table.filter((x) => x && !x.unknown).map((x) => [x.key, x]));
+  const d = t.day, m = t.month;
+  const same = (g) => GAN.indexOf(g) % 2 === GAN.indexOf(d.gan) % 2;
+  const rel = (name) => rep.relations.find((r) => r.names.includes(name));
+  const two = (s) => s.split(" · ");
+  const steps = rep.dayun || [];
+  const now = rep.nowStep;
+  const next = steps[steps.indexOf(steps.find((s) => s.isNow)) + 1] || null;
+  const ganOf = ["year", "month", "hour"].filter((k) => t[k]);
+  const y = rep.year;
+  const [yg, yz] = two(y.shishen);
+  return [
+    { title: "哪个字是你", term: "日主", lines: [
+      `你的日柱是${d.gan}${d.zhi}，日主是${d.gan}，属${d.ganEl}。`,
+      `后面六天说的，都是别的字和这个${d.gan}的关系。`,
+    ] },
+    { title: "五行谁养谁", term: "五行", lines: [
+      `你是${rep.me}。放到你身上，五种关系是：`,
+    ], list: [...rep.relations.map((r) => `${r.label}：${r.element}。${r.picture}。`), `和你同类：${rep.me}。`] },
+    { title: "别的字对你是什么", term: "十神", lines: [
+      ganOf.map((k) => `${LEARN_POS[k]}干${t[k].gan}是${t[k].shishen}`).join("，") + "。",
+      ...(rel(m.shishen) ? [`拿月干${m.gan}来看：它属${m.ganEl}，是${rel(m.shishen).label}的字，阴阳和你${same(m.gan) ? "相同" : "相反"}，所以叫${m.shishen}。`] : []),
+    ] },
+    { title: "地支里藏着什么", term: "藏干", lines: [
+      `月支${m.zhi}属${m.zhiEl}，里面藏着${m.canggan.join("、")}，对你分别是${m.cangShishen.join("、")}。`,
+      `月支是你出生的季节，看格局就从这里的藏干开始。`,
+    ] },
+    { title: "十年一段的大运", term: "大运", lines: now ? [
+      `你现在走的是${now.gz}运，${now.ages}。天干对你是${two(now.shishen)[0]}，地支对你是${two(now.shishen)[1]}。`,
+      ...(next ? [`${next.startYear} 年换成${next.gz}运。`] : []),
+    ] : steps.length ? [
+      `你的第一步大运从 ${steps[0].startAge} 岁开始，是${steps[0].gz}运。天干对你是${two(steps[0].shishen)[0]}，地支对你是${two(steps[0].shishen)[1]}。`,
+    ] : [] },
+    { title: "今年的天气", term: "流年", lines: [
+      `${y.year} 年是${y.gz}年。天干对你是${yg}，地支对你是${yz}。`,
+      y.chong.length ? `今年的${y.gz[1]}和你${y.chong.map((c) => c.pos).join("、")}的${y.chong[0].zhi}相冲，这一年变动会多一些。` : `今年的${y.gz[1]}和你命盘里的地支没有相冲。`,
+    ] },
+    { title: "读出自己的一句", term: "格局", lines: [
+      `把前六天连起来：你是${d.gan}${d.ganEl}，生在${m.zhi}月，${rep.xiyong.deling ? "得令" : "不得令"}，按月令定下的是${rep.geju.name}。` +
+        (now ? `现在走${now.gz}运，` : "") + `今年是${y.gz}年。`,
+    ] },
+  ];
+}
+
+const NUM = "一二三四五六七";
+const BAIKE_TABS = [{ id: "seven", title: "七天" }, { id: "ci", title: "词典" }];
+const termOfHash = () => { try { return decodeURIComponent((location.hash.match(/^#baike\/(.+)$/) || [])[1] || ""); } catch { return ""; } };
+
+function BaikePage({ data, go }) {
+  const rep = useMemo(() => (data ? buildReport(data.result, data.result.solarDate.year, data.result.currentYear) : null), [data]);
+  const [tab, setTab] = useState(() => (termOfHash() ? "ci" : "seven"));
+  // 从报告里点“想系统学”或词条链接进来：网址变了，这一页要跟着换到对应的栏
+  useEffect(() => {
+    const f = () => { if (termOfHash()) setTab("ci"); else if (/^#(learn|baike)$/.test(location.hash)) setTab("seven"); };
+    addEventListener("popstate", f);
+    addEventListener("hashchange", f);
+    return () => { removeEventListener("popstate", f); removeEventListener("hashchange", f); };
+  }, []);
+  return html`<section id="baike">
+    <${TextReveal} as="h2" text="百科" />
+    <${SpringTabs} label="百科" items=${BAIKE_TABS} value=${tab} onPick=${setTab} />
+    <div className="bk-body">
+      ${tab === "seven" ? html`<${Seven} rep=${rep} sample=${!data || data.sample} go=${go} />` : html`<${Ci} />`}
+    </div>
+  </section>`;
+}
+
+function Seven({ rep, sample, go }) {
+  const today = useMemo(learnDay, []);
+  const lessons = useMemo(() => (rep && !sample ? learnLessons(rep) : learnLessons(null)), [rep, sample]);
+  const items = lessons.map((l, i) => ({
+    id: i,
+    title: html`<span className=${"d7" + (i < today ? " done" : "")}><span className="d7-n">${NUM[i]}</span>${l.title}</span>`,
+    body: html`<div className="d7-body">
+      <p><b className="d7-term">${l.term}</b>${TERMS[l.term]}</p>
+      ${l.lines.map((s, k) => html`<p key=${k}><${Rich} s=${s} /></p>`)}
+      ${l.list && html`<ul>${l.list.map((s) => html`<li key=${s}>${s}</li>`)}</ul>`}
+    </div>`,
+  }));
+  return html`<${React.Fragment}>
+    <${Accordion} items=${items} first=${today} />
+    ${sample && html`<div className="d7-own">
+      <p>排出自己的命盘，每天的例子就换成你的。</p>
+      <${Button} onClick=${() => go("main")}>填我的出生信息<//>
+    </div>`}
+  <//>`;
+}
+
+function Ci() {
+  const [q, setQ] = useState("");
+  const all = useMemo(() => Object.entries(TERMS), []);
+  const w = q.trim();
+  const list = w ? all.filter(([k, v]) => k.includes(w) || v.includes(w)) : all;
+  // #baike/日主：停在这个词，词名用朱色标出来
+  const [hit, setHit] = useState(termOfHash);
+  useEffect(() => {
+    const f = () => setHit(termOfHash());
+    addEventListener("hashchange", f);
+    return () => removeEventListener("hashchange", f);
+  }, []);
+  // 等外层换页时的滚动定位做完（它在这之后执行），下一帧再停到这个词
+  useEffect(() => {
+    if (!hit) return;
+    const f = requestAnimationFrame(() => document.getElementById("ci-" + hit)?.scrollIntoView({ block: "center" }));
+    return () => cancelAnimationFrame(f);
+  }, [hit]);
+  return html`<${React.Fragment}>
+    <label className="ci-find"><span className="sr">查一个词</span>
+      <input type="search" value=${q} placeholder="查一个词" autoComplete="off" onInput=${(e) => setQ(e.target.value)} />
+    </label>
+    ${list.length ? html`<dl className="ci">${list.map(([k, v]) => html`<${React.Fragment} key=${k}>
+      <dt id=${"ci-" + k} className=${k === hit ? "hit" : ""}>${k}</dt><dd>${v}</dd>
+    <//>`)}</dl>` : html`<p className="ci-none">没有找到这个词。</p>`}
+  <//>`;
+}
+// ---------------------------------------------------------------------------
 // 四主题和十二个月跟着「现在这段大运」。没买之前这两节不单独出现。
 // ---------------------------------------------------------------------------
 
@@ -4670,18 +4847,6 @@ function pairMeOf(ta, data, rep) {
     return { data: d, rep: buildReport(d.result, d.result.solarDate.year, d.result.currentYear) };
   } catch { return { data, rep }; }
 }
-// 邀请里的那一对：近三周只在「近期关系」里看。合盘页不再放这一段。
-let inviteNear = null;
-const setInviteNear = (next) => { inviteNear = next; dispatchEvent(new Event("bazi-invite-near")); };
-function useInviteNear() {
-  const [v, setV] = useState(inviteNear);
-  useEffect(() => {
-    const f = () => setV(inviteNear);
-    addEventListener("bazi-invite-near", f);
-    return () => removeEventListener("bazi-invite-near", f);
-  }, []);
-  return v;
-}
 const pillarKey = (chart) => ["year", "month", "day", "hour"].map((k) => {
   const p = chart?.pillars?.[k];
   return p ? p.gan + p.zhi : "-";
@@ -4804,7 +4969,7 @@ function usePairFull({ req, keyOf, relation, reset, tn, said }) {
   return { d, state, load };
 }
 
-// 没解锁时看到的：四柱、五行、大运，下面是合盘长文的购买。近期关系在单独的标签里
+// 没解锁时看到的：四柱、五行、大运，下面是合盘长文的购买。近期关系在合盘最上面（NearBlock）
 function PairOpen({ me, ta, tn }) {
   const els = ["木", "火", "土", "金", "水"];
   const pct = (rep, e) => Math.round((rep.wuxing.find((x) => x.element === e)?.share || 0) * 100);
@@ -5160,15 +5325,9 @@ function PairInvite({ id, data, rep, open, go }) {
     setBusy(false);
   };
   useEffect(() => { if (again && acct.user) { setAgain(false); join(); } }, [again, !!acct.user]);
-  useEffect(() => {
-    if (st.phase !== "result" || !st.j) return;
-    const j = st.j;
-    const mineSide = j.who === "a" ? j.a : j.b, other = j.who === "a" ? j.b : j.a;
-    setInviteNear({ id, charts: { a: mineSide.chart, b: other.chart }, relation: j.relation, tn: (st.rec && st.rec.alias) || other.name });
-  }, [st.phase, id, st.j, st.rec && st.rec.alias]);
   const remove = async () => {
     if (!confirm("删除这个邀请？对方填的内容也会一起删除，两个人都看不到了。")) return;
-    try { await pairApi(`/${id}/delete`, { token: st.rec.token }); pairForget(id); if (inviteNear?.id === id) setInviteNear(null); open(null); } catch (e) { setErr(e.message); }
+    try { await pairApi(`/${id}/delete`, { token: st.rec.token }); pairForget(id); open(null); } catch (e) { setErr(e.message); }
   };
   const note = (children) => html`<div className="sample-note" style=${{ marginTop: 16 }}>${children}</div>`;
   const fillMine = () => go("main");
@@ -5214,7 +5373,8 @@ function PairInvite({ id, data, rep, open, go }) {
   // 对方没填称呼时，服务器给的是“你的朋友”“对方”这类默认的；这里允许自己起一个，只存在这台设备上，下次进来还在
   const alias = st.rec.alias || "";
   const saveAlias = (v) => { const rec = { ...st.rec, alias: v.trim().slice(0, 10) }; pairRemember(rec); setSt({ ...st, rec }); };
-  return html`<${PairResult} me=${personOfChart(mineSide.chart, "你")} ta=${personOfChart(other.chart, alias || other.name)} relation=${j.relation}
+  return html`<${React.Fragment}><${NearBlock} charts=${{ a: mineSide.chart, b: other.chart }} relation=${j.relation} tn=${alias || other.name} reset=${id + (alias || other.name)} />
+  <${PairResult} me=${personOfChart(mineSide.chart, "你")} ta=${personOfChart(other.chart, alias || other.name)} relation=${j.relation}
       req=${(spend, rel, peek) => pairApi(`/${id}/full`, { token: st.rec.token, relation: rel, spend, ...(peek ? { peek: true } : {}) })}
       keyOf=${async () => [await pairKey(mineSide.chart, other.chart), await sha256Hex("pair|invite|" + id), await chartKeyInBrowser(mineSide.chart), await chartKeyInBrowser(other.chart)]}
       top=${html`<${React.Fragment}>    <label className="pm-label" style=${{ margin: "0 0 14px" }}>给 TA 起个称呼（只存在这台设备上）
@@ -5226,7 +5386,7 @@ function PairInvite({ id, data, rep, open, go }) {
       ${j.who === "a" && html`<${Button} danger onClick=${remove}>删除这份合盘<//>`}
     </div>
     ${err && html`<${Alert} type="error" message=${err} showIcon style=${{ marginTop: 14 }} />`}
-  <//>`;
+  <//><//>`;
 }
 
 // 没有邀请编号时的合盘首页：选关系，选“TA 在身边”还是“TA 不在身边”
@@ -5249,6 +5409,8 @@ function PairHere({ data, rep, open, go }) {
     const me = pairMeOf(ta, data, rep);
     const chartA = chartOf(me.data, me.rep), chartB = chartOf(ta, taRep);
     return html`<${React.Fragment}><a className="back-link" href="#pair" onClick=${(e) => { e.preventDefault(); setMode(null); saveTa(null); scrollTo({ top: 0 }); }}>‹ 返回合盘首页</a>
+      <${NearBlock} charts=${{ a: chartA, b: chartB }} relation=${relation} tn=${ta.name?.trim() || "TA"}
+        reset=${[relation, pillarKey(chartA), ta.input.year, ta.input.month, ta.input.day, ta.input.sex, ta.input.time && ta.input.time.hour, ta.name].join("|")} />
       <${PairResult} me=${personOfData(me.data, me.rep, "你")} ta=${personOfData(ta, taRep, ta.name?.trim() || "TA")} relation=${relation} onRelation=${saveRel}
         top=${me.data !== data && html`<p className="cap">这份用的是 ${birthText(me.data.input)}的命盘</p>`}
         req=${(spend, rel, peek) => pairApi("/full", { relation: rel, a: chartA, b: chartB, spend, ...(peek ? { peek: true } : {}) })}
@@ -5291,39 +5453,13 @@ function PairList({ list, open, openTa, removeTa, meNow }) {
   </div>`;
 }
 
-function NearInvite({ invite }) {
-  return html`<${React.Fragment}>
-    <h3>${invite.tn}</h3>
-    <${NearBody} charts=${invite.charts} relation=${invite.relation} tn=${invite.tn} reset=${invite.id + invite.tn} />
-  <//>`;
-}
-
-function NearPage({ data, rep }) {
-  const { ta, relation, saveTa, saveRel } = usePairTa();
-  const invite = useInviteNear();
-  useRememberTa(ta, relation, data);
-  const toSide = () => document.querySelector(".side")?.scrollIntoView({ behavior: "smooth" });
-  if (data.sample) return html`<section id="near">
-    <h2>近期关系</h2>
-    <div className="sample-note" style=${{ marginTop: 16 }}>
-      <p>先排出你自己的命盘。</p>
-      <${Button} onClick=${toSide}>填我的出生信息<//>
-    </div>
-  </section>`;
-  const taRep = ta && buildReport(ta.result, ta.result.solarDate.year, ta.result.currentYear);
-  const me = pairMeOf(ta, data, rep);
-  const charts = taRep && { a: chartOf(me.data, me.rep), b: chartOf(ta, taRep) };
-  const showInvite = invite && !(charts && pillarKey(charts.b) === pillarKey(invite.charts.b));
-  const who = ta && [relation, pillarKey(charts.a), ta.input.year, ta.input.month, ta.input.day, ta.input.sex, ta.input.time && ta.input.time.hour, ta.name].join("|");
-  return html`<section id="near">
-    <h2>近期关系</h2>
-    ${charts ? html`<${React.Fragment}>
-      <${PairRelation} relation=${relation} onChange=${saveRel} label="按这种关系来读" />
-      <${NearBody} charts=${charts} relation=${relation} tn=${ta.name?.trim() || "TA"} reset=${who} />
-      <div className="pm-actions"><${Button} onClick=${() => saveTa(null)}>再看一个人<//></div>
-    <//>` : showInvite ? html`<${NearInvite} invite=${invite} />` : html`<${BirthForm} ta submit="看近期关系" onResult=${saveTa} />`}
-    ${charts && showInvite && html`<${NearInvite} invite=${invite} />`}
-  </section>`;
+// 近期关系放在合盘最上面：每周更新，回来看的人先看到它；下面的合盘长文读一遍就够。
+// 当面填的和打开的邀请都用这一块。关系、换人在下面的合盘里选
+function NearBlock({ charts, relation, tn, reset }) {
+  return html`<div id="near" className="near-part">
+    <h3>你和${tn}的近期关系</h3>
+    <${NearBody} charts=${charts} relation=${relation} tn=${tn} reset=${reset} />
+  </div>`;
 }
 
 function PairPage({ data, rep, go }) {
@@ -5615,15 +5751,17 @@ function ChartPage({ data, rep }) {
     { key: "cg", row: html`<${Term} t="藏干" />`, ...cell(hidden) },
     { key: "sha", row: html`<${Term} t="神煞" />`, ...cell(marks) },
   ];
-  // 表免费。藏干旁边是这一字的支神，神煞按这一柱列全。下面三块字是单次「完整命盘」。
+  // 表免费。藏干旁边是这一字的支神，神煞按这一柱列全。三块字是单次「完整命盘」，在页面最下面（ChartWordsPart）。
   return html`
   <section id="chart">
     <h2>完整命盘</h2>
     <${Who} data=${data} />
     <${Table} className="chart" size="small" bordered columns=${cols} dataSource=${rows} pagination=${false} tableLayout="fixed" />
-    <${ChartWords} data=${data} rep=${rep} />
   </section>`;
 }
+
+// 逐柱解释（单次「完整命盘」）：放在完整命盘页最下面，四柱表和大运流年在它上面。表和大运会常回来看，长文读一遍就够
+const ChartWordsPart = ({ data, rep }) => html`<section id="chart-words"><h2>逐柱解释</h2><${ChartWords} data=${data} rep=${rep} /></section>`;
 
 function PillarCard({ name, gz, el, god, say, here }) {
   const [more, setMore] = useState(false);
@@ -5687,7 +5825,7 @@ function GanzhiRelations({ words }) {
   </div>`;
 }
 // ---------------------------------------------------------------------------
-// 大运流年页：大运一排 → 点一段，下面出这 10 年的流年 → 点一年，再出 12 个月的流月。
+// 大运流年（在完整命盘页下面一节）：大运一排 → 点一段，下面出这 10 年的流年 → 点一年，再出 12 个月的流月。
 // 每一层选中的那一格，下面有白话解析，和命盘四柱（以及上一层）的合、冲、刑、害、破也一条条列出来
 // ---------------------------------------------------------------------------
 const LK_AREA = {
@@ -5800,7 +5938,6 @@ function LuckPage({ data, rep, paid }) {
   return html`
   <section id="luck">
     <h2>大运流年</h2>
-    <${Who} data=${data} />
 
     <div className="lk-block">
       <h3 className="lk-h">大运<span className="cap">${qiyunLine(data.result.qiyun)}</span></h3>
@@ -5889,9 +6026,7 @@ function Report({ data, page, go }) {
     ${seen.has("book") && html`<div className="page" hidden=${page !== "book"}><${YearBookPage} data=${data} rep=${rep} go=${go} /></div>`}
     ${seen.has("life") && html`<div className="page" hidden=${page !== "life"}><${LifePage} data=${data} rep=${rep} go=${go} /></div>`}
     ${seen.has("pair") && html`<div className="page" hidden=${page !== "pair"}><${PairPage} data=${data} rep=${rep} go=${go} /></div>`}
-    ${seen.has("near") && html`<div className="page" hidden=${page !== "near"}><${NearPage} data=${data} rep=${rep} /></div>`}
-    ${seen.has("chart") && html`<div className="page" hidden=${page !== "chart"}><${ChartPage} data=${data} rep=${rep} /></div>`}
-    ${seen.has("luck") && html`<div className="page" hidden=${page !== "luck"}><${LuckPage} data=${data} rep=${rep} paid=${paid} /></div>`}
+    ${seen.has("chart") && html`<div className="page" hidden=${page !== "chart"}><${ChartPage} data=${data} rep=${rep} /><${LuckPage} data=${data} rep=${rep} paid=${paid} /><${ChartWordsPart} data=${data} rep=${rep} /></div>`}
     ${share && html`<${ShareSheet} cards=${shareCards(data, rep)} start=${share.start} onClose=${() => setShare(null)} />`}
   </div>`;
 }
@@ -5902,8 +6037,10 @@ function Report({ data, page, go }) {
 // 在这一页时，八字测算的标签亮着，点它回去
 // 出生信息不进网址，转发链接不会带出别人的生日。浏览器的返回键能回到上一页
 // ---------------------------------------------------------------------------
-const PAGES = [{ key: "main", title: "八字测算" }, { key: "chart", title: "完整命盘" }, { key: "life", title: "一生" }, { key: "luck", title: "大运流年" }, { key: "pair", title: "合盘" }, { key: "near", title: "近期关系" }];
-const pageOfUrl = () => (location.hash === "#book" ? "book" : location.hash === "#life" && lifeOnSale() ? "life" : location.hash === "#chart" ? "chart" : location.hash === "#luck" ? "luck" : location.hash === "#near" ? "near" : /^#pair(\/|$)/.test(location.hash) ? "pair" : "main");
+// 完整命盘页：四柱表、大运流年、逐柱解释。合盘页：近期关系在最上面（有对方时）。旧网址 #luck、#near 照样能打开，停在那一节（见 SECTION_OF）
+const PAGES = [{ key: "main", title: "八字测算" }, { key: "chart", title: "完整命盘" }, { key: "life", title: "一生" }, { key: "pair", title: "合盘" }];
+const SECTION_OF = { "#luck": "luck", "#near": "near" };
+const pageOfUrl = () => (location.hash === "#book" ? "book" : location.hash === "#life" && lifeOnSale() ? "life" : location.hash === "#chart" || location.hash === "#luck" ? "chart" : /^#(baike|learn)(\/|$)/.test(location.hash) ? "baike" : /^#(pair|near)(\/|$)/.test(location.hash) ? "pair" : "main");
 
 // 报告哪一块显示出错时，只把报告换成一句提示，顶部栏和表单照常能用；不然 React 会把整页清空，只剩底色
 // 换了一张命盘（reset 变了）就再试一次
@@ -5944,7 +6081,20 @@ function App() {
     history.pushState(null, "", p === "main" ? location.pathname + location.search : "#" + p);
     setPage(p);
   };
-  useLayoutEffect(() => { scrollTo({ top: scrollOf.current[page] || 0 }); }, [page]);
+  useLayoutEffect(() => {
+    const part = SECTION_OF[location.hash] && document.getElementById(SECTION_OF[location.hash]);
+    if (!part) { scrollTo({ top: scrollOf.current[page] || 0 }); return; }
+    // 上面一节的内容是后加载的，高度会变。2 秒内跟着对齐这一节；用户自己一滚就不再管
+    const align = () => part.scrollIntoView({ block: "start" });
+    align();
+    const ro = new ResizeObserver(align);
+    ro.observe(part.parentElement);
+    const quit = ["wheel", "touchstart", "keydown"];
+    const stop = () => { ro.disconnect(); quit.forEach((e) => removeEventListener(e, stop)); };
+    quit.forEach((e) => addEventListener(e, stop, { passive: true }));
+    const t = setTimeout(stop, 2000);
+    return () => { clearTimeout(t); stop(); };
+  }, [page]);
   const acct = useAccountState();
   const [editing, setEditing] = useState(false);
   const jumpTitle = useRef(false);
@@ -5972,7 +6122,8 @@ function App() {
     title.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [data, page]);
   // 还没有命盘：页面上只有填写出生信息的表单。排过以后收成一行
-  const intro = !data;
+  // 百科没排盘也能看：这时不显示表单，页面只有百科
+  const intro = !data && page !== "baike";
   const showForm = !data || data.sample || editing;
   const order = intro ? " intro" : "";
   // 排过盘以后，出生信息只在八字测算这一页，其他标签页不放
@@ -6018,8 +6169,8 @@ function App() {
   <${AcctCtx.Provider} value=${acct}>
     <${AccountLayer} />
     <header className="bar">
-      <div className="bar-in"><${BackHome} /><span className="brand">白话命书</span><${BarBuys} /><${AccountChip} /></div>
-      ${!intro && html`<${PageTabs} page=${page} go=${go} />`}
+      <div className="bar-in"><${BackHome} /><span className="brand">白话命书</span><a className="bar-buy bar-link" href="#baike" aria-current=${page === "baike" ? "page" : undefined}>百科</a><${BarBuys} /><${AccountChip} /></div>
+      ${data && html`<${PageTabs} page=${page} go=${go} />`}
     </header>
     ${intro && html`<div className="intro-ss" aria-hidden="true"><${ShanShui} /></div>`}
     <div className="wrap"><div className=${"layout" + order}>
@@ -6034,6 +6185,7 @@ function App() {
       </aside>`}
       <main>
       ${data && html`<${Guard} reset=${data}><${Report} data=${data} page=${page} go=${go} /><//>`}
+      ${page === "baike" && html`<${BaikePage} data=${data} go=${go} />`}
       ${data && html`<${WallPick} />`}
       <div className="foot">
         <p>这是认识自己的工具，按传统八字写成，不是对未来的保证，也不作为医疗、投资、婚姻或重大决定的依据。<a href="/legal">服务条款和隐私说明</a></p>

@@ -35,9 +35,7 @@ function Report({ data, page, go }) {
     ${seen.has("book") && html`<div className="page" hidden=${page !== "book"}><${YearBookPage} data=${data} rep=${rep} go=${go} /></div>`}
     ${seen.has("life") && html`<div className="page" hidden=${page !== "life"}><${LifePage} data=${data} rep=${rep} go=${go} /></div>`}
     ${seen.has("pair") && html`<div className="page" hidden=${page !== "pair"}><${PairPage} data=${data} rep=${rep} go=${go} /></div>`}
-    ${seen.has("near") && html`<div className="page" hidden=${page !== "near"}><${NearPage} data=${data} rep=${rep} /></div>`}
-    ${seen.has("chart") && html`<div className="page" hidden=${page !== "chart"}><${ChartPage} data=${data} rep=${rep} /></div>`}
-    ${seen.has("luck") && html`<div className="page" hidden=${page !== "luck"}><${LuckPage} data=${data} rep=${rep} paid=${paid} /></div>`}
+    ${seen.has("chart") && html`<div className="page" hidden=${page !== "chart"}><${ChartPage} data=${data} rep=${rep} /><${LuckPage} data=${data} rep=${rep} paid=${paid} /><${ChartWordsPart} data=${data} rep=${rep} /></div>`}
     ${share && html`<${ShareSheet} cards=${shareCards(data, rep)} start=${share.start} onClose=${() => setShare(null)} />`}
   </div>`;
 }
@@ -48,8 +46,10 @@ function Report({ data, page, go }) {
 // 在这一页时，八字测算的标签亮着，点它回去
 // 出生信息不进网址，转发链接不会带出别人的生日。浏览器的返回键能回到上一页
 // ---------------------------------------------------------------------------
-const PAGES = [{ key: "main", title: "八字测算" }, { key: "chart", title: "完整命盘" }, { key: "life", title: "一生" }, { key: "luck", title: "大运流年" }, { key: "pair", title: "合盘" }, { key: "near", title: "近期关系" }];
-const pageOfUrl = () => (location.hash === "#book" ? "book" : location.hash === "#life" && lifeOnSale() ? "life" : location.hash === "#chart" ? "chart" : location.hash === "#luck" ? "luck" : location.hash === "#near" ? "near" : /^#pair(\/|$)/.test(location.hash) ? "pair" : "main");
+// 完整命盘页：四柱表、大运流年、逐柱解释。合盘页：近期关系在最上面（有对方时）。旧网址 #luck、#near 照样能打开，停在那一节（见 SECTION_OF）
+const PAGES = [{ key: "main", title: "八字测算" }, { key: "chart", title: "完整命盘" }, { key: "life", title: "一生" }, { key: "pair", title: "合盘" }];
+const SECTION_OF = { "#luck": "luck", "#near": "near" };
+const pageOfUrl = () => (location.hash === "#book" ? "book" : location.hash === "#life" && lifeOnSale() ? "life" : location.hash === "#chart" || location.hash === "#luck" ? "chart" : /^#(baike|learn)(\/|$)/.test(location.hash) ? "baike" : /^#(pair|near)(\/|$)/.test(location.hash) ? "pair" : "main");
 
 // 报告哪一块显示出错时，只把报告换成一句提示，顶部栏和表单照常能用；不然 React 会把整页清空，只剩底色
 // 换了一张命盘（reset 变了）就再试一次
@@ -90,7 +90,20 @@ function App() {
     history.pushState(null, "", p === "main" ? location.pathname + location.search : "#" + p);
     setPage(p);
   };
-  useLayoutEffect(() => { scrollTo({ top: scrollOf.current[page] || 0 }); }, [page]);
+  useLayoutEffect(() => {
+    const part = SECTION_OF[location.hash] && document.getElementById(SECTION_OF[location.hash]);
+    if (!part) { scrollTo({ top: scrollOf.current[page] || 0 }); return; }
+    // 上面一节的内容是后加载的，高度会变。2 秒内跟着对齐这一节；用户自己一滚就不再管
+    const align = () => part.scrollIntoView({ block: "start" });
+    align();
+    const ro = new ResizeObserver(align);
+    ro.observe(part.parentElement);
+    const quit = ["wheel", "touchstart", "keydown"];
+    const stop = () => { ro.disconnect(); quit.forEach((e) => removeEventListener(e, stop)); };
+    quit.forEach((e) => addEventListener(e, stop, { passive: true }));
+    const t = setTimeout(stop, 2000);
+    return () => { clearTimeout(t); stop(); };
+  }, [page]);
   const acct = useAccountState();
   const [editing, setEditing] = useState(false);
   const jumpTitle = useRef(false);
@@ -118,7 +131,8 @@ function App() {
     title.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [data, page]);
   // 还没有命盘：页面上只有填写出生信息的表单。排过以后收成一行
-  const intro = !data;
+  // 百科没排盘也能看：这时不显示表单，页面只有百科
+  const intro = !data && page !== "baike";
   const showForm = !data || data.sample || editing;
   const order = intro ? " intro" : "";
   // 排过盘以后，出生信息只在八字测算这一页，其他标签页不放
@@ -164,8 +178,8 @@ function App() {
   <${AcctCtx.Provider} value=${acct}>
     <${AccountLayer} />
     <header className="bar">
-      <div className="bar-in"><${BackHome} /><span className="brand">白话命书</span><${BarBuys} /><${AccountChip} /></div>
-      ${!intro && html`<${PageTabs} page=${page} go=${go} />`}
+      <div className="bar-in"><${BackHome} /><span className="brand">白话命书</span><a className="bar-buy bar-link" href="#baike" aria-current=${page === "baike" ? "page" : undefined}>百科</a><${BarBuys} /><${AccountChip} /></div>
+      ${data && html`<${PageTabs} page=${page} go=${go} />`}
     </header>
     ${intro && html`<div className="intro-ss" aria-hidden="true"><${ShanShui} /></div>`}
     <div className="wrap"><div className=${"layout" + order}>
@@ -180,6 +194,7 @@ function App() {
       </aside>`}
       <main>
       ${data && html`<${Guard} reset=${data}><${Report} data=${data} page=${page} go=${go} /><//>`}
+      ${page === "baike" && html`<${BaikePage} data=${data} go=${go} />`}
       ${data && html`<${WallPick} />`}
       <div className="foot">
         <p>这是认识自己的工具，按传统八字写成，不是对未来的保证，也不作为医疗、投资、婚姻或重大决定的依据。<a href="/legal">服务条款和隐私说明</a></p>

@@ -21,6 +21,7 @@ mkdirSync(dist);
 copyFileSync(join(root, "try.html"), join(dist, "index.html"));
 copyFileSync(join(root, "legal.html"), join(dist, "legal.html"));
 copyFileSync(join(root, "mark.html"), join(dist, "mark.html"));
+copyFileSync(join(root, "ci.html"), join(dist, "ci.html")); // 八字词典，静态页
 for (const f of ["favicon.svg", "favicon-32.png", "apple-touch-icon.png"]) copyFileSync(join(root, f), join(dist, f)); // 网站图标，和主站同一套
 // admin.html 不再发布：开通改在 Telegram 机器人里点按钮，网上不留任何开通入口
 // 试算页先读 ./engine/*.js，读不到才用页面里打包的那份
@@ -83,7 +84,8 @@ writeFileSync(join(dist, "_headers"), `/*
 `);
 // 搜索引擎可以收录首页；声明不许拿来训练 AI。只有守规矩的爬虫会听，真正的内容保护靠服务器上的登录、解锁和限流
 const AI_BOTS = ["GPTBot", "ChatGPT-User", "OAI-SearchBot", "ClaudeBot", "Claude-Web", "anthropic-ai", "CCBot", "Google-Extended", "Bytespider", "PerplexityBot", "Amazonbot", "Applebot-Extended", "meta-externalagent", "FacebookBot", "cohere-ai", "Diffbot", "Omgilibot", "YouBot"];
-writeFileSync(join(dist, "robots.txt"), `${AI_BOTS.map((b) => `User-agent: ${b}`).join("\n")}\nDisallow: /\n\nUser-agent: *\nDisallow: /api/\nDisallow: /admin.html\n`);
+// 例外是词典页 /ci：免费的白话解释，本来就想让人和代理查到
+writeFileSync(join(dist, "robots.txt"), `${AI_BOTS.map((b) => `User-agent: ${b}`).join("\n")}\nAllow: /ci\nDisallow: /\n\nUser-agent: *\nDisallow: /api/\nDisallow: /admin.html\n`);
 // vendor/ 的文件名带版本号，内容永远不变，所以让浏览器缓存一年：客户第二次打开不用再跨境下载这 1.6MB
 
 // 旧链接 /try.html 跳到首页
