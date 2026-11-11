@@ -2522,7 +2522,9 @@ function BuyDialog() {
     setFind(false); setQ(""); setFound(null);
     clearTimeout(hold.current);
   }, [o?.id]);
-  useEffect(() => { if (chartKey) setPick((cur) => (have(cur) ? onceOpen() : cur)); }, [chartKey, tick]);
+  // 选的这档已经有了，换到下一档没买的。只在第一步（选商品）换：付款这一步刚开通时这档也算“已有”，
+  // 换了会另开一张单，“已开通”那一屏就被顶掉（单次商品出过这个问题，会员不算单次所以没事）
+  useEffect(() => { if (chartKey && step === 1) setPick((cur) => (have(cur) ? onceOpen() : cur)); }, [chartKey, tick, step]);
   useEffect(() => {
     if (step !== 2 || phase === "done") return;
     if (paidReg?.chart && !chartKey) return;
