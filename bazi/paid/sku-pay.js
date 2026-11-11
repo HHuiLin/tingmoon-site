@@ -107,14 +107,25 @@ export async function createSkuOrder(env, { sku, chartKey, holder }) {
   return { status: 500, error: "没生成订单号，再试一次" };
 }
 
+// 同一个商品有几种价时，告诉机器人这是哪一种，核对金额时不用再算。
+export function priceNote(sku, fen) {
+  const p = CATALOG[sku];
+  if (!p) return "";
+  if (p.up?.fen === fen) return "补差价";
+  if (p.second === fen) return "第二本";
+  if (p.early?.fen === fen) return "预售价";
+  return "";
+}
+
 async function notify(env, row) {
   const name = SKU_PACKS[row.sku]?.name || row.sku;
   const yuan = row.amount_fen / 100;
-  const text = `订单号 ${row.id}，${name}，¥${yuan}。\n先到支付宝核对到账和备注，再到 Telegram 里点开通。`;
+  const note = priceNote(row.sku, row.amount_fen);
+  const text = `订单号 ${row.id}，${name}${note ? `（${note}）` : ""}，¥${yuan}。\n先到支付宝核对到账和备注，再到 Telegram 里点开通。`;
   if (env.BOT_NOTIFY_URL && env.BAZI_BOT_SECRET) {
     await fetch(env.BOT_NOTIFY_URL, {
       method: "POST", headers: { "x-bazi-secret": env.BAZI_BOT_SECRET, "content-type": "application/json" },
-      body: JSON.stringify({ orderId: row.id, email: "", credits: 0, title: name, fen: row.amount_fen }),
+      body: JSON.stringify({ orderId: row.id, email: "", credits: 0, title: name, note, fen: row.amount_fen }),
       signal: AbortSignal.timeout(8000),
     }).catch((e) => console.error("机器人通知没发出去", e));
   }
@@ -288,6 +299,24 @@ export async function grantSkuOrder(env, orderId) {
   if (!id) return false;
   const r = await env.DB.prepare("UPDATE sku_orders SET status = 'paid', paid_at = ? WHERE id = ? AND status = 'pending'").bind(iso(), id).run();
   return r.meta.changes === 1;
+}
+
+// 开通后给机器人看的：商品名；会员另给到期时间（毫秒），续费排在后面的按排好的算。
+export async function skuGrantInfo(env, orderId) {
+  const id = normSkuId(orderId);
+  const row = id && await env.DB.prepare("SELECT id, sku, holder_hash, status FROM sku_orders WHERE id = ?").bind(id).first();
+  if (!row) return {};
+  const info = { name: SKU_PACKS[row.sku]?.name || row.sku };
+  if (!MEMBER_DAYS[row.sku] || row.status !== "paid") return info;
+  const { results } = await env.DB.prepare(`SELECT id, sku, paid_at, amount_fen FROM sku_orders WHERE holder_hash = ? AND status = 'paid' AND sku IN (${MEMBER_SQL}) ORDER BY paid_at`).bind(row.holder_hash).all();
+  let end = 0;
+  for (const r of results) {
+    const paid = Date.parse(r.paid_at);
+    if (!Number.isFinite(paid)) continue;
+    end = Math.max(end, paid) + MEMBER_DAYS[r.sku] * DAY;
+    if (r.id === row.id) return { ...info, until: end };
+  }
+  return info;
 }
 
 // 没开通的单：关掉。已开通的单：撤回，客人那边会收回。钱要在支付宝里退。

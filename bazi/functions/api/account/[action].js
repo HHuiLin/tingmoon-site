@@ -6,7 +6,7 @@ import {
   PACKS, COSTS, SUPPORT_URL, giftOn, giveWelcome, accountOpen, normEmail, passBad, newPass, passOk, loginLocked, noteLogin, loginBlocked, noteLoginFail, clearLoginFails, sendNotice, endOtherSessions, startSession, endSession, currentUser,
   sendCode, useCode, createOrder, grantOrder, revokeOrder, claimOrder, cancelOrder, pendingOrders, findOrder, clientIp, overLimit, accountView, sameSecret, recordInvite, redeemInvite,
 } from "../../../paid/account.js";
-import { createSkuOrder, claimSkuOrder, cancelSkuOrder, skuStatus, pendingSkuOrders, findSkuOrder, grantSkuOrder, closeSkuOrder, normSkuId, lookupSkuOrder, skuMine, spendSlot, spendBookGift, saveSkuEmail } from "../../../paid/sku-pay.js";
+import { createSkuOrder, claimSkuOrder, cancelSkuOrder, skuStatus, pendingSkuOrders, findSkuOrder, grantSkuOrder, closeSkuOrder, normSkuId, lookupSkuOrder, skuMine, spendSlot, spendBookGift, saveSkuEmail, skuGrantInfo } from "../../../paid/sku-pay.js";
 import { originOkFor, corsHeaders } from "../../../server/origin.js";
 
 const MAX_BODY = 2048;
@@ -219,7 +219,8 @@ async function handle({ request, env, params }) {
         const r = await closeSkuOrder(env, id);
         return r ? reply(200, r) : reply(404, { error: "没有这张订单" });
       }
-      return reply(200, { granted: await grantSkuOrder(env, id) });
+      const granted = await grantSkuOrder(env, id);
+      return reply(200, { granted, ...await skuGrantInfo(env, id) });
     }
     if (action === "revoke") {
       const r = await revokeOrder(env, id, body.note);
