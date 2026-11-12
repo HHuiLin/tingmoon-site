@@ -168,7 +168,8 @@ ok("样章本机预览能看", (await post("sample", {}, { ...env, PAID_PREVIEW:
 const fakeRep = repOfChart(CHART);
 const sampleAt = (y, m, d) => yearbookSample(fakeRep, "男", CHART, { preview: true, nowUs: Date.UTC(y, m - 1, d, 4) * 1000 });
 ok("样章跟着当下的节气月", sampleAt(2026, 11, 10).gz === "己亥" && sampleAt(2026, 12, 20).gz === "庚子" && sampleAt(2027, 1, 20).gz === "辛丑" && sampleAt(2027, 3, 20).gz === "癸卯");
-ok("这个月的组合没写时没有样章", sampleAt(2028, 3, 1) === null);
+ok("2028 年每个月都有样章（本机预览）", Array.from({ length: 12 }, (_, i) => sampleAt(2028, i + 2, 20)).every((x) => x?.blocks?.length === 4));
+ok("这个月的组合没写时没有样章", sampleAt(2029, 6, 20) === null);
 ok("样章带日期和一句", /^2 月 \d+ 日 – 3 月 \d+ 日$/.test(sampleAt(2027, 2, 20).range) && sampleAt(2027, 2, 20).one.length > 0);
 const reviewedMonth = new Set(LAYERS.month.entries.filter((e) => e.ok && e.id.endsWith(".one")).map((e) => e.id));
 const repAdult = repOfChart({ ...CHART, currentYear: 2027, currentGz: "丁未" });
