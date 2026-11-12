@@ -330,6 +330,32 @@ export async function skuGrantInfo(env, orderId) {
   return info;
 }
 
+// 开通后给付款时留的邮箱发一封提醒。没留邮箱就不发；发不出去不影响开通。
+const bjDate = (ms) => { const d = new Date(ms + 8 * 3600e3); return `${d.getUTCFullYear()} 年 ${d.getUTCMonth() + 1} 月 ${d.getUTCDate()} 日`; };
+export async function mailGranted(env, orderId, info = {}) {
+  const id = normSkuId(orderId);
+  const row = id && await env.DB.prepare("SELECT c.email FROM sku_orders o JOIN sku_contacts c ON c.holder_hash = o.holder_hash WHERE o.id = ? AND o.status = 'paid'").bind(id).first();
+  if (!row?.email) return false;
+  const name = info.name || "购买的内容";
+  const until = Number.isSafeInteger(info.until) ? `，到 ${bjDate(info.until)}` : "";
+  const text = `你好，
+
+你在白话命书（bazi.tingmoon.com）买的${name}已经开通${until}。订单号 ${id}。
+在付款时用的设备上打开网站就能看。换了设备，在付款页用订单号找回。
+
+白话命书 · 临听月`;
+  if (env.MAIL_DEV === "1") { console.log(`[本机开通邮件] ${row.email}：${name}`); return true; }
+  if (!env.RESEND_API_KEY || !env.MAIL_FROM) return false;
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST", headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+      body: JSON.stringify({ from: env.MAIL_FROM, to: row.email, subject: `白话命书：${name}已开通`, text }), signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) console.error("开通邮件被发信服务拒绝", res.status);
+    return res.ok;
+  } catch (e) { console.error("开通邮件没发出去", String(e).slice(0, 120)); return false; }
+}
+
 // 没开通的单：关掉。已开通的单：撤回，客人那边会收回。钱要在支付宝里退。
 export async function closeSkuOrder(env, orderId) {
   const id = normSkuId(orderId);

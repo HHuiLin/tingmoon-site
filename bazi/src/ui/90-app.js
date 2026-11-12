@@ -25,7 +25,7 @@ function Report({ data, page, go }) {
       <${Cycle} rep=${rep} />
       <${Voices} data=${data} rep=${rep} go=${go} onShare=${onShare} />
       <${Stages} data=${data} rep=${rep} paid=${paid} />
-      <${LifeTopics} data=${data} rep=${rep} paid=${paid} go=${go} />
+      <${LifeTopics} data=${data} rep=${rep} paid=${paid} />
       <${ThisYear} data=${data} rep=${rep} paid=${paid} />
       <${ThisMonth} data=${data} rep=${rep} />
       <${YearBookEntry} data=${data} rep=${rep} go=${go} />

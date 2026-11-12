@@ -120,7 +120,8 @@ curl -X POST https://bazi.tingmoon.com/api/account/grant -H "authorization: Bear
 
 ### 撤回开通（开错了、退款了）
 
-- **联系方式只是可选的**：付款后等核对时，页面给“复制微信号”和 Telegram 两个入口（`askLink` 带签名订单号，机器人认出订单、不用答题、开通后告诉对方）。很多人打不开 Telegram，开通不依赖用户联系，网页每 4 秒自己查一次。
+- **联系方式只是可选的**：付款后等核对时，页面给“复制微信号”和 Telegram 两个入口（`askLink` 带签名订单号，机器人认出订单、不用答题、开通后告诉对方）。很多人打不开 Telegram，开通不依赖用户联系，网页每 4 秒自己查一次。付款时留了邮箱的，开通时会收到一封开通邮件（`mailGranted`）。
+- **网页上的开通提醒**：点“我已付款”后，订单记在浏览器的 `localStorage`（`bazi-pay-wait`，最多 5 张，7 天后不再查）。`src/ui/15-buy.js` 的 `settleWait` 在后台查：头 3 分钟每 4 秒，20 分钟内每 20 秒，之后每分钟，回到网页时马上查。查到开通时付款窗口关着，就打开窗口停在“已开通”那一屏；看过就删掉记录。`sku-status` 每个 IP 每小时 600 次，网页查的次数要远低于它（`test-sku-pay` 会核对），不然等开通时会被拦住、查不到。
 - **Telegram 机器人里**：点“核对好了，开通”并确认后，消息下面会留一个“**撤回这次开通**”按钮，点两下（防手滑）就扣回；撤回后会告诉你扣回了多少、有多少已被用掉没法扣回。
 - **命令行**：`curl -X POST https://bazi.tingmoon.com/api/account/revoke -H "authorization: Bearer <ADMIN_TOKEN>" -H "content-type: application/json" -d '{"orderId":"订单号","note":"退款"}'`，查单用 `admin-order`，会显示 `revokedAt`。
 - **规则**（`paid/account.js` 的 `revokeOrder`）：

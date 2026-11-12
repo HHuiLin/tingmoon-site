@@ -40,6 +40,22 @@ const chart = "a".repeat(64);
 const src = readFileSync(join(root, "src/ui/15-buy.js"), "utf8");
 ok("页面和服务器共用一份价目", src.includes("const SKUS = CATALOG") && Object.entries(SKU_PACKS).every(([id, p]) => CATALOG[id].fen === p.fen && CATALOG[id].name === p.name));
 ok("定价里可以查订单", src.includes("找回订单") && src.includes("sku-lookup") && src.includes("sku-mine") && src.includes("换设备时，用订单号找回。"));
+// 付款后等核对：关掉窗口、关掉网页再打开，开通后都要看到“已开通”那一屏
+ok("等核对的单存在浏览器里，可以同时等几张", src.includes("localStorage.setItem(PAY_WAIT") && src.includes("const waitAdd") && !src.includes("sessionStorage.setItem(PAY_WAIT"));
+ok("窗口关着时开通，打开窗口停在已开通", readFileSync(join(root, "src/ui/10-account.js"), "utf8").includes("onPaidShow((order) => setOffer((cur) => cur || { id: order.sku, done: order }))") && src.includes('setPhase(shown ? "done" : "idle")'));
+ok("已开通那一屏看过就不再查这张单", src.includes('if (phase === "done" && slip?.id) waitDrop(slip.id)'));
+{
+  // 网页查单的次数，一小时内不能超过服务器给 sku-status 的次数，否则等开通时反而查不到
+  const gapSrc = src.match(/const askGap = (\(w\) => \{[^\n]+\});/)?.[1];
+  const askGap = gapSrc && new Function(`return ${gapSrc}`)();
+  const room = Number(readFileSync(join(root, "functions/api/account/[action].js"), "utf8").match(/action === "sku-status" \? (\d+)/)?.[1]);
+  let polls = 0;
+  if (askGap) {
+    const realNow = Date.now;
+    try { for (let t = 0, at = 0; t < 3600e3; polls++) { Date.now = () => at + t; t += askGap({ at }); } } finally { Date.now = realNow; }
+  }
+  ok("等核对一小时，查单次数在服务器限制以内", polls > 0 && room > 0 && polls * 3 <= room);
+}
 ok("正式页面用上清楚", src.includes('const wall = wallHost() ? picked : "gate"'));
 const botFile = fileURLToPath(new URL("../../../lintingmoon-contact/src/bazi.js", import.meta.url));
 const bot = existsSync(botFile) ? readFileSync(botFile, "utf8") : null;
@@ -210,6 +226,30 @@ await hit("revoke", { orderId: drop.id }, { auth: env.ADMIN_TOKEN });
 const stranger = "34".repeat(16);
 const seen = await hit("sku-lookup", { id: drop.id, holder: stranger });
 ok("撤回的单查得到，但认领不了别的购买", seen.json.order?.status === "revoked" && !(await holderHasPaid({ DB }, stranger, ["themes"], [mine])));
+
+// 开通后给留了邮箱的人发信；没留就不发；邮件放在回复之后发
+{
+  const mh = "ef".repeat(16), sent = [], later = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => { if (String(url).includes("resend")) { sent.push(JSON.parse(init.body)); return new Response("{}"); } return realFetch(url, init); };
+  const me = { ...env, RESEND_API_KEY: "k", MAIL_FROM: "白话命书 <noreply@example.com>" };
+  const grantVia = (orderId) => onRequest({ request: new Request(`${BASE}/api/account/grant`, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + env.ADMIN_TOKEN }, body: JSON.stringify({ orderId }) }), env: me, params: { action: "grant" }, waitUntil: (p) => later.push(p) });
+  await DB.prepare("DELETE FROM rate_limits").run();
+  const o1 = (await hit("sku-order", { sku: "themes", holder: mh, chartKey: chart }, { e: { DB } })).json.order;
+  await hit("sku-paid", { id: o1.id, holder: mh }, { e: { DB } });
+  await grantVia(o1.id); await Promise.all(later.splice(0));
+  ok("没留邮箱，开通时不发信", sent.length === 0);
+  await hit("revoke", { orderId: o1.id }, { auth: env.ADMIN_TOKEN });
+  await hit("sku-email", { holder: mh, email: "Me@Example.com" });
+  const o2 = (await hit("sku-order", { sku: "themes", holder: mh, chartKey: chart }, { e: { DB } })).json.order;
+  await hit("sku-paid", { id: o2.id, holder: mh }, { e: { DB } });
+  await grantVia(o2.id); await Promise.all(later.splice(0));
+  ok("留了邮箱，开通后发一封开通邮件", sent.length === 1 && sent[0].to === "me@example.com" && sent[0].text.includes(o2.id) && sent[0].subject.includes("已开通"));
+  await grantVia(o2.id); await Promise.all(later.splice(0));
+  ok("重复点开通不重复发信", sent.length === 1);
+  globalThis.fetch = realFetch;
+  await hit("sku-email", { holder: mh, email: "" });
+}
 const preview = await read({}, { DB, PAID_PREVIEW: "1" });
 ok("本机预览仍给完整版", preview.status === 200 && !!preview.json.content?.today && !!preview.json.content?.career?.advice);
 

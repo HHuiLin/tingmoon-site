@@ -56,16 +56,13 @@ function SummaryLife({ data, rep, go }) {
   return html`<${LifeGo} data=${data} rep=${rep} go=${go} peek=${peek} />`;
 }
 
-function LifeTopics({ data, rep, paid, go }) {
+// 测算页的“你的一生”：买过低档的能读每题第一段。入口只留第一屏那一个，这里不再放。
+function LifeTopics({ data, rep, paid }) {
   const peek = useLifePeek(data, rep);
-  if (data.sample || !lifeOnSale() || !peek?.topics?.length) return null;
-  const open = paid.owned("decade") && peek.topics[0].first;
+  if (data.sample || !lifeOnSale() || !peek?.topics?.length || !paid.owned("decade") || !peek.topics[0].first) return null;
   return html`<section id="life-topics">
     <h2>你的一生</h2>
-    ${open
-      ? html`<${Accordion} first="t0" items=${peek.topics.map((t, i) => ({ id: "t" + i, title: t.title, body: html`<p className="lb-first">${t.first}</p>` }))} />`
-      : html`<ul className="lb-list lb-titles">${peek.topics.map((t) => html`<li key=${t.title}><span>${t.title}</span></li>`)}</ul>`}
-    <div className="lb-go-row"><${LifeGo} data=${data} rep=${rep} go=${go} peek=${peek} /></div>
+    <${Accordion} first="t0" items=${peek.topics.map((t, i) => ({ id: "t" + i, title: t.title, body: html`<p className="lb-first">${t.first}</p>` }))} />
   </section>`;
 }
 

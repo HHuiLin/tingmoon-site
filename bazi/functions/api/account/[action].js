@@ -6,7 +6,7 @@ import {
   PACKS, COSTS, SUPPORT_URL, giftOn, giveWelcome, accountOpen, normEmail, passBad, newPass, passOk, loginLocked, noteLogin, loginBlocked, noteLoginFail, clearLoginFails, sendNotice, endOtherSessions, startSession, endSession, currentUser,
   sendCode, useCode, createOrder, grantOrder, revokeOrder, claimOrder, cancelOrder, pendingOrders, findOrder, clientIp, overLimit, accountView, sameSecret, recordInvite, redeemInvite,
 } from "../../../paid/account.js";
-import { createSkuOrder, claimSkuOrder, cancelSkuOrder, skuStatus, pendingSkuOrders, findSkuOrder, grantSkuOrder, closeSkuOrder, normSkuId, lookupSkuOrder, skuMine, spendSlot, spendBookGift, saveSkuEmail, skuGrantInfo, askLink } from "../../../paid/sku-pay.js";
+import { createSkuOrder, claimSkuOrder, cancelSkuOrder, skuStatus, pendingSkuOrders, findSkuOrder, grantSkuOrder, closeSkuOrder, normSkuId, lookupSkuOrder, skuMine, spendSlot, spendBookGift, saveSkuEmail, skuGrantInfo, mailGranted, askLink } from "../../../paid/sku-pay.js";
 import { originOkFor, corsHeaders } from "../../../server/origin.js";
 
 const MAX_BODY = 2048;
@@ -188,7 +188,8 @@ export async function onRequest(ctx) {
   return res;
 }
 
-async function handle({ request, env, params }) {
+async function handle(ctx) {
+  const { request, env, params } = ctx;
   const action = params.action;
   if (request.method === "GET" && action === "me") return me({ env, request });
   if (request.method !== "POST") return reply(405, { error: "请求方式不对" });
@@ -220,7 +221,10 @@ async function handle({ request, env, params }) {
         return r ? reply(200, r) : reply(404, { error: "没有这张订单" });
       }
       const granted = await grantSkuOrder(env, id);
-      return reply(200, { granted, ...await skuGrantInfo(env, id) });
+      const info = await skuGrantInfo(env, id);
+      // 邮件放到回复之后发，机器人那边的按钮不用多等
+      if (granted) { const mail = mailGranted(env, id, info); if (ctx.waitUntil) ctx.waitUntil(mail); else await mail; }
+      return reply(200, { granted, ...info });
     }
     if (action === "revoke") {
       const r = await revokeOrder(env, id, body.note);
@@ -231,7 +235,8 @@ async function handle({ request, env, params }) {
   if (action === "sku-order" || action === "sku-paid" || action === "sku-cancel" || action === "sku-status" || action === "sku-lookup" || action === "sku-mine" || action === "sku-slot" || action === "sku-gift" || action === "sku-email") {
     if (!originOkFor(request, env)) return reply(403, { error: "来源不对" });
     if (!env.DB) return reply(503, { error: "暂时下不了单" });
-    const room = action === "sku-lookup" ? 30 : action === "sku-status" || action === "sku-mine" ? 120 : 20;
+    // 等核对的网页会一直查 sku-status；同一个 IP 后面常有很多人（手机网络），所以给得宽
+    const room = action === "sku-lookup" ? 30 : action === "sku-status" ? 600 : action === "sku-mine" ? 120 : 20;
     if (await overLimit(env, action, clientIp(request) || "local", room)) return reply(429, { error: SLOW });
     const run = action === "sku-order" ? createSkuOrder : action === "sku-paid" ? claimSkuOrder : action === "sku-cancel" ? cancelSkuOrder : action === "sku-lookup" ? lookupSkuOrder : action === "sku-mine" ? skuMine : action === "sku-slot" ? spendSlot : action === "sku-gift" ? spendBookGift : action === "sku-email" ? saveSkuEmail : skuStatus;
     const r = await run(env, body);

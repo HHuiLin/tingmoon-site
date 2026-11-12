@@ -189,8 +189,20 @@ function payHolder() {
     return [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
   }
 }
-const waitRead = () => { try { return JSON.parse(sessionStorage.getItem(PAY_WAIT)) || null; } catch { return null; } };
-const waitWrite = (v) => { try { if (v) sessionStorage.setItem(PAY_WAIT, JSON.stringify(v)); else sessionStorage.removeItem(PAY_WAIT); } catch {} };
+// 说付好了、还在等核对的单。存在这台浏览器里，关掉网页再打开也接着查，可以同时等几张。
+// “已开通”那一屏给人看过就删掉，不再查。
+const waitList = () => { try { const v = JSON.parse(localStorage.getItem(PAY_WAIT)); return Array.isArray(v) ? v.filter((w) => w && w.id) : []; } catch { return []; } };
+const waitSave = (list) => { try { if (list.length) localStorage.setItem(PAY_WAIT, JSON.stringify(list)); else localStorage.removeItem(PAY_WAIT); } catch {} };
+const waitAdd = (w) => waitSave([...waitList().filter((x) => x.id !== w.id), { ...w, at: Date.now() }].slice(-5));
+const waitDrop = (id) => waitSave(waitList().filter((x) => x.id !== id));
+const waitSet = (id, patch) => waitSave(waitList().map((x) => (x.id === id ? { ...x, ...patch } : x)));
+// 旧版本记在 sessionStorage 里，只有一张
+try {
+  const old = JSON.parse(sessionStorage.getItem(PAY_WAIT));
+  if (old?.id) waitAdd(old);
+  sessionStorage.removeItem(PAY_WAIT);
+} catch {}
+const WAIT_DAYS = 7; // 说付好了 7 天还没开通，不再在这台浏览器上查
 function takeBack(id, key) {
   const s = ownRead();
   if (SKUS[id]?.days) { s.memberUntil = 0; s.tier = ""; }
@@ -203,42 +215,62 @@ function takeBack(id, key) {
   ownWrite(s);
 }
 let payHook = null;
+// 后台查到开通时调它。账号状态（10-account.js）登记：付款窗口关着，就打开窗口停在“已开通”。
+// 不放在付款窗口里登记：窗口没打开过时那个组件还不在页面上。
+let paidShow = null;
+function onPaidShow(fn) { paidShow = fn; }
 let settling = false;
-async function settleWait() {
+// 查得越久隔得越长：头 3 分钟每 4 秒，20 分钟内每 20 秒，之后每分钟。服务器按 IP 限次数，
+// 一直每 4 秒查，几分钟就被拦住，等真开通了反而查不到。回到这个网页时马上查一次。
+const lastAsk = new Map();
+const askGap = (w) => { const age = Date.now() - (w.at || 0); return age < 3 * 60e3 ? 4e3 : age < 20 * 60e3 ? 20e3 : 60e3; };
+// 挨张查等核对的单。返回 { 订单号: "paid" | "wait" | "pending" | "revoked" | "gone" | "err" }，没到时间的不查
+async function settleWait(force = false) {
   if (settling) return null;
-  const w = waitRead();
-  if (!w) return null;
+  const list = waitList();
+  if (!list.length) return null;
   settling = true;
+  const out = {};
   try {
-    const j = await accountApi("sku-status", { id: w.id, holder: w.holder });
-    if (j.order.status === "paid") {
-      if (!w.opened) {
-        if (!(await syncOwn())) grantOwn(w.sku, w.chartKey);
-        if (payHook?.id === w.id && payHook.fn) { const fn = payHook.fn; payHook = null; await fn(); }
-        if (paidReg) await paidReg.load();
-        waitWrite({ ...w, opened: true });
+    for (const w of list) {
+      if (Date.now() - (w.at || 0) > WAIT_DAYS * 86400000) { waitDrop(w.id); continue; }
+      // 已经查到开通、只差给人看的，不用再问服务器
+      if (w.order) { out[w.id] = "paid"; if (paidShow) paidShow(w.order); continue; }
+      if (!force && Date.now() - (lastAsk.get(w.id) || 0) < askGap(w) - 500) continue;
+      lastAsk.set(w.id, Date.now());
+      try {
+        const j = await accountApi("sku-status", { id: w.id, holder: w.holder });
+        if (j.order.status === "paid") {
+          if (!w.opened) {
+            if (!(await syncOwn())) grantOwn(w.sku, w.chartKey);
+            if (payHook?.id === w.id && payHook.fn) { const fn = payHook.fn; payHook = null; await fn(); }
+            if (paidReg) await paidReg.load();
+          }
+          waitSet(w.id, { opened: true, order: j.order });
+          out[w.id] = "paid";
+          if (!SKUS[j.order.sku]) waitDrop(w.id);
+          else if (paidShow) paidShow(j.order);
+        } else if (j.order.status === "revoked") {
+          if (w.opened) {
+            if (!(await syncOwn())) takeBack(w.sku, w.chartKey);
+            if (paidReg) await paidReg.load();
+          }
+          waitDrop(w.id);
+          out[w.id] = "revoked";
+        } else out[w.id] = j.order.claimedAt ? "wait" : "pending";
+      } catch (e) {
+        if (/没有这张/.test(e.message || "")) { waitDrop(w.id); out[w.id] = "gone"; }
+        else out[w.id] = "err";
       }
-      return "paid";
     }
-    if (j.order.status === "revoked") {
-      if (w.opened) {
-        if (!(await syncOwn())) takeBack(w.sku, w.chartKey);
-        if (paidReg) await paidReg.load();
-      }
-      waitWrite(null);
-      return "revoked";
-    }
-    return j.order.claimedAt ? "wait" : "pending";
-  } catch (e) {
-    if (/没有这张/.test(e.message || "")) { waitWrite(null); return "gone"; }
-    return "err";
+    return out;
   } finally {
     settling = false;
   }
 }
-setInterval(settleWait, 4000);
+setInterval(() => { if (!document.hidden) settleWait(); }, 4000);
 syncOwn();
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncOwn(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { syncOwn(); settleWait(true); } });
 
 // 预览里可以对比另外两套。正式页面固定用「上清楚」：第一句清楚，其余糊住。
 const WALLS = [
@@ -548,12 +580,13 @@ function BuyDialog() {
   const onceOpen = () => ["decade", "book", "plate", "pair"].find((id) => id === "pair" || !have(id)) || "decade";
   useEffect(() => {
     const one = o && SKUS[o.id];
-    setStep(1); // 先选定价。确认以后才生成订单，点价钱不会直接出二维码
-    if (o) track("price_open");
+    const shown = one && o.done; // 关着窗口时开通的单，直接给看“已开通”
+    setStep(shown ? 2 : 1); // 先选定价。确认以后才生成订单，点价钱不会直接出二维码
+    if (o && !shown) track("price_open");
     setMail(""); setMailOk(false);
     setTab(one && SKUS[o.id].days ? "member" : "once");
     setPick(one ? o.id : onceOpen()); // 从某一行进来时，这一项先选上。定价打开时停在单次
-    setDir("fwd"); setBusy(false); setPhase("idle"); setErr(null); setSlip(null); setArm(false); setTip(null);
+    setDir("fwd"); setBusy(false); setPhase(shown ? "done" : "idle"); setErr(null); setSlip(shown ? o.done : null); setArm(false); setTip(null);
     setCancelled(null);
     setFind(false); setQ(""); setFound(null);
     clearTimeout(hold.current);
@@ -574,7 +607,7 @@ function BuyDialog() {
         if (stop) return;
         setSlip(j.order);
         setPhase((p) => (p === "done" ? p : j.order.claimedAt ? "wait" : "idle"));
-        if (j.order.claimedAt) waitWrite({ id: j.order.id, holder: payHolder(), sku: pick, chartKey: j.order.chartKey || key });
+        if (j.order.claimedAt) waitAdd({ id: j.order.id, holder: payHolder(), sku: pick, chartKey: j.order.chartKey || key });
       } catch (e) { if (!stop) setErr(e.message); }
       if (!stop) setBusy(false);
     })();
@@ -584,7 +617,7 @@ function BuyDialog() {
     if (phase !== "wait") return;
     let stop = false;
     const tickWait = async () => {
-      const r = await settleWait();
+      const r = (await settleWait())?.[slip?.id];
       if (stop) return;
       if (r === "paid") setPhase("done");
       else if (r === "revoked" || r === "gone") {
@@ -597,6 +630,7 @@ function BuyDialog() {
     return () => { stop = true; clearInterval(t); };
   }, [phase]);
   useEffect(() => { if (phase === "done") track("opened"); }, [phase]);
+  useEffect(() => { if (phase === "done" && slip?.id) waitDrop(slip.id); }, [phase, slip?.id]);
   if (!o) return null;
   const go = (n) => { if (busy || phase === "done" || phase === "wait") return; setDir(n > step ? "fwd" : "back"); setStep(n); setErr(null); setArm(false); };
   const switchTab = (t) => { setTab(t); setPick(t === "member" ? "month" : onceOpen()); };
@@ -620,7 +654,7 @@ function BuyDialog() {
     try {
       const j = await accountApi("sku-paid", { id: slip.id, holder: payHolder() });
       track("paid_click");
-      waitWrite({ id: slip.id, holder: payHolder(), sku: pick, chartKey: slip.chartKey });
+      waitAdd({ id: slip.id, holder: payHolder(), sku: pick, chartKey: slip.chartKey });
       if (o.onPaid) payHook = { id: slip.id, fn: o.onPaid };
       setSlip({ ...slip, claimedAt: new Date().toISOString(), ask: j.ask || null });
       setPhase("wait"); setArm(false);
@@ -633,7 +667,7 @@ function BuyDialog() {
     setBusy(true); setErr(null);
     try {
       await accountApi("sku-cancel", { id: slip.id, holder: payHolder() });
-      if (waitRead()?.id === slip.id) waitWrite(null);
+      waitDrop(slip.id);
       setSlip(null); setArm(false); setPhase("idle"); setCancelled("已取消"); setStep(1); setDir("back");
     } catch (e) { setErr(e.message); setArm(false); }
     setBusy(false);
@@ -709,7 +743,7 @@ function BuyDialog() {
         </p>`}
         ${(waiting || done) && html`<div className="pay-mail">
           <${Input} type="email" inputMode="email" autoComplete="email" maxLength=${120} placeholder="邮箱" aria-label="邮箱" value=${mail} disabled=${mailOk} onChange=${(e) => setMail(e.target.value)} onPressEnter=${saveMail} />
-          <${Bu} variant="ghost" size="small" disabled=${mailOk || !mail.trim()} onClick=${saveMail}>${mailOk ? "已记下" : sku.days ? "到期提醒我" : "换大运时提醒我"}<//>
+          <${Bu} variant="ghost" size="small" disabled=${mailOk || !mail.trim()} onClick=${saveMail}>${mailOk ? "已记下" : waiting ? "开通后告诉我" : sku.days ? "到期提醒我" : "换大运时提醒我"}<//>
         </div>`}
       <//>`}
       ${err && html`<${Alert} type="error" message=${err} showIcon />`}

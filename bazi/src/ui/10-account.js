@@ -88,6 +88,11 @@ function useAccountState() {
     TmId.onBuy = () => setOffer({ id: "catalog" }); // 旧的次数和积分套餐停售，买东西统一走定价
     return () => { window.removeEventListener("tm-id", onId); TmId.onBuy = null; };
   }, []);
+  // 付款后关了窗口或网页，开通时再打开付款窗口，停在“已开通”（15-buy.js 的 settleWait）
+  useEffect(() => {
+    onPaidShow((order) => setOffer((cur) => cur || { id: order.sku, done: order }));
+    return () => onPaidShow(null);
+  }, []);
   // 买额度先不做。地址上带着 ?mai=1 时只把参数去掉，不弹登录
   useEffect(() => {
     if (!st.ready) return;
