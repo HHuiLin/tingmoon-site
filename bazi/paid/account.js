@@ -7,7 +7,9 @@ import { allocOrderId, normOrderId } from "./order-id.js";
 //   ALIPAY_QR           支付宝收款码图片的路径（如 share/alipay-qr.png）。设了就在下单页显示
 //   NOTIFY_EMAIL        用户点“我已付款”时通知谁（加密变量，不写进仓库）
 //   SUPPORT_WECHAT、SUPPORT_URL、SUPPORT_EMAIL  用户有问题时联系谁：微信号、Telegram 网址、邮箱（有几个显示几个）
-//   ADMIN_TOKEN         人工开通额度用的口令（admin.html 和 POST /api/account/grant）
+//   ADMIN_TOKEN         人工开通额度用的口令（机器人和 POST /api/account/grant）
+//   SHELF_ADMIN_TOKEN   书房后台的口令。没设时沿用 ADMIN_TOKEN；设了以后书房只认它
+//   RATE_SALT           限流摘要的盐。没设时沿用 ADMIN_TOKEN
 //   PAY_DEV=1           只给本机：页面上出现“模拟付款”
 
 // kind：bazi 八字次数（users.credits）、pair 合盘次数（extra_credits）、member 月会员（credits 是积分；firstFen 是首次开通的价格）
@@ -57,11 +59,13 @@ export const normEmail = (s) => {
 // 真实 IP：优先用 EdgeOne 以“设置”方式写入的 x-tm-client-ip（访客自带的同名头会被覆盖），其次是它默认的 eo-connecting-ip，再次是 cf-connecting-ip。
 // 配了 ORIGIN_SECRET 后，不经过 EdgeOne 的请求到不了这里（functions/api/_middleware.js），所以这些头不能被伪造
 const HOUR = 3600000;
+// 摘要里加的盐。RATE_SALT 没设时沿用 ADMIN_TOKEN（以前的做法），设了以后两样就分开：换开通口令不会清掉限流计数，反过来也一样
+const saltOf = (env) => env.RATE_SALT || env.ADMIN_TOKEN || "";
 export const clientIp = (request) => request.headers.get("x-tm-client-ip") || request.headers.get("eo-connecting-ip") || request.headers.get("cf-connecting-ip") || null;
 export async function overLimit(env, action, subject, max, windowMs = HOUR) {
   if (!subject) return false; // 本机测试没有 IP；线上 Cloudflare 一定会带
   const now = Date.now();
-  const key = await sha256(`${env.ADMIN_TOKEN || ""}|${iso(now).slice(0, 10)}|${action}|${subject}|${Math.floor(now / windowMs)}`);
+  const key = await sha256(`${saltOf(env)}|${iso(now).slice(0, 10)}|${action}|${subject}|${Math.floor(now / windowMs)}`);
   const row = await env.DB.prepare("INSERT INTO rate_limits (key, n, expires_at) VALUES (?, 1, ?) ON CONFLICT (key) DO UPDATE SET n = n + 1 RETURNING n")
     .bind(key, iso(now + windowMs + DAY)).first();
   if (Math.random() < .01) await env.DB.prepare("DELETE FROM rate_limits WHERE expires_at < ?").bind(iso(now)).run();
@@ -82,7 +86,7 @@ export async function freeScenePick(env, userId, chartKey, scene) {
 }
 // 登录失败按邮箱计数（只存摘要）：不管这个邮箱注册没注册过，表现完全一样，所以没法靠“被锁了”来探测谁注册过。
 // 连错 LOCK_FAILS 次，LOCK_TIME 内不再验密码（也就不再做耗时的加密运算）。重设密码成功后清零
-const failKey = async (env, email) => sha256(`${env.ADMIN_TOKEN || ""}|login-fail|${email}`);
+const failKey = async (env, email) => sha256(`${saltOf(env)}|login-fail|${email}`);
 export async function loginBlocked(env, email) {
   const row = await env.DB.prepare("SELECT n FROM rate_limits WHERE key = ? AND expires_at > ?").bind(await failKey(env, email), iso()).first();
   return !!row && row.n >= LOCK_FAILS;

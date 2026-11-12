@@ -221,7 +221,7 @@ const ACTIONS = {
   },
 };
 
-// —— 我的后台：凭口令（和人工开通同一个 ADMIN_TOKEN） ——
+// —— 我的后台：凭口令（SHELF_ADMIN_TOKEN，没设时和人工开通同一个 ADMIN_TOKEN） ——
 const ADMIN = {
   // 待看的（机器拿不准）和被举报折叠的
   async "admin-queue"({ env }) {
@@ -285,7 +285,8 @@ async function handle({ request, env, params }) {
   if (Object.hasOwn(ADMIN, action)) {
     const token = (request.headers.get("authorization") || "").replace(/^Bearer /, "");
     if (await overLimit(env, "admin", clientIp(request), 120)) return reply(429, { error: SLOW });
-    if (!(await sameSecret(token, env.ADMIN_TOKEN))) return reply(403, { error: "口令不对" });
+    // 书房后台有自己的口令；没设时沿用开通口令。分开以后，书房口令漏了也开通不了订单
+    if (!(await sameSecret(token, env.SHELF_ADMIN_TOKEN || env.ADMIN_TOKEN))) return reply(403, { error: "口令不对" });
     return ADMIN[action]({ env, body });
   }
   if (!originOkFor(request, env)) return reply(403, { error: "来源不对" });

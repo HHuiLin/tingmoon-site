@@ -38,14 +38,14 @@ function Themes({ paid }) {
   return html`
   <section id="themes">
     <h2>事业、财运、感情、人际</h2>
-    ${ready(paid, "themes") ? THEMES.map(({ key, title }) => html`<${FullTheme} key=${key} title=${title} t=${full[key]} />`) : html`<p className="cap">正在写</p>`}
+    ${ready(paid, "themes") ? THEMES.map(({ key, title }) => html`<${FullTheme} key=${key} title=${title} t=${full[key]} />`) : html`<${Wait} />`}
   </section>`;
 }
 
 function PaidYear({ data, paid }) {
   const full = paid.full;
   if (!paid.owned("year")) return null;
-  if (!ready(paid, "year") || !full.months?.list) return html`<p className="cap">正在写</p>`;
+  if (!ready(paid, "year") || !full.months?.list) return html`<${Wait} />`;
   const m = full.months;
   return html`<div className="full-theme">
     <ul className="mo-list">${m.list.map((row) => html`<li key=${row.gz} className=${row.now ? "now" : ""}>
@@ -59,7 +59,7 @@ function PaidYear({ data, paid }) {
 function PaidDecade({ paid }) {
   const s = paid.full?.stages?.find((x) => x.now) || paid.full?.stages?.[0];
   if (!paid.owned("decade")) return html`<${BuyRow} id="decade" />`;
-  if (!ready(paid, "decade") || !s?.career) return html`<p className="cap">正在写</p>`;
+  if (!ready(paid, "decade") || !s?.career) return html`<${Wait} />`;
   return html`<div className="dy-paid">
     <p>事业：${s.career}</p>
     <p>感情：${s.love}</p>
@@ -70,7 +70,7 @@ function PaidDecade({ paid }) {
 function PaidBook({ data, paid }) {
   const full = paid.full;
   if (!paid.owned("book")) return null;
-  if (!ready(paid, "book") || !Array.isArray(full.stages) || !full.comfort?.letter) return html`<p className="cap">正在写</p>`;
+  if (!ready(paid, "book") || !Array.isArray(full.stages) || !full.comfort?.letter) return html`<${Wait} />`;
   return html`<${React.Fragment}>
     <div className="full-stages">
       ${full.stages.map((s) => html`<div className=${"st" + (s.now ? " now" : "")} key=${s.ages}>
@@ -113,16 +113,21 @@ function usePaid(data, rep) {
   const [full, setFull] = useState(null);
   const [state, setState] = useState("idle"); // idle / loading / 出错时的提示文字
   const loadGen = useRef(0);
+  const resynced = useRef(null);
   // spend：客户点了“解锁”才是 true，服务器这时才扣额度；打开页面自动读已解锁的那张不扣
   // 再排一次先留着上一句。清掉的话，同一张盘不会重新取，遮挡会闪成假横线。
   const load = async (spend = false) => {
     const gen = ++loadGen.current;
     setState("loading");
+    let sent = null;
     try {
       const chart = chartOf(data, rep);
       const body = { ...chart, spend };
+      sent = body;
       const local = location.hostname === "localhost" || location.hostname === "127.0.0.1";
-      if (!local) {
+      // 本机带上设备凭证：走真实付款流程的本机服务器（ACCOUNT=1）靠它认出开通过的订单，付费预览的服务器不看它
+      if (local) body.holder = payHolder();
+      else {
         const key = await chartKeyInBrowser(chart);
         const open = ["today", "year", "themes", "decade", "book"].some((id) => covers(ownRead(), key, id));
         if (open) body.holder = payHolder();
@@ -137,6 +142,8 @@ function usePaid(data, rep) {
       if (spend) acct.refresh();
     } catch (e) {
       if (gen !== loadGen.current) return;
+      // 本机记着开通了，服务器说没有（订单被撤回、会员到期）：向服务器再对一次，页面回到没开通的样子。每张盘只对一次，免得来回请求
+      if (sent?.holder && !sent.peek && ["login", "sku", "spend"].includes(e.need) && resynced.current !== data) { resynced.current = data; syncOwn(); }
       if (e.need === "login") { setState("idle"); return; }
       if (e.need === "credits") { setState("idle"); acct.refresh(); acct.openCredits(); return; }
       setState(e.message || "完整版没有加载出来。刷新页面再试一次");
@@ -170,7 +177,7 @@ function Today({ paid, data, rep }) {
   useEffect(() => {
     if (!firstWeek) return;
     let stop = false;
-    fetchContent("todayOpen", chartOf(data, rep), "今天").then((c) => { if (!stop) setOpen(c || false); }).catch(() => { if (!stop) setOpen(false); });
+    fetchContent("todayOpen", { ...chartOf(data, rep), holder: payHolder() }, "今天").then((c) => { if (!stop) setOpen(c || false); }).catch(() => { if (!stop) setOpen(false); });
     return () => { stop = true; };
   }, [rep, firstWeek]);
   if (!owned && (!firstWeek || open === false)) return html`<section id="today" className="today"><h2>今天</h2><${BuyRow} id="today" /></section>`;

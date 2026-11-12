@@ -31,6 +31,9 @@ ok("这台设备已有命盘时，第一眼就用它，不先挂首页山水", /
 const pair = readFileSync(join(root, "src/ui/60-pair.js"), "utf8");
 ok("合盘和近期关系的遮挡用自己的开头", /id === "pair"/.test(buy) && /id === "month"/.test(buy) && /publishPeek\("pair"/.test(pair) && /publishPeek\("month"/.test(pair) && /publishPeek\("chart"/.test(readFileSync(join(root, "src/ui/50-themes-paid.js"), "utf8")));
 ok("换一对人时不先把开头清成假横线", !/publishPeek\("pair", null\)/.test(pair) && !/publishPeek\("month", null\)/.test(pair));
+const ui = readdirSync(join(root, "src/ui")).filter((f) => f.endsWith(".js")).map((f) => readFileSync(join(root, "src/ui", f), "utf8")).join("\n");
+ok("等正文时不在页面文字里放占位的话", !/>正在写</.test(ui) && /function Wait\(\)/.test(ui) && /\.wait \{/.test(css));
+ok("服务器不认本机的开通记录时，会重新核对", /resynced\.current = data; syncOwn\(\)/.test(ui));
 ok("没开通时今天排在性格卡后面，开通了在前面", /paid\.owned\("today"\) && html`<\$\{Today\}[^`]*`\}\s*<\$\{Cover\}[^\n]*\n\s*\$\{!paid\.owned\("today"\) && html`<\$\{Today\}/.test(readFileSync(join(root, "src/ui/40-report.js"), "utf8") + app));
 ok("性格卡标题下面接日柱第一句", /sum-title">\$\{t\.title\}<\/h2>\s*\$\{line !== "" && html`<p className="sum-day">/.test(summary));
 ok("互相照顾、商量着来不会显示成对方", /r\.who === "both" \? 2/.test(pair));

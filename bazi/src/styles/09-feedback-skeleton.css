@@ -18,7 +18,7 @@
 .boot-bar { height: var(--bar-h); border-bottom: 1px solid var(--line); }
 .boot-wrap { max-width: var(--page); margin: 0 auto; padding: 32px 16px; display: grid; gap: 64px; }
 .boot-col { display: grid; gap: 16px; align-content: start; }
-.boot-col i { display: block; height: 16px; border-radius: 4px;
+.boot-col i, .wait { display: block; height: 16px; border-radius: 4px;
   background: linear-gradient(90deg, var(--ink) 25%, var(--ink) 37%, var(--ink) 63%); background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 6%, transparent) 25%, color-mix(in srgb, var(--ink) 15%, transparent) 37%, color-mix(in srgb, var(--ink) 6%, transparent) 63%);
   background-size: 400% 100%; animation: boot-shine 1.4s ease infinite; }
 .boot-col i.t { width: 24%; height: 12px; }
@@ -27,7 +27,9 @@
 .boot-col i.card { height: 200px; border-radius: 10px; margin-bottom: 12px; }
 .boot-side { display: none; }
 @keyframes boot-shine { from { background-position: 100% 50%; } to { background-position: 0 50%; } }
-@media (prefers-reduced-motion: reduce) { .boot-col i { animation: none; } }
+/* 付费正文还没到时的等待条：和骨架屏同一种条，不写“正在写”这类占位的话 */
+.wait { width: 61%; margin: 10px 0; }
+@media (prefers-reduced-motion: reduce) { .boot-col i, .wait { animation: none; } }
 .loading { margin-top: 6px; font-size: .82rem; color: var(--ink-3); }
 .loading a { color: var(--copper); }
 .boot.failed .boot-col i { animation: none; }

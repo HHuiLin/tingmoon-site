@@ -65,7 +65,10 @@
 - **登录失败按邮箱统一计数**（`loginBlocked` / `noteLoginFail`，存在 `rate_limits`，只存摘要）：连错 5 次锁 15 分钟，注册过没有都一样，没法靠“被锁了”探测谁注册过；重设密码成功后清零。
 - **提醒邮件**（`sendNotice`）：改密码、重设密码、改邮箱成功后发给邮箱（改邮箱发给旧邮箱，新邮箱只露前两位）。不写验证码、不放链接，发不出去不影响操作。
 - **退出其他设备**：`logout-others`，只留当前这一台。
-- **`ORIGIN_SECRET` 必须设**：没设时请求头里的客户端 IP 能被伪造，按来源限流形同虚设（实测）。
+- **`ORIGIN_SECRET` 必须设**：没设时请求头里的客户端 IP 能被伪造，按来源限流形同虚设（实测）。`admin-orders` 的回复里有 `guard`，是 `false` 就说明线上没设。
+- **三个口令分开（2026-11-12）**：`ADMIN_TOKEN` 只管开通和撤回；书房后台用 `SHELF_ADMIN_TOKEN`；限流摘要的盐用 `RATE_SALT`。后两个没设时沿用 `ADMIN_TOKEN`，所以先部署再加变量也不会出错。加了 `RATE_SALT` 的那一刻，限流和登录失败的计数会从零开始。
+- **前 7 天的“今天”由服务器记（2026-11-12）**：`sku-pay.js` 的 `trialOpen`，表是 `migrations/0020_today_trials.sql`。`todayOpen` 要带设备凭证 `holder`，过了 7 天回 402、`need: "sku"`。改浏览器里的日期不管用；清掉浏览器数据会换一个凭证，等于一台新设备，不登录拦不住，所以每个来源每天最多开始 20 个新试用。**上线前先对远程 D1 跑 `0020`**；忘了跑也不会打不开，只是不限天数。
+- **一张订单最多 5 台设备（2026-11-12）**：`sku-pay.js` 的 `DEVICE_MAX`。订单号会出现在付款备注、邮件和截图里，所以凭订单号找回有上限；第六台回 409、代码 `device_limit`。有新设备并进来时，给付款时留的邮箱发一封提醒。用户确实要换设备时人工清：`curl -X POST https://bazi.tingmoon.com/api/account/reset-devices -H "authorization: Bearer <ADMIN_TOKEN>" -H "content-type: application/json" -d '{"orderId":"订单号"}'`，清完只剩下单的那台，其余设备重新用订单号找回。
 
 ### 上线要多做的配置（顺序别反）
 
@@ -110,7 +113,7 @@
 
 下单页显示支付宝收款码（`ALIPAY_QR`，图片放 `share/alipay-qr.png`，不进仓库，只随部署上传）。用户付款并备注订单号，点“我已付款”后发信通知 `NOTIFY_EMAIL`（加密变量）。点“我已付款”不加额度，开通只能由人确认。
 
-**平时用手机打开 `https://bazi.tingmoon.com/admin.html`，输入 `ADMIN_TOKEN`**，核对支付宝到账金额和备注后点两下开通。也可以用命令：
+**平时在 Telegram 机器人里点开通**，核对支付宝到账金额和备注后点两下。`admin.html` 不随网站发布（`tools/build-site.mjs`），只在本机用。也可以用命令：
 
 ```bash
 curl -X POST https://bazi.tingmoon.com/api/account/grant -H "authorization: Bearer <ADMIN_TOKEN>" -H "content-type: application/json" -d '{"orderId":"订单号"}'

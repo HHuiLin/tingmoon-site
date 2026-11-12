@@ -1246,7 +1246,7 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 .boot-bar { height: var(--bar-h); border-bottom: 1px solid var(--line); }
 .boot-wrap { max-width: var(--page); margin: 0 auto; padding: 32px 16px; display: grid; gap: 64px; }
 .boot-col { display: grid; gap: 16px; align-content: start; }
-.boot-col i { display: block; height: 16px; border-radius: 4px;
+.boot-col i, .wait { display: block; height: 16px; border-radius: 4px;
   background: linear-gradient(90deg, var(--ink) 25%, var(--ink) 37%, var(--ink) 63%); background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 6%, transparent) 25%, color-mix(in srgb, var(--ink) 15%, transparent) 37%, color-mix(in srgb, var(--ink) 6%, transparent) 63%);
   background-size: 400% 100%; animation: boot-shine 1.4s ease infinite; }
 .boot-col i.t { width: 24%; height: 12px; }
@@ -1255,7 +1255,9 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 .boot-col i.card { height: 200px; border-radius: 10px; margin-bottom: 12px; }
 .boot-side { display: none; }
 @keyframes boot-shine { from { background-position: 100% 50%; } to { background-position: 0 50%; } }
-@media (prefers-reduced-motion: reduce) { .boot-col i { animation: none; } }
+/* 付费正文还没到时的等待条：和骨架屏同一种条，不写“正在写”这类占位的话 */
+.wait { width: 61%; margin: 10px 0; }
+@media (prefers-reduced-motion: reduce) { .boot-col i, .wait { animation: none; } }
 .loading { margin-top: 6px; font-size: .82rem; color: var(--ink-3); }
 .loading a { color: var(--copper); }
 .boot.failed .boot-col i { animation: none; }
@@ -1857,7 +1859,7 @@ function PayStep({ acct, c }) {
           <ol className="acct-how">
             <li>用支付宝扫码，或截图后到支付宝里识别。</li>
             <li>金额填 ${yuan(shown.fen)}，备注填订单号：<code>${shown.id}</code> <${Bu} variant="ghost" size="xs" onClick=${c.copy}>复制<//></li>
-            <li>付完点下面的“我已付款”。每天 8:00–22:00，机器人自动复核。核对到账后才开通。</li>
+            <li>付完点下面的“我已付款”。每天 8:00–22:00 核对，到账后才开通。</li>
           </ol>
         <//>`
       : html`<${React.Fragment}>
@@ -2012,7 +2014,8 @@ function track(e) {
     track(gap <= 7 ? "back_7" : gap <= 30 ? "back_30" : "back_old");
   } catch {}
 })();
-// 新用户前 7 天直接看完整的“今天”，第 8 天才出现价格
+// 新用户前 7 天直接看完整的“今天”，第 8 天才出现价格。天数以服务器记的为准（paid/sku-pay.js 的 trialOpen），
+// 这里只是先看一眼，过了 7 天就不去问服务器
 const inFirstWeek = () => {
   try { const gap = (Date.parse(bjDay()) - Date.parse(localStorage.getItem(FIRST_SEEN))) / 86400000; return gap >= 0 && gap < 7; } catch { return false; }
 };
@@ -2282,6 +2285,8 @@ function PayBands({ layers }) {
     WebkitMaskImage: wallMask(layer.stops),
   }}></i>`)}</span>`;
 }
+// 正文还没到时的等待条。样子由样式生成，页面文字里不放“正在写”这类占位的话；读屏读到的是“正在加载”
+function Wait() { return html`<p className="wait" role="status" aria-label="正在加载"></p>`; }
 const peekBus = new Set();
 // 八字、合盘、近期关系各留各的开头。合成一份的话，后到的会把前一个盖成假横线。
 const peekNow = { chart: null, pair: null, month: null, plate: null, yearBook: null, life: null };
@@ -4650,14 +4655,14 @@ function Themes({ paid }) {
   return html`
   <section id="themes">
     <h2>事业、财运、感情、人际</h2>
-    ${ready(paid, "themes") ? THEMES.map(({ key, title }) => html`<${FullTheme} key=${key} title=${title} t=${full[key]} />`) : html`<p className="cap">正在写</p>`}
+    ${ready(paid, "themes") ? THEMES.map(({ key, title }) => html`<${FullTheme} key=${key} title=${title} t=${full[key]} />`) : html`<${Wait} />`}
   </section>`;
 }
 
 function PaidYear({ data, paid }) {
   const full = paid.full;
   if (!paid.owned("year")) return null;
-  if (!ready(paid, "year") || !full.months?.list) return html`<p className="cap">正在写</p>`;
+  if (!ready(paid, "year") || !full.months?.list) return html`<${Wait} />`;
   const m = full.months;
   return html`<div className="full-theme">
     <ul className="mo-list">${m.list.map((row) => html`<li key=${row.gz} className=${row.now ? "now" : ""}>
@@ -4671,7 +4676,7 @@ function PaidYear({ data, paid }) {
 function PaidDecade({ paid }) {
   const s = paid.full?.stages?.find((x) => x.now) || paid.full?.stages?.[0];
   if (!paid.owned("decade")) return html`<${BuyRow} id="decade" />`;
-  if (!ready(paid, "decade") || !s?.career) return html`<p className="cap">正在写</p>`;
+  if (!ready(paid, "decade") || !s?.career) return html`<${Wait} />`;
   return html`<div className="dy-paid">
     <p>事业：${s.career}</p>
     <p>感情：${s.love}</p>
@@ -4682,7 +4687,7 @@ function PaidDecade({ paid }) {
 function PaidBook({ data, paid }) {
   const full = paid.full;
   if (!paid.owned("book")) return null;
-  if (!ready(paid, "book") || !Array.isArray(full.stages) || !full.comfort?.letter) return html`<p className="cap">正在写</p>`;
+  if (!ready(paid, "book") || !Array.isArray(full.stages) || !full.comfort?.letter) return html`<${Wait} />`;
   return html`<${React.Fragment}>
     <div className="full-stages">
       ${full.stages.map((s) => html`<div className=${"st" + (s.now ? " now" : "")} key=${s.ages}>
@@ -4725,16 +4730,21 @@ function usePaid(data, rep) {
   const [full, setFull] = useState(null);
   const [state, setState] = useState("idle"); // idle / loading / 出错时的提示文字
   const loadGen = useRef(0);
+  const resynced = useRef(null);
   // spend：客户点了“解锁”才是 true，服务器这时才扣额度；打开页面自动读已解锁的那张不扣
   // 再排一次先留着上一句。清掉的话，同一张盘不会重新取，遮挡会闪成假横线。
   const load = async (spend = false) => {
     const gen = ++loadGen.current;
     setState("loading");
+    let sent = null;
     try {
       const chart = chartOf(data, rep);
       const body = { ...chart, spend };
+      sent = body;
       const local = location.hostname === "localhost" || location.hostname === "127.0.0.1";
-      if (!local) {
+      // 本机带上设备凭证：走真实付款流程的本机服务器（ACCOUNT=1）靠它认出开通过的订单，付费预览的服务器不看它
+      if (local) body.holder = payHolder();
+      else {
         const key = await chartKeyInBrowser(chart);
         const open = ["today", "year", "themes", "decade", "book"].some((id) => covers(ownRead(), key, id));
         if (open) body.holder = payHolder();
@@ -4749,6 +4759,8 @@ function usePaid(data, rep) {
       if (spend) acct.refresh();
     } catch (e) {
       if (gen !== loadGen.current) return;
+      // 本机记着开通了，服务器说没有（订单被撤回、会员到期）：向服务器再对一次，页面回到没开通的样子。每张盘只对一次，免得来回请求
+      if (sent?.holder && !sent.peek && ["login", "sku", "spend"].includes(e.need) && resynced.current !== data) { resynced.current = data; syncOwn(); }
       if (e.need === "login") { setState("idle"); return; }
       if (e.need === "credits") { setState("idle"); acct.refresh(); acct.openCredits(); return; }
       setState(e.message || "完整版没有加载出来。刷新页面再试一次");
@@ -4782,7 +4794,7 @@ function Today({ paid, data, rep }) {
   useEffect(() => {
     if (!firstWeek) return;
     let stop = false;
-    fetchContent("todayOpen", chartOf(data, rep), "今天").then((c) => { if (!stop) setOpen(c || false); }).catch(() => { if (!stop) setOpen(false); });
+    fetchContent("todayOpen", { ...chartOf(data, rep), holder: payHolder() }, "今天").then((c) => { if (!stop) setOpen(c || false); }).catch(() => { if (!stop) setOpen(false); });
     return () => { stop = true; };
   }, [rep, firstWeek]);
   if (!owned && (!firstWeek || open === false)) return html`<section id="today" className="today"><h2>今天</h2><${BuyRow} id="today" /></section>`;
@@ -5247,7 +5259,7 @@ function NearBody({ charts, relation, tn = "TA", reset = "" }) {
   }, [on, relation, reset, tn]);
   if (!on) return html`<${BuyRow} id="month" />`;
   if (err) return html`<${Alert} type="error" message=${err} showIcon />`;
-  if (!weeks) return html`<p className="cap">正在写</p>`;
+  if (!weeks) return html`<${Wait} />`;
   return html`<${NearWeeks} weeks=${weeks} nm=${pairNamer(tn)} />`;
 }
 
@@ -6018,7 +6030,7 @@ function LuckPage({ data, rep, paid }) {
       ? paid?.owned("book")
         ? (() => {
             const hit = ready(paid, "book") && (paid.full.stages || []).find((s) => s.gz === d.gz);
-            if (!hit) return html`<p className="cap">正在写</p>`;
+            if (!hit) return html`<${Wait} />`;
             const labels = hit.labels || ["事业", "感情"];
             return html`<div className="dy-paid"><p>${labels[0]}：${hit.career}</p><p>${labels[1]}：${hit.love}</p>${hit.mind && html`<p>心态：${hit.mind}</p>`}</div>`;
           })()

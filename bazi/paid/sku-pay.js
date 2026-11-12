@@ -287,13 +287,81 @@ export async function saveSkuEmail(env, { holder, email }) {
   return { ok: true, saved: true };
 }
 
+// 新用户前 7 天看完整的“今天”。第一次来的日期记在服务器上（按设备凭证的摘要），改浏览器里的日期不管用。
+// 清掉浏览器数据会换一个凭证，等于一台新设备，不登录拦不住；所以每个来源每天能开始的新试用有上限，脚本没法成批地换凭证。
+// 表还没建（忘了跑 0020）或数据库出错时放行：宁可多给几天，也不让“今天”整块打不开。
+export const TRIAL_DAYS = 7;
+const TRIAL_NEW_MAX = 20;
+const bjDay = (ms) => new Date(ms + 8 * 3600e3).toISOString().slice(0, 10);
+export async function trialOpen(env, holder, ip) {
+  if (!holderOk(holder)) return { ok: false, status: 400, error: "格式不对" };
+  if (!env.DB) return { ok: true };
+  const today = bjDay(Number(env.TEST_NOW_MS) || Date.now());
+  try {
+    const hash = await sha256(holder);
+    let row = await env.DB.prepare("SELECT first_day FROM today_trials WHERE holder_hash = ?").bind(hash).first();
+    if (!row) {
+      if (await overLimit(env, "trial-new", ip, TRIAL_NEW_MAX, DAY)) return { ok: false, status: 429, error: "操作太频繁，过一会儿再试" };
+      await env.DB.prepare("INSERT OR IGNORE INTO today_trials (holder_hash, first_day) VALUES (?, ?)").bind(hash, today).run();
+      row = { first_day: today };
+    }
+    const gap = (Date.parse(today) - Date.parse(row.first_day)) / DAY;
+    return gap >= 0 && gap < TRIAL_DAYS ? { ok: true } : { ok: false, status: 402, need: "sku", error: "还没有开通这项内容" };
+  } catch (e) { console.error("试用天数没查到，先放行", String(e).slice(0, 120)); return { ok: true }; }
+}
+
+// 一组购买最多在几台设备上看：下单的那台，加上凭订单号并进来的。
+// 订单号会出现在付款备注、邮件和截图里，没有上限的话一张订单号能分给任意多人。
+// 清过浏览器数据的旧设备也占一台。满了由人工清：POST /api/account/reset-devices。
+export const DEVICE_MAX = 5;
+
+// 有新设备并进来时，给付款时留的邮箱发一封提醒。没留邮箱就不发；发不出去不影响找回。
+async function mailJoined(env, purse, orderId) {
+  const row = await env.DB.prepare("SELECT email FROM sku_contacts WHERE holder_hash = ?").bind(purse).first();
+  if (!row?.email) return false;
+  const text = `你好，
+
+刚才有一台新设备用订单号 ${orderId} 找回了你在白话命书（bazi.tingmoon.com）买的内容。
+是你本人的话，不用理会这封邮件。
+不是你的话，把订单号发给我，我会把其他设备清掉。
+
+白话命书 · 临听月`;
+  if (env.MAIL_DEV === "1") { console.log(`[本机找回提醒] ${row.email}：${orderId}`); return true; }
+  if (!env.RESEND_API_KEY || !env.MAIL_FROM) return false;
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST", headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+      body: JSON.stringify({ from: env.MAIL_FROM, to: row.email, subject: "白话命书：有新设备找回了你的订单", text }), signal: AbortSignal.timeout(5000),
+    });
+    return res.ok;
+  } catch { return false; }
+}
+
+// 人工清设备：只留下单的那一台，其余凭订单号并进来的都要重新找回。
+export async function resetDevices(env, orderId) {
+  const id = normSkuId(orderId);
+  const row = id && await env.DB.prepare("SELECT holder_hash FROM sku_orders WHERE id = ?").bind(id).first();
+  if (!row) return null;
+  const r = await env.DB.prepare("DELETE FROM sku_links WHERE purse = ?").bind(row.holder_hash).run();
+  return { reset: true, removed: r.meta.changes };
+}
+
 // 订单号就是换设备的收据。查得到状态；已经开通的，把这台设备认进那一组购买。
 export async function lookupSkuOrder(env, { id, holder }) {
   const oid = normSkuId(id);
   if (!oid || !holderOk(holder)) return { status: 400, error: "格式不对" };
   const row = await env.DB.prepare("SELECT id, sku, amount_fen, chart_key, holder_hash, status, claimed_at, paid_at FROM sku_orders WHERE id = ?").bind(oid).first();
   if (!row) return { status: 404, error: "没有这张订单" };
-  if (row.status === "paid") await joinPurse(env, await holderPurse(env, holder), row.holder_hash);
+  if (row.status === "paid") {
+    const who = await holderPurse(env, holder);
+    if (who.purse !== row.holder_hash) {
+      // 两组各有一台下单的设备，再加上各自并进来的
+      const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM sku_links WHERE purse IN (?, ?)").bind(row.holder_hash, who.purse).first();
+      if (n + 2 > DEVICE_MAX) return { status: 409, error: `这张订单已经在 ${DEVICE_MAX} 台设备上找回过了。要换设备，把订单号发给我` };
+      await joinPurse(env, who, row.holder_hash);
+      await mailJoined(env, row.holder_hash, row.id);
+    }
+  }
   const mine = await skuMine(env, { holder });
   return mine.error ? mine : { order: view(row), mine: mine.mine };
 }

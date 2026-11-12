@@ -41,6 +41,7 @@ export const ERROR_PREFIXES = [
   ["没有这张待付款", "pending_order_not_found"],
   ["没有这张已开通", "paid_order_not_found"],
   ["没有这张订单", "order_not_found"],
+  ["这张订单已经在", "device_limit"],
   ["已经说付好了", "order_claimed"],
   ["这张单已经通知", "order_notified"],
   ["没付的订单太多", "too_many_pending"],

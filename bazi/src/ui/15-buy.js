@@ -34,7 +34,8 @@ function track(e) {
     track(gap <= 7 ? "back_7" : gap <= 30 ? "back_30" : "back_old");
   } catch {}
 })();
-// 新用户前 7 天直接看完整的“今天”，第 8 天才出现价格
+// 新用户前 7 天直接看完整的“今天”，第 8 天才出现价格。天数以服务器记的为准（paid/sku-pay.js 的 trialOpen），
+// 这里只是先看一眼，过了 7 天就不去问服务器
 const inFirstWeek = () => {
   try { const gap = (Date.parse(bjDay()) - Date.parse(localStorage.getItem(FIRST_SEEN))) / 86400000; return gap >= 0 && gap < 7; } catch { return false; }
 };
@@ -304,6 +305,8 @@ function PayBands({ layers }) {
     WebkitMaskImage: wallMask(layer.stops),
   }}></i>`)}</span>`;
 }
+// 正文还没到时的等待条。样子由样式生成，页面文字里不放“正在写”这类占位的话；读屏读到的是“正在加载”
+function Wait() { return html`<p className="wait" role="status" aria-label="正在加载"></p>`; }
 const peekBus = new Set();
 // 八字、合盘、近期关系各留各的开头。合成一份的话，后到的会把前一个盖成假横线。
 const peekNow = { chart: null, pair: null, month: null, plate: null, yearBook: null, life: null };

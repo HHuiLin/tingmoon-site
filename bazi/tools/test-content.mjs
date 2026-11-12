@@ -327,7 +327,7 @@ ok("全部大运的字数已含完整命盘", bookSize.book > 0 && bookSize.book
   ok("每天都有节气，书都在书单里", year.every((t) => t.term && BOOKS[t.book.id] === t.book.name));
   const now = Date.UTC(2027, 2, 1, 4), live = todayOf(rep, { now });
   ok("没审定的问题不上线", live.ask === contentEntry(`today.ask.${String(dayOfYear(2027, 3, 1)).padStart(3, "0")}`)?.body);
-  ok("前 7 天用的开放模块已登记，不走付费", MODULES.todayOpen.open && MODULES.todayOpen.free && !MODULES.todayOpen.forSkus);
+  ok("前 7 天用的开放模块已登记，不走付费", MODULES.todayOpen.open && MODULES.todayOpen.free && MODULES.todayOpen.trial && !MODULES.todayOpen.forSkus);
 }
 
 await mf.dispose();

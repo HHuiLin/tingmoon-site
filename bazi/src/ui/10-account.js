@@ -289,7 +289,7 @@ function PayStep({ acct, c }) {
           <ol className="acct-how">
             <li>用支付宝扫码，或截图后到支付宝里识别。</li>
             <li>金额填 ${yuan(shown.fen)}，备注填订单号：<code>${shown.id}</code> <${Bu} variant="ghost" size="xs" onClick=${c.copy}>复制<//></li>
-            <li>付完点下面的“我已付款”。每天 8:00–22:00，机器人自动复核。核对到账后才开通。</li>
+            <li>付完点下面的“我已付款”。每天 8:00–22:00 核对，到账后才开通。</li>
           </ol>
         <//>`
       : html`<${React.Fragment}>

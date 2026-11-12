@@ -414,7 +414,7 @@ function NearBody({ charts, relation, tn = "TA", reset = "" }) {
   }, [on, relation, reset, tn]);
   if (!on) return html`<${BuyRow} id="month" />`;
   if (err) return html`<${Alert} type="error" message=${err} showIcon />`;
-  if (!weeks) return html`<p className="cap">正在写</p>`;
+  if (!weeks) return html`<${Wait} />`;
   return html`<${NearWeeks} weeks=${weeks} nm=${pairNamer(tn)} />`;
 }
 

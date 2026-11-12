@@ -147,6 +147,19 @@ ok("换设备之后新买的，原来的设备也能认", (await hit("grant", { 
 const bookId = (await hit("sku-order", { sku: "book", holder: phone, chartKey: mine }, { e: { DB } })).json.order.id;
 await hit("grant", { orderId: bookId }, { auth: env.ADMIN_TOKEN });
 ok("两台各自买过，查出对方的单之后两边都能看", (await hit("sku-lookup", { id: themeId, holder: phone })).json.order?.status === "paid" && await holderHasPaid({ DB }, phone, ["themes"], [mine]) && await holderHasPaid({ DB }, holder, ["book"], [mine]));
+// 一张订单最多在 5 台设备上找回：下单的一台加并进来的。这时已有 holder、other、phone 三台
+const dev = (n) => String(n).repeat(32);
+ok("第四、第五台还能找回", (await hit("sku-lookup", { id: themeId, holder: dev(4) })).status === 200 && (await hit("sku-lookup", { id: themeId, holder: dev(5) })).status === 200);
+const sixth = await hit("sku-lookup", { id: themeId, holder: dev(6) });
+ok("第六台找不回，回固定代码", sixth.status === 409 && sixth.json.code === "device_limit" && !(await holderHasPaid({ DB }, dev(6), ["themes"], [mine])));
+ok("已经并进来的设备再查一次不受影响", (await hit("sku-lookup", { id: themeId, holder: dev(5) })).status === 200 && await holderHasPaid({ DB }, dev(5), ["themes"], [mine]));
+ok("清设备要口令", (await hit("reset-devices", { orderId: themeId })).status === 403);
+const wiped = await hit("reset-devices", { orderId: themeId }, { auth: env.ADMIN_TOKEN });
+ok("人工清设备后，并进来的设备看不到，要重新找回", wiped.json.reset === true && wiped.json.removed >= 4 && !(await holderHasPaid({ DB }, dev(5), ["themes"], [mine])));
+ok("清完第六台能找回", (await hit("sku-lookup", { id: themeId, holder: dev(6) })).status === 200 && await holderHasPaid({ DB }, dev(6), ["themes"], [mine]));
+// 后面的检查还用 other 和 phone，把它们认回来
+await hit("sku-lookup", { id: themeId, holder: other });
+await hit("sku-lookup", { id: themeId, holder: phone });
 const bag = await hit("sku-mine", { holder });
 ok("打开页面能对上已经开通的", bag.json.mine?.charts?.[mine]?.themes === 1 && bag.json.mine?.charts?.[mine]?.book === 1);
 const expH = "ef".repeat(16);
@@ -252,6 +265,25 @@ ok("撤回的单查得到，但认领不了别的购买", seen.json.order?.statu
 }
 const preview = await read({}, { DB, PAID_PREVIEW: "1" });
 ok("本机预览仍给完整版", preview.status === 200 && !!preview.json.content?.today && !!preview.json.content?.career?.advice);
+
+// 新用户前 7 天的“今天”：第一次来的日期记在服务器上
+const todayRead = async (holder, nowMs, ip) => {
+  const r = await contentPost({
+    request: new Request(`${BASE}/api/content/todayOpen`, { method: "POST", headers: { "content-type": "application/json", ...(ip ? { "x-tm-client-ip": ip } : {}) }, body: JSON.stringify({ ...CHART, ...(holder ? { holder } : {}) }) }),
+    env: { DB, ACCOUNT_OPEN: "1", MAIL_DEV: "1", TEST_NOW_MS: String(nowMs) }, params: { module: "todayOpen" },
+  });
+  return { status: r.status, json: await r.json() };
+};
+const T0 = Date.UTC(2026, 10, 12, 4), DAY_MS = 86400000, trial = "c".repeat(32);
+ok("不带设备凭证不给今天", (await todayRead(null, T0)).status === 400);
+ok("新设备第一天能看今天", (await todayRead(trial, T0)).json.content?.note?.length > 0);
+ok("第七天还能看", (await todayRead(trial, T0 + 6 * DAY_MS)).status === 200);
+const day8 = await todayRead(trial, T0 + 7 * DAY_MS);
+ok("第八天回固定代码，要开通", day8.status === 402 && day8.json.need === "sku" && day8.json.code === "sku_required");
+ok("把时间拨回去也不重新算", (await DB.prepare("SELECT COUNT(*) AS n FROM today_trials").first()).n === 1 && (await todayRead(trial, T0 + 30 * DAY_MS)).status === 402);
+let made = 0;
+for (let i = 0; i < 22; i++) if ((await todayRead(i.toString(16).padStart(32, "d"), T0, "203.0.113.9")).status === 200) made++;
+ok("同一个来源一天最多开始 20 个新试用", made === 20);
 
 await mf.dispose();
 if (failed) { console.log(`\n${failed} 项失败`); process.exit(1); }

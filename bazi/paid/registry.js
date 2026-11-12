@@ -4,6 +4,7 @@
 //   title：给客户看的名字
 //   cost：解锁一张命盘要扣几次额度；points：用会员积分时扣几分；kind：用哪种次数，bazi 或 pair
 //   （套餐、价格和积分价在 paid/account.js 的 PACKS 和 COSTS）
+//   trial：只在新设备的前 7 天开放，请求要带设备凭证 holder
 //   free：免费模块，不扣额度（开放登录后仍要先登录）；onePick：每张命盘只让选一种；open：不用登录也能看，只用于介绍内容的样章
 //   build(rep, sex, chart)：根据命盘生成完整内容，返回 JSON（chart 是浏览器发来、检查过的命盘）
 //   forSkus(full, skus)、peek(full)、size(full)：按单次项目开通的模块才有。分别给开通后的内容、没开通时露出的开头、付费按钮上的字数
@@ -18,8 +19,8 @@ import { COSTS } from "./account.js";
 
 export const MODULES = {
   dayLine: { title: "日柱第一句", free: true, open: true, build: dayLine },
-  // 新用户前 7 天看完整的“今天”，天数由浏览器记。绕过去也只拿到当天一段
-  todayOpen: { title: "今天", free: true, open: true, build: (rep, sex, chart, opts) => todayOf(rep, opts) },
+  // 新用户前 7 天看完整的“今天”。trial：第一次来的日期记在服务器上（paid/sku-pay.js 的 trialOpen），过了 7 天回 need: "sku"
+  todayOpen: { title: "今天", free: true, open: true, trial: true, build: (rep, sex, chart, opts) => todayOf(rep, opts) },
   themes: {
     title: "四个生活主题 · 完整版",
     cost: COSTS.themes.credits, points: COSTS.themes.points, kind: COSTS.themes.kind,

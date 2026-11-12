@@ -137,7 +137,7 @@ function LuckPage({ data, rep, paid }) {
       ? paid?.owned("book")
         ? (() => {
             const hit = ready(paid, "book") && (paid.full.stages || []).find((s) => s.gz === d.gz);
-            if (!hit) return html`<p className="cap">正在写</p>`;
+            if (!hit) return html`<${Wait} />`;
             const labels = hit.labels || ["事业", "感情"];
             return html`<div className="dy-paid"><p>${labels[0]}：${hit.career}</p><p>${labels[1]}：${hit.love}</p>${hit.mind && html`<p>心态：${hit.mind}</p>`}</div>`;
           })()

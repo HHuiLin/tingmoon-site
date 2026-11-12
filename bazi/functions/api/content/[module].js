@@ -7,7 +7,7 @@ import { entitled, loggedIn, chartKeyOf } from "../../../paid/entitlement.js";
 import { repOfChart } from "../../../engine/pair.js";
 import { GAN, ZHI } from "../../../engine/bazi-core.js";
 import { clientIp, overLimit, freeScenePick } from "../../../paid/account.js";
-import { paidSkus } from "../../../paid/sku-pay.js";
+import { paidSkus, trialOpen } from "../../../paid/sku-pay.js";
 import { originOk } from "../../../server/origin.js";
 import { withCode } from "../../../server/error-codes.js";
 
@@ -64,6 +64,10 @@ export async function onRequestPost({ request, env, params }) {
       return reply(200, { module: params.module, title: mod.title, content, peek: true });
     }
     if (!mod.cost) return reply(402, { error: "还没有开通这项内容", need: "sku", module: params.module, title: mod.title });
+  }
+  if (mod.trial && env.PAID_PREVIEW !== "1") {
+    const t = await trialOpen(env, c.holder, clientIp(request));
+    if (!t.ok) return reply(t.status, { error: t.error, need: t.need, module: params.module, title: mod.title });
   }
   // 免费模块（registry 里 free: true）不扣额度，只看有没有登录
   const ok = mod.open ? { ok: true } : mod.free ? await loggedIn({ env, request }) : await entitled({ env, module: params.module, chartKey, request, cost: mod.cost, points: mod.points, kind: mod.kind, spend: c.spend === true });

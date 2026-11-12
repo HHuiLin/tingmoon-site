@@ -6,7 +6,7 @@ import {
   PACKS, COSTS, SUPPORT_URL, giftOn, giveWelcome, accountOpen, normEmail, passBad, newPass, passOk, loginLocked, noteLogin, loginBlocked, noteLoginFail, clearLoginFails, sendNotice, endOtherSessions, startSession, endSession, currentUser,
   sendCode, useCode, createOrder, grantOrder, revokeOrder, claimOrder, cancelOrder, pendingOrders, findOrder, clientIp, overLimit, accountView, sameSecret, recordInvite, redeemInvite,
 } from "../../../paid/account.js";
-import { createSkuOrder, claimSkuOrder, cancelSkuOrder, skuStatus, pendingSkuOrders, findSkuOrder, grantSkuOrder, closeSkuOrder, normSkuId, lookupSkuOrder, skuMine, spendSlot, spendBookGift, saveSkuEmail, skuGrantInfo, mailGranted, askLink } from "../../../paid/sku-pay.js";
+import { createSkuOrder, claimSkuOrder, cancelSkuOrder, skuStatus, pendingSkuOrders, findSkuOrder, grantSkuOrder, closeSkuOrder, normSkuId, lookupSkuOrder, skuMine, spendSlot, spendBookGift, saveSkuEmail, skuGrantInfo, mailGranted, askLink, resetDevices } from "../../../paid/sku-pay.js";
 import { originOkFor, corsHeaders } from "../../../server/origin.js";
 
 const MAX_BODY = 2048;
@@ -201,7 +201,7 @@ async function handle(ctx) {
   if (!body || typeof body !== "object") return reply(400, { error: "格式不对" });
 
   // 人工开通（admin.html 或命令行）：凭口令，所以不看来源
-  if (action === "grant" || action === "revoke" || action === "admin-orders" || action === "admin-order") {
+  if (action === "grant" || action === "revoke" || action === "admin-orders" || action === "admin-order" || action === "reset-devices") {
     const token = (request.headers.get("authorization") || "").replace(/^Bearer /, "");
     if (!env.DB) return reply(403, { error: "口令不对" });
     if (await overLimit(env, "admin", clientIp(request), 120)) return reply(429, { error: SLOW });
@@ -209,12 +209,17 @@ async function handle(ctx) {
     if (action === "admin-orders") {
       const orders = [...await pendingSkuOrders(env), ...await pendingOrders(env)];
       orders.sort((a, b) => (a.claimedAt ? 0 : 1) - (b.claimedAt ? 0 : 1) || String(b.claimedAt || b.createdAt).localeCompare(String(a.claimedAt || a.createdAt)));
-      return reply(200, { orders });
+      // guard：线上有没有设 ORIGIN_SECRET。没设时访客能伪造来源 IP，限流不起作用，核对订单时顺便看一眼
+      return reply(200, { orders, guard: !!env.ORIGIN_SECRET });
     }
     const id = normSkuId(body.orderId);
     if (action === "admin-order") return reply(200, { order: (id && await findSkuOrder(env, id)) || await findOrder(env, body.orderId) });
     if (!body.orderId) return reply(400, { error: "缺订单号" });
     if (!id) return reply(404, { error: "没有这张订单" });
+    if (action === "reset-devices") {
+      const r = await resetDevices(env, id);
+      return r ? reply(200, r) : reply(404, { error: "没有这张订单" });
+    }
     if (await findSkuOrder(env, id)) {
       if (action === "revoke") {
         const r = await closeSkuOrder(env, id);
