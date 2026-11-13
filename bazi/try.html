@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>八字试算 · 临听月</title>
+<title>白话命书 · 八字测算 · 临听月</title>
 <!-- 不用谷歌字体：国内连不上，会卡住整页显示。字体直接用系统自带的（见下面 --serif / --sans） -->
 <!-- 网站图标：和主站一样的朱文印“听” -->
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -16,7 +16,7 @@
 <meta property="og:site_name" content="临听月">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:url" content="https://bazi.tingmoon.com/">
-<meta property="og:title" content="八字试算 · 临听月">
+<meta property="og:title" content="白话命书 · 八字测算 · 临听月">
 <meta property="og:description" content="白话命书：填好出生信息，看你的命盘、五行和每 10 年的大运。用白话讲给你听。">
 <meta property="og:image" content="https://tingmoon.com/assets/share.jpg">
 <meta property="og:image:width" content="1200">
@@ -24,7 +24,7 @@
 <meta property="og:image:alt" content="临听月：一滴墨在宣纸上洇开，旁边是“听”字和几圈涟漪">
 <meta name="twitter:card" content="summary_large_image">
 <!-- 微信抓链接时会把图裁成小方块，所以单独给一张方形图 -->
-<meta itemprop="name" content="八字试算 · 临听月">
+<meta itemprop="name" content="白话命书 · 八字测算 · 临听月">
 <meta itemprop="description" content="白话命书：填好出生信息，看你的命盘、五行和每 10 年的大运。用白话讲给你听。">
 <meta itemprop="image" content="https://tingmoon.com/icon-512.png">
 <!-- 大脚本一进页面就开始下载（不用等解析到底部），Ant Design 最大、放最前 -->
@@ -794,6 +794,9 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .cf { display: grid; gap: 18px; margin-top: 16px; }
 .cf-block h3 { font-size: 1.02rem; color: var(--copper); letter-spacing: .08em; margin-bottom: 4px; }
 .cf-list { margin: 8px 0 0; display: grid; gap: 10px; }
+/* 热线：和页脚那一句同样的字号和颜色 */
+.cf-help { margin-top: 18px; font-size: .82rem; color: var(--ink-3); line-height: 1.8; }
+.cf-help a { color: var(--copper); font-weight: 600; }
 .cf-list > div { display: grid; grid-template-columns: 1.6em minmax(0, 1fr); gap: 12px; }
 .cf-list dd { margin: 0; }
 .cf-list ul { margin: 0; padding-left: 1.1em; line-height: 1.85; }
@@ -1287,6 +1290,12 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
   .bar-back::after { content: ""; position: absolute; inset: -4px -6px; }
   .cf-chip::after { content: ""; position: absolute; inset: -4px -3px; }
   .acct-chip .ant-btn::after { content: ""; position: absolute; inset: -9px -6px; }
+  /* 每节末尾的“对得上”三个按钮（24px 高）、顶栏的百科和定价、发给朋友、付费按钮、四个标签：同样只垫大能点的范围 */
+  /* 发给朋友和付费按钮本来就是绝对定位，不能改成 relative，垫的那一圈照样跟着它们 */
+  .fb-opts .ant-btn, .bar-buy, .page-tabs .ant-tabs-tab { position: relative; }
+  .fb-opts .ant-btn::after { content: ""; position: absolute; inset: -9px -1px; }
+  .bar-buy::after, .share-mark::after { content: ""; position: absolute; inset: -4px 0; }
+  .pay-open::after, .page-tabs .ant-tabs-tab::after { content: ""; position: absolute; inset: -2px 0; }
 }
 
 /* 滚动条：全站一律隐藏，但照常能滚（滚轮、触摸、键盘、拖动页面都行），整页和内部小块都一样。
@@ -1305,6 +1314,16 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 .sa-row.on .sa-chev { transform: rotate(180deg); }
 .sa-panel { height: 0; overflow: hidden; visibility: hidden; }
 .sa-row.on .sa-panel { height: auto; visibility: visible; }
+/* 测算页上收起来的几节：四主题、每段大运、这个月的四块。手风琴里的正文不再画上边线和上边距，标题用手风琴自己的 */
+.sa-panel .full-theme { margin-top: 0; padding: 0 2px 16px; border-top: 0; }
+.full-stages .sa-row h3 { font-size: inherit; margin: 0; }
+/* 这一块上面已经有一条分隔线，第一行不再画线，免得两条线叠在一起 */
+.full-stages .sa { margin-top: -18px; }
+.full-stages .sa-row:first-child { border-top: 0; }
+.full-stages .sa-head .st-age { font-family: inherit; font-size: .92rem; letter-spacing: 0; }
+.full-stages .sa-head .st-age.now { color: var(--copper); }
+.full-stages .sa-head .st-age b { display: inline; margin-left: 10px; font-size: 1.15rem; }
+.full-stages .st-body { padding: 0 2px 14px; font-size: .92rem; line-height: 1.75; }
 
 .st { position: relative; display: flex; flex: 1; min-width: 0; }
 .st button { position: relative; z-index: 1; flex: 1; min-height: 44px; padding: 0 4px; background: none; border: 0; color: var(--ink-mute); font: inherit; font-size: .9rem; white-space: nowrap; cursor: pointer; transition: color .2s ease; }
@@ -1418,6 +1437,9 @@ html:has(.page:not([hidden]) > .lb) .bar { background: var(--paper); }
   .yb h2, .lb-ch > h2, .lb-sec h3, .lb-sec h4 { break-after: avoid; }
   .lb-ch { break-before: page; }
   .rise-wait { opacity: 1 !important; }
+  /* 屏幕上收起来的段落，打印和导出时全部展开 */
+  .sa-panel { height: auto !important; visibility: visible !important; }
+  .sa-chev { display: none; }
   .lb-sec.now::before { display: none; }
 }
 /* 样式打包：结束 */
@@ -1485,6 +1507,8 @@ setTimeout(function () {
 <!-- 二维码在画分享图时再加载（src/ui/70-share-chart.js），不挡打开页面 -->
 
 <script defer src="vendor/fangfuzhi.js"></script>
+<!-- 八字页的账号接口永远和页面同源。不写这一句，本机预览会去连 8794 端口，每次打开都有一条连接失败 -->
+<script>window.TM_ID_BASE = "";</script>
 <script defer src="vendor/zhanghao.js?v=2" data-mount="manual"></script>
 <script type="module">
 // 界面脚本打包：开始（由 tools/build-ui.mjs 生成，不要手改；界面脚本在 src/ui/ 里改）
@@ -1710,9 +1734,19 @@ function AccountChip() {
 }
 
 // 两个弹窗共用的外壳：一直挂着、只切换 open，关闭时才播得了反向动画；关掉后里面的内容销毁，下次打开是干净的
-function AcctDialog({ open, width, onClose, children }) {
+// label：读屏和代理读到的弹窗名字。弹窗里没有用 antd 的标题栏，不给名字就只读到“对话框”
+function AcctDialog({ open, width, onClose, label, children }) {
   // 打开后光标直接进第一个输入框，能接着打字（手机上不抢焦点，免得键盘一下弹起来挡住面板）
-  const focusFirst = (shown) => { if (shown && matchMedia("(hover: hover)").matches) document.querySelector(".acct-modal [data-first]")?.focus(); };
+  // 没有输入框时焦点落在弹窗本身，键盘和读屏从弹窗里开始，不会还停在背后的页面上
+  const focusFirst = (shown) => {
+    if (!shown) return;
+    // antd 有的版本把 role 放在带 acct-modal 的那一层上，有的放在里面一层，两种都找
+    const box = document.querySelector(".acct-modal[role=dialog]") || document.querySelector(".acct-modal [role=dialog]") || document.querySelector(".acct-wrap [role=dialog]");
+    if (box && label) box.setAttribute("aria-label", label);
+    const first = matchMedia("(hover: hover)").matches && document.querySelector(".acct-modal [data-first]");
+    if (first) first.focus();
+    else if (box && !box.contains(document.activeElement)) { box.tabIndex = -1; box.focus({ preventScroll: true }); }
+  };
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => { if (e.key === "Escape") onClose(); };
@@ -1973,8 +2007,8 @@ function AccountLayer() {
   const acct = useContext(AcctCtx);
   const close = () => acct.setModal(null);
   return html`<${React.Fragment}>
-    <${AcctDialog} open=${acct.modal?.kind === "credits"} width=${460} onClose=${close}><${CreditsBody} /><//>
-    <${AcctDialog} open=${!!acct.offer} width=${460} onClose=${acct.closeBuy}><${BuyDialog} /><//>
+    <${AcctDialog} open=${acct.modal?.kind === "credits"} width=${460} onClose=${close} label="我的额度"><${CreditsBody} /><//>
+    <${AcctDialog} open=${!!acct.offer} width=${460} onClose=${acct.closeBuy} label="定价和付款"><${BuyDialog} /><//>
   <//>`;
 }
 
@@ -2029,8 +2063,14 @@ const ownRead = () => { try { return JSON.parse(localStorage.getItem(OWN_KEY)) |
 const memberOn = (s) => (s.memberUntil || 0) > Date.now();
 const tierOf = (s) => (memberOn(s) ? (s.tier || "") : "");
 let ownStamp = 0;
+let ownLast = null;
+// 内容没变就不通知。每次打开页面、切回页面都会向服务器对一次开通记录，
+// 以前对完不管变没变都通知，付费正文和一生命书跟着各重新取一遍，一次打开要取三遍，容易顶到内容接口的限流
 const ownWrite = (s) => {
-  try { localStorage.setItem(OWN_KEY, JSON.stringify(s)); } catch {}
+  const text = JSON.stringify(s);
+  if (text === ownLast) return;
+  ownLast = text;
+  try { localStorage.setItem(OWN_KEY, text); } catch {}
   ownStamp += 1;
   document.documentElement.toggleAttribute("data-early", tierOf(s) === "year");
   ownBus.forEach((fn) => fn());
@@ -4130,7 +4170,7 @@ function Stages({ data, rep, paid }) {
       key: d.index,
       color: d.isNow ? "var(--copper)" : "var(--ink-3)",
       className: d.isNow ? "now" : "",
-      children: html`<h3><span className="age">${d.ages.replace("-", "–").replace("岁", " 岁")}</span><span className="gzs"><${Gz} s=${d.gz} /></span>${d.isNow && html`<${Tag} color="gold" bordered=${false}>现在<//>`}<span className="pro">${d.shishen}</span></h3>
+      children: html`<h3 aria-label=${`${d.ages.replace("-", " 到 ")}，${d.gz}${d.isNow ? "，现在" : ""}，${d.shishen}`}><span className="age">${d.ages.replace("-", "–").replace("岁", " 岁")}</span><span className="gzs"><${Gz} s=${d.gz} /></span>${d.isNow && html`<${Tag} color="gold" bordered=${false}>现在<//>`}<span className="pro">${d.shishen}</span></h3>
         <p className="dy-say"><${Weather} f=${f} />${f.text}</p>
         ${d.isNow && html`<${PaidDecade} paid=${paid} />`}`,
     };
@@ -4148,14 +4188,20 @@ function Stages({ data, rep, paid }) {
 }
 
 // 年书样章：有文字时这一节就是整月正文，靠内容本身介绍年书
-function MonthBody({ rep, s }) {
+// fold：测算页上四块收成四行，默认展开第一块；整本年书里照旧全部摊开
+function MonthBody({ rep, s, fold }) {
   const day = rep.table.find((t) => t.key === "day");
   const f = fortune(rep, s.gz, gzGods(day.gan, s.gz).join(" · "));
   const col = (title, items) => html`<div key=${title}><h4>${title}</h4><ul>${items.map((x, i) => html`<li key=${i}>${x}</li>`)}</ul></div>`;
   return html`<${React.Fragment}>
     <p className="cap"><${Weather} f=${f} />${s.range}</p>
     <p className="yr-say">${s.one}</p>
-    ${s.blocks.map((b) => html`<div className="full-theme" key=${b.key}>
+    ${fold
+      ? html`<${Accordion} key=${s.gz} first=${s.blocks[0]?.key} items=${s.blocks.map((b) => ({ id: b.key, title: b.title, body: html`<div className="full-theme fold">
+          <p className="ft-deep">${b.body}</p>
+          <div className="near-two">${s.doFirst ? [col("可以做", b.do), col("先别做", b.skip)] : [col("先别做", b.skip), col("可以做", b.do)]}</div>
+        </div>` }))} />`
+      : s.blocks.map((b) => html`<div className="full-theme" key=${b.key}>
       <h3>${b.title}</h3>
       <p className="ft-deep">${b.body}</p>
       <div className="near-two">${s.doFirst ? [col("可以做", b.do), col("先别做", b.skip)] : [col("先别做", b.skip), col("可以做", b.do)]}</div>
@@ -4168,7 +4214,7 @@ function SampleMonth({ data, rep, s }) {
   <section id="month">
     <h2>${s.gz}月</h2>
     <${Card}>
-      <${MonthBody} rep=${rep} s=${s} />
+      <${MonthBody} rep=${rep} s=${s} fold />
       ${!data.sample && html`<${Feedback} data=${data} part="sample" question="这个月，和你对得上吗？" />`}
     <//>
   </section>`;
@@ -4631,11 +4677,12 @@ function chartOf(data, rep) {
   };
 }
 
-function FullTheme({ title, t }) {
+// bare：标题由外面的手风琴给，这里不再写一遍
+function FullTheme({ title, t, bare }) {
   const list = (label, items) => Array.isArray(items) && items.length > 0 && html`<${React.Fragment}><h4>${label}</h4><ul>${items.map((x, i) => html`<li key=${i}>${x}。</li>`)}</ul><//>`;
   if (!t) return null;
   return html`<div className="full-theme">
-    <h3>${title}</h3>
+    ${!bare && html`<h3>${title}</h3>`}
     ${(t.deep || []).map((x, i) => html`<p key=${i} className="ft-deep">${x}</p>`)}
     ${list("不顺的时候", t.hard)}
     ${list("你的优势", t.strengths)}
@@ -4655,7 +4702,10 @@ function Themes({ paid }) {
   return html`
   <section id="themes">
     <h2>事业、财运、感情、人际</h2>
-    ${ready(paid, "themes") ? THEMES.map(({ key, title }) => html`<${FullTheme} key=${key} title=${title} t=${full[key]} />`) : html`<${Wait} />`}
+    ${ready(paid, "themes")
+      // 四个主题收成四行，默认展开第一个。全部摊开在手机上有四屏多
+      ? html`<${Accordion} first=${THEMES[0].key} items=${THEMES.filter(({ key }) => full[key]).map(({ key, title }) => ({ id: key, title, body: html`<${FullTheme} title=${title} t=${full[key]} bare />` }))} />`
+      : html`<${Wait} />`}
   </section>`;
 }
 
@@ -4664,11 +4714,16 @@ function PaidYear({ data, paid }) {
   if (!paid.owned("year")) return null;
   if (!ready(paid, "year") || !full.months?.list) return html`<${Wait} />`;
   const m = full.months;
-  return html`<div className="full-theme">
-    <ul className="mo-list">${m.list.map((row) => html`<li key=${row.gz} className=${row.now ? "now" : ""}>
+  const line = (row) => html`<li key=${row.gz} className=${row.now ? "now" : ""}>
       <span className="mo-date">${row.from}–${row.to}${row.now ? " · 现在" : ""}<b>${row.gz}</b></span>
       <p>${row.weather && html`<span className=${"wx wx-" + row.hits}>${row.weather}</span>`}${row.note}</p>
-    </li>`)}</ul>
+    </li>`;
+  const now = m.list.filter((row) => row.now);
+  // 只摊开现在这个月，全年收在下面。找不到“现在”时（跨年那几天）照旧全部列出
+  return html`<div className="full-theme">
+    ${now.length > 0
+      ? html`<${React.Fragment}><ul className="mo-list">${now.map(line)}</ul><${Basis} label=${`看全年 ${m.list.length} 个月`}><ul className="mo-list">${m.list.map(line)}</ul><//><//>`
+      : html`<ul className="mo-list">${m.list.map(line)}</ul>`}
     ${!data.sample && html`<${Feedback} data=${data} part="months" question="已经过去的几个月，和你的经历对得上吗？" />`}
   </div>`;
 }
@@ -4690,10 +4745,11 @@ function PaidBook({ data, paid }) {
   if (!ready(paid, "book") || !Array.isArray(full.stages) || !full.comfort?.letter) return html`<${Wait} />`;
   return html`<${React.Fragment}>
     <div className="full-stages">
-      ${full.stages.map((s) => html`<div className=${"st" + (s.now ? " now" : "")} key=${s.ages}>
-        <span className="st-age">${s.ages}${s.now ? " · 现在" : ""}<b>${s.gz}</b></span>
-        <div><p>事业：${s.career}</p><p>感情：${s.love}</p>${s.mind && html`<p>心态：${s.mind}</p>`}</div>
-      </div>`)}
+      <${Accordion} key=${full.stages.map((s) => s.gz).join("")} first=${(full.stages.find((s) => s.now) || full.stages[0])?.ages} items=${full.stages.map((s) => ({
+        id: s.ages,
+        title: html`<span className=${"st-age" + (s.now ? " now" : "")}>${s.ages}${s.now ? " · 现在" : ""}<b>${s.gz}</b></span>`,
+        body: html`<div className="st-body"><p>事业：${s.career}</p><p>感情：${s.love}</p>${s.mind && html`<p>心态：${s.mind}</p>`}</div>`,
+      }))} />
     </div>
     ${full.combos?.length > 0 && html`<div className="full-theme">
       ${full.combos.map((c) => html`<div className="cb" key=${c.name}>
@@ -4810,7 +4866,9 @@ function Today({ paid, data, rep }) {
 }
 
 
-// 难的时候：很多人是在不顺时来看命盘的。按格局说容易被什么卡住、先做什么；按喜用神说怎么回血；再看现在这段大运（engine/themes.js 的 comfortFree）
+// 难的时候：很多人是在不顺时来看命盘的。按格局说容易被什么卡住、先做什么；按喜用神说怎么缓过来；再看现在这段大运（engine/themes.js 的 comfortFree）
+// 这一节不放购买按钮。第一段的句子自己就说了“你通常卡在……”，上面不再加小标题；小事按五行分行，左边的字就是依据，不另写说明。
+// 这一节排在十神后面，离页脚的热线远了，所以热线在这里再写一次，句子和页脚的一样
 function Comfort({ data, rep }) {
   const c = useMemo(() => comfortFree(rep), [rep]);
   return html`
@@ -4818,26 +4876,25 @@ function Comfort({ data, rep }) {
     <h2>不顺的时候</h2>
     <div className="cf">
       <div className="cf-block">
-        <h3>你通常卡在哪</h3>
         <p>${c.stuck}</p>
       </div>
       <div className="cf-block">
-        <h3>卡住时，先做这一件</h3>
+        <h3>先做这一件</h3>
         <p>${c.ease}</p>
       </div>
       <div className="cf-block">
         <h3>做这些事能缓过来</h3>
-        <p className="cap">${c.fromXiyong ? `按你的喜用神（${c.restore.map((r) => r.element).join("、")}）挑的，都是马上能做的小事：` : `你的命盘五行很集中，喜用神说法不一，先按你日主的${rep.me}来挑：`}</p>
-        <dl className="cf-list">${c.restore.map((r) => html`<div key=${r.element}>
+        <dl className="cf-list" aria-label=${c.fromXiyong ? "按喜用神挑的小事" : "按日主的五行挑的小事"}>${c.restore.map((r) => html`<div key=${r.element}>
           <dt className=${"cf-el e-" + r.element}>${r.element}</dt>
           <dd><ul>${r.list.map((x) => html`<li key=${x}>${x}</li>`)}</ul></dd>
         </div>`)}</dl>
       </div>
       ${c.now && html`<div className="cf-block">
-        <h3>你现在走到哪一段</h3>
+        <h3>现在这段大运</h3>
         <p><span className=${"wx wx-" + c.now.hits}>${c.now.weather}</span>${c.now.text}</p>
         ${c.next && html`<p className="cap" style=${{ marginTop: 6 }}>${c.next.age} 岁换下一段大运，是“${c.next.weather}”${c.next.better ? "，助力比现在多" : ""}。</p>`}
       </div>`}
+      <p className="cf-help">心里难受、一个人扛不住时，找信任的人说说，或拨打心理援助热线 <a href="tel:12356">12356</a>。</p>
     </div>
     ${!data.sample && html`<${Feedback} data=${data} part="comfort" question="你卡住时的样子，这里说得对吗？" />`}
   </section>`;
@@ -6082,13 +6139,14 @@ function Report({ data, page, go }) {
       ${!paid.owned("today") && html`<${Today} paid=${paid} data=${data} rep=${rep} />`}
       <${Cycle} rep=${rep} />
       <${Voices} data=${data} rep=${rep} go=${go} onShare=${onShare} />
+      ${/* 不顺的时候放在十神后面：很多人是状态不好时来的，不该滑过十几屏才看到这一节和热线 */ ""}
+      <${Comfort} data=${data} rep=${rep} />
       <${Stages} data=${data} rep=${rep} paid=${paid} />
       <${LifeTopics} data=${data} rep=${rep} paid=${paid} />
       <${ThisYear} data=${data} rep=${rep} paid=${paid} />
       <${ThisMonth} data=${data} rep=${rep} />
       <${YearBookEntry} data=${data} rep=${rep} go=${go} />
       <${Themes} paid=${paid} />
-      <${Comfort} data=${data} rep=${rep} />
     </div>`}
     ${seen.has("book") && html`<div className="page" hidden=${page !== "book"}><${YearBookPage} data=${data} rep=${rep} go=${go} /></div>`}
     ${seen.has("life") && html`<div className="page" hidden=${page !== "life"}><${LifePage} data=${data} rep=${rep} go=${go} /></div>`}
@@ -6236,7 +6294,7 @@ function App() {
   <${AcctCtx.Provider} value=${acct}>
     <${AccountLayer} />
     <header className="bar">
-      <div className="bar-in"><${BackHome} /><span className="brand">白话命书</span><a className="bar-buy bar-link" href="#baike" aria-current=${page === "baike" ? "page" : undefined}>百科</a><${BarBuys} /><${AccountChip} /></div>
+      <div className="bar-in"><${BackHome} /><span className="brand" role="heading" aria-level="1">白话命书</span><a className="bar-buy bar-link" href="#baike" aria-current=${page === "baike" ? "page" : undefined}>百科</a><${BarBuys} /><${AccountChip} /></div>
       ${data && html`<${PageTabs} page=${page} go=${go} />`}
     </header>
     ${intro && html`<div className="intro-ss" aria-hidden="true"><${ShanShui} /></div>`}
@@ -15636,41 +15694,41 @@ function themesFree(rep, sex) {
 // ---------------------------------------------------------------------------
 // 难的时候：很多人是在不顺的时候来看命盘的，想找一点安慰和方向。
 // 这里按格局说“你容易被什么卡住、卡住时先做什么”，按喜用神说“什么能让你缓过来”，
-// 再看现在这段大运处在哪。只陪着想，不下结论；不说“你会好起来”这种打包票的话。
+// 再看现在这段大运处在哪。只陪着想，不下结论；不说“你会好起来”“多半是一时的”这种打包票的话。
 // ---------------------------------------------------------------------------
 const STUCK = {
   正官: { stuck: "你通常卡在“怕做错、怕让人失望”。事情出了岔子，你常先怪自己。", ease: "把“一定要做好”换成“先做完”。把担心的事写下来，挑一件今天能做的，做完就算数。" },
-  七杀: { stuck: "你通常卡在“必须扛住”。压力再大也不想示弱，累了也不肯停。", ease: "给自己放一天假。能扛不代表要一直扛，找一个信得过的人，把最重的那件事说出来。" },
+  七杀: { stuck: "你通常卡在“必须扛住”。压力再大也不想示弱，累了也很少停下来。", ease: "给自己放一天假。能扛不代表要一直扛，找一个信得过的人，把最重的那件事说出来。" },
   正财: { stuck: "你通常卡在“没有把握”。计划被打乱、日子没了秩序时，心里最慌。", ease: "先理顺能掌控的小事：按时睡觉、好好吃饭、收拾一个角落。秩序回来一点，心就稳一点。" },
   偏财: { stuck: "你通常卡在“错过了”。一件事没抓住，会反复想“要是当时……”。", ease: "机会不止这一次。先别急着补救，数一数手上还有的东西，往往比你想的多。" },
-  正印: { stuck: "你通常卡在“找不到依靠”。身边的人帮不上忙时，会觉得特别孤单。", ease: "去找一个让你安心的地方或人，哪怕只是回家吃顿饭。心里有了依靠，你会慢慢站起来。" },
+  正印: { stuck: "你通常卡在“找不到依靠”。身边的人帮不上忙时，会觉得特别孤单。", ease: "去找一个让你安心的地方或人，哪怕只是回家吃顿饭。心里有了依靠，再想下一步。" },
   偏印: { stuck: "你通常卡在“想太多”。一件事在脑子里转很多圈，越想越重。", ease: "把念头写到纸上，写完再读一遍。很多担心落到纸上，就没那么大了。" },
-  食神: { stuck: "你通常卡在“没意思”。日子少了乐趣，整个人都提不起劲。", ease: "先找回一件小享受：一顿好吃的、一首喜欢的歌、一次慢慢的散步。劲头会从舒服里长回来。" },
-  伤官: { stuck: "你通常卡在“不被理解”。想法没人听、被规矩压着时，心里发闷。", ease: "给话找个出口：写下来、画出来，或讲给懂你的人听。说出来了，心里就松一半。" },
+  食神: { stuck: "你通常卡在“没意思”。日子少了乐趣，整个人都提不起劲。", ease: "先找回一件小享受：一顿好吃的、一首喜欢的歌、一次慢慢的散步。先让自己舒服一点，再做别的。" },
+  伤官: { stuck: "你通常卡在“不被理解”。想法没人听、规矩又多的时候，心里不痛快。", ease: "把想说的写下来、画出来，或讲给懂你的人听。先说出来，再看怎么办。" },
   比肩: { stuck: "你通常卡在“什么都自己扛”。不想麻烦别人，一个人撑得很累。", ease: "试着开一次口。求助不是认输，你帮过的人，多半也愿意帮你一次。" },
   劫财: { stuck: "你通常卡在“想赢”。事情没做成、被人比下去时，那股劲没地方放。", ease: "先给那股劲找个去处：运动出一身汗，或者做一件马上能看到结果的事。平静下来，再定下一步。" },
 };
 
-// 喜用神对应的“回血”方式：传统五行的意象，落到能做的小事上
+// 喜用神对应的缓过来的办法：传统五行的意象，落到能做的小事上
 const RESTORE = {
   木: ["去有树、有草的地方走一走", "早点起床，晒晒早上的太阳", "学一点新东西，看一本书", "养一盆植物，看它慢慢长"],
   火: ["晒太阳，或者去运动出一身汗", "和喜欢的人见面，说说话", "把房间弄亮一点，换个暖色的灯", "做一件让自己开心的小事"],
-  土: ["把作息拉回规律，按时吃饭睡觉", "自己做一顿饭", "收拾房间，把东西归位", "回到熟悉的地方、见熟悉的人"],
+  土: ["把作息调回规律，按时吃饭睡觉", "自己做一顿饭", "收拾房间，把东西归位", "回到熟悉的地方、见熟悉的人"],
   金: ["扔掉一些用不上的东西", "列一张清单，一件件划掉", "给自己定一个很小的规矩，坚持一周", "去空气清爽、开阔的地方待一会儿"],
-  水: ["去水边走走，或者泡个澡", "好好睡一觉，睡够了再想事情", "一个人安静待一会儿，不用解释", "写写日记，把心里的话倒出来"],
+  水: ["去水边走走，或者泡个澡", "好好睡一觉，睡够了再想事情", "一个人安静待一会儿，不用解释", "写写日记，把心里的话写下来"],
 };
 
 const WEATHER = ["宜蓄力", "宜稳进", "宜进取"];
 const NOW_TEXT = [
-  (n) => `你现在走在 ${n}。同样的事要多花些力气，适合打基础、积累实力。做得慢不代表做得不好，现在积累的本事、身体和人脉，下一段都用得上。`,
+  (n) => `你现在走在 ${n}。同样的事要多花些力气，适合打基础、积累实力。做得慢一些也没关系。`,
   (n) => `你现在走在 ${n}。助力和消耗各占一半。忙不过来时，先守住最要紧的一两件事，其余的可以慢一点。`,
-  (n) => `你现在走在 ${n}。这段大环境帮你，眼下卡住多半是一时的，缓过来后值得接着往前走。`,
+  (n) => `你现在走在 ${n}。这段大环境对你有帮助。眼下不顺，先缓一缓，再接着往前走。`,
 ];
 
 function comfortFree(rep) {
   const god = rep.geju.god;
   const fav = rep.xiyong.elements;
-  // 命盘太极端、没有喜用神时，用日主自己的五行来“回血”
+  // 命盘太极端、没有喜用神时，用日主自己的五行来挑
   const els = fav.length ? fav : [rep.me];
   const restore = els.map((e) => ({ element: e, list: RESTORE[e] }));
   const d = rep.nowStep;

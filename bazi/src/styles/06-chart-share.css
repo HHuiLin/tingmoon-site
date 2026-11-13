@@ -74,6 +74,9 @@
 .cf { display: grid; gap: 18px; margin-top: 16px; }
 .cf-block h3 { font-size: 1.02rem; color: var(--copper); letter-spacing: .08em; margin-bottom: 4px; }
 .cf-list { margin: 8px 0 0; display: grid; gap: 10px; }
+/* 热线：和页脚那一句同样的字号和颜色 */
+.cf-help { margin-top: 18px; font-size: .82rem; color: var(--ink-3); line-height: 1.8; }
+.cf-help a { color: var(--copper); font-weight: 600; }
 .cf-list > div { display: grid; grid-template-columns: 1.6em minmax(0, 1fr); gap: 12px; }
 .cf-list dd { margin: 0; }
 .cf-list ul { margin: 0; padding-left: 1.1em; line-height: 1.85; }

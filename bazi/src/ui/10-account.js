@@ -140,9 +140,19 @@ function AccountChip() {
 }
 
 // 两个弹窗共用的外壳：一直挂着、只切换 open，关闭时才播得了反向动画；关掉后里面的内容销毁，下次打开是干净的
-function AcctDialog({ open, width, onClose, children }) {
+// label：读屏和代理读到的弹窗名字。弹窗里没有用 antd 的标题栏，不给名字就只读到“对话框”
+function AcctDialog({ open, width, onClose, label, children }) {
   // 打开后光标直接进第一个输入框，能接着打字（手机上不抢焦点，免得键盘一下弹起来挡住面板）
-  const focusFirst = (shown) => { if (shown && matchMedia("(hover: hover)").matches) document.querySelector(".acct-modal [data-first]")?.focus(); };
+  // 没有输入框时焦点落在弹窗本身，键盘和读屏从弹窗里开始，不会还停在背后的页面上
+  const focusFirst = (shown) => {
+    if (!shown) return;
+    // antd 有的版本把 role 放在带 acct-modal 的那一层上，有的放在里面一层，两种都找
+    const box = document.querySelector(".acct-modal[role=dialog]") || document.querySelector(".acct-modal [role=dialog]") || document.querySelector(".acct-wrap [role=dialog]");
+    if (box && label) box.setAttribute("aria-label", label);
+    const first = matchMedia("(hover: hover)").matches && document.querySelector(".acct-modal [data-first]");
+    if (first) first.focus();
+    else if (box && !box.contains(document.activeElement)) { box.tabIndex = -1; box.focus({ preventScroll: true }); }
+  };
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => { if (e.key === "Escape") onClose(); };
@@ -403,8 +413,8 @@ function AccountLayer() {
   const acct = useContext(AcctCtx);
   const close = () => acct.setModal(null);
   return html`<${React.Fragment}>
-    <${AcctDialog} open=${acct.modal?.kind === "credits"} width=${460} onClose=${close}><${CreditsBody} /><//>
-    <${AcctDialog} open=${!!acct.offer} width=${460} onClose=${acct.closeBuy}><${BuyDialog} /><//>
+    <${AcctDialog} open=${acct.modal?.kind === "credits"} width=${460} onClose=${close} label="我的额度"><${CreditsBody} /><//>
+    <${AcctDialog} open=${!!acct.offer} width=${460} onClose=${acct.closeBuy} label="定价和付款"><${BuyDialog} /><//>
   <//>`;
 }
 

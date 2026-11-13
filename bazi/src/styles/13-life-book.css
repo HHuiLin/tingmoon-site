@@ -10,6 +10,16 @@
 .sa-row.on .sa-chev { transform: rotate(180deg); }
 .sa-panel { height: 0; overflow: hidden; visibility: hidden; }
 .sa-row.on .sa-panel { height: auto; visibility: visible; }
+/* 测算页上收起来的几节：四主题、每段大运、这个月的四块。手风琴里的正文不再画上边线和上边距，标题用手风琴自己的 */
+.sa-panel .full-theme { margin-top: 0; padding: 0 2px 16px; border-top: 0; }
+.full-stages .sa-row h3 { font-size: inherit; margin: 0; }
+/* 这一块上面已经有一条分隔线，第一行不再画线，免得两条线叠在一起 */
+.full-stages .sa { margin-top: -18px; }
+.full-stages .sa-row:first-child { border-top: 0; }
+.full-stages .sa-head .st-age { font-family: inherit; font-size: .92rem; letter-spacing: 0; }
+.full-stages .sa-head .st-age.now { color: var(--copper); }
+.full-stages .sa-head .st-age b { display: inline; margin-left: 10px; font-size: 1.15rem; }
+.full-stages .st-body { padding: 0 2px 14px; font-size: .92rem; line-height: 1.75; }
 
 .st { position: relative; display: flex; flex: 1; min-width: 0; }
 .st button { position: relative; z-index: 1; flex: 1; min-height: 44px; padding: 0 4px; background: none; border: 0; color: var(--ink-mute); font: inherit; font-size: .9rem; white-space: nowrap; cursor: pointer; transition: color .2s ease; }

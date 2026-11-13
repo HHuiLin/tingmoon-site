@@ -4,4 +4,10 @@
   .bar-back::after { content: ""; position: absolute; inset: -4px -6px; }
   .cf-chip::after { content: ""; position: absolute; inset: -4px -3px; }
   .acct-chip .ant-btn::after { content: ""; position: absolute; inset: -9px -6px; }
+  /* 每节末尾的“对得上”三个按钮（24px 高）、顶栏的百科和定价、发给朋友、付费按钮、四个标签：同样只垫大能点的范围 */
+  /* 发给朋友和付费按钮本来就是绝对定位，不能改成 relative，垫的那一圈照样跟着它们 */
+  .fb-opts .ant-btn, .bar-buy, .page-tabs .ant-tabs-tab { position: relative; }
+  .fb-opts .ant-btn::after { content: ""; position: absolute; inset: -9px -1px; }
+  .bar-buy::after, .share-mark::after { content: ""; position: absolute; inset: -4px 0; }
+  .pay-open::after, .page-tabs .ant-tabs-tab::after { content: ""; position: absolute; inset: -2px 0; }
 }

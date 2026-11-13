@@ -14,11 +14,12 @@ function chartOf(data, rep) {
   };
 }
 
-function FullTheme({ title, t }) {
+// bare：标题由外面的手风琴给，这里不再写一遍
+function FullTheme({ title, t, bare }) {
   const list = (label, items) => Array.isArray(items) && items.length > 0 && html`<${React.Fragment}><h4>${label}</h4><ul>${items.map((x, i) => html`<li key=${i}>${x}。</li>`)}</ul><//>`;
   if (!t) return null;
   return html`<div className="full-theme">
-    <h3>${title}</h3>
+    ${!bare && html`<h3>${title}</h3>`}
     ${(t.deep || []).map((x, i) => html`<p key=${i} className="ft-deep">${x}</p>`)}
     ${list("不顺的时候", t.hard)}
     ${list("你的优势", t.strengths)}
@@ -38,7 +39,10 @@ function Themes({ paid }) {
   return html`
   <section id="themes">
     <h2>事业、财运、感情、人际</h2>
-    ${ready(paid, "themes") ? THEMES.map(({ key, title }) => html`<${FullTheme} key=${key} title=${title} t=${full[key]} />`) : html`<${Wait} />`}
+    ${ready(paid, "themes")
+      // 四个主题收成四行，默认展开第一个。全部摊开在手机上有四屏多
+      ? html`<${Accordion} first=${THEMES[0].key} items=${THEMES.filter(({ key }) => full[key]).map(({ key, title }) => ({ id: key, title, body: html`<${FullTheme} title=${title} t=${full[key]} bare />` }))} />`
+      : html`<${Wait} />`}
   </section>`;
 }
 
@@ -47,11 +51,16 @@ function PaidYear({ data, paid }) {
   if (!paid.owned("year")) return null;
   if (!ready(paid, "year") || !full.months?.list) return html`<${Wait} />`;
   const m = full.months;
-  return html`<div className="full-theme">
-    <ul className="mo-list">${m.list.map((row) => html`<li key=${row.gz} className=${row.now ? "now" : ""}>
+  const line = (row) => html`<li key=${row.gz} className=${row.now ? "now" : ""}>
       <span className="mo-date">${row.from}–${row.to}${row.now ? " · 现在" : ""}<b>${row.gz}</b></span>
       <p>${row.weather && html`<span className=${"wx wx-" + row.hits}>${row.weather}</span>`}${row.note}</p>
-    </li>`)}</ul>
+    </li>`;
+  const now = m.list.filter((row) => row.now);
+  // 只摊开现在这个月，全年收在下面。找不到“现在”时（跨年那几天）照旧全部列出
+  return html`<div className="full-theme">
+    ${now.length > 0
+      ? html`<${React.Fragment}><ul className="mo-list">${now.map(line)}</ul><${Basis} label=${`看全年 ${m.list.length} 个月`}><ul className="mo-list">${m.list.map(line)}</ul><//><//>`
+      : html`<ul className="mo-list">${m.list.map(line)}</ul>`}
     ${!data.sample && html`<${Feedback} data=${data} part="months" question="已经过去的几个月，和你的经历对得上吗？" />`}
   </div>`;
 }
@@ -73,10 +82,11 @@ function PaidBook({ data, paid }) {
   if (!ready(paid, "book") || !Array.isArray(full.stages) || !full.comfort?.letter) return html`<${Wait} />`;
   return html`<${React.Fragment}>
     <div className="full-stages">
-      ${full.stages.map((s) => html`<div className=${"st" + (s.now ? " now" : "")} key=${s.ages}>
-        <span className="st-age">${s.ages}${s.now ? " · 现在" : ""}<b>${s.gz}</b></span>
-        <div><p>事业：${s.career}</p><p>感情：${s.love}</p>${s.mind && html`<p>心态：${s.mind}</p>`}</div>
-      </div>`)}
+      <${Accordion} key=${full.stages.map((s) => s.gz).join("")} first=${(full.stages.find((s) => s.now) || full.stages[0])?.ages} items=${full.stages.map((s) => ({
+        id: s.ages,
+        title: html`<span className=${"st-age" + (s.now ? " now" : "")}>${s.ages}${s.now ? " · 现在" : ""}<b>${s.gz}</b></span>`,
+        body: html`<div className="st-body"><p>事业：${s.career}</p><p>感情：${s.love}</p>${s.mind && html`<p>心态：${s.mind}</p>`}</div>`,
+      }))} />
     </div>
     ${full.combos?.length > 0 && html`<div className="full-theme">
       ${full.combos.map((c) => html`<div className="cb" key=${c.name}>
@@ -193,7 +203,9 @@ function Today({ paid, data, rep }) {
 }
 
 
-// 难的时候：很多人是在不顺时来看命盘的。按格局说容易被什么卡住、先做什么；按喜用神说怎么回血；再看现在这段大运（engine/themes.js 的 comfortFree）
+// 难的时候：很多人是在不顺时来看命盘的。按格局说容易被什么卡住、先做什么；按喜用神说怎么缓过来；再看现在这段大运（engine/themes.js 的 comfortFree）
+// 这一节不放购买按钮。第一段的句子自己就说了“你通常卡在……”，上面不再加小标题；小事按五行分行，左边的字就是依据，不另写说明。
+// 这一节排在十神后面，离页脚的热线远了，所以热线在这里再写一次，句子和页脚的一样
 function Comfort({ data, rep }) {
   const c = useMemo(() => comfortFree(rep), [rep]);
   return html`
@@ -201,26 +213,25 @@ function Comfort({ data, rep }) {
     <h2>不顺的时候</h2>
     <div className="cf">
       <div className="cf-block">
-        <h3>你通常卡在哪</h3>
         <p>${c.stuck}</p>
       </div>
       <div className="cf-block">
-        <h3>卡住时，先做这一件</h3>
+        <h3>先做这一件</h3>
         <p>${c.ease}</p>
       </div>
       <div className="cf-block">
         <h3>做这些事能缓过来</h3>
-        <p className="cap">${c.fromXiyong ? `按你的喜用神（${c.restore.map((r) => r.element).join("、")}）挑的，都是马上能做的小事：` : `你的命盘五行很集中，喜用神说法不一，先按你日主的${rep.me}来挑：`}</p>
-        <dl className="cf-list">${c.restore.map((r) => html`<div key=${r.element}>
+        <dl className="cf-list" aria-label=${c.fromXiyong ? "按喜用神挑的小事" : "按日主的五行挑的小事"}>${c.restore.map((r) => html`<div key=${r.element}>
           <dt className=${"cf-el e-" + r.element}>${r.element}</dt>
           <dd><ul>${r.list.map((x) => html`<li key=${x}>${x}</li>`)}</ul></dd>
         </div>`)}</dl>
       </div>
       ${c.now && html`<div className="cf-block">
-        <h3>你现在走到哪一段</h3>
+        <h3>现在这段大运</h3>
         <p><span className=${"wx wx-" + c.now.hits}>${c.now.weather}</span>${c.now.text}</p>
         ${c.next && html`<p className="cap" style=${{ marginTop: 6 }}>${c.next.age} 岁换下一段大运，是“${c.next.weather}”${c.next.better ? "，助力比现在多" : ""}。</p>`}
       </div>`}
+      <p className="cf-help">心里难受、一个人扛不住时，找信任的人说说，或拨打心理援助热线 <a href="tel:12356">12356</a>。</p>
     </div>
     ${!data.sample && html`<${Feedback} data=${data} part="comfort" question="你卡住时的样子，这里说得对吗？" />`}
   </section>`;

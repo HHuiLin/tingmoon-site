@@ -49,8 +49,14 @@ const ownRead = () => { try { return JSON.parse(localStorage.getItem(OWN_KEY)) |
 const memberOn = (s) => (s.memberUntil || 0) > Date.now();
 const tierOf = (s) => (memberOn(s) ? (s.tier || "") : "");
 let ownStamp = 0;
+let ownLast = null;
+// 内容没变就不通知。每次打开页面、切回页面都会向服务器对一次开通记录，
+// 以前对完不管变没变都通知，付费正文和一生命书跟着各重新取一遍，一次打开要取三遍，容易顶到内容接口的限流
 const ownWrite = (s) => {
-  try { localStorage.setItem(OWN_KEY, JSON.stringify(s)); } catch {}
+  const text = JSON.stringify(s);
+  if (text === ownLast) return;
+  ownLast = text;
+  try { localStorage.setItem(OWN_KEY, text); } catch {}
   ownStamp += 1;
   document.documentElement.toggleAttribute("data-early", tierOf(s) === "year");
   ownBus.forEach((fn) => fn());

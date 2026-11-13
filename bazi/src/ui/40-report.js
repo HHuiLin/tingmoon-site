@@ -549,7 +549,7 @@ function Stages({ data, rep, paid }) {
       key: d.index,
       color: d.isNow ? "var(--copper)" : "var(--ink-3)",
       className: d.isNow ? "now" : "",
-      children: html`<h3><span className="age">${d.ages.replace("-", "–").replace("岁", " 岁")}</span><span className="gzs"><${Gz} s=${d.gz} /></span>${d.isNow && html`<${Tag} color="gold" bordered=${false}>现在<//>`}<span className="pro">${d.shishen}</span></h3>
+      children: html`<h3 aria-label=${`${d.ages.replace("-", " 到 ")}，${d.gz}${d.isNow ? "，现在" : ""}，${d.shishen}`}><span className="age">${d.ages.replace("-", "–").replace("岁", " 岁")}</span><span className="gzs"><${Gz} s=${d.gz} /></span>${d.isNow && html`<${Tag} color="gold" bordered=${false}>现在<//>`}<span className="pro">${d.shishen}</span></h3>
         <p className="dy-say"><${Weather} f=${f} />${f.text}</p>
         ${d.isNow && html`<${PaidDecade} paid=${paid} />`}`,
     };
@@ -567,14 +567,20 @@ function Stages({ data, rep, paid }) {
 }
 
 // 年书样章：有文字时这一节就是整月正文，靠内容本身介绍年书
-function MonthBody({ rep, s }) {
+// fold：测算页上四块收成四行，默认展开第一块；整本年书里照旧全部摊开
+function MonthBody({ rep, s, fold }) {
   const day = rep.table.find((t) => t.key === "day");
   const f = fortune(rep, s.gz, gzGods(day.gan, s.gz).join(" · "));
   const col = (title, items) => html`<div key=${title}><h4>${title}</h4><ul>${items.map((x, i) => html`<li key=${i}>${x}</li>`)}</ul></div>`;
   return html`<${React.Fragment}>
     <p className="cap"><${Weather} f=${f} />${s.range}</p>
     <p className="yr-say">${s.one}</p>
-    ${s.blocks.map((b) => html`<div className="full-theme" key=${b.key}>
+    ${fold
+      ? html`<${Accordion} key=${s.gz} first=${s.blocks[0]?.key} items=${s.blocks.map((b) => ({ id: b.key, title: b.title, body: html`<div className="full-theme fold">
+          <p className="ft-deep">${b.body}</p>
+          <div className="near-two">${s.doFirst ? [col("可以做", b.do), col("先别做", b.skip)] : [col("先别做", b.skip), col("可以做", b.do)]}</div>
+        </div>` }))} />`
+      : s.blocks.map((b) => html`<div className="full-theme" key=${b.key}>
       <h3>${b.title}</h3>
       <p className="ft-deep">${b.body}</p>
       <div className="near-two">${s.doFirst ? [col("可以做", b.do), col("先别做", b.skip)] : [col("先别做", b.skip), col("可以做", b.do)]}</div>
@@ -587,7 +593,7 @@ function SampleMonth({ data, rep, s }) {
   <section id="month">
     <h2>${s.gz}月</h2>
     <${Card}>
-      <${MonthBody} rep=${rep} s=${s} />
+      <${MonthBody} rep=${rep} s=${s} fold />
       ${!data.sample && html`<${Feedback} data=${data} part="sample" question="这个月，和你对得上吗？" />`}
     <//>
   </section>`;
