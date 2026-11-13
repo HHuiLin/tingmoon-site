@@ -719,7 +719,7 @@ function BuyDialog() {
             <div className="pack-ladder">
               ${ladderNow().map((id, n) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} have=${have(id)} within=${n < ladderNow().indexOf(pick)} />`)}
             </div>
-            ${bookOnSale() && paidReg?.chart && ageBand(paidReg.chart.birthYear, paidReg.chart.currentYear) === "adult" && html`<${SkuPack} key="yearBook" id="yearBook" apart=${true} on=${pick === "yearBook"} pick=${setPick} have=${have("yearBook")} />`}
+            ${bookOnSale() && paidReg?.chart && CATALOG.yearBook.ages.includes(ageBand(paidReg.chart.birthYear, paidReg.chart.currentYear)) && html`<${SkuPack} key="yearBook" id="yearBook" apart=${true} on=${pick === "yearBook"} pick=${setPick} have=${have("yearBook")} />`}
             <${SkuPack} key="pair" id="pair" apart=${true} on=${pick === "pair"} pick=${setPick} />
             <${SkuPack} key="family3" id="family3" apart=${true} on=${pick === "family3"} pick=${setPick} />
             <${SkuPack} key="family5" id="family5" on=${pick === "family5"} pick=${setPick} />

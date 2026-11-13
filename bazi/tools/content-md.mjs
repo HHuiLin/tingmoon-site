@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const LAYERS = ["rizhu", "yueling", "shishen", "life", "dayun", "zonglun", "month", "yearbook", "today"];
+const LAYERS = ["rizhu", "yueling", "shishen", "life", "dayun", "zonglun", "month", "yearbook", "elder", "today"];
 const OK_MARK = " · 已审定";
 
 export function render(entries) {

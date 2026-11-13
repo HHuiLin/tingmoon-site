@@ -14,7 +14,7 @@ import { LAYERS, contentEntry, reviewed } from "../paid/content/index.js";
 import { onRequestPost as contentPost } from "../functions/api/content/[module].js";
 import { createSkuOrder, grantSkuOrder, skuMine, spendBookGift } from "../paid/sku-pay.js";
 import { chartKeyOf } from "../paid/entitlement.js";
-import { yearbookSample } from "../paid/yearbook.js";
+import { yearbookFull, yearbookSample, yearbookSize } from "../paid/yearbook.js";
 import { pairWeeks } from "../paid/pair-full.js";
 import { ERROR_PREFIXES, withCode } from "../server/error-codes.js";
 import { approve, merge, parse, render } from "./content-md.mjs";
@@ -178,7 +178,13 @@ const dayGan = CHART.pillars.day.gan;
 ok("今年每个月用审定过的每月一句", list2027.every((m) => { const [g, z] = gzGods(dayGan, m.gz); const id = `month.${z}.${g}.one`; return reviewedMonth.has(id) && m.note.startsWith(contentEntry(id).body.replace(/。$/, "")); }));
 const listKid = themesFull(repOfChart({ ...CHART, birthYear: 2015 }), "男", { ...CHART, birthYear: 2015 }).months.list;
 ok("少年不读成年版的每月一句", listKid.every((m) => { const [g, z] = gzGods(dayGan, m.gz); const e = contentEntry(`month.${z}.${g}.one`); return !e || !m.note.startsWith(e.body.replace(/。$/, "")); }));
-ok("少年和长者不读成年版", yearbookSample(fakeRep, "男", { ...CHART, birthYear: 2015 }, { preview: true }) === null && yearbookSample(fakeRep, "男", { ...CHART, birthYear: 1950 }, { preview: true }) === null);
+ok("少年没有样章", yearbookSample(fakeRep, "男", { ...CHART, birthYear: 2015 }, { preview: true }) === null);
+const elderBodies = new Set(LAYERS.elderMonth.entries.map((e) => e.body));
+const oldSample = yearbookSample(fakeRep, "男", { ...CHART, birthYear: 1950 }, { nowUs: inYin });
+ok("60 岁以上的样章读长者版", oldSample?.blocks?.length === 4 && oldSample.blocks.every((b) => elderBodies.has(b.body)), JSON.stringify(oldSample?.blocks?.[0]));
+const adultSample = yearbookSample(fakeRep, "男", CHART, { nowUs: inYin });
+ok("成年的样章不读长者版", adultSample?.blocks?.every((b) => !elderBodies.has(b.body)));
+ok("长者版每月一句：写到工作的那几组换成长者版，其余沿用", LAYERS.elderMonth.entries.filter((e) => e.id.endsWith(".one")).every((e) => !/工作|主业/.test(e.body) && /工作|主业/.test(contentEntry(e.id.slice(6))?.body || "")));
 const openEnv = { ...env, ACCOUNT_OPEN: "1", RESEND_API_KEY: "x", MAIL_FROM: "x@example.test" };
 ok("开放登录后样章仍不用登录", (await post("sample", {}, openEnv)).status === 200);
 const sceneOpen = await post("scene", { scene: "work" }, openEnv);
@@ -202,7 +208,7 @@ ok("同一账号第二本 ¥88", secondBook.order?.fen === 8800, JSON.stringify(
 const fullDayun = [["丁卯", 5], ["戊辰", 15], ["己巳", 25], ["庚午", 35], ["辛未", 45]].map(([gz, startAge]) => ({ gz, startAge }));
 const bookFull = await post("yearBook", { holder: B1, dayun: fullDayun });
 const bf = bookFull.json.content;
-ok("买过能读整本", bookFull.status === 200 && bf.adult === true && bf.months.length === 12 && bf.months.every((m) => m.blocks.length === 4) && bf.nodes.length >= 2 && bf.nodes.length <= 4 && bf.overview.length === 3 && bf.step.length === 1 && bf.start && bf.middle && bf.end && bf.ask, JSON.stringify(bookFull.json).slice(0, 300));
+ok("买过能读整本", bookFull.status === 200 && bf.ready === true && bf.months.length === 12 && bf.months.every((m) => m.blocks.length === 4) && bf.nodes.length >= 2 && bf.nodes.length <= 4 && bf.overview.length === 3 && bf.step.length === 1 && bf.start && bf.middle && bf.end && bf.ask, JSON.stringify(bookFull.json).slice(0, 300));
 ok("整本不少于 1 万字", bf.size.yearBook >= 7000 && bf.size.yearBook < 20000, String(bf.size.yearBook));
 const bookPeek = await post("yearBook", { holder: undefined, peek: true });
 ok("没买只有开头和字数", bookPeek.status === 200 && bookPeek.json.content.lines.length > 0 && bookPeek.json.content.lines.every((l) => l.length <= 48) && !bookPeek.json.content.months && bookPeek.json.content.size.yearBook > 0);
@@ -254,12 +260,34 @@ const lifeSample = (n) => {
   return picks;
 };
 const lifeSizes = lifeSample(500);
+// 长者版年书：60 岁以上的盘都能出书；还在某步大运里的盘每本不少于 1 万字。
+// 年纪超出已排出的大运时没有“这十年”和“这一年在这步大运里”两段，少 300 多字，单独看。
+const elderBooks = (n) => {
+  let seed = 20271101;
+  const R = (k) => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed % k; };
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const y = 1940 + R(28), sex = i % 2 ? "男" : "女";
+    const r = paiPan({ calendar: "solar", year: y, month: 1 + R(12), day: 1 + R(28), time: { hour: R(24), minute: R(60) }, sex, city: null, now: { year: 2027 } });
+    const x = r.result || r, pk = (q) => ({ gan: q.gan, zhi: q.zhi });
+    const c = { sex, pillars: { year: pk(x.pillars.year), month: pk(x.pillars.month), day: pk(x.pillars.day), hour: pk(x.pillars.hour) }, birthYear: y, currentYear: 2027, currentGz: "丁未",
+      dayun: (x.dayun?.steps || x.dayun).filter((d) => d.startAge !== undefined).map((d) => ({ gz: d.gz, startAge: d.startAge })) };
+    const full = yearbookFull(repOfChart(c), sex, c);
+    out.push({ ready: full.ready, step: !!full.step?.length, size: yearbookSize(full).yearBook, elder: full.months?.every((m) => m.blocks.every((b) => elderBodies.has(b.body))) });
+  }
+  return out;
+};
+const elderSet = elderBooks(1000);
+ok("1000 张 60 岁以上的盘都能出长者版年书", elderSet.every((b) => b.ready && b.elder));
+const elderStep = elderSet.filter((b) => b.step).map((b) => b.size);
+ok("还在大运里的长者版每本不少于 1 万字", Math.min(...elderStep) >= 10000, String(Math.min(...elderStep)));
+ok("超出已排大运的长者版也不少于 9500 字", Math.min(...elderSet.map((b) => b.size)) >= 9500, String(Math.min(...elderSet.map((b) => b.size))));
 ok("500 张知道时辰的盘每本不少于 1.5 万字", Math.min(...lifeSizes) >= 15000, String(Math.min(...lifeSizes)));
 ok("一生命书能打开低档内容", ["plate", "year", "themes", "decade", "book"].every((id) => opensWith(new Set(["life"]), id)) && !opensWith(new Set(["book"]), "life"));
 const member = await bookOrder(B3, "yearMember"); await grantSkuOrder(env, member.order.id);
 ok("年会员可以领一本", (await skuMine(env, { holder: B3 })).mine.bookGift === true);
 const gifted = await spendBookGift(env, { holder: B3, chartKey: key });
-ok("领到后这张盘能读，不能再领", gifted.mine.charts[key].yearBook === 1 && gifted.mine.bookGift === false && (await post("yearBook", { holder: B3 })).json.content.adult === true);
+ok("领到后这张盘能读，不能再领", gifted.mine.charts[key].yearBook === 1 && gifted.mine.bookGift === false && (await post("yearBook", { holder: B3 })).json.content.ready === true);
 ok("第二张盘领不了", (await spendBookGift(env, { holder: B3, chartKey: key2 })).status === 402);
 ok("没买年会员领不了", (await spendBookGift(env, { holder: B4, chartKey: key })).status === 402);
 

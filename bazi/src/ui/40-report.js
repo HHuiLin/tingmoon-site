@@ -636,8 +636,8 @@ function YearBookEntry({ data, rep, go }) {
   useOwnTick();
   const key = useYearBookKey(data, rep);
   const on = !!(key && covers(ownRead(), key, "yearBook"));
-  const adult = ageBand(data.result.solarDate.year, data.result.currentYear) === "adult";
-  const open = adult && !data.sample && bookOnSale();
+  const ages = CATALOG.yearBook.ages.includes(ageBand(data.result.solarDate.year, data.result.currentYear));
+  const open = ages && !data.sample && bookOnSale();
   useEffect(() => {
     if (!open || !key || on) return;
     let stop = false;
@@ -679,7 +679,7 @@ function YearBookPage({ data, rep, go }) {
   }, [key, on, rep, tick]);
   if (!on) return html`<section><h2>2027 丁未</h2><${Button} block onClick=${() => go("main")}>回到命盘<//></section>`;
   if (err) return html`<section><p className="cap">${err}</p></section>`;
-  if (!book?.adult) return null;
+  if (!book?.ready) return null;
   return html`<div className="yb">
     <section><h2>2027 丁未</h2>
       <${Card}><h3>年初</h3><${Paras} text=${book.start} /><//>

@@ -2733,7 +2733,7 @@ function BuyDialog() {
             <div className="pack-ladder">
               ${ladderNow().map((id, n) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} have=${have(id)} within=${n < ladderNow().indexOf(pick)} />`)}
             </div>
-            ${bookOnSale() && paidReg?.chart && ageBand(paidReg.chart.birthYear, paidReg.chart.currentYear) === "adult" && html`<${SkuPack} key="yearBook" id="yearBook" apart=${true} on=${pick === "yearBook"} pick=${setPick} have=${have("yearBook")} />`}
+            ${bookOnSale() && paidReg?.chart && CATALOG.yearBook.ages.includes(ageBand(paidReg.chart.birthYear, paidReg.chart.currentYear)) && html`<${SkuPack} key="yearBook" id="yearBook" apart=${true} on=${pick === "yearBook"} pick=${setPick} have=${have("yearBook")} />`}
             <${SkuPack} key="pair" id="pair" apart=${true} on=${pick === "pair"} pick=${setPick} />
             <${SkuPack} key="family3" id="family3" apart=${true} on=${pick === "family3"} pick=${setPick} />
             <${SkuPack} key="family5" id="family5" on=${pick === "family5"} pick=${setPick} />
@@ -4257,8 +4257,8 @@ function YearBookEntry({ data, rep, go }) {
   useOwnTick();
   const key = useYearBookKey(data, rep);
   const on = !!(key && covers(ownRead(), key, "yearBook"));
-  const adult = ageBand(data.result.solarDate.year, data.result.currentYear) === "adult";
-  const open = adult && !data.sample && bookOnSale();
+  const ages = CATALOG.yearBook.ages.includes(ageBand(data.result.solarDate.year, data.result.currentYear));
+  const open = ages && !data.sample && bookOnSale();
   useEffect(() => {
     if (!open || !key || on) return;
     let stop = false;
@@ -4300,7 +4300,7 @@ function YearBookPage({ data, rep, go }) {
   }, [key, on, rep, tick]);
   if (!on) return html`<section><h2>2027 丁未</h2><${Button} block onClick=${() => go("main")}>回到命盘<//></section>`;
   if (err) return html`<section><p className="cap">${err}</p></section>`;
-  if (!book?.adult) return null;
+  if (!book?.ready) return null;
   return html`<div className="yb">
     <section><h2>2027 丁未</h2>
       <${Card}><h3>年初</h3><${Paras} text=${book.start} /><//>
@@ -6341,7 +6341,8 @@ const CATALOG = {
   book: { name: "全部大运", fen: 5990, open: "看每一段", pay: "每一段", has: "现在这段大运的全部内容，再加每一段大运" },
   life: { name: "一生命书", fen: 19800, open: "看一生", pay: "这一本", has: "全部大运的全部内容，再加这是你、你的一生、一生的路和总论" },
   // early：预售价和最后一天（北京时间）。second：同一账号再买一本。from：开卖日。
-  yearBook: { name: "2027 丁未年书", fen: 12800, early: { fen: 9800, until: "2027-02-03" }, second: 8800, from: "2027-01-01", open: "看这一年", pay: "这一本" },
+  // ages：能读的年龄段（themes.js 的 ageBand）。成年读成年版，old 读长者版，少年没有年书。
+  yearBook: { name: "2027 丁未年书", fen: 12800, early: { fen: 9800, until: "2027-02-03" }, second: 8800, from: "2027-01-01", open: "看这一年", pay: "这一本", ages: ["adult", "old"] },
   pair: { name: "合盘", fen: 2990, open: "看合盘", pay: "合盘" },
   month: { name: "月会员", fen: 2490, days: 30, open: "30 天", pay: "30 天", perks: ["today", "near"] },
   yearMember: { name: "年会员", fen: 29800, days: 365, pay: "1 年", perks: ["today", "near", "months", "book", "early"] },
