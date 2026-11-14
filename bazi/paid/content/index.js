@@ -20,6 +20,19 @@ import elder from "./elder.json" with { type: "json" };
 import dayun from "./dayun.json" with { type: "json" };
 import zonglun from "./zonglun.json" with { type: "json" };
 import today from "./today.json" with { type: "json" };
+// 合盘：pair.rizhu.<天干><天干>（两个日主，天干按甲到癸排，{X} 是排前面那位，{Y} 是排后面那位）；
+// pair.zhu.<年柱|月柱|时柱>.<十神>（{A} 是看的人，{B} 是被看的人）；
+// pair.scene.<关系>.<搭配>.<1|2>（多照顾、多拿主意的搭配里 {X} 是更多做的那一方，{Y} 是另一方）。
+import pairRizhu from "./pair-rizhu.json" with { type: "json" };
+import pairZhu from "./pair-zhu.json" with { type: "json" };
+import pairScene from "./pair-scene.json" with { type: "json" };
+// 第二期：pair.zhi.<日支>（{A} 是这个日支的主人）、pair.zhirel.<关系>.<伴侣|朋友|家人|同事>；
+// pair.care.<关系>.<strong|light|both>、pair.lead.…（{X} 是照顾得更多、拿主意更多的一方）、pair.wx.<五行>（{A} 缺，{B} 补）；
+// pair.step.<十神>.<关系>（{A} 是走这步大运的人，{B} 是另一位）、pair.year.<类型>.<关系>；pair.scene.<关系>.<搭配>.<3|4>。
+import pairZhi from "./pair-zhi.json" with { type: "json" };
+import pairCare from "./pair-care.json" with { type: "json" };
+import pairLuck from "./pair-luck.json" with { type: "json" };
+import pairScene2 from "./pair-scene2.json" with { type: "json" };
 
 const cell = (rep, key) => rep.table.find((t) => t.key === key);
 const known = (t) => t && !t.unknown;
@@ -191,7 +204,21 @@ function pickTodayGod(rep) {
   return { 全年: ids(GZ60), 同一周: ids(WEEK_2027) };
 }
 
+// 合盘三层：第一期，2026-11-14 审定，133 条 ok 都是 true，release 已打开：每条都要有文字且已审定。
+// 以后新加的条目先写 ok: false；有一条没审定，检查脚本就不通过，这时关掉 release 或补审。
+// 这三层要两个人的盘才能选，这里用“全取”登记，检查脚本只查用词、标签和整段重复。
+const PAIR_RELEASE = true;
+const pairAll = (rows) => () => ({ 全部: rows.map((e) => e.id) });
+
 export const LAYERS = {
+  pairRizhu: { title: "合盘 · 日主搭配", entries: pairRizhu, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairRizhu) },
+  pairZhu: { title: "合盘 · 三柱十神", entries: pairZhu, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairZhu) },
+  pairScene: { title: "合盘 · 相处场景", entries: pairScene, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairScene) },
+  // 第二期四层：写好但还没审定，release 先关，没审定的线上取不到，合盘用原来的文字。审定后改成 true，并把 ok 改成 true。
+  pairZhi: { title: "合盘 · 日支", entries: pairZhi, release: false, fixed: ["全部"], pick: pairAll(pairZhi) },
+  pairCare: { title: "合盘 · 分工和五行", entries: pairCare, release: false, fixed: ["全部"], pick: pairAll(pairCare) },
+  pairLuck: { title: "合盘 · 大运和流年", entries: pairLuck, release: false, fixed: ["全部"], pick: pairAll(pairLuck) },
+  pairScene2: { title: "合盘 · 相处场景（后两个）", entries: pairScene2, release: false, fixed: ["全部"], pick: pairAll(pairScene2) },
   rizhu: {
     title: "60 日柱", entries: rizhu, release: true,
     pick: (rep) => { const d = cell(rep, "day"); return { 日柱: [`rizhu.${d.gan}${d.zhi}`] }; },

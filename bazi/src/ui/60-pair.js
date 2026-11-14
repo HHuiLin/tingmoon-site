@@ -159,7 +159,7 @@ function usePairFull({ req, keyOf, relation, reset, tn, said }) {
     req(false, relation, true).then((j) => {
       if (stop || gen !== peekGen.current || j?.peek !== true) return;
       const lines = (j.detail?.lines || []).map(pairNamer(tn || "TA")).filter(Boolean);
-      if (lines.length) publishPeek("pair", { lines, said });
+      if (lines.length) publishPeek("pair", { lines, said, size: j.detail?.size });
     }).catch(() => {});
     return () => { stop = true; };
   }, [reset, relation, tn]);
@@ -188,21 +188,8 @@ function PairOpen({ me, ta, tn }) {
   const els = ["木", "火", "土", "金", "水"];
   const pct = (rep, e) => Math.round((rep.wuxing.find((x) => x.element === e)?.share || 0) * 100);
   const rows = els.map((e) => ({ key: e, a: pct(me.rep, e), b: pct(ta.rep, e), color: `var(--${EL_VAR[e]})`, mid: html`<${El} e=${e} />` }));
-  const cell = (t, part) => (!t || t.unknown ? "—" : html`<${Gz} s=${t[part]} />`);
+  // 四柱不再单列：上面“两个人的命盘”已经是同一份天干地支，两张表放在一起是重复
   return html`<${React.Fragment}>
-    <div className="pm-sec">
-      <h3>四柱</h3>
-      <div className="pm-table pm-pillars">
-        <div className="pm-tr pm-th"><span></span>${["年", "月", "日", "时"].map((x) => html`<span key=${x}>${x}</span>`)}</div>
-        ${["gan", "zhi"].map((part) => html`<div className="pm-tr" key=${part}>
-          <span className="pm-k">${part === "gan" ? "天干" : "地支"}</span>
-          ${["year", "month", "day", "hour"].map((k) => {
-            const a = me.rep.table.find((t) => t.key === k), b = ta.rep.table.find((t) => t.key === k);
-            return html`<span key=${k} className="pm-pair">${cell(a, part)}<span className="cap">/</span>${cell(b, part)}</span>`;
-          })}
-        </div>`)}
-      </div>
-    </div>
     <div className="pm-sec">
       <h3>五行</h3>
       <${PairBars} tn=${tn} rows=${rows} />
@@ -233,21 +220,7 @@ const pairNamer = (tn) => (s) => (tn === "TA" ? String(s) : String(s).replace(/ 
 
 // 下面每一块是合盘结果里的一节：拿到整理好的数据 d、对方的称呼 tn、换称呼的函数 nm，只管显示
 
-function PairWho({ me, ta, d, tn }) {
-  return html`<div className="pm-sec">
-    <h3>谁是谁</h3>
-    <div className="pm-who">
-      ${[[me, d.me, "你"], [ta, d.ta, tn]].map(([p, x, label]) => html`<div className="pm-card" key=${label}>
-        <p className="pm-card-n">${label}</p>
-        <p className="pm-card-gz"><${Gz} s=${x.gan + x.zhi} /></p>
-        <p className="cap"><${Term} t="日主" />${" "}<b className=${"e-" + x.el}>${x.gan}${x.el}</b>，像${x.picture}</p>
-        <p className="cap"><${Term} t="格局" />${" "}${x.geju}</p>
-        <p className="cap">${label === "你" ? `对${tn}来说，你是` : `对你来说，${tn}是`}<${Term} t=${label === "你" ? d.roles.iGod : d.roles.tGod} /></p>
-      </div>`)}
-    </div>
-  </div>`;
-}
-
+// “谁是谁”卡片已删：日主像什么、对方是你的哪种十神，“你们怎么看对方”里已经写了；格局在对照表的综合对比里。
 function PairRoles({ d, tn, nm }) {
   const row = (title, r, label) => html`<div className="pm-role">
     <p className="pm-role-k">${title}<span className="pm-role-who">${label[r.who === "both" ? 2 : r.who[0] === "a" ? 0 : 1]}</span></p>
@@ -259,14 +232,12 @@ function PairRoles({ d, tn, nm }) {
       ${row("谁照顾谁", d.roles.care, [`你照顾${tn}`, `${tn}照顾你`, "互相照顾"])}
       ${row("谁拿主意", d.roles.lead, ["你拿主意", `${tn}拿主意`, "商量着来"])}
     </div>
-    <${Basis}><ul className="pm-basis">${[...d.roles.care.why, ...d.roles.lead.why].map((s) => html`<li key=${s}><${Rich} s=${nm(s)} /></li>`)}</ul><//>
   </div>`;
 }
 
 function PairOverview({ d, tn, nm }) {
   return html`<div className="pm-sec">
     <h3>综合对比</h3>
-    <p className="cap">点中间的小标记，看这一对具体是什么关系。</p>
     <div className="pm-table">
       <div className="pm-tr pm-th"><span></span><span>你</span><span></span><span>${tn}</span></div>
       ${d.overview.map((o) => html`<div className="pm-tr" key=${o.key}>
@@ -283,14 +254,13 @@ function PairPillars({ d, tn, nm }) {
   return html`<div className="pm-sec">
     <h3>四柱对比</h3>
     <div className="pm-table pm-pillars">
-      <div className="pm-tr pm-th"><span></span>${d.pillars.map((p) => html`<span key=${p.key}><${Term} t=${p.label} /></span>`)}</div>
+      <div className="pm-tr pm-th"><span className="cap">你 / ${tn}</span>${d.pillars.map((p) => html`<span key=${p.key}><${Term} t=${p.label} /></span>`)}</div>
       ${["gan", "zhi"].map((part) => html`<div className="pm-tr" key=${part}>
         <span className="pm-k">${part === "gan" ? "天干" : "地支"}</span>
         ${d.pillars.map((p) => (p.skipped ? html`<span key=${p.key} className="pm-v">—</span>`
           : html`<span key=${p.key} className="pm-pair"><${Gz} s=${p.a[part]} /><${RelBadge} r=${p[part + "Rel"]} nm=${nm} /><${Gz} s=${p.b[part]} /></span>`))}
       </div>`)}
     </div>
-    <p className="cap" style=${{ marginTop: 6 }}>每格左边是你，右边是${tn}。</p>
     ${!d.hourOk && html`<p className="cap" style=${{ marginTop: 10 }}>有一方没填出生时间，没有时柱：四柱对比、“对未来的打算”这两项少看了一柱，五行和十神的占比也少算了一柱。</p>`}
   </div>`;
 }
@@ -300,6 +270,14 @@ function PairWuxing({ d, tn, nm }) {
   return html`<div className="pm-sec">
     <h3><${Term} t="五行" />对比</h3>
     <${PairBars} tn=${tn} rows=${rows} />
+  </div>`;
+}
+
+// 五行谁补谁是正文，放在文字里；条形图在对照表里
+function PairWuxingNotes({ d, nm }) {
+  if (!d.wuxingNotes.length) return null;
+  return html`<div className="pm-sec">
+    <h3>五行上谁补谁</h3>
     ${d.wuxingNotes.map((s) => html`<p key=${s} className="pm-note">${nm(s)}</p>`)}
   </div>`;
 }
@@ -308,13 +286,11 @@ function PairGods({ d, tn }) {
   const rows = d.gods.map((g) => ({ key: g.god, a: g.a, b: g.b, aTag: g.aTag, bTag: g.bTag, color: "var(--copper)", mid: html`<${Term} t=${g.god} />` }));
   return html`<div className="pm-sec">
     <h3><${Term} t="十神" />对比</h3>
-    <p className="cap">十神是 10 种性格倾向，占比越高，越习惯用那种方式想事、做事。点名字看解释。</p>
     <${PairBars} tn=${tn} rows=${rows} />
   </div>`;
 }
 
 const RichList = ({ items, nm }) => items.map((s) => html`<p key=${s}><${Rich} s=${nm(s)} /></p>`);
-const BasisList = ({ items, nm }) => html`<${Basis}><ul className="pm-basis">${items.map((x) => html`<li key=${x}><${Rich} s=${nm(x)} /></li>`)}</ul><//>`;
 
 function PairReading({ d, nm }) {
   return html`<div className="pm-sec">
@@ -322,7 +298,34 @@ function PairReading({ d, nm }) {
     ${d.sections.map((s) => html`<div className="pm-block" key=${s.key}>
       <h4>${s.title}</h4>
       ${s.paras.map((x, i) => html`<p key=${i}><${Rich} s=${nm(x)} /></p>`)}
-      ${s.basis.length > 0 && html`<${BasisList} items=${s.basis} nm=${nm} />`}
+    </div>`)}
+  </div>`;
+}
+
+// 在一起会遇到的事：按关系写的两个场景。素材没审定时服务器不发，这一块就不出现
+function PairScenes({ d, nm }) {
+  if (!d.scenes?.length) return null;
+  return html`<div className="pm-sec">
+    <h3>在一起会遇到的事</h3>
+    ${d.scenes.map((s) => html`<div className="pm-block" key=${s.key}>
+      <h4>${s.title}</h4>
+      ${s.paras.map((x, i) => html`<p key=${i}><${Rich} s=${nm(x)} /></p>`)}
+    </div>`)}
+  </div>`;
+}
+
+// 依据：原来每一节各带一个折叠，现在合成一处，放在对照表里，按章节排
+function PairBasis({ d, nm }) {
+  const groups = [
+    ["谁照顾谁、谁拿主意", [...d.roles.care.why, ...d.roles.lead.why]],
+    ...d.sections.map((s) => [s.title, s.basis]),
+    ["整体", d.basis],
+  ].filter(([, items]) => items.length);
+  return html`<div className="pm-sec">
+    <h3>依据</h3>
+    ${groups.map(([title, items]) => html`<div className="pm-block" key=${title}>
+      <h4>${title}</h4>
+      <ul className="pm-basis">${items.map((x) => html`<li key=${x}><${Rich} s=${nm(x)} /></li>`)}</ul>
     </div>`)}
   </div>`;
 }
@@ -335,10 +338,18 @@ function PairGoodRub({ d, nm }) {
   </div>`;
 }
 
+// 现在走到哪一步、今年对两个人各是什么，是正文；两个人的整排大运放进对照表
+function PairLuckNow({ d, nm }) {
+  return html`<div className="pm-sec">
+    <h3>一起走的路</h3>
+    ${d.luck.now.map((s) => html`<p key=${s} className="pm-note"><${Rich} s=${nm(s)} /></p>`)}
+  </div>`;
+}
+
 function PairLuck({ d, tn, nm }) {
   return html`<div className="pm-sec">
-    <h3>一起走的路：<${Term} t="大运" />对照</h3>
-    ${d.luck.now.map((s) => html`<p key=${s} className="pm-note"><${Rich} s=${nm(s)} /></p>`)}
+    <h3><${Term} t="大运" />对照</h3>
+    ${(d.luck.facts || []).map((s) => html`<p key=${s} className="pm-note"><${Rich} s=${nm(s)} /></p>`)}
     <div className="pm-luck">
       ${[[d.luck.a, "你"], [d.luck.b, tn]].map(([steps, label]) => html`<div className="pm-lrow" key=${label}>
         <span className="pm-lk">${label}</span>
@@ -347,7 +358,6 @@ function PairLuck({ d, tn, nm }) {
         </span>`)}
       </div>`)}
     </div>
-    <p className="cap" style=${{ marginTop: 6 }}>亮着的是现在走的那一步。每步 10 年，下面是开始的年份。</p>
   </div>`;
 }
 
@@ -419,18 +429,24 @@ function NearBody({ charts, relation, tn = "TA", reset = "" }) {
 }
 
 // 付费内容解锁后的全部章节
-function PairFull({ me, ta, d, tn, nm }) {
+// 先读文字，再对照：文字在前，所有表、条形图和依据收进末尾一处“对照表”。
+// 里面的小标记和术语点开是浮层，点在里面不该把整张表收起来，所以挡住 Basis 的“点里面就收起”。
+function PairFull({ d, tn, nm }) {
   return html`<${React.Fragment}>
-    <${PairWho} me=${me} ta=${ta} d=${d} tn=${tn} />
     <${PairRoles} d=${d} tn=${tn} nm=${nm} />
-    <${PairOverview} d=${d} tn=${tn} nm=${nm} />
-    <${PairPillars} d=${d} tn=${tn} nm=${nm} />
-    <${PairWuxing} d=${d} tn=${tn} nm=${nm} />
-    <${PairGods} d=${d} tn=${tn} />
     <${PairReading} d=${d} nm=${nm} />
+    <${PairScenes} d=${d} nm=${nm} />
+    <${PairWuxingNotes} d=${d} nm=${nm} />
     <${PairGoodRub} d=${d} nm=${nm} />
-    <${PairLuck} d=${d} tn=${tn} nm=${nm} />
-    <${Basis} label="看全部依据"><ul className="pm-basis">${d.basis.map((s) => html`<li key=${s}>${nm(s)}</li>`)}</ul><//>
+    <${PairLuckNow} d=${d} nm=${nm} />
+    <${Basis} label="对照表"><div onClick=${(e) => e.stopPropagation()}>
+      <${PairOverview} d=${d} tn=${tn} nm=${nm} />
+      <${PairPillars} d=${d} tn=${tn} nm=${nm} />
+      <${PairWuxing} d=${d} tn=${tn} nm=${nm} />
+      <${PairGods} d=${d} tn=${tn} />
+      <${PairLuck} d=${d} tn=${tn} nm=${nm} />
+      <${PairBasis} d=${d} nm=${nm} />
+    </div><//>
   <//>`;
 }
 
@@ -445,9 +461,7 @@ function PairResult({ me, ta, relation, onRelation, feedbackInput, req, keyOf, t
   return html`<div className="pm-result">
     ${top}
     <div className="pm-head">
-      <p className="cap">你和${tn}是</p>
-      <p className="pm-name">${base.name}</p>
-      <p className="pm-line">${nm(base.line)}</p>
+      <p className="pm-name">${nm(base.line)}</p>
     </div>
     ${onRelation && html`<${PairRelation} relation=${relation} onChange=${onRelation} label="按这种关系来读" />`}
 
@@ -455,7 +469,7 @@ function PairResult({ me, ta, relation, onRelation, feedbackInput, req, keyOf, t
       <h3>两个人的命盘</h3>
       <${PairCharts} me=${me} ta=${ta} tn=${tn} />
     </div>
-    ${full.d ? html`<${PairFull} me=${me} ta=${ta} d=${full.d} tn=${tn} nm=${nm} />` : html`<${React.Fragment}><${PairOpen} me=${me} ta=${ta} tn=${tn} /><${PairLocked} full=${full} onBuy=${async () => {
+    ${full.d ? html`<${PairFull} d=${full.d} tn=${tn} nm=${nm} />` : html`<${React.Fragment}><${PairOpen} me=${me} ta=${ta} tn=${tn} /><${PairLocked} full=${full} onBuy=${async () => {
       const keys = [].concat(await keyOf());
       keys.forEach((k) => grantOwn("pair", k));
       await full.load(false);

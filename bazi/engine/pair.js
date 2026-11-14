@@ -118,8 +118,7 @@ function dayZhiNote(rep, zhi, self) {
 // 六种搭配：不分高低。line 是一句话；tip 按关系给“相处时可以做的一件事”
 export const PAIR_TYPES = {
   he: {
-    name: "一见如故型",
-    line: "两个人的日主相合，像天生会被对方吸引，很容易聊到一起。",
+    line: "两个人见面容易亲近，话说得到一块。",
     tip: {
       lover: "亲近来得快，吵架也别憋着。有分歧时，当天把话说开。",
       friend: "聊得来是福气。偶尔约一件新的事一起做，别只停在聊天。",
@@ -128,8 +127,7 @@ export const PAIR_TYPES = {
     },
   },
   spark: {
-    name: "火花型",
-    line: "两个人的日支相冲，节奏和习惯差别大，容易争，也容易互相激发。",
+    line: "作息和习惯差得多，容易争，也容易互相推一把。",
     tip: {
       lover: "吵完很快和好是你们的本事。吵之前先约好：不翻旧账。",
       friend: "意见不同时，把它当成两种看法，不用分出谁对谁错。",
@@ -138,9 +136,8 @@ export const PAIR_TYPES = {
     },
   },
   mutual: {
-    name: "互相补位型",
-    // line 也会画到分享图上，发给对方看，所以不写“你”“TA”
-    line: "两个人各自缺的那一块，正好是对方命盘里多的。在一起，像互相补上了。",
+    // line 发给对方看也要读得通，所以不写“你”“TA”
+    line: "各自缺的那一块，正好在对方这里。",
     tip: {
       lover: "你们互相补的地方，正是对方最需要的。把“谢谢你”说出口。",
       friend: "遇到难事时，可以先想想对方会怎么做，常常能找到出路。",
@@ -149,8 +146,7 @@ export const PAIR_TYPES = {
     },
   },
   care: {
-    name: "一个照顾一个型",
-    line: "一方的日主生另一方的日主，像一个在照顾，一个被照顾。",
+    line: "一个多照顾对方，一个多被照顾。",
     tip: {
       lover: "照顾人的一方也需要被照顾。被照顾的一方，偶尔反过来照顾一次。",
       friend: "被照顾的一方，记得主动问一句“你最近怎么样”。",
@@ -159,8 +155,7 @@ export const PAIR_TYPES = {
     },
   },
   push: {
-    name: "一个推一个型",
-    line: "一方的日主管着另一方的日主，一个给压力，也给方向。",
+    line: "一个更常拿主意，一个更常跟着。",
     tip: {
       lover: "推的一方，先听完再给意见；被推的一方，想要什么直接说。",
       friend: "催人的一方往往是为对方好，被催的一方也可以说“我想慢一点”。",
@@ -169,8 +164,7 @@ export const PAIR_TYPES = {
     },
   },
   same: {
-    name: "同频型",
-    line: "两个人的日主是同一种五行，想事情的方式很像，很多话不用解释。",
+    line: "想事情的方式很像，很多话不用解释。",
     tip: {
       lover: "你们容易一起卡在同一件事上。卡住时，找第三个人听听意见。",
       friend: "你们很懂彼此，也容易一起钻牛角尖。偶尔拉对方出去换换脑子。",
@@ -252,7 +246,7 @@ export function pairMatch(me, ta, relation = "friend") {
 
   const t = PAIR_TYPES[type];
   return {
-    type, name: t.name, line: t.line,
+    type, line: t.line,
     good: [...good.filter(([k]) => k === type), ...good.filter(([k]) => k !== type)].map(([, s]) => s), rub, tip: t.tip[relation] || t.tip.friend, basis,
     hourUnknown: me.xiyong.hourUnknown || ta.xiyong.hourUnknown,
   };

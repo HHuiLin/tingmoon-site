@@ -47,19 +47,21 @@ async function find(env, id) {
 }
 
 const metaOf = (c) => ({ sex: c.sex, birthYear: c.birthYear });
+// preview：本机预览时，还没审定的合盘素材也显示出来；线上没审定的取不到，合盘用原来的文字
+const metaFor = (env, a, b) => ({ a: metaOf(a), b: metaOf(b), preview: env.PAID_PREVIEW === "1" });
 // 检查权限，通过了就生成详细解读。key 是“这一对”的摘要，解锁绑在它上面
 async function full({ env, request, a, b, relation, key, oldKey, spend, peek }) {
-  const built = () => pairDetail(repOfChart(a), repOfChart(b), relation, { a: metaOf(a), b: metaOf(b) });
+  const built = () => pairDetail(repOfChart(a), repOfChart(b), relation, metaFor(env, a, b));
   // 没付款只给遮挡用的开头。这一支不扣额度，也不把长文交出去。
   if (peek === true) return reply(200, { detail: pairPeek(built()), peek: true });
   // 旧版邀请的解锁绑在“邀请编号”上；现在统一绑在“这一对的命盘”上，旧的解锁照样认
   if (oldKey) {
     const user = await currentUser(env, request);
-    if (user && (await hasUnlock(env, user.id, oldKey, "pair"))) return reply(200, { detail: pairDetail(repOfChart(a), repOfChart(b), relation, { a: metaOf(a), b: metaOf(b) }) });
+    if (user && (await hasUnlock(env, user.id, oldKey, "pair"))) return reply(200, { detail: built() });
   }
   const ok = await entitled({ env, module: "pair", chartKey: key, request, cost: COSTS.pair.credits, points: COSTS.pair.points, kind: COSTS.pair.kind, spend: spend === true });
   if (!ok.ok) return reply(402, { error: ok.reason, need: ok.need, cost: COSTS.pair.credits, points: COSTS.pair.points });
-  return reply(200, { detail: pairDetail(repOfChart(a), repOfChart(b), relation, { a: metaOf(a), b: metaOf(b) }) });
+  return reply(200, { detail: built() });
 }
 
 const ACTIONS = {
@@ -73,7 +75,7 @@ const ACTIONS = {
     if (await overLimit(env, "pair-full", clientIp(request), 120)) return reply(429, { error: SLOW });
     const keys = [await chartKeyOf(body.a), await chartKeyOf(body.b)].sort();
     if (body.peek === true) return full({ env, request, a: body.a, b: body.b, relation: body.relation, peek: true });
-    if (await holderHasPaid(env, body.holder, ["pair"], keys)) return reply(200, { detail: pairDetail(repOfChart(body.a), repOfChart(body.b), body.relation, { a: metaOf(body.a), b: metaOf(body.b) }) });
+    if (await holderHasPaid(env, body.holder, ["pair"], keys)) return reply(200, { detail: pairDetail(repOfChart(body.a), repOfChart(body.b), body.relation, metaFor(env, body.a, body.b)) });
     return full({ env, request, a: body.a, b: body.b, relation: body.relation, key: await sha256("pair|" + keys.join("|")), spend: body.spend });
   },
   // 近期关系：会变，归会员。线上会员还没接上，只有本机预览返回内容；页面上再按会员是否开通决定显示
@@ -103,7 +105,7 @@ const ACTIONS = {
     const keys = [await chartKeyOf(a), await chartKeyOf(b)].sort();
     const relation = body.relation || row.relation;
     if (body.peek === true) return full({ env, request, a, b, relation, peek: true });
-    if (await holderHasPaid(env, body.holder, ["pair"], keys)) return reply(200, { detail: pairDetail(repOfChart(a), repOfChart(b), relation, { a: metaOf(a), b: metaOf(b) }) });
+    if (await holderHasPaid(env, body.holder, ["pair"], keys)) return reply(200, { detail: pairDetail(repOfChart(a), repOfChart(b), relation, metaFor(env, a, b)) });
     return full({ env, request, a, b, relation, key: await sha256("pair|" + keys.join("|")), oldKey: await sha256("pair|invite|" + id), spend: body.spend });
   },
 
