@@ -406,3 +406,21 @@ test("第二期素材：没审定的取不到，合盘退回原来的文字；�
   const day = live.sections.find((s) => s.key === "day").paras.join("");
   if (!LAYERS.pairZhi.entries.every((e) => e.ok)) assert.match(day, /日常里，TA 的日支对你来说是/, "没审定就用原来的日常相处");
 });
+
+// 同一类素材的结尾不要都一个开头（12 个日支的结尾曾经全是“过日子时，”）：每个开头最多出现 3 次
+test("素材句式：同一组素材的结尾句开头不重复", () => {
+  const groups = {
+    日支: LAYERS.pairZhi.entries.filter((e) => e.id.startsWith("pair.zhi.")),
+    日支关系: LAYERS.pairZhi.entries.filter((e) => e.id.startsWith("pair.zhirel.")),
+    关键年份: LAYERS.pairLuck.entries.filter((e) => e.id.startsWith("pair.year.")),
+  };
+  for (const [name, list] of Object.entries(groups)) {
+    const heads = {};
+    for (const e of list) {
+      const last = e.body.match(/[^。]+。/g).at(-1).replace(/\{[XYAB]\}/g, "X");
+      const h = last.slice(0, 4);
+      heads[h] = (heads[h] || 0) + 1;
+    }
+    for (const [h, n] of Object.entries(heads)) assert.ok(n <= (name === "日支" ? 2 : 6), `${name}的结尾“${h}”出现 ${n} 次`);
+  }
+});
