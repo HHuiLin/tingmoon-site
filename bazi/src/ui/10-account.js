@@ -175,7 +175,7 @@ function PackRow({ id, p, on, pick, first, perUse, single }) {
     <i aria-hidden="true"></i>
     <span><b>${p.title}${p.kind === "member" ? ` · ${p.credits} 积分/月` : ""}</b>${(p.note || per) && html`<small className="cap">${p.note || per}</small>`}</span>
     <em>${cut ? html`<s>${yuan(p.fen)}</s> 首充 ${yuan(p.firstFen)}` : yuan(p.fen)}</em>
-    ${(cut || p.best) && html`<span className="acct-badge">${[cut && `首充立减 ${yuan(p.fen - p.firstFen)}`, p.best && "最划算"].filter(Boolean).join(" · ")}</span>`}
+    ${cut && html`<span className="acct-badge">${`首充立减 ${yuan(p.fen - p.firstFen)}`}</span>`}
   </button>`;
 }
 

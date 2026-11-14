@@ -57,6 +57,11 @@
   --copper-soft: #F0E4DE;
   --ink-rgb: 63, 59, 54;
   --tex-rgb: 92, 55, 25;
+  --wood: #567652;
+  --fire: #AE4E39;
+  --earth: #6F5A44;
+  --metal: #8A6600;
+  --water: #33577A;
   --serif: "临听月宋", "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", serif;
   --sans: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
   --surface: var(--card);
@@ -90,6 +95,11 @@
     --copper-soft: #32241F;
     --ink-rgb: 211, 203, 187;
     --tex-rgb: 255, 235, 200;
+    --wood: #8DB087;
+    --fire: #E2826B;
+    --earth: #B39880;
+    --metal: #E2B84C;
+    --water: #81A8CB;
   }
 }
 
@@ -111,6 +121,11 @@
     --copper-soft: #32241F;
     --ink-rgb: 211, 203, 187;
     --tex-rgb: 255, 235, 200;
+    --wood: #8DB087;
+    --fire: #E2826B;
+    --earth: #B39880;
+    --metal: #E2B84C;
+    --water: #81A8CB;
   }
 }
 
@@ -127,18 +142,7 @@ header > .tm-qie { margin-left: auto; margin-right: 16px; }
 nav .tm-qie { margin-left: 2px; }
 
 /* 版式沿用《白话八字样张》：单栏阅读，首屏四柱当封面，往下由浅入深。组件用 Ant Design。
-   纸、墨、朱在仓库根目录 assets/sheji.css，打包时拼在最前面。五行色是命盘自己的。 */
-:root {
-  --wood: #567652; --fire: #AE4E39; --earth: #6F5A44; --metal: #8A6600; --water: #33577A;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --wood: #8DB087; --fire: #E2826B; --earth: #B39880; --metal: #E2B84C; --water: #81A8CB;
-  }
-}
-:root[data-theme="dark"] {
-  --wood: #8DB087; --fire: #E2826B; --earth: #B39880; --metal: #E2B84C; --water: #81A8CB;
-}
+   纸、墨、朱在仓库根目录 assets/sheji.css，打包时拼在最前面。五行色（--wood 等）也在那里。 */
 html, body { background: var(--paper); }
 body { color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.85; -webkit-font-smoothing: antialiased;
   text-spacing-trim: trim-start; text-autospace: normal; word-break: auto-phrase; line-break: strict; hanging-punctuation: allow-end; }
@@ -1769,7 +1773,7 @@ function PackRow({ id, p, on, pick, first, perUse, single }) {
     <i aria-hidden="true"></i>
     <span><b>${p.title}${p.kind === "member" ? ` · ${p.credits} 积分/月` : ""}</b>${(p.note || per) && html`<small className="cap">${p.note || per}</small>`}</span>
     <em>${cut ? html`<s>${yuan(p.fen)}</s> 首充 ${yuan(p.firstFen)}` : yuan(p.fen)}</em>
-    ${(cut || p.best) && html`<span className="acct-badge">${[cut && `首充立减 ${yuan(p.fen - p.firstFen)}`, p.best && "最划算"].filter(Boolean).join(" · ")}</span>`}
+    ${cut && html`<span className="acct-badge">${`首充立减 ${yuan(p.fen - p.firstFen)}`}</span>`}
   </button>`;
 }
 
@@ -3664,7 +3668,7 @@ const COMBO_TEXT = {
   食伤生财: "点子和手艺能直接带来收入。",
   食神生财: "手艺和口碑会慢慢带来收入。",
   伤官佩印: "锋芒有学识托着，聪明用得更稳。",
-  伤官生财: "才华能变现，适合靠本事吃饭。",
+  伤官生财: "才华能换成收入，适合靠本事做事。",
   建禄用官: "自立之后也守规矩，容易被委以重任。",
   建禄用财: "靠自己的双手获得收入，越做越有底。",
   羊刃驾杀: "狠劲有地方用，压力越大越能镇住场面。",

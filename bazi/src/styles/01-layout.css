@@ -1,16 +1,5 @@
 /* 版式沿用《白话八字样张》：单栏阅读，首屏四柱当封面，往下由浅入深。组件用 Ant Design。
-   纸、墨、朱在仓库根目录 assets/sheji.css，打包时拼在最前面。五行色是命盘自己的。 */
-:root {
-  --wood: #567652; --fire: #AE4E39; --earth: #6F5A44; --metal: #8A6600; --water: #33577A;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --wood: #8DB087; --fire: #E2826B; --earth: #B39880; --metal: #E2B84C; --water: #81A8CB;
-  }
-}
-:root[data-theme="dark"] {
-  --wood: #8DB087; --fire: #E2826B; --earth: #B39880; --metal: #E2B84C; --water: #81A8CB;
-}
+   纸、墨、朱在仓库根目录 assets/sheji.css，打包时拼在最前面。五行色（--wood 等）也在那里。 */
 html, body { background: var(--paper); }
 body { color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.85; -webkit-font-smoothing: antialiased;
   text-spacing-trim: trim-start; text-autospace: normal; word-break: auto-phrase; line-break: strict; hanging-punctuation: allow-end; }
