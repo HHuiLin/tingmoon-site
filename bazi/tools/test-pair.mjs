@@ -424,3 +424,18 @@ test("素材句式：同一组素材的结尾句开头不重复", () => {
     for (const [h, n] of Object.entries(heads)) assert.ok(n <= (name === "日支" ? 2 : 6), `${name}的结尾“${h}”出现 ${n} 次`);
   }
 });
+
+test("免费试读：每一句取到句号，不断在分号上", () => {
+  let n = 0;
+  for (let i = 0; i < 60; i++) {
+    const a = people[i % people.length], b = people[(i * 7 + 3) % people.length];
+    if (a === b) continue;
+    const r = pairDetail(a, b, "lover", { a: { sex: "男", birthYear: 1990 }, b: { sex: "女", birthYear: 1995 }, now: { year: 2026, month: 11, day: 14 } });
+    const p = pairPeek(r);
+    assert.ok(p.lines.length >= 1 && p.lines.length <= 3);
+    assert.doesNotMatch(p.lines[0], /[；，]$/, `第一句不能停在分号或逗号上：${p.lines[0]}`);
+    assert.ok(p.lines.every((s) => s.length <= 60));
+    n++;
+  }
+  assert.ok(n > 40);
+});

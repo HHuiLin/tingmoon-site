@@ -849,7 +849,6 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
   };
 }
 
-// 没付款时只留前几段各一句，不带谁是谁、依据、大运和每一节的后文。
 // 付费按钮上的字数：页面上读得到的正文，不含表格、条形图和依据。其他商品也是按汉字数。
 const han = (s) => (String(s || "").match(/[一-鿿]/g) || []).length;
 export function pairChars(d) {
@@ -857,13 +856,16 @@ export function pairChars(d) {
   return bits.reduce((n, x) => n + han(x), 0);
 }
 
+// 没付款时只留前几段各一句，不带谁是谁、依据、大运和每一节的后文。
+// 一句取到句号为止，不在分号处断：第一章开头“TA 是戊土，像高山城墙；你是壬水，像江河大海。”断成半句，免费的人读到的就缺一半。
+const firstSentence = (text) => (String(text || "").trim().match(/^[^。！？]*[。！？]?/)?.[0] || "").slice(0, 60);
 export function pairPeek(detail) {
   const lines = [];
   const size = { pair: detail?.roles ? pairChars(detail) : 0 };
   for (const s of detail?.sections || []) {
     for (const p of s.paras || []) {
       if (typeof p !== "string" || !p.trim()) continue;
-      lines.push(firstSay(p));
+      lines.push(firstSentence(p));
       if (lines.length >= 3) return { lines, size };
     }
   }

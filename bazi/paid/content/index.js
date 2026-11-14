@@ -214,11 +214,11 @@ export const LAYERS = {
   pairRizhu: { title: "合盘 · 日主搭配", entries: pairRizhu, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairRizhu) },
   pairZhu: { title: "合盘 · 三柱十神", entries: pairZhu, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairZhu) },
   pairScene: { title: "合盘 · 相处场景", entries: pairScene, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairScene) },
-  // 第二期四层：写好但还没审定，release 先关，没审定的线上取不到，合盘用原来的文字。审定后改成 true，并把 ok 改成 true。
-  pairZhi: { title: "合盘 · 日支", entries: pairZhi, release: false, fixed: ["全部"], pick: pairAll(pairZhi) },
-  pairCare: { title: "合盘 · 分工和五行", entries: pairCare, release: false, fixed: ["全部"], pick: pairAll(pairCare) },
-  pairLuck: { title: "合盘 · 大运和流年", entries: pairLuck, release: false, fixed: ["全部"], pick: pairAll(pairLuck) },
-  pairScene2: { title: "合盘 · 相处场景（后两个）", entries: pairScene2, release: false, fixed: ["全部"], pick: pairAll(pairScene2) },
+  // 第二期四层：2026-11-14 审定，185 条 ok 都是 true，release 已打开。以后新加的条目先写 ok: false，再关掉这一层的 release 或补审。
+  pairZhi: { title: "合盘 · 日支", entries: pairZhi, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairZhi) },
+  pairCare: { title: "合盘 · 分工和五行", entries: pairCare, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairCare) },
+  pairLuck: { title: "合盘 · 大运和流年", entries: pairLuck, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairLuck) },
+  pairScene2: { title: "合盘 · 相处场景（后两个）", entries: pairScene2, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairScene2) },
   rizhu: {
     title: "60 日柱", entries: rizhu, release: true,
     pick: (rep) => { const d = cell(rep, "day"); return { 日柱: [`rizhu.${d.gan}${d.zhi}`] }; },
