@@ -35,7 +35,8 @@ const read = (page, { dir, ext }) => {
 };
 
 const syncThemeColor = (text) => {
-  const papers = [...designCss().matchAll(/--paper:\s*(#[0-9A-Fa-f]{6})/g)].map((m) => m[1]);
+  // 灯下那一行也写了 --paper，它不是浅色、深色的纸色，先去掉再数
+  const papers = [...designCss().replace(/^\.dengxia \{[^}]*\}\n/m, "").matchAll(/--paper:\s*(#[0-9A-Fa-f]{6})/g)].map((m) => m[1]);
   const light = papers[0], dark = papers[1];
   if (!light || !dark) return text;
   return text

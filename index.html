@@ -91,6 +91,8 @@
 }
 
 :root[data-theme="light"] { color-scheme: light; }
+/* 灯下：天黑以后纸色暖一点，不变成深色。三个站共用 */
+.dengxia { --paper: #EDE4D3; --paper-rgb: 237, 228, 211; --card: #F7F0E2; }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]), :root:not([data-theme]).dengxia {
@@ -472,9 +474,7 @@ nav .tm-qie { margin-left: 2px; }
   .sz-col.me .sz-g { color: var(--zhaojian); }
   .sz-z { width: 70%; margin-top: calc(4px * var(--u)); padding-top: calc(4px * var(--u)); border-top: 1px solid rgba(var(--ink-rgb), .16); text-align: center; }
   /* 五行上色：和八字站命盘同一套色（木青绿、火红、土棕、金黄铜、水蓝）；日主那一柱的字也按五行，只有框和小标签是朱色 */
-  .sz { --wx-wood: #567652; --wx-fire: #AE4E39; --wx-earth: #6F5A44; --wx-metal: #8A6600; --wx-water: #33577A; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme]) .sz { --wx-wood: #8DB087; --wx-fire: #E2826B; --wx-earth: #B39880; --wx-metal: #E2B84C; --wx-water: #81A8CB; } }
-  :root[data-theme="dark"] .sz { --wx-wood: #8DB087; --wx-fire: #E2826B; --wx-earth: #B39880; --wx-metal: #E2B84C; --wx-water: #81A8CB; }
+  .sz { --wx-wood: var(--wood); --wx-fire: var(--fire); --wx-earth: var(--earth); --wx-metal: var(--metal); --wx-water: var(--water); }
   .sz .e-木 { color: var(--wx-wood); } .sz .e-火 { color: var(--wx-fire); } .sz .e-土 { color: var(--wx-earth); } .sz .e-金 { color: var(--wx-metal); } .sz .e-水 { color: var(--wx-water); }
   .sz-col.me .sz-g.e-木 { color: var(--wx-wood); } .sz-col.me .sz-g.e-火 { color: var(--wx-fire); } .sz-col.me .sz-g.e-土 { color: var(--wx-earth); } .sz-col.me .sz-g.e-金 { color: var(--wx-metal); } .sz-col.me .sz-g.e-水 { color: var(--wx-water); }
   .sz-col.wu .sz-g, .sz-col.wu .sz-z { color: var(--ink-mute); opacity: .5; }
@@ -590,9 +590,6 @@ nav .tm-qie { margin-left: 2px; }
 
 
   /* 灯下：天黑以后，纸色暖一点、墨也偏暖，左上角像有一盏灯照着。不变成深色 */
-  .dengxia {
-    --paper: #EDE4D3; --paper-rgb: 237, 228, 211; --card: #F7F0E2;
-  }
   .dengxia body::after {
     content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
     background: radial-gradient(ellipse 70% 60% at 12% 0%, rgba(255, 208, 140, .16), transparent 70%),

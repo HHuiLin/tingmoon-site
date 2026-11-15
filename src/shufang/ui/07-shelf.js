@@ -39,7 +39,7 @@
     const ai = real.length < 3 ? (b.du || []) : [];
     let h = (real.length || ai.length) ? `<p class="yao">听月读后</p>` : "";
     h += real.map(n => `<blockquote>${yi(n.body)}${sheMeta(n, "n")}</blockquote>`).join("");
-    h += ai.map(t => `<blockquote class="ai">${yi(t)}<div class="she-m"><span>AI 整理</span></div></blockquote>`).join("");
+    h += ai.map(t => `<blockquote class="ai">${yi(t)}</blockquote>`).join("");
     if (open && d) {
       const mine = real.some(n => n.mine);
       if (!user) h += `<p class="she-hint"><button type="button" class="she-link" data-a="login">读过这本？登录后留一句</button></p>`;

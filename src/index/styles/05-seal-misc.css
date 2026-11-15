@@ -17,9 +17,6 @@
 
 
   /* 灯下：天黑以后，纸色暖一点、墨也偏暖，左上角像有一盏灯照着。不变成深色 */
-  .dengxia {
-    --paper: #EDE4D3; --paper-rgb: 237, 228, 211; --card: #F7F0E2;
-  }
   .dengxia body::after {
     content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
     background: radial-gradient(ellipse 70% 60% at 12% 0%, rgba(255, 208, 140, .16), transparent 70%),

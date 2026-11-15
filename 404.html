@@ -84,6 +84,8 @@
 }
 
 :root[data-theme="light"] { color-scheme: light; }
+/* 灯下：天黑以后纸色暖一点，不变成深色。三个站共用 */
+.dengxia { --paper: #EDE4D3; --paper-rgb: 237, 228, 211; --card: #F7F0E2; }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]), :root:not([data-theme]).dengxia {

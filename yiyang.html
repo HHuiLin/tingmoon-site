@@ -87,6 +87,8 @@
 }
 
 :root[data-theme="light"] { color-scheme: light; }
+/* 灯下：天黑以后纸色暖一点，不变成深色。三个站共用 */
+.dengxia { --paper: #EDE4D3; --paper-rgb: 237, 228, 211; --card: #F7F0E2; }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]), :root:not([data-theme]).dengxia {
@@ -181,7 +183,6 @@ nav .tm-qie { margin-left: 2px; }
   :root {
     --kai: "临听月楷", "Ma Shan Zheng", "STKaiti", "KaiTi", serif;
   }
-  .dengxia { --paper: #EDE4D3; --paper-rgb: 237, 228, 211; --card: #F7F0E2; }
 
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme]).dengxia body::after { display: none; }
@@ -668,9 +669,7 @@ nav .tm-qie { margin-left: 2px; }
       </tbody>
     </table>
     <ul class="fenqi">
-      <li><b>先心还是先物</b>：嵇康说先修心，曹庭栋连枕头、席子都讲究。这里先心后物。</li>
-      <li><b>一套规矩还是看人</b>：《内经》给所有人一套四季作息，曹庭栋专写给老人，看身体来。规矩当方向，不当打卡。</li>
-      <li><b>养神还是服食</b>：嵇康同一篇也讲服食（吃丹药一类），这里只取养神。</li>
+      <li><b>养神还是服食</b>：嵇康同一篇也讲服食（吃丹药一类），这里不取。</li>
     </ul>
   </section>
 

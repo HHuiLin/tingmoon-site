@@ -23,5 +23,4 @@
     --H: clamp(250px, min(40vh, 30vw), 420px);
     --D: calc(var(--H) * .64);
   }
-  .dengxia { --paper: #EDE4D3; --paper-rgb: 237, 228, 211; --card: #F7F0E2; }
 

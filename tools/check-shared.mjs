@@ -26,7 +26,8 @@ const BOOKS = Object.fromEntries([...read("bazi/server/shelf-books.js").matchAll
 const a = JSON.stringify(Object.entries(want).sort()), b = JSON.stringify(Object.entries(BOOKS).sort());
 if (a !== b) bad.push("书房书单和八字站服务器上的书号对不上：在 bazi/ 里跑 node tools/sync-shelf-books.mjs，再部署八字站");
 
-const sheji = read("assets/sheji.css");
+// 灯下那一行是浅色纸色的变体，不算“浅色、深色”那三份
+const sheji = read("assets/sheji.css").replace(/^\.dengxia \{[^}]*\}\n/m, "");
 const papers = [...sheji.matchAll(/--paper:\s*(#[0-9A-Fa-f]{6})/g)].map((m) => m[1]);
 const zhu = [...sheji.matchAll(/--zhu:\s*(#[0-9A-Fa-f]{6})/g)].map((m) => m[1]);
 if (papers.length !== 3 || papers[1] !== papers[2] || zhu.length !== 3 || zhu[1] !== zhu[2]) {

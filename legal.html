@@ -57,6 +57,8 @@
 }
 
 :root[data-theme="light"] { color-scheme: light; }
+/* 灯下：天黑以后纸色暖一点，不变成深色。三个站共用 */
+.dengxia { --paper: #EDE4D3; --paper-rgb: 237, 228, 211; --card: #F7F0E2; }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]), :root:not([data-theme]).dengxia {
@@ -138,7 +140,7 @@ a { color: var(--zhu); }
 <main>
 <p><a href="/">‹ 回到临听月</a></p>
 <h1>隐私说明</h1>
-<p class="cap">更新于 2026 年 11 月 7 日。这是写在页面里的说明，打开就能看，不等页面里的脚本跑完。</p>
+<p class="cap">更新于 2026 年 11 月 7 日。</p>
 
 <h2>这是什么</h2>
 <p>临听月是听自己、读书、看古人怎么养生的地方。继续使用，即表示你读过本页。</p>
