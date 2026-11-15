@@ -513,7 +513,6 @@ function InviteCreate({ data, rep, relation, open }) {
         <${Button} color="primary" variant="filled" size="large" block onClick=${() => setSheet(true)}>复制邀请，发给 TA<//>
         <${Button} size="large" block onClick=${() => open(made)}>看邀请的状态<//>
       </div>
-      <p className="cap" style=${{ marginTop: 10 }}>对方填好以后，打开“看邀请的状态”，或回到合盘页的“我的合盘”，就能看到结果。</p>
       ${sheet && html`<${InviteSheet} text=${text} url=${url} onClose=${() => setSheet(false)} />`}
     <//>`}
   </div>`;

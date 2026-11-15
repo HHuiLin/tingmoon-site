@@ -4,10 +4,6 @@
 .acct-chip .acct-low { border-color: var(--copper); }
 @media (max-width: 420px) { .acct-chip-n { display: none; } }
 /* 没付完的订单提示：放在选套餐页顶上 */
-.bu-pend { padding: 12px 14px; margin-bottom: 12px; border: 1px solid var(--copper); border-radius: 10px; background: var(--copper-soft); }
-.bu-pend p { margin: 0; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.bu-pend p.cap { display: block; margin-top: 4px; }
-.bu-pend-acts { display: flex; gap: 8px; margin-top: 10px; }
 /* 登录好了这类提示：贴在账号按钮下面，不从屏幕顶上冒出来 */
 .acct-note { position: absolute; right: 0; top: calc(100% + 8px); white-space: nowrap; padding: 4px 10px; font-size: .82rem; color: var(--ink);
   background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 18px rgba(20, 24, 22, .14); animation: acct-note-in .22s cubic-bezier(.2, .8, .2, 1); }
@@ -32,15 +28,12 @@
   .acct-dlg-enter-active, .acct-dlg-appear-active, .acct-dlg-leave-active { transition: opacity .01s; }
   .acct-note { animation: none; }
 }
-.acct-ss { height: 120px; margin: 0 -24px 6px; width: calc(100% + 48px); }
 .acct-title { font-size: 1.35rem; }
 .acct-reason { margin-top: 4px; }
 .acct-code { display: grid; gap: 8px; justify-items: start; }
 .acct-code .ant-otp { width: 100%; }
 .acct-code .ant-otp-input { flex: 1; min-width: 0; font-size: 1.05rem; }
 .acct-row { display: flex; justify-content: space-between; align-items: center; margin: -8px 0 16px; }
-.acct-bal { display: grid; gap: 4px; margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
-.acct-bal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .acct-gift { margin: 8px 0 0; padding: 8px 12px; border: 1px dashed var(--copper); border-radius: 8px; color: var(--copper); font-size: .9rem; }
 .acct-back { margin: 0 0 10px; }
 /* 付款两步：按钮、步骤条、切换动效。尺寸和按压手感照 BoardUI（Button：h36 r10 / h32 r8 / h24 r4；按下缩到 .98，按下 150ms 松开 420ms；
@@ -67,20 +60,6 @@
 .bu-spin { width: 14px; height: 14px; margin-inline: 3px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: bu-rot .7s linear infinite; }
 @keyframes bu-rot { to { transform: rotate(360deg); } }
 
-.bu-steps { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: auto minmax(24px, 1fr) auto; align-items: center; gap: 10px; }
-.bu-step { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 4px 0 0; border: 0; background: none; font: inherit; font-size: .9rem; color: var(--ink-3); cursor: pointer; border-radius: 16px; }
-.bu-step b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); font-size: .8rem; color: var(--ink-3);
-  transition: background-color .25s, border-color .25s, color .25s, transform .3s cubic-bezier(.22, 1, .36, 1); }
-.bu-step b svg { width: 14px; height: 14px; }
-.bu-step[data-state="now"] { color: var(--ink); font-weight: 600; }
-.bu-step[data-state="now"] b { background: var(--copper); border-color: var(--copper); color: var(--surface); transform: scale(1.06); }
-.bu-step[data-state="done"] b { border-color: var(--copper); color: var(--copper); background: var(--copper-soft); }
-.bu-step[data-state="done"]:hover { color: var(--copper); }
-.bu-step:disabled { cursor: default; opacity: .6; }
-.bu-step:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
-.bu-line { height: 2px; border-radius: 1px; background: var(--line); position: relative; overflow: hidden; }
-.bu-line::after { content: ""; position: absolute; inset: 0; background: var(--copper); transform: scaleX(0); transform-origin: left; transition: transform .5s cubic-bezier(.22, 1, .36, 1); }
-.bu-line[data-on="true"]::after { transform: scaleX(1); }
 
 .bu-panel { margin-top: 16px; display: grid; gap: 10px; outline: none; }
 .bu-panel > *, .bu-fade > * { animation: bu-rise .5s cubic-bezier(.22, 1, .36, 1) both; }
@@ -94,9 +73,6 @@
 .bu-sum { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
 .bu-sum > span { display: grid; min-width: 0; }
 .bu-sum .acct-amount { white-space: nowrap; }
-.bu-done { display: flex; align-items: center; gap: 6px; color: var(--copper); font-weight: 600; font-size: .92rem; }
-.bu-done svg { width: 16px; height: 16px; stroke-dasharray: 24; animation: bu-draw .5s .1s ease-out both; }
-@keyframes bu-draw { from { stroke-dashoffset: 24; } }
 /* 底部操作条：滚动时贴在弹窗底部，手指够得着 */
 .bu-bar { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; padding: 12px 0 calc(4px + env(safe-area-inset-bottom, 0px));
   background: var(--surface); border-top: 1px solid var(--line); }
@@ -106,16 +82,11 @@
 .acct-pack { transition: border-color .16s, background-color .16s, transform .42s cubic-bezier(.4, 0, .2, 1); }
 @media (max-width: 420px) { .bu-bar { flex-wrap: wrap; } .bu-bar .bu-primary { flex: 1 1 100%; order: 3; } .bu-bar-gap { display: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .bu-panel > *, .bu-fade > *, .bu-done svg { animation: none; }
-  .bu-btn, .bu-step b, .bu-line::after, .acct-pack { transition: none; transform: none !important; }
+  .bu-panel > *, .bu-fade > * { animation: none; }
+  .bu-btn, .acct-pack { transition: none; transform: none !important; }
 }
-.acct-status { font-weight: 600; margin: 0 0 4px; }
-.acct-costs { margin: 6px 0 4px; font-family: var(--serif); color: var(--copper); }
-.acct-rules { margin: 6px 0 14px; padding-left: 1.2em; font-size: .88rem; color: var(--ink-2); line-height: 1.75; }
-.acct-group { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 8px; font-weight: 600; }
 .acct-pack { position: relative; }
 .acct-pack em s { font-size: .8rem; font-weight: 400; color: var(--ink-3); margin-right: 4px; }
-.acct-badge { position: absolute; top: -9px; right: 12px; display: block !important; padding: 0 8px; border-radius: 999px; font-size: .72rem; line-height: 1.7; color: var(--copper); background: var(--copper-soft); border: 1px solid color-mix(in srgb, var(--copper) 45%, var(--line)); }
 .acct-num { font-family: var(--serif); font-size: 1rem; }
 .acct-num b { font-size: 1.9rem; color: var(--copper); margin-right: 2px; font-variant-numeric: tabular-nums; }
 .acct-step { margin-top: 18px; }
@@ -138,7 +109,6 @@
 .buy-dlg .acct-title { margin: 0; }
 .buy-dlg .bu-panel { margin-top: 16px; gap: 16px; }
 .buy-dlg .bu-fade { display: grid; gap: 8px; }
-.buy-dlg .acct-status { margin: 0; font-weight: 400; color: var(--ink-2); }
 .buy-dlg .member-get { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .buy-dlg .member-get li { display: grid; gap: 2px; }
 .buy-dlg .member-get b { font-weight: 600; color: var(--ink); }
@@ -196,7 +166,6 @@
 .buy-dlg .bu-medium { border-radius: var(--card); }
 .buy-dlg .bu-primary { color: var(--copper); background: var(--copper-soft); border-color: color-mix(in srgb, var(--copper) 35%, transparent); box-shadow: none; letter-spacing: .08em; }
 .buy-dlg .bu-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--copper-soft) 70%, var(--copper) 18%); color: var(--copper); }
-.buy-dlg .bu-step[data-state="now"] b { background: var(--copper-soft); color: var(--copper); border-color: color-mix(in srgb, var(--copper) 45%, var(--line)); transform: none; }
 .buy-dlg .ant-segmented.ant-segmented {
   --seg-h: 36px; --seg-pad: 4px; --seg-b: 1px;
   box-sizing: border-box; height: var(--seg-h); padding: var(--seg-pad);
@@ -217,8 +186,7 @@
 .buy-dlg .ant-segmented .ant-segmented-item-selected,
 .buy-dlg .ant-segmented .ant-segmented-thumb { background: var(--surface); }
 .buy-dlg .bu-btn:focus-visible,
-.buy-dlg .acct-pack:focus-visible,
-.buy-dlg .bu-step:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+.buy-dlg .acct-pack:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .buy-dlg .pay-qr { width: min(240px, 100%); margin: 0 auto; border-radius: var(--card); overflow: hidden; line-height: 0; background: #fff; }
 .buy-dlg .pay-qr img { display: block; width: 100%; height: auto; }
 .buy-dlg .pay-oid { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 10px 12px; border-radius: var(--card); background: var(--surface); border: 1px dashed color-mix(in srgb, var(--copper) 45%, var(--line)); }
@@ -260,8 +228,6 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 .acct-progress span { margin-left: 4px; font-weight: 600; }
 .acct-link { margin-top: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); overflow-wrap: anywhere; line-height: 1.5; }
 .acct-link code { font-size: .84rem; color: var(--ink-2); user-select: all; }
-.acct-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
-.acct-foot .cap { overflow-wrap: anywhere; }
 .full-theme { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
 .full-theme h3 { font-size: 1.2rem; color: var(--copper); letter-spacing: .12em; margin-bottom: 6px; }
 .full-theme h4 { font-size: .86rem; font-weight: 600; color: var(--ink-3); letter-spacing: .1em; margin: 14px 0 4px; }

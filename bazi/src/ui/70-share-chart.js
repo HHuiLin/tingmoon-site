@@ -347,7 +347,7 @@ function GanzhiRelations({ words }) {
   };
   return html`<div className="gz-analysis">
     <h3 className="gz-title">干支之间的关系</h3>
-    <p className="lead">${words.text.relLead}</p>
+    ${words.text.relLead && html`<p className="lead">${words.text.relLead}</p>`}
     ${group("干", words.text.noGan)}
     ${group("支", words.text.noZhi)}
   </div>`;

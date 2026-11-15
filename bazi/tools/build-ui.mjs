@@ -32,7 +32,9 @@ const read = ({ dir, ext }) => {
   return ext === ".css" ? designCss() + "\n" + body : body;
 };
 
-export function buildUi({ check = false } = {}) {
+// extras：是否连词典页等一起拼。本机服务器每次打开 try.html 只拼 try.html（extras: false）：
+// 服务器启动时就把 engine/terms.js 读进了内存，之后改了词条它再去写 ci.html，会把新词条写回旧的，测试就报“不是最新的”
+export function buildUi({ check = false, extras = true } = {}) {
   const file = join(root, "try.html");
   const old = readFileSync(file, "utf8");
   let out = old;
@@ -43,7 +45,7 @@ export function buildUi({ check = false } = {}) {
   }
   let changed = out !== old;
   if (changed && !check) writeFileSync(file, out);
-  for (const page of EXTRA) {
+  for (const page of extras ? EXTRA : []) {
     const extra = join(root, page);
     const prev = readFileSync(extra, "utf8");
     const a = prev.indexOf(DESIGN.start), b = prev.indexOf(DESIGN.end);

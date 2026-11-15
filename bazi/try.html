@@ -825,10 +825,6 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .acct-chip .acct-low { border-color: var(--copper); }
 @media (max-width: 420px) { .acct-chip-n { display: none; } }
 /* 没付完的订单提示：放在选套餐页顶上 */
-.bu-pend { padding: 12px 14px; margin-bottom: 12px; border: 1px solid var(--copper); border-radius: 10px; background: var(--copper-soft); }
-.bu-pend p { margin: 0; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.bu-pend p.cap { display: block; margin-top: 4px; }
-.bu-pend-acts { display: flex; gap: 8px; margin-top: 10px; }
 /* 登录好了这类提示：贴在账号按钮下面，不从屏幕顶上冒出来 */
 .acct-note { position: absolute; right: 0; top: calc(100% + 8px); white-space: nowrap; padding: 4px 10px; font-size: .82rem; color: var(--ink);
   background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 18px rgba(20, 24, 22, .14); animation: acct-note-in .22s cubic-bezier(.2, .8, .2, 1); }
@@ -853,15 +849,12 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
   .acct-dlg-enter-active, .acct-dlg-appear-active, .acct-dlg-leave-active { transition: opacity .01s; }
   .acct-note { animation: none; }
 }
-.acct-ss { height: 120px; margin: 0 -24px 6px; width: calc(100% + 48px); }
 .acct-title { font-size: 1.35rem; }
 .acct-reason { margin-top: 4px; }
 .acct-code { display: grid; gap: 8px; justify-items: start; }
 .acct-code .ant-otp { width: 100%; }
 .acct-code .ant-otp-input { flex: 1; min-width: 0; font-size: 1.05rem; }
 .acct-row { display: flex; justify-content: space-between; align-items: center; margin: -8px 0 16px; }
-.acct-bal { display: grid; gap: 4px; margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
-.acct-bal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .acct-gift { margin: 8px 0 0; padding: 8px 12px; border: 1px dashed var(--copper); border-radius: 8px; color: var(--copper); font-size: .9rem; }
 .acct-back { margin: 0 0 10px; }
 /* 付款两步：按钮、步骤条、切换动效。尺寸和按压手感照 BoardUI（Button：h36 r10 / h32 r8 / h24 r4；按下缩到 .98，按下 150ms 松开 420ms；
@@ -888,20 +881,6 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .bu-spin { width: 14px; height: 14px; margin-inline: 3px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: bu-rot .7s linear infinite; }
 @keyframes bu-rot { to { transform: rotate(360deg); } }
 
-.bu-steps { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: auto minmax(24px, 1fr) auto; align-items: center; gap: 10px; }
-.bu-step { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 4px 0 0; border: 0; background: none; font: inherit; font-size: .9rem; color: var(--ink-3); cursor: pointer; border-radius: 16px; }
-.bu-step b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); font-size: .8rem; color: var(--ink-3);
-  transition: background-color .25s, border-color .25s, color .25s, transform .3s cubic-bezier(.22, 1, .36, 1); }
-.bu-step b svg { width: 14px; height: 14px; }
-.bu-step[data-state="now"] { color: var(--ink); font-weight: 600; }
-.bu-step[data-state="now"] b { background: var(--copper); border-color: var(--copper); color: var(--surface); transform: scale(1.06); }
-.bu-step[data-state="done"] b { border-color: var(--copper); color: var(--copper); background: var(--copper-soft); }
-.bu-step[data-state="done"]:hover { color: var(--copper); }
-.bu-step:disabled { cursor: default; opacity: .6; }
-.bu-step:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
-.bu-line { height: 2px; border-radius: 1px; background: var(--line); position: relative; overflow: hidden; }
-.bu-line::after { content: ""; position: absolute; inset: 0; background: var(--copper); transform: scaleX(0); transform-origin: left; transition: transform .5s cubic-bezier(.22, 1, .36, 1); }
-.bu-line[data-on="true"]::after { transform: scaleX(1); }
 
 .bu-panel { margin-top: 16px; display: grid; gap: 10px; outline: none; }
 .bu-panel > *, .bu-fade > * { animation: bu-rise .5s cubic-bezier(.22, 1, .36, 1) both; }
@@ -915,9 +894,6 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .bu-sum { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
 .bu-sum > span { display: grid; min-width: 0; }
 .bu-sum .acct-amount { white-space: nowrap; }
-.bu-done { display: flex; align-items: center; gap: 6px; color: var(--copper); font-weight: 600; font-size: .92rem; }
-.bu-done svg { width: 16px; height: 16px; stroke-dasharray: 24; animation: bu-draw .5s .1s ease-out both; }
-@keyframes bu-draw { from { stroke-dashoffset: 24; } }
 /* 底部操作条：滚动时贴在弹窗底部，手指够得着 */
 .bu-bar { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; padding: 12px 0 calc(4px + env(safe-area-inset-bottom, 0px));
   background: var(--surface); border-top: 1px solid var(--line); }
@@ -927,16 +903,11 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .acct-pack { transition: border-color .16s, background-color .16s, transform .42s cubic-bezier(.4, 0, .2, 1); }
 @media (max-width: 420px) { .bu-bar { flex-wrap: wrap; } .bu-bar .bu-primary { flex: 1 1 100%; order: 3; } .bu-bar-gap { display: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .bu-panel > *, .bu-fade > *, .bu-done svg { animation: none; }
-  .bu-btn, .bu-step b, .bu-line::after, .acct-pack { transition: none; transform: none !important; }
+  .bu-panel > *, .bu-fade > * { animation: none; }
+  .bu-btn, .acct-pack { transition: none; transform: none !important; }
 }
-.acct-status { font-weight: 600; margin: 0 0 4px; }
-.acct-costs { margin: 6px 0 4px; font-family: var(--serif); color: var(--copper); }
-.acct-rules { margin: 6px 0 14px; padding-left: 1.2em; font-size: .88rem; color: var(--ink-2); line-height: 1.75; }
-.acct-group { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 8px; font-weight: 600; }
 .acct-pack { position: relative; }
 .acct-pack em s { font-size: .8rem; font-weight: 400; color: var(--ink-3); margin-right: 4px; }
-.acct-badge { position: absolute; top: -9px; right: 12px; display: block !important; padding: 0 8px; border-radius: 999px; font-size: .72rem; line-height: 1.7; color: var(--copper); background: var(--copper-soft); border: 1px solid color-mix(in srgb, var(--copper) 45%, var(--line)); }
 .acct-num { font-family: var(--serif); font-size: 1rem; }
 .acct-num b { font-size: 1.9rem; color: var(--copper); margin-right: 2px; font-variant-numeric: tabular-nums; }
 .acct-step { margin-top: 18px; }
@@ -959,7 +930,6 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .buy-dlg .acct-title { margin: 0; }
 .buy-dlg .bu-panel { margin-top: 16px; gap: 16px; }
 .buy-dlg .bu-fade { display: grid; gap: 8px; }
-.buy-dlg .acct-status { margin: 0; font-weight: 400; color: var(--ink-2); }
 .buy-dlg .member-get { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .buy-dlg .member-get li { display: grid; gap: 2px; }
 .buy-dlg .member-get b { font-weight: 600; color: var(--ink); }
@@ -1017,7 +987,6 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .buy-dlg .bu-medium { border-radius: var(--card); }
 .buy-dlg .bu-primary { color: var(--copper); background: var(--copper-soft); border-color: color-mix(in srgb, var(--copper) 35%, transparent); box-shadow: none; letter-spacing: .08em; }
 .buy-dlg .bu-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--copper-soft) 70%, var(--copper) 18%); color: var(--copper); }
-.buy-dlg .bu-step[data-state="now"] b { background: var(--copper-soft); color: var(--copper); border-color: color-mix(in srgb, var(--copper) 45%, var(--line)); transform: none; }
 .buy-dlg .ant-segmented.ant-segmented {
   --seg-h: 36px; --seg-pad: 4px; --seg-b: 1px;
   box-sizing: border-box; height: var(--seg-h); padding: var(--seg-pad);
@@ -1038,8 +1007,7 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .buy-dlg .ant-segmented .ant-segmented-item-selected,
 .buy-dlg .ant-segmented .ant-segmented-thumb { background: var(--surface); }
 .buy-dlg .bu-btn:focus-visible,
-.buy-dlg .acct-pack:focus-visible,
-.buy-dlg .bu-step:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+.buy-dlg .acct-pack:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .buy-dlg .pay-qr { width: min(240px, 100%); margin: 0 auto; border-radius: var(--card); overflow: hidden; line-height: 0; background: #fff; }
 .buy-dlg .pay-qr img { display: block; width: 100%; height: auto; }
 .buy-dlg .pay-oid { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 10px 12px; border-radius: var(--card); background: var(--surface); border: 1px dashed color-mix(in srgb, var(--copper) 45%, var(--line)); }
@@ -1081,8 +1049,6 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 .acct-progress span { margin-left: 4px; font-weight: 600; }
 .acct-link { margin-top: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); overflow-wrap: anywhere; line-height: 1.5; }
 .acct-link code { font-size: .84rem; color: var(--ink-2); user-select: all; }
-.acct-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
-.acct-foot .cap { overflow-wrap: anywhere; }
 .full-theme { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
 .full-theme h3 { font-size: 1.2rem; color: var(--copper); letter-spacing: .12em; margin-bottom: 6px; }
 .full-theme h4 { font-size: .86rem; font-weight: 600; color: var(--ink-3); letter-spacing: .1em; margin: 14px 0 4px; }
@@ -1663,7 +1629,6 @@ const accountApi = async (action, body) => {
 };
 function useAccountState() {
   const [st, setSt] = useState({ ready: false, open: false, preview: false, payDev: false, user: null, packs: null, support: null });
-  const [modal, setModal] = useState(null); // { kind: "auth", reason } 或 { kind: "credits" }
   const [offer, setOffer] = useState(null); // { id, onPaid? } 点某一行价钱，或「会员」「定价」
   const refresh = async () => {
     try {
@@ -1703,7 +1668,7 @@ function useAccountState() {
     const t = setTimeout(() => setNote(null), 2600);
     return () => clearTimeout(t);
   }, [note]);
-  return { ...st, refresh, modal, setModal, note, setNote, offer, askLogin: (reason) => TmId.login(reason), openPanel: () => TmId.panel(), openCredits: () => setOffer({ id: "catalog" }), openBuy: (id, extra) => setOffer({ id, ...(extra || {}) }), closeBuy: () => setOffer(null) };
+  return { ...st, refresh, note, setNote, offer, askLogin: (reason) => TmId.login(reason), openPanel: () => TmId.panel(), openCredits: () => setOffer({ id: "catalog" }), openBuy: (id, extra) => setOffer({ id, ...(extra || {}) }), closeBuy: () => setOffer(null) };
 }
 const yuan = (fen) => "¥" + (fen / 100).toFixed(fen % 100 ? (fen % 10 ? 2 : 1) : 0);
 // 和服务器 paid/entitlement.js 的 chartKeyOf 算法一样：只用来判断这张命盘解锁过没有
@@ -1737,7 +1702,7 @@ function AccountChip() {
   return null;
 }
 
-// 两个弹窗共用的外壳：一直挂着、只切换 open，关闭时才播得了反向动画；关掉后里面的内容销毁，下次打开是干净的
+// 弹窗的外壳：一直挂着、只切换 open，关闭时才播得了反向动画；关掉后里面的内容销毁，下次打开是干净的
 // label：读屏和代理读到的弹窗名字。弹窗里没有用 antd 的标题栏，不给名字就只读到“对话框”
 function AcctDialog({ open, width, onClose, label, children }) {
   // 打开后光标直接进第一个输入框，能接着打字（手机上不抢焦点，免得键盘一下弹起来挡住面板）
@@ -1762,21 +1727,6 @@ function AcctDialog({ open, width, onClose, label, children }) {
     className="acct-modal" wrapClassName="acct-wrap" transitionName="acct-dlg" maskTransitionName="ant-fade">${children}<//>`;
 }
 
-// 我的额度：看余额 → 选额度 → 下单 → 把订单号发给我付款，确认后我开通（人工开通，以后接上收款只换这一步）
-// 一个套餐：会员显示“xxx 积分/月”，首次开通时划掉原价、显示首充价
-function PackRow({ id, p, on, pick, first, perUse, single }) {
-  const cut = first && p.firstFen;
-  // 会员：折合每次八字多少钱，和单买比
-  const each = perUse ? (cut ? p.firstFen : p.fen) / (p.credits / perUse) : 0;
-  const per = each ? `折合八字 ${yuan(Math.round(each))} 一次，比单买省 ${Math.round((1 - each / single) * 100)}%` : null;
-  return html`<button type="button" role="radio" aria-checked=${on} className="acct-pack" onClick=${() => pick(id)}>
-    <i aria-hidden="true"></i>
-    <span><b>${p.title}${p.kind === "member" ? ` · ${p.credits} 积分/月` : ""}</b>${(p.note || per) && html`<small className="cap">${p.note || per}</small>`}</span>
-    <em>${cut ? html`<s>${yuan(p.fen)}</s> 首充 ${yuan(p.firstFen)}` : yuan(p.fen)}</em>
-    ${cut && html`<span className="acct-badge">${`首充立减 ${yuan(p.fen - p.firstFen)}`}</span>`}
-  </button>`;
-}
-
 // 付款弹窗里用的按钮和图标。尺寸、圆角、按压动效照 BoardUI 的 Button（h36 r10 / h32 r8 / h24 r4，按下缩到 .98），颜色仍用本页的朱
 const Ico = ({ d }) => html`<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d=${d} /></svg>`;
 const ICON = { left: "M12 4l-6 6 6 6M6 10h10", right: "M8 4l6 6-6 6M14 10H4", check: "M4 10.5l4 4 8-9", refresh: "M16 10a6 6 0 1 1-2-4.5M16 3v4h-4" };
@@ -1789,229 +1739,9 @@ function Bu({ variant = "secondary", size = "medium", icon, after, loading, chil
   </button>`;
 }
 
-// 两步：1 选套餐 → 2 付款。第 1 步永远能点回去；第 2 步有订单时才能点进去。
-function Steps({ step, canPay, go, settled, a = "选套餐" }) {
-  return html`<ol className="bu-steps" aria-label="付款步骤">
-    <li><button type="button" className="bu-step" data-state=${step === 1 ? "now" : "done"} aria-current=${step === 1 ? "step" : undefined} onClick=${() => go(1)}>
-      <b>${step === 2 ? html`<${Ico} d=${ICON.check} />` : "1"}</b><span>${a}</span></button></li>
-    <li className="bu-line" data-on=${step === 2} aria-hidden="true"></li>
-    <li><button type="button" className="bu-step" data-state=${settled ? "done" : step === 2 ? "now" : "todo"} aria-current=${step === 2 && !settled ? "step" : undefined} disabled=${!canPay} onClick=${() => go(2)}>
-      <b>${settled ? html`<${Ico} d=${ICON.check} />` : "2"}</b><span>付款</span></button></li>
-  </ol>`;
-}
-
-// 付款流程的状态和动作：选套餐 → 下单 → 付款 → 点“我已付款”。界面只管显示，不碰这些
-function useCheckout(acct) {
-  const [pack, setPack] = useState("m1");
-  const [order, setOrder] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState(null);
-  const [tip, setTip] = useState(null);
-  const [paidId, setPaidId] = useState(null); // 这次点过“我已付款”的订单
-  const [repick, setRepick] = useState(true); // 打开时总是先到“选套餐”；有没付完的订单，在那一页顶上提示，选“继续付款”才去第 2 步
-  const [dir, setDir] = useState("fwd"); // 切换方向，决定内容从下面升起还是从上面落下
-  const panel = useRef(null);
-  const mounted = useRef(false);
-  const existing = order || acct.user?.pending; // 已经下好、还没开通的单
-  const shown = repick ? null : existing;
-  const step = shown ? 2 : 1;
-  // 换步骤后，键盘和读屏用户的焦点跟着走
-  useEffect(() => { if (mounted.current) panel.current?.focus({ preventScroll: true }); mounted.current = true; }, [step]);
-  const go = (n) => {
-    setErr(null); setTip(null);
-    setDir(n > step ? "fwd" : "back");
-    setRepick(n === 1);
-  };
-  const buy = async () => {
-    setErr(null);
-    if (existing && existing.pack === pack) { go(2); return; } // 选的还是同一个套餐，直接回到那张单，不重复下单
-    setBusy(true);
-    try { const j = await accountApi("order", { pack }); setOrder(j.order); setDir("fwd"); setRepick(false); await acct.refresh(); }
-    catch (e) { setErr(e.message); }
-    setBusy(false);
-  };
-  // 取消没付的单。点过“我已付款”的单服务器不让取消
-  const cancel = async () => {
-    setBusy(true); setErr(null);
-    try { await accountApi("order-cancel", { orderId: existing.id }); setOrder(null); setPaidId(null); setTip(null); setDir("back"); setRepick(true); await acct.refresh(); }
-    catch (e) { setErr(e.message); }
-    setBusy(false);
-  };
-  const copyText = async (text, ok, fail) => {
-    try { await navigator.clipboard.writeText(text); setTip(ok); }
-    catch { setTip(fail); }
-  };
-  const copy = () => copyText(shown.id, "已复制订单号", "没复制成功，手动选中订单号吧");
-  // 微信号不直接显示：点一下复制；手机浏览器里复制完直接打开微信（系统会先问“要打开微信吗”），本来就在微信里、或在电脑上，只复制
-  const copyWechat = async () => {
-    try { await navigator.clipboard.writeText(acct.supportWechat); }
-    catch { return setTip(`没复制成功，请手动记下微信号 ${acct.supportWechat}`); }
-    if (IN_WECHAT) return setTip("已复制微信号，到“添加朋友”里搜索。加我时把订单号发过来");
-    if (!IS_PHONE) return setTip("已复制微信号，打开微信搜索添加。加我时把订单号发过来");
-    setTip("已复制微信号，正在打开微信。到“添加朋友”里粘贴搜索，加我时把订单号发过来");
-    location.href = "weixin://";
-  };
-  const check = async () => {
-    setBusy(true);
-    await acct.refresh();
-    setBusy(false);
-    setTip("已刷新。到账后数字会更新；还没变的话，等我确认一下。");
-  };
-  const devPay = async () => {
-    try { await accountApi("dev-pay", { orderId: shown.id }); setOrder(null); setTip(null); await acct.refresh(); }
-    catch (e) { setErr(e.message); }
-  };
-  const paid = async () => {
-    setBusy(true); setErr(null);
-    try { await accountApi("order-paid", { orderId: shown.id }); setPaidId(shown.id); await acct.refresh(); }
-    catch (e) { setErr(e.message); }
-    setBusy(false);
-  };
-  const claimed = shown && (shown.claimedAt || (paidId === shown.id));
-  return { pack, setPack, err, setErr, tip, busy, dir, panel, existing, shown, step, claimed, go, buy, cancel, copy, copyWechat, check, devPay, paid };
-}
-
-// 顶上的余额：会员积分、八字次数、合盘段数
-function BalanceCard({ acct, mem, cost }) {
-  return html`<div className="acct-bal">
-    <div className="acct-bal-grid">
-      <div><span className="cap">会员积分</span><p className="acct-num"><b>${mem.active ? mem.active.pointsLeft : 0}</b></p></div>
-      <div><span className="cap">八字</span><p className="acct-num"><b>${acct.user.credits}</b> 次</p></div>
-      <div><span className="cap">合盘</span><p className="acct-num"><b>${acct.user.pairCredits}</b> 段</p></div>
-    </div>
-    <p className="cap">解锁一张命盘的八字完整版，先用会员积分（${cost.themes.points} 分），不够再用 1 次八字额度。解锁后这张命盘一直能看。</p>
-  </div>`;
-}
-
-// 第 2 步：付款。有收款码就扫码，没有就加微信发订单号
-function PayStep({ acct, c }) {
-  const { shown, claimed, tip, err, busy } = c;
-  return html`<${React.Fragment}>
-    <div className="bu-sum">
-      <span className="cap">${shown.title}</span>
-      <b className="acct-amount">${yuan(shown.fen)}</b>
-    </div>
-    ${acct.payQr
-      ? html`<${React.Fragment}>
-          <div className="acct-qr"><img src=${acct.payQr} alt="支付宝收款码" /></div>
-          <ol className="acct-how">
-            <li>用支付宝扫码，或截图后到支付宝里识别。</li>
-            <li>金额填 ${yuan(shown.fen)}，备注填订单号：<code>${shown.id}</code> <${Bu} variant="ghost" size="xs" onClick=${c.copy}>复制<//></li>
-            <li>付完点下面的“我已付款”。每天 8:00–22:00 核对，到账后才开通。</li>
-          </ol>
-        <//>`
-      : html`<${React.Fragment}>
-          <p className="acct-order">订单号 <code>${shown.id}</code> <${Bu} variant="ghost" size="xs" onClick=${c.copy}>复制<//></p>
-          <p className="cap">${acct.supportWechat ? "点下面的“联系微信”，把订单号发给我。" : "把订单号发给我。"}我告诉你怎么付款，确认收到后手动开通。</p>
-        <//>`}
-    ${claimed && html`<p className="bu-done" role="status"><${Ico} d=${ICON.check} /> 已通知我，核对后给你开通。</p>`}
-    ${tip && html`<p className="cap" role="status">${tip}</p>`}
-    <p className="cap acct-contact">等太久或付款遇到问题，把订单号发给我：
-      ${acct.supportWechat && html`<${Bu} variant="ghost" size="xs" onClick=${c.copyWechat}>联系微信<//>`}
-      ${acct.support && html`<a href=${acct.support} target="_blank" rel="noopener">Telegram</a>`}
-      ${acct.supportEmail && html`<a href=${"mailto:" + acct.supportEmail}>${acct.supportEmail}</a>`}
-    </p>
-    ${err && html`<${Alert} type="error" message=${err} showIcon />`}
-    <div className="bu-bar">
-      <${Bu} variant="ghost" icon="left" onClick=${() => c.go(1)}>重新选套餐<//>
-      <span className="bu-bar-gap"></span>
-      <${Bu} variant="secondary" icon="refresh" onClick=${c.check}>刷新额度<//>
-      ${acct.payQr
-        ? (claimed
-          ? html`<${Bu} variant="primary" icon="check" disabled=${true}>已通知<//>`
-          : html`<${Bu} variant="primary" loading=${busy} onClick=${c.paid}>我已付款<//>`)
-        : (acct.supportWechat
-          ? html`<${Bu} variant="primary" onClick=${c.copyWechat}>联系微信<//>`
-          : html`<${Bu} variant="primary" onClick=${() => window.open(acct.support, "_blank", "noopener")}>联系我付款<//>`)}
-    </div>
-    ${!claimed && html`<p className="cap"><${Bu} variant="ghost" size="xs" loading=${busy} onClick=${c.cancel}>不要了，取消这张订单<//></p>`}
-    ${acct.payDev && html`<${Bu} variant="ghost" size="xs" onClick=${c.devPay}>模拟付款（只在本机）<//>`}
-  <//>`;
-}
-
-const dateCn = (t) => new Date(t).toLocaleDateString("zh-CN");
-const packsOf = (acct, kind) => Object.entries(acct.packs || {}).filter(([, p]) => p.kind === kind);
-
-function MemberPlans({ acct, mem, cost, c }) {
-  return html`<${React.Fragment}>
-    <p className="acct-status">${mem.active
-      ? `${mem.active.title} · 剩 ${mem.active.pointsLeft} 积分 · ${dateCn(mem.active.endsAt)} 到期`
-      : "当前未开通月会员"}</p>
-    ${mem.queued?.length > 0 && html`<p className="cap">已排好下一期：${mem.queued.map((q) => `${q.title}（${dateCn(q.startsAt)} 起）`).join("、")}</p>`}
-    <p className="acct-costs">八字 ${cost.themes.points} 分 · 合盘 ${cost.pair.points} 分</p>
-    <ul className="acct-rules">
-      ${mem.firstCharge && html`<li>首充优惠只在账号第一次开通会员时有，积分和有效期不变；之后购买恢复原价。</li>`}
-      <li>有效期一个月，到期没用完的积分不累积；提前续费，从当前这期结束后开始。</li>
-      <li>积分不够时，自动用对应的次数（八字 1 次，合盘 1 段）；两边都不够，需要购买。</li>
-    </ul>
-    <div className="acct-packs" role="radiogroup" aria-label="选会员">${packsOf(acct, "member").map(([k, p]) => html`<${PackRow} key=${k} id=${k} p=${p} on=${c.pack === k} pick=${c.setPack} first=${mem.firstCharge} perUse=${cost.themes.points} single=${acct.packs.one.fen} />`)}</div>
-  <//>`;
-}
-
-function OncePlans({ acct, c }) {
-  const groups = [["bazi", "八字 · 人生完整解读", `剩余 ${acct.user.credits} 次`], ["pair", "合盘 · 关系走向分析", `剩余 ${acct.user.pairCredits} 段`]];
-  return html`<${React.Fragment}>
-    ${groups.map(([kind, name, left]) => html`<div key=${kind}>
-      <p className="acct-group"><span>${name}</span><span className="cap">${left}</span></p>
-      <div className="acct-packs" role="radiogroup" aria-label=${name}>${packsOf(acct, kind).map(([k, p]) => html`<${PackRow} key=${k} id=${k} p=${p} on=${c.pack === k} pick=${c.setPack} />`)}</div>
-    </div>`)}
-  <//>`;
-}
-
-// 第 1 步：选套餐（月会员 / 单次购买）
-function PickStep({ acct, mem, cost, tab, switchTab, c }) {
-  const same = !!c.existing && c.existing.pack === c.pack;
-  const pk = acct.packs?.[c.pack];
-  const price = pk ? (pk.kind === "member" && mem.firstCharge ? pk.firstFen : pk.fen) : 0;
-  const ex = c.existing;
-  return html`<${React.Fragment}>
-    ${ex && html`<div className="bu-pend" role="status">
-      <p><b>你有一张没付完的订单</b><span>${ex.title} · ${yuan(ex.fen)}</span></p>
-      <p className="cap">${ex.claimedAt || c.claimed ? "已通知我核对，到账后会给你开通。" : "付完了就点“继续付款”；不想要了可以取消这张单。"}</p>
-      <div className="bu-pend-acts">
-        <${Bu} variant="secondary" size="small" onClick=${() => c.go(2)}>${ex.claimedAt ? "查看订单" : "继续付款"}<//>
-        ${!ex.claimedAt && html`<${Bu} variant="ghost" size="small" loading=${c.busy} onClick=${c.cancel}>取消这单<//>`}
-      </div>
-    </div>`}
-    <${Segmented} block value=${tab} onChange=${switchTab} options=${[{ label: "月会员", value: "member" }, { label: "单次购买", value: "once" }]} />
-    <div className="bu-fade" key=${tab}>
-      ${tab === "member" ? html`<${MemberPlans} acct=${acct} mem=${mem} cost=${cost} c=${c} />` : html`<${OncePlans} acct=${acct} c=${c} />`}
-    </div>
-    ${c.err && html`<${Alert} type="error" message=${c.err} showIcon />`}
-    <div className="bu-bar">
-      <span></span>
-      <${Bu} variant="primary" after="right" loading=${c.busy} onClick=${c.buy}>${same ? "继续付款" : `下单 · ${yuan(price)}`}<//>
-    </div>
-  <//>`;
-}
-
-function CreditsBody() {
-  const acct = useContext(AcctCtx);
-  const c = useCheckout(acct);
-  const [tab, setTab] = useState("member"); // member 月会员 / once 单次购买
-  if (!acct.user) return null;
-  const mem = acct.user.member || {};
-  const cost = acct.costs || { themes: { points: 20 }, pair: { points: 10 } };
-  const switchTab = (t) => { setTab(t); c.setPack(t === "member" ? "m1" : "one"); c.setErr(null); };
-  return html`<${React.Fragment}>
-    <${ShanShui} className="acct-ss" />
-    <h2 className="acct-title">额度与会员</h2>
-    <${BalanceCard} acct=${acct} mem=${mem} cost=${cost} />
-    <${Steps} step=${c.step} canPay=${!!c.existing} go=${c.go} />
-    <div className=${"bu-panel bu-" + c.dir} key=${c.step} ref=${c.panel} tabIndex="-1" role="region" aria-label=${c.step === 1 ? "选套餐" : "付款"}>
-      ${c.step === 2
-        ? html`<${PayStep} acct=${acct} c=${c} />`
-        : html`<${PickStep} acct=${acct} mem=${mem} cost=${cost} tab=${tab} switchTab=${switchTab} c=${c} />`}
-    </div>
-    <div className="acct-foot"><span className="cap">${acct.user.email}</span><${Bu} variant="ghost" size="xs" onClick=${() => { acct.setModal(null); TmId.panel(); }}>我的账号<//></div>
-  <//>`;
-}
-
 function AccountLayer() {
   const acct = useContext(AcctCtx);
-  const close = () => acct.setModal(null);
   return html`<${React.Fragment}>
-    <${AcctDialog} open=${acct.modal?.kind === "credits"} width=${460} onClose=${close} label="我的额度"><${CreditsBody} /><//>
     <${AcctDialog} open=${!!acct.offer} width=${460} onClose=${acct.closeBuy} label="定价和付款"><${BuyDialog} /><//>
   <//>`;
 }
@@ -3207,7 +2937,6 @@ function TzField({ value, onChange }) {
     <${PickRow} display=${tzFull(value ?? 8)} onClick=${() => { setZ(value ?? 8); setOpen(true); }} label="出生地时区" />
     ${open && html`<${Sheet} title="出生地所在时区" onCancel=${() => setOpen(false)} onDone=${() => { onChange(z); setOpen(false); }}>
       <div className="wheels"><${Wheel} label="时区" items=${items} index=${Math.max(0, TZ_LIST.indexOf(z))} onChange=${(i) => setZ(TZ_LIST[i])} /></div>
-      <p className="sheet-note">时区看的是出生那天当地的法定标准时间。中国全境都是东 8 区（北京时间）。</p>
     <//>`}
   <//>`;
 }
@@ -3259,21 +2988,21 @@ function PlaceField({ value, onChange }) {
         ${q.trim() ? html`
           <div className="hit-list">
             ${hits.length ? hits.map((c) => html`<button type="button" className="hit" key=${c.province + c.name} onClick=${() => pick(c)}><span>${c.name}</span><small>${shortProv(c.province)}</small></button>`)
-              : html`<p className="sheet-note">没有搜到“${q.trim()}”。换个叫法试试，或者点“手动填经度”（海外出生也用这个）。</p>`}
+              : html`<p className="sheet-note">没有搜到“${q.trim()}”。换个叫法，或点“手动填经度”。</p>`}
           </div>` : html`<${React.Fragment}>
           <div className="wheels">
             <${Wheel} label="省" flex=${0.9} items=${GEO.map((g) => shortProv(g.name))} index=${pi} onChange=${(i) => { setPi(i); setCi(0); setDi(0); }} />
             <${Wheel} key=${"c" + pi} label="市" items=${cities.map((c) => c.name)} index=${ci} onChange=${(i) => { setCi(i); setDi(0); }} />
             <${Wheel} key=${"d" + pi + "-" + ci} label="区县" flex=${1.1} items=${distItems} index=${di} onChange=${setDi} />
           </div>
-          <p className="sheet-note">经度取的是该区县政府所在地，选“全市”就按市政府所在地算。</p><//>`}
+        <//>`}
       <//>` : html`<${React.Fragment}>
         <div className="custom-grid">
           <label>地点名称<${Input} placeholder="如 纽约" value=${custom.name} onChange=${(e) => setCustom({ ...custom, name: e.target.value })} /></label>
           <label>经度（东经填正数，西经填负数）<${InputNumber} style=${{ width: "100%" }} min=${-180} max=${180} step=${0.1} placeholder="如 -74" value=${custom.lon} onChange=${(n) => setCustom({ ...custom, lon: n })} /></label>
           <${Button} type="link" style=${{ justifySelf: "start", padding: 0 }} onClick=${() => setMode("wheel")}>← 回到列表<//>
         </div>
-        <p className="sheet-note">经度在中国以外时，会自动勾上“海外出生”，之后再选当地时区。</p><//>`}
+      <//>`}
     <//>`}
   <//>`;
 }
@@ -3320,9 +3049,10 @@ function useDstHint({ calendar, date, leap, clock, tz }) {
 function syncDependents(form, ch) {
   // 选了中国的城市，时区自动设成东 8 区
   if (ch.city && ch.city.province !== "自定义") form.setFieldValue("tz", 8);
-  // 自定义地点的经度在中国以外（约东经 73°–135°），说明是海外出生，自动勾上，免得被当成北京时间
+  // 自定义地点的经度在中国以外（约东经 73°–135°），说明是海外出生，自动勾上，免得被当成北京时间。
+  // 时区先按经度每 15° 一区给一个接近的，用户在时区那一行再改；不这样的话时区还停在东 8 区，页面上没有别的提示
   if (ch.city && ch.city.province === "自定义" && (ch.city.lon < 73 || ch.city.lon > 135.5) && !form.getFieldValue("abroad")) {
-    form.setFieldValue("abroad", true);
+    form.setFieldsValue({ abroad: true, tz: Math.max(-12, Math.min(14, Math.round(ch.city.lon / 15))) });
   }
   // 取消“海外出生”时，时区和夏令时回到北京时间的自动判断
   if (ch.abroad === false) form.setFieldsValue({ tz: 8, dst: null });
@@ -5419,7 +5149,6 @@ function InviteCreate({ data, rep, relation, open }) {
         <${Button} color="primary" variant="filled" size="large" block onClick=${() => setSheet(true)}>复制邀请，发给 TA<//>
         <${Button} size="large" block onClick=${() => open(made)}>看邀请的状态<//>
       </div>
-      <p className="cap" style=${{ marginTop: 10 }}>对方填好以后，打开“看邀请的状态”，或回到合盘页的“我的合盘”，就能看到结果。</p>
       ${sheet && html`<${InviteSheet} text=${text} url=${url} onClose=${() => setSheet(false)} />`}
     <//>`}
   </div>`;
@@ -5961,7 +5690,7 @@ function GanzhiRelations({ words }) {
   };
   return html`<div className="gz-analysis">
     <h3 className="gz-title">干支之间的关系</h3>
-    <p className="lead">${words.text.relLead}</p>
+    ${words.text.relLead && html`<p className="lead">${words.text.relLead}</p>`}
     ${group("干", words.text.noGan)}
     ${group("支", words.text.noZhi)}
   </div>`;
@@ -5977,18 +5706,30 @@ const LK_AREA = {
 const LK_KIND = {
   合: "牵绊和合作变多，容易有人牵线、帮一把",
   冲: "这一块变动多，常带来走动、搬动或转机",
-  刑: "容易有摩擦、较劲，话说开比憋着好",
-  害: "容易有没说开的小心结，早点讲出来就不会变大",
+  刑: "说话的方式和分寸可以多留意",
+  害: "有些小处不容易直说，可以早一点说出来",
   破: "计划可能要调整，多留一条后路",
   伏吟: "同样的字又来一遍，像旧事重来，这一块容易反复",
   反吟: "天克地冲，变化来得快、起伏大，先稳住节奏",
 };
 // 一条关系的白话：落在哪一块生活，再说这一类关系通常是什么样
-function lkText(r) {
-  if (["三合", "半合", "三会"].includes(r.kind)) return `把命盘里的${r.el}聚到一起，这段时间${r.el}的力量更旺${r.kind === "半合" ? "，但比三合弱" : ""}。`;
+// short：同一页里这一类关系前面已经写过一遍，这次只写落在哪一块（合局的话整句都不再写）
+function lkText(r, short) {
+  if (["三合", "半合", "三会"].includes(r.kind)) return short ? "" : `把命盘里的${r.el}聚到一起，这段时间${r.el}的力量更旺${r.kind === "半合" ? "，但比三合弱" : ""}。`;
   const who = r.key === "day" ? (r.part === "干" ? "你自己" : "配偶宫，也就是你最亲近的关系") : LK_AREA[r.key][1];
-  const hua = r.kind === "合" && r.part === "干" ? (r.huaOk ? `有化${r.hua}的条件，` : "多半合而不化，") : "";
-  return `牵到${who}：${hua}${LK_KIND[r.kind]}。`;
+  const hua = r.kind === "合" && r.part === "干" ? (r.huaOk ? `有化${r.hua}的条件` : "多半合而不化") : "";
+  if (short) return `牵到${who}${hua ? "：" + hua : ""}。`;
+  return `牵到${who}：${hua ? hua + "，" : ""}${LK_KIND[r.kind]}。`;
+}
+// 大运、流年、流月三层摆在同一页：同一类关系只在第一次写全句。合局按名字算，同一个合局不重复写
+function dedupeRels(...lists) {
+  const kinds = new Set(), names = new Set();
+  return lists.map((list) => list.map((r) => {
+    const multi = ["三合", "半合", "三会"].includes(r.kind), key = multi ? r.kind + r.name : r.kind;
+    const seen = multi ? names : kinds, short = seen.has(key);
+    seen.add(key);
+    return short ? { ...r, short } : r;
+  }));
 }
 function LkRelations({ list, sub }) {
   if (!list.length) return html`<p className="cap">没有和命盘里的字发生合、冲、刑、害、破，变动相对少。</p>`;
@@ -5996,7 +5737,7 @@ function LkRelations({ list, sub }) {
     <span className=${"rel-tag " + (["合", "三合", "半合", "三会"].includes(r.kind) ? "good" : "clash")}>${r.kind}</span>
     <div>
       <p className="gz-name"><b><${Gz} s=${r.name} /></b><span className="gz-where">${sub} ${r.key === "all" ? "· 和命盘合起来" : `· ${LK_AREA[r.key][0]}${r.part === "柱" ? "" : r.part === "干" ? "的天干" : "的地支"}`}</span></p>
-      <p className="gz-text">${lkText(r)}</p>
+      ${lkText(r, r.short) && html`<p className="gz-text">${lkText(r, r.short)}</p>`}
     </div>
   </li>`)}</ul>`;
 }
@@ -6074,6 +5815,7 @@ function LuckPage({ data, rep, paid }) {
   const [mG, mZ] = godsOf(m.gz);
   const mF = fortune(rep, m.gz, `${mG} · ${mZ}`);
   const mRel = luckRelations(m.gz, [...natal, { key: "liunian", gan: lyGz[0], zhi: lyGz[1] }], monthZhi);
+  const [dyRelD, lyRelD, mRelD] = dedupeRels(dyRel, year === nowYear ? lyRel : [], year === nowYear && mi === nowMonth ? mRel : []);
   const nowDi = steps.findIndex((s) => s.isNow);
   const futureDy = nowDi >= 0 && di > nowDi;
 
@@ -6113,13 +5855,13 @@ function LuckPage({ data, rep, paid }) {
       : html`<${React.Fragment}>
           <${LkRead} title=${html`这步大运：<${Gz} s=${d.gz} />运 · ${age(d.startYear)}–${age(d.startYear) + 9} 岁`}
             cap=${`${d.startYear} 年 ${d.startMonth} 月 ${d.startDay} 日起 · 天干${dG}，地支${dZ}`}
-            f=${dyF} lines=${[]} relTitle="和你命盘的关系" rel=${dyRel} sub=${d.gz + "运"} />
+            f=${dyF} lines=${[]} relTitle="和你命盘的关系" rel=${dyRelD} sub=${d.gz + "运"} />
           ${year === nowYear && html`<${LkRead} title=${html`${year} 年：<${Gz} s=${lyGz} />年 · ${age(year)} 岁`}
             cap=${`天干${lyG}，地支${lyZ}`}
-            f=${lyF} lines=${[]} relTitle="和命盘、这步大运的关系" rel=${lyRel} sub=${lyGz + "年"} />`}
+            f=${lyF} lines=${[]} relTitle="和命盘、这步大运的关系" rel=${lyRelD} sub=${lyGz + "年"} />`}
           ${year === nowYear && mi === nowMonth && html`<${LkRead} title=${html`${m.term}月：<${Gz} s=${m.gz} />月`}
             cap=${`${m.month} 月 ${m.day} 日${m.term}起 · 天干${mG}，地支${mZ}`}
-            f=${mF} lines=${[]} relTitle="和命盘、这一年的关系" rel=${mRel} sub=${m.gz + "月"} />`}
+            f=${mF} lines=${[]} relTitle="和命盘、这一年的关系" rel=${mRelD} sub=${m.gz + "月"} />`}
         <//>`}
 
     <${Basis} label="怎么看大运、流年、流月">
@@ -6461,7 +6203,7 @@ const TERMS = {
   "生肖": "出生年的地支对应的动物。看生肖之间合不合、冲不冲，是最通俗的一种合盘。",
   "阴阳": "天干地支各分阴阳。这里数四柱八个字里阳多还是阴多：偏阳的人外放、主动，偏阴的人内敛、含蓄，均衡就是两样都有。",
   "比肩": "和你同五行、同阴阳的字，像并肩的同伴。代表自己人、独立，也代表平起平坐的竞争。",
-  "劫财": "和你同五行、阴阳相反的字，像又亲又爱较劲的伙伴。代表义气、冲劲，也代表争。",
+  "劫财": "和你同五行、阴阳相反的字，像又亲近、又爱比一比的伙伴。代表义气、冲劲，也代表争。",
   "食神": "你生出来的、阴阳和你相同的字。代表享受、才华、从容地表达自己。",
   "伤官": "你生出来的、阴阳和你相反的字。代表聪明、直接、有话直说，也容易说得太直。",
   "正财": "你能掌控的、阴阳相反的字。代表踏实、有计划、靠本事得来的东西。",
@@ -15591,7 +15333,7 @@ const CAREER_DAY = {
   食神: ["平时你做喜欢的事时状态最好，作品和口碑会慢慢替你说话。", "可以试试：把手上的活做成一个能给人看的作品，持续更新。"],
   伤官: ["平时你点子多、敢说，不太愿意按别人的套路做事。", "可以试试：给自己留一个能自由发挥的出口，比如副业、作品集、个人账号。"],
   比肩: ["平时你更信自己，事情交到自己手里才安心。", "可以试试：把你最拿手的一件事做成别人认得出的招牌。"],
-  劫财: ["平时你身边有比较、有竞争时，反而更来劲。", "可以试试：找一两个能互相较劲、也能互相帮忙的伙伴一起做。"],
+  劫财: ["平时你身边有比较、有竞争时，反而更来劲。", "可以试试：找一两个能互相比一比、也能互相帮忙的伙伴一起做。"],
 };
 
 function careerFree(s) {
@@ -15654,7 +15396,7 @@ const PALACE_NEED = {
   正财: ["你在关系里最需要踏实，一起把日子过稳。", "可以试试：和另一半一起规划财务和生活，安全感会多很多。"],
   偏财: ["你在关系里需要新鲜感和一起玩的乐趣。", "可以试试：隔一阵一起做件没做过的事，关系会一直有活力。"],
   正官: ["你在关系里最需要靠得住，说到做到的人让你安心。", "可以试试：把彼此的期待说清楚，少一些猜，多一些约定。"],
-  七杀: ["你在关系里容易被有魄力的人吸引，也需要被保护的感觉。", "可以试试：两个人都强的时候，轮流退一步，关系才不会只剩较劲。"],
+  七杀: ["你在关系里容易被有魄力的人吸引，也需要被保护的感觉。", "可以试试：两个人都强的时候，轮流退一步，关系会松快一些。"],
   正印: ["你在关系里最需要被照顾、被理解。", "可以试试：也主动照顾一下对方，被需要的感觉对谁都重要。"],
   偏印: ["你在关系里需要被懂，不是所有心事都想说出来。", "可以试试：提前告诉对方，你想安静的时候是什么样，免得被误会成冷淡。"],
 };

@@ -364,7 +364,6 @@ function TzField({ value, onChange }) {
     <${PickRow} display=${tzFull(value ?? 8)} onClick=${() => { setZ(value ?? 8); setOpen(true); }} label="出生地时区" />
     ${open && html`<${Sheet} title="出生地所在时区" onCancel=${() => setOpen(false)} onDone=${() => { onChange(z); setOpen(false); }}>
       <div className="wheels"><${Wheel} label="时区" items=${items} index=${Math.max(0, TZ_LIST.indexOf(z))} onChange=${(i) => setZ(TZ_LIST[i])} /></div>
-      <p className="sheet-note">时区看的是出生那天当地的法定标准时间。中国全境都是东 8 区（北京时间）。</p>
     <//>`}
   <//>`;
 }
@@ -416,21 +415,21 @@ function PlaceField({ value, onChange }) {
         ${q.trim() ? html`
           <div className="hit-list">
             ${hits.length ? hits.map((c) => html`<button type="button" className="hit" key=${c.province + c.name} onClick=${() => pick(c)}><span>${c.name}</span><small>${shortProv(c.province)}</small></button>`)
-              : html`<p className="sheet-note">没有搜到“${q.trim()}”。换个叫法试试，或者点“手动填经度”（海外出生也用这个）。</p>`}
+              : html`<p className="sheet-note">没有搜到“${q.trim()}”。换个叫法，或点“手动填经度”。</p>`}
           </div>` : html`<${React.Fragment}>
           <div className="wheels">
             <${Wheel} label="省" flex=${0.9} items=${GEO.map((g) => shortProv(g.name))} index=${pi} onChange=${(i) => { setPi(i); setCi(0); setDi(0); }} />
             <${Wheel} key=${"c" + pi} label="市" items=${cities.map((c) => c.name)} index=${ci} onChange=${(i) => { setCi(i); setDi(0); }} />
             <${Wheel} key=${"d" + pi + "-" + ci} label="区县" flex=${1.1} items=${distItems} index=${di} onChange=${setDi} />
           </div>
-          <p className="sheet-note">经度取的是该区县政府所在地，选“全市”就按市政府所在地算。</p><//>`}
+        <//>`}
       <//>` : html`<${React.Fragment}>
         <div className="custom-grid">
           <label>地点名称<${Input} placeholder="如 纽约" value=${custom.name} onChange=${(e) => setCustom({ ...custom, name: e.target.value })} /></label>
           <label>经度（东经填正数，西经填负数）<${InputNumber} style=${{ width: "100%" }} min=${-180} max=${180} step=${0.1} placeholder="如 -74" value=${custom.lon} onChange=${(n) => setCustom({ ...custom, lon: n })} /></label>
           <${Button} type="link" style=${{ justifySelf: "start", padding: 0 }} onClick=${() => setMode("wheel")}>← 回到列表<//>
         </div>
-        <p className="sheet-note">经度在中国以外时，会自动勾上“海外出生”，之后再选当地时区。</p><//>`}
+      <//>`}
     <//>`}
   <//>`;
 }
@@ -477,9 +476,10 @@ function useDstHint({ calendar, date, leap, clock, tz }) {
 function syncDependents(form, ch) {
   // 选了中国的城市，时区自动设成东 8 区
   if (ch.city && ch.city.province !== "自定义") form.setFieldValue("tz", 8);
-  // 自定义地点的经度在中国以外（约东经 73°–135°），说明是海外出生，自动勾上，免得被当成北京时间
+  // 自定义地点的经度在中国以外（约东经 73°–135°），说明是海外出生，自动勾上，免得被当成北京时间。
+  // 时区先按经度每 15° 一区给一个接近的，用户在时区那一行再改；不这样的话时区还停在东 8 区，页面上没有别的提示
   if (ch.city && ch.city.province === "自定义" && (ch.city.lon < 73 || ch.city.lon > 135.5) && !form.getFieldValue("abroad")) {
-    form.setFieldValue("abroad", true);
+    form.setFieldsValue({ abroad: true, tz: Math.max(-12, Math.min(14, Math.round(ch.city.lon / 15))) });
   }
   // 取消“海外出生”时，时区和夏令时回到北京时间的自动判断
   if (ch.abroad === false) form.setFieldsValue({ tz: 8, dst: null });

@@ -9,18 +9,30 @@ const LK_AREA = {
 const LK_KIND = {
   合: "牵绊和合作变多，容易有人牵线、帮一把",
   冲: "这一块变动多，常带来走动、搬动或转机",
-  刑: "容易有摩擦、较劲，话说开比憋着好",
-  害: "容易有没说开的小心结，早点讲出来就不会变大",
+  刑: "说话的方式和分寸可以多留意",
+  害: "有些小处不容易直说，可以早一点说出来",
   破: "计划可能要调整，多留一条后路",
   伏吟: "同样的字又来一遍，像旧事重来，这一块容易反复",
   反吟: "天克地冲，变化来得快、起伏大，先稳住节奏",
 };
 // 一条关系的白话：落在哪一块生活，再说这一类关系通常是什么样
-function lkText(r) {
-  if (["三合", "半合", "三会"].includes(r.kind)) return `把命盘里的${r.el}聚到一起，这段时间${r.el}的力量更旺${r.kind === "半合" ? "，但比三合弱" : ""}。`;
+// short：同一页里这一类关系前面已经写过一遍，这次只写落在哪一块（合局的话整句都不再写）
+function lkText(r, short) {
+  if (["三合", "半合", "三会"].includes(r.kind)) return short ? "" : `把命盘里的${r.el}聚到一起，这段时间${r.el}的力量更旺${r.kind === "半合" ? "，但比三合弱" : ""}。`;
   const who = r.key === "day" ? (r.part === "干" ? "你自己" : "配偶宫，也就是你最亲近的关系") : LK_AREA[r.key][1];
-  const hua = r.kind === "合" && r.part === "干" ? (r.huaOk ? `有化${r.hua}的条件，` : "多半合而不化，") : "";
-  return `牵到${who}：${hua}${LK_KIND[r.kind]}。`;
+  const hua = r.kind === "合" && r.part === "干" ? (r.huaOk ? `有化${r.hua}的条件` : "多半合而不化") : "";
+  if (short) return `牵到${who}${hua ? "：" + hua : ""}。`;
+  return `牵到${who}：${hua ? hua + "，" : ""}${LK_KIND[r.kind]}。`;
+}
+// 大运、流年、流月三层摆在同一页：同一类关系只在第一次写全句。合局按名字算，同一个合局不重复写
+function dedupeRels(...lists) {
+  const kinds = new Set(), names = new Set();
+  return lists.map((list) => list.map((r) => {
+    const multi = ["三合", "半合", "三会"].includes(r.kind), key = multi ? r.kind + r.name : r.kind;
+    const seen = multi ? names : kinds, short = seen.has(key);
+    seen.add(key);
+    return short ? { ...r, short } : r;
+  }));
 }
 function LkRelations({ list, sub }) {
   if (!list.length) return html`<p className="cap">没有和命盘里的字发生合、冲、刑、害、破，变动相对少。</p>`;
@@ -28,7 +40,7 @@ function LkRelations({ list, sub }) {
     <span className=${"rel-tag " + (["合", "三合", "半合", "三会"].includes(r.kind) ? "good" : "clash")}>${r.kind}</span>
     <div>
       <p className="gz-name"><b><${Gz} s=${r.name} /></b><span className="gz-where">${sub} ${r.key === "all" ? "· 和命盘合起来" : `· ${LK_AREA[r.key][0]}${r.part === "柱" ? "" : r.part === "干" ? "的天干" : "的地支"}`}</span></p>
-      <p className="gz-text">${lkText(r)}</p>
+      ${lkText(r, r.short) && html`<p className="gz-text">${lkText(r, r.short)}</p>`}
     </div>
   </li>`)}</ul>`;
 }
@@ -106,6 +118,7 @@ function LuckPage({ data, rep, paid }) {
   const [mG, mZ] = godsOf(m.gz);
   const mF = fortune(rep, m.gz, `${mG} · ${mZ}`);
   const mRel = luckRelations(m.gz, [...natal, { key: "liunian", gan: lyGz[0], zhi: lyGz[1] }], monthZhi);
+  const [dyRelD, lyRelD, mRelD] = dedupeRels(dyRel, year === nowYear ? lyRel : [], year === nowYear && mi === nowMonth ? mRel : []);
   const nowDi = steps.findIndex((s) => s.isNow);
   const futureDy = nowDi >= 0 && di > nowDi;
 
@@ -145,13 +158,13 @@ function LuckPage({ data, rep, paid }) {
       : html`<${React.Fragment}>
           <${LkRead} title=${html`这步大运：<${Gz} s=${d.gz} />运 · ${age(d.startYear)}–${age(d.startYear) + 9} 岁`}
             cap=${`${d.startYear} 年 ${d.startMonth} 月 ${d.startDay} 日起 · 天干${dG}，地支${dZ}`}
-            f=${dyF} lines=${[]} relTitle="和你命盘的关系" rel=${dyRel} sub=${d.gz + "运"} />
+            f=${dyF} lines=${[]} relTitle="和你命盘的关系" rel=${dyRelD} sub=${d.gz + "运"} />
           ${year === nowYear && html`<${LkRead} title=${html`${year} 年：<${Gz} s=${lyGz} />年 · ${age(year)} 岁`}
             cap=${`天干${lyG}，地支${lyZ}`}
-            f=${lyF} lines=${[]} relTitle="和命盘、这步大运的关系" rel=${lyRel} sub=${lyGz + "年"} />`}
+            f=${lyF} lines=${[]} relTitle="和命盘、这步大运的关系" rel=${lyRelD} sub=${lyGz + "年"} />`}
           ${year === nowYear && mi === nowMonth && html`<${LkRead} title=${html`${m.term}月：<${Gz} s=${m.gz} />月`}
             cap=${`${m.month} 月 ${m.day} 日${m.term}起 · 天干${mG}，地支${mZ}`}
-            f=${mF} lines=${[]} relTitle="和命盘、这一年的关系" rel=${mRel} sub=${m.gz + "月"} />`}
+            f=${mF} lines=${[]} relTitle="和命盘、这一年的关系" rel=${mRelD} sub=${m.gz + "月"} />`}
         <//>`}
 
     <${Basis} label="怎么看大运、流年、流月">

@@ -82,6 +82,6 @@ createServer(async (req, res) => {
   const file = normalize(join(root, rel));
   if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404).end("没有这个文件"); return; }
   // 页面是 src/ 里的小文件拼出来的：每次打开页面前先拼一遍，改了样式刷新就能看到
-  if (file === join(root, "try.html")) buildUi();
+  if (file === join(root, "try.html")) buildUi({ extras: false });
   res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream" }).end(readFileSync(file));
 }).listen(PORT, "127.0.0.1", () => console.log(`本地测试地址：http://localhost:${PORT}/try.html`));
