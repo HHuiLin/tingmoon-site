@@ -379,8 +379,23 @@ test("第二期素材：每份合盘用上新的日支、分工、五行、大�
     const rel = RELS4[i % 4];
     const d = pairDetail(a, b, rel, meta);
     const day = d.sections.find((s) => s.key === "day");
-    assert.ok(day.paras.length >= 3, "日常相处：两个人各一段，再加日支关系一段");
-    assert.doesNotMatch(day.paras.join(""), /对你来说是.+容易/, "日常里不再用十神短语");
+    const sameZhi = d.me.zhi === d.ta.zhi;
+    assert.ok(day.paras.length >= (sameZhi ? 2 : 3), sameZhi ? "日支相同：合写一段，再加关系" : "日常相处：两个人各一段，再加日支关系一段");
+    if (sameZhi) {
+      assert.match(day.paras[0], new RegExp(`^你们的日支都是${d.me.zhi}`));
+      assert.equal(day.paras.filter((p) => p.includes(`日支是${d.me.zhi}`)).length, 0, "日支相同不再各写一段");
+    }
+    assert.doesNotMatch(day.paras.join(""), /对你来说是.+容易|盲处|指生活/, "日常里不再用十神短语，也不用标签和定义句");
+    const sha = d.sections.find((s) => s.key === "sha");
+    assert.doesNotMatch(sha.paras.join(""), /这是你的|这是 TA 的|底气|帮一把|小波折|不伤感情/);
+    for (const n of ["天乙贵人", "太极贵人", "文昌贵人", "禄神", "金舆", "国印", "福星贵人", "红艳", "桃花", "驿马", "华盖", "将星", "红鸾", "天喜", "学堂", "流霞", "劫煞", "亡神", "灾煞"]) {
+      const hits = sha.paras.filter((p) => p.includes(n));
+      assert.ok(hits.length <= 1, `${n} 两边都有时只写一段`);
+      if (hits.length === 1 && hits[0].includes(`你的${n}`) && hits[0].includes(`TA 的${n}`)) {
+        assert.match(hits[0], new RegExp(`你的${n}落在 TA `));
+        assert.match(hits[0], new RegExp(`TA 的${n}落在你`));
+      }
+    }
     assert.equal(d.scenes.length, 4);
     assert.ok(d.luck.now.length >= 2 && d.luck.now.length <= 5, `大运和流年 ${d.luck.now.length} 段`);
     assert.ok(d.luck.facts.length >= 3, "原来的几句事实放在对照表里");
