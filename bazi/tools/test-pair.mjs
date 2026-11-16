@@ -192,6 +192,8 @@ test("详细合盘：谁照顾谁、谁是谁都有答案，文字里没有分�
       assert.ok(r.good.length >= 1 && r.rub.length >= 1);
       assert.match(r.tip, /你/);
       assert.match(r.tip, /TA/);
+      assert.match(r.tip, /^[^。]+。$/, r.tip);
+      assert.doesNotMatch([r.tip, ...r.good, ...r.rub].join(""), /你说方向之前|卡在哪/);
       const all = [r.roles.care.text, r.roles.lead.text, ...r.roles.feel, ...r.roles.daily, ...r.sections.flatMap((s) => s.paras), ...r.good, ...r.rub, r.tip, ...r.luck.now];
       for (const s of all) assert.doesNotMatch(s, /\d+\s*分|不合适|离婚|分手|克夫|克妻|相克|大凶|undefined|null|NaN/, s);
       n++;
