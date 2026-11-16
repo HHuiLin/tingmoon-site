@@ -99,8 +99,8 @@ test("喜用互补按力量说人话，对调后方向跟着换", () => {
       strain += 1;
       assert.match(r.rub.join(""), /要少靠/);
     }
-    if (r.rub.some((s) => s.includes("先不踏实"))) needHit += 1;
-    if (r.rub.some((s) => s.includes("日支") && (s.includes("抢着做") || s.includes("容易先累") || s.includes("要少靠")))) spareHit += 1;
+    if (r.rub.some((s) => s.includes("会先想一想"))) needHit += 1;
+    if (r.rub.some((s) => s.includes("日支") && (s.includes("常先动手") || s.includes("先落到") || s.includes("要少靠")))) spareHit += 1;
   }
   assert.ok(both > 0, "样本里要有两边都补得上的");
   assert.ok(mutual > 0, "日柱没有合、冲时，两边都补得上要能成为互相补位型");
@@ -269,9 +269,9 @@ test("说对方的情况时，建议不写成自己的；照顾和推的建议�
     const a = people[i], b = people[(i + 7) % people.length];
     const d = pairDetail(a, b, relation), back = pairDetail(b, a, relation);
     for (const s of d.rub) {
-      if (!/TA ?(容易先不踏实|容易抢着做|容易先累|要少靠)/.test(s) || /你要少靠/.test(s)) continue;
+      if (!/TA 这边会先想一想|TA 常先动手|先落到 TA 这里|TA 要少靠/.test(s) || /你要少靠/.test(s)) continue;
       taLines++;
-      assert.doesNotMatch(s, /你说出(不踏实|累|要少靠|耗你)/, s);
+      assert.doesNotMatch(s, /你说出(在想的|先落到你这里|要少靠|耗你)/, s);
     }
     if (d.type === "care" || d.type === "push") {
       directional++;
@@ -387,7 +387,9 @@ test("第二期素材：每份合盘用上新的日支、分工、五行、大�
     }
     assert.doesNotMatch(day.paras.join(""), /对你来说是.+容易|盲处|指生活/, "日常里不再用十神短语，也不用标签和定义句");
     const sha = d.sections.find((s) => s.key === "sha");
-    assert.doesNotMatch(sha.paras.join(""), /这是你的|这是 TA 的|底气|帮一把|小波折|不伤感情/);
+    assert.doesNotMatch(sha.paras.join(""), /这是你的|这是 TA 的|底气|帮一把|搭把手|搭一把手|小波折|不伤感情/);
+    const spoken = [d.line, d.tip, ...(d.good || []), ...(d.rub || []), ...d.sections.flatMap((s) => s.paras || [])].join("\n");
+    assert.doesNotMatch(spoken, /搭把手|搭一把手|推一把|拉一把|喘不过气|钻牛角尖|换换脑子|憋着|吵架/);
     for (const n of ["天乙贵人", "太极贵人", "文昌贵人", "禄神", "金舆", "国印", "福星贵人", "红艳", "桃花", "驿马", "华盖", "将星", "红鸾", "天喜", "学堂", "流霞", "劫煞", "亡神", "灾煞"]) {
       const hits = sha.paras.filter((p) => p.includes(n));
       assert.ok(hits.length <= 1, `${n} 两边都有时只写一段`);
