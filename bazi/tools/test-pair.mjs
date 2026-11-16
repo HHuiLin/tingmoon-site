@@ -26,7 +26,8 @@ test("每对都能比，每份结果都齐全", () => {
       assert.ok(PAIR_TYPES[r.type], r.type);
       assert.ok(r.good.length >= 1, "至少一条合得来的地方");
       assert.ok(r.rub.length >= 1, `至少一条容易卡住的地方：${r.basis.join("")}`);
-      assert.ok(r.tip && r.line);
+      assert.ok(r.line);
+      assert.equal(r.tip, "");
       assert.equal(r.name, undefined, "搭配不再有“某某型”的名字");
       assert.doesNotMatch(r.line, /日主|日支|五行|命盘/, "一句话写相处的样子，不复述规则");
       for (const s of [r.line, r.tip, ...r.good, ...r.rub]) {
@@ -190,10 +191,8 @@ test("详细合盘：谁照顾谁、谁是谁都有答案，文字里没有分�
       const mind = r.sections.find((s) => s.key === "mind");
       assert.ok(mind.paras.length >= 3 && /用过头/.test(mind.paras.join("")));
       assert.ok(r.good.length >= 1 && r.rub.length >= 1);
-      assert.match(r.tip, /你/);
-      assert.match(r.tip, /TA/);
-      assert.match(r.tip, /^[^。]+。$/, r.tip);
-      assert.doesNotMatch([r.tip, ...r.good, ...r.rub].join(""), /你说方向之前|卡在哪/);
+      assert.equal(r.tip, "");
+      assert.doesNotMatch([...r.good, ...r.rub].join(""), /你说方向之前|卡在哪|先说一个方向/);
       const all = [r.roles.care.text, r.roles.lead.text, ...r.roles.feel, ...r.roles.daily, ...r.sections.flatMap((s) => s.paras), ...r.good, ...r.rub, r.tip, ...r.luck.now];
       for (const s of all) assert.doesNotMatch(s, /\d+\s*分|不合适|离婚|分手|克夫|克妻|相克|大凶|undefined|null|NaN/, s);
       n++;
@@ -277,7 +276,7 @@ test("说对方的情况时，建议不写成自己的；照顾和推的建议�
     }
     if (d.type === "care" || d.type === "push") {
       directional++;
-      assert.notEqual(d.tip, back.tip, `${d.type} ${relation}`);
+      assert.notEqual(d.good.join("\n"), back.good.join("\n"), `${d.type} ${relation}`);
     }
   }
   assert.ok(taLines > 0 && directional > 0);

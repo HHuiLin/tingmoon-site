@@ -115,71 +115,16 @@ function dayZhiNote(rep, zhi, self) {
   return `TA 的日支是${zhi}，属${el}，${el}是 TA 要少靠的。${el}会再分走 TA 的力量。意见不同时，这件事会先落到 TA 这里。`;
 }
 
-// 六种搭配：不分高低。line 是一句话；tip 按关系给“相处时可以做的一件事”
+// 六种搭配：不分高低。line 是一句话。情形写在合得来、容易卡住里，不再另起一处写成“可以做的一件事”。
 export const PAIR_TYPES = {
-  he: {
-    line: "两个人见面容易亲近，话说得到一块。",
-    tip: {
-      lover: "有分歧时，你可以当天对 TA 说开。",
-      friend: "你可以约 TA 一起做一件新的事。",
-      family: "有不同意见时，你可以直接对 TA 说。",
-      work: "你可以把分工写给 TA。",
-    },
-  },
-  spark: {
-    line: "作息和习惯差得开，也能互相带动。",
-    tip: {
-      lover: "有分歧时，你可以和 TA 约好只说眼前这一件。",
-      friend: "意见不同时，你和 TA 可以各说各的看法。",
-      family: "你和 TA 可以各留一块自己说了算的地方。",
-      work: "开会时，你和 TA 可以只谈这一件事。",
-    },
-  },
-  mutual: {
-    // line 发给对方看也要读得通，所以不写“你”“TA”
-    line: "各自缺的那一块，正好在对方这里。",
-    tip: {
-      lover: "你可以谢谢 TA。",
-      friend: "遇到难事，你可以先问问 TA 会怎么做。",
-      family: "家里的事，可以按你和 TA 各自擅长的来分。",
-      work: "你做不好的，可以交给 TA。",
-    },
-  },
-  care: {
-    line: "一个多照顾对方，一个多被照顾。",
-    tip: null,
-  },
-  push: {
-    line: "一个更常拿主意，一个更常跟着。",
-    tip: null,
-  },
-  same: {
-    line: "想事情的方式很像，很多话不用解释。",
-    tip: {
-      lover: "遇到同一件难事，你可以再问一个和 TA 想法不同的人。",
-      friend: "遇到同一件难事，你和 TA 可以一起问一个想法不同的人。",
-      family: "遇到难事，你可以再找一个人，也让 TA 找一个人。",
-      work: "重要的决定，你可以再问一个和 TA 背景不同的人。",
-    },
-  },
+  he: { line: "两个人见面容易亲近，话说得到一块。" },
+  spark: { line: "作息和习惯差得开，也能互相带动。" },
+  // line 发给对方看也要读得通，所以不写“你”“TA”
+  mutual: { line: "各自缺的那一块，正好在对方这里。" },
+  care: { line: "一个多照顾对方，一个多被照顾。" },
+  push: { line: "一个更常拿主意，一个更常跟着。" },
+  same: { line: "想事情的方式很像，很多话不用解释。" },
 };
-
-// 相处时只留一件可以做的事，一句话说完。照顾、定方向要跟着谁在做而换，不再在后面补一句做法。
-function pairTip(type, relation, rel) {
-  if (type === "care") {
-    const you = rel === "iCare";
-    const row = {
-      lover: ["你可以留一件事让 TA 来做。", "TA 可以留一件事让你来做。"],
-      friend: ["你可以问 TA 最近怎么样。", "TA 可以问你最近怎么样。"],
-      family: ["你可以把那一件对 TA 说出来。", "TA 可以把那一件对你说出来。"],
-      work: ["你可以把一部分交给 TA。", "TA 可以把一部分交给你。"],
-    }[relation] || ["你可以问 TA 最近怎么样。", "TA 可以问你最近怎么样。"];
-    return row[you ? 0 : 1];
-  }
-  if (type === "push") return rel === "iPush" ? "TA 犹豫时，你可以先说一个方向。" : "你犹豫时，TA 可以先说一个方向。";
-  const t = PAIR_TYPES[type];
-  return t.tip[relation] || t.tip.friend;
-}
 
 // 日主之间是哪种关系（从“你”这边看 TA）：same 同类、tCare TA 生你、iCare 你生 TA、tPush TA 管你、iPush 你管 TA
 export function dayRelation(a, b) {
@@ -192,7 +137,7 @@ export function dayRelation(a, b) {
 
 /**
  * 两张命盘比一比。me、ta 是 buildReport 的结果；relation 是 PAIR_RELATIONS 里的 value。
- * 返回 { type, name, line, good: [...], rub: [...], tip, basis: [...], hourUnknown }
+ * 返回 { type, line, good: [...], rub: [...], tip: "", basis: [...], hourUnknown }
  * good、rub 按重要程度排，页面上先给第一条
  */
 export function pairMatch(me, ta, relation = "friend") {
@@ -254,7 +199,7 @@ export function pairMatch(me, ta, relation = "friend") {
   const t = PAIR_TYPES[type];
   return {
     type, line: t.line,
-    good: [...good.filter(([k]) => k === type), ...good.filter(([k]) => k !== type)].map(([, s]) => s), rub, tip: pairTip(type, relation, rel), basis,
+    good: [...good.filter(([k]) => k === type), ...good.filter(([k]) => k !== type)].map(([, s]) => s), rub, tip: "", basis,
     hourUnknown: me.xiyong.hourUnknown || ta.xiyong.hourUnknown,
   };
 }

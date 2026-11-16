@@ -334,7 +334,6 @@ function PairGoodRub({ d, nm }) {
   return html`<div className="pm-sec cf">
     <div className="cf-block"><h3>合得来的地方</h3><${RichList} items=${d.good} nm=${nm} /></div>
     <div className="cf-block"><h3>容易卡住的地方</h3><${RichList} items=${d.rub} nm=${nm} /></div>
-    <div className="cf-block"><h3>相处时可以做的一件事</h3><p>${nm(d.tip)}</p></div>
   </div>`;
 }
 
