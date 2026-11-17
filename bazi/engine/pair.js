@@ -70,11 +70,11 @@ export function yongshenComplement(me, ta) {
   const strainBits = [];
   if (ab <= -2) {
     const phrase = powerPhrase(ta, mine.ji);
-    if (phrase) strainBits.push(`TA 命盘里，${phrase}，你要少靠。靠多了，你容易累。`);
+    if (phrase) strainBits.push(`TA 命盘里，${phrase}，你要少靠。靠多了，事情会堆在你这里。`);
   }
   if (ba <= -2) {
     const phrase = powerPhrase(me, theirs.ji);
-    if (phrase) strainBits.push(`你的命盘里，${phrase}，TA 要少靠。靠多了，TA 容易累。`);
+    if (phrase) strainBits.push(`你的命盘里，${phrase}，TA 要少靠。靠多了，事情会堆在 TA 这里。`);
   }
   const both = Boolean(helpA && helpB);
   let rank = 46;
@@ -99,79 +99,31 @@ function dayZhiNote(rep, zhi, self) {
   const el = zhiEl(zhi);
   if (pack.yong.includes(el)) {
     return self
-      ? `你的日支是${zhi}，属${el}，这是你需要的。意见不同时，你容易先不踏实。`
-      : `TA 的日支是${zhi}，属${el}，这是 TA 需要的。意见不同时，TA 容易先不踏实。`;
+      ? `你的日支是${zhi}，属${el}，这是你需要的。意见不同时，你这边会先想一想。`
+      : `TA 的日支是${zhi}，属${el}，这是 TA 需要的。意见不同时，TA 这边会先想一想。`;
   }
   if (!pack.ji.includes(el)) return null;
   const mild = rep.xiyong.verdict.startsWith("中和");
   const strong = rep.xiyong.verdict === "身强";
   if (self) {
     if (mild) return `你的日支是${zhi}，属${el}，${el}是你要少靠的。`;
-    if (strong) return `你的日支是${zhi}，属${el}，${el}是你要少靠的。你的力量已经够。意见不同时，你容易抢着做。`;
-    return `你的日支是${zhi}，属${el}，${el}是你要少靠的。${el}会再分走你的力量。意见不同时，你容易先累。`;
+    if (strong) return `你的日支是${zhi}，属${el}，${el}是你要少靠的。你的力量已经够。意见不同时，你常先动手。`;
+    return `你的日支是${zhi}，属${el}，${el}是你要少靠的。${el}会再分走你的力量。意见不同时，这件事会先落到你这里。`;
   }
   if (mild) return `TA 的日支是${zhi}，属${el}，${el}是 TA 要少靠的。`;
-  if (strong) return `TA 的日支是${zhi}，属${el}，${el}是 TA 要少靠的。TA 的力量已经够。意见不同时，TA 容易抢着做。`;
-  return `TA 的日支是${zhi}，属${el}，${el}是 TA 要少靠的。${el}会再分走 TA 的力量。意见不同时，TA 容易先累。`;
+  if (strong) return `TA 的日支是${zhi}，属${el}，${el}是 TA 要少靠的。TA 的力量已经够。意见不同时，TA 常先动手。`;
+  return `TA 的日支是${zhi}，属${el}，${el}是 TA 要少靠的。${el}会再分走 TA 的力量。意见不同时，这件事会先落到 TA 这里。`;
 }
 
-// 六种搭配：不分高低。line 是一句话；tip 按关系给“相处时可以做的一件事”
+// 六种搭配：不分高低。line 是一句话。情形写在合得来、容易卡住里，不再另起一处写成“可以做的一件事”。
 export const PAIR_TYPES = {
-  he: {
-    line: "两个人见面容易亲近，话说得到一块。",
-    tip: {
-      lover: "亲近来得快，吵架也别憋着。有分歧时，当天把话说开。",
-      friend: "聊得来是福气。偶尔约一件新的事一起做，别只停在聊天。",
-      family: "你们本来就亲，有不同意见时，直接说出来，比互相猜好。",
-      work: "合作起来顺手，但别因为关系好就省掉把分工写清楚。",
-    },
-  },
-  spark: {
-    line: "作息和习惯差得多，容易争，也容易互相推一把。",
-    tip: {
-      lover: "吵完很快和好是你们的本事。吵之前先约好：不翻旧账。",
-      friend: "意见不同时，把它当成两种看法，不用分出谁对谁错。",
-      family: "生活习惯差别大，给彼此留一块各自说了算的地方。",
-      work: "开会容易争，争完方案常常更好。争的是事，不是人。",
-    },
-  },
-  mutual: {
-    // line 发给对方看也要读得通，所以不写“你”“TA”
-    line: "各自缺的那一块，正好在对方这里。",
-    tip: {
-      lover: "你们互相补的地方，正是对方最需要的。把“谢谢你”说出口。",
-      friend: "遇到难事时，可以先想想对方会怎么做，常常能找到出路。",
-      family: "你们各有长处，家里的事按擅长分工，比平均分更省心。",
-      work: "按各自擅长的分工，一个人做不好的，两个人能做好。",
-    },
-  },
-  care: {
-    line: "一个多照顾对方，一个多被照顾。",
-    tip: {
-      lover: "照顾人的一方也需要被照顾。被照顾的一方，偶尔反过来照顾一次。",
-      friend: "被照顾的一方，记得主动问一句“你最近怎么样”。",
-      family: "付出多的那一方，累了要说出来，别等对方猜。",
-      work: "带人的一方，适当放手；被带的一方，多试着自己拿主意。",
-    },
-  },
-  push: {
-    line: "一个更常拿主意，一个更常跟着。",
-    tip: {
-      lover: "推的一方，先听完再给意见；被推的一方，想要什么直接说。",
-      friend: "催人的一方往往是为对方好，被催的一方也可以说“我想慢一点”。",
-      family: "提要求之前先问问对方的想法，压力就会变成支持。",
-      work: "一个定方向，一个去落实。定方向的人记得给对方留出余地。",
-    },
-  },
-  same: {
-    line: "想事情的方式很像，很多话不用解释。",
-    tip: {
-      lover: "你们容易一起卡在同一件事上。卡住时，找第三个人听听意见。",
-      friend: "你们很懂彼此，也容易一起钻牛角尖。偶尔拉对方出去换换脑子。",
-      family: "相处起来省心，但遇到难事别两个人一起闷着，找人说说。",
-      work: "配合默契，但看问题的角度也一样。重要决定，多问一个不同背景的人。",
-    },
-  },
+  he: { line: "两个人见面容易亲近，话说得到一块。" },
+  spark: { line: "作息和习惯差得开，也能互相带动。" },
+  // line 发给对方看也要读得通，所以不写“你”“TA”
+  mutual: { line: "各自缺的那一块，正好在对方这里。" },
+  care: { line: "一个多照顾对方，一个多被照顾。" },
+  push: { line: "一个更常拿主意，一个更常跟着。" },
+  same: { line: "想事情的方式很像，很多话不用解释。" },
 };
 
 // 日主之间是哪种关系（从“你”这边看 TA）：same 同类、tCare TA 生你、iCare 你生 TA、tPush TA 管你、iPush 你管 TA
@@ -185,7 +137,7 @@ export function dayRelation(a, b) {
 
 /**
  * 两张命盘比一比。me、ta 是 buildReport 的结果；relation 是 PAIR_RELATIONS 里的 value。
- * 返回 { type, name, line, good: [...], rub: [...], tip, basis: [...], hourUnknown }
+ * 返回 { type, line, good: [...], rub: [...], tip: "", basis: [...], hourUnknown }
  * good、rub 按重要程度排，页面上先给第一条
  */
 export function pairMatch(me, ta, relation = "friend") {
@@ -212,15 +164,15 @@ export function pairMatch(me, ta, relation = "friend") {
   else if (comp.helpB) good.push(["", `你的命盘里，TA 需要的${comp.helpB.phrase}。TA 在你身边，容易觉得踏实、被补上了。`]);
   if (rel === "tCare") good.push(["care", `TA 的${elTa}生你的${elMe}，TA 在你身边，你容易安心。`]);
   if (rel === "iCare") good.push(["care", `你的${elMe}生 TA 的${elTa}，你在 TA 身边，TA 容易安心。`]);
-  if (rel === "tPush") good.push(["push", `TA 的${elTa}管着你的${elMe}，你犹豫时，TA 常能推你一把。`]);
-  if (rel === "iPush") good.push(["push", `你的${elMe}管着 TA 的${elTa}，TA 犹豫时，你常能推 TA 一把。`]);
+  if (rel === "tPush") good.push(["push", `TA 的${elTa}管着你的${elMe}，TA 更常定方向。`]);
+  if (rel === "iPush") good.push(["push", `你的${elMe}管着 TA 的${elTa}，你更常定方向。`]);
   if (rel === "same") good.push(["same", `你们的日主同是${elMe}，想事情的方式像，很多话不用解释。`]);
   if (vMe.god === vTa.god) good.push(["", `你们最重的倾向都是${vMe.god}（${vMe.tag}），常常想到一块去。`]);
   else good.push(["", `你最重的倾向是${vMe.god}（${vMe.tag}），TA 是${vTa.god}（${vTa.tag}）。遇事两个人看的角度不同，正好能互相提醒。`]);
 
   // “TA”后面跟汉字时要空一格，和全站写法一致
   const who = (ta) => (ta ? "TA " : "你");
-  if (zhiChong) rub.push("你们的日支相冲，作息、习惯差别大，容易为小事争起来。");
+  if (zhiChong) rub.push("你们的日支相冲，作息、习惯差别大。");
   if (zhiChong) {
     const mine = dayZhiNote(me, dm.zhi, true), theirs = dayZhiNote(ta, dt.zhi, false);
     if (mine) rub.push(mine);
@@ -228,10 +180,10 @@ export function pairMatch(me, ta, relation = "friend") {
   }
   if (comp.strain) rub.push(comp.strain);
   if (zhiSame) rub.push("你们的日支相同，脾气上的硬处也一样，谁都不想先让一步。");
-  if (rel === "tPush" || rel === "iPush") rub.push(`${who(rel === "tPush")}管的那一面用多了，${who(rel === "iPush")}会觉得喘不过气。`);
-  if (rel === "tCare" || rel === "iCare") rub.push(`${who(rel === "tCare")}照顾得多，容易累；${who(rel === "iCare")}被照顾惯了，容易等对方先动。`);
-  if (rel === "same") rub.push("你们的盲点也一样，遇到同一种难事，容易一起卡住。");
-  if (vMe.god === vTa.god) rub.push(`你们都${vMe.tag}。用过头时（${vMe.over}），两个人会一起这样，没人拉一把。`);
+  if (rel === "tPush" || rel === "iPush") rub.push(`${who(rel === "tPush")}管的那一面用多了，${who(rel === "iPush")}会想把节奏放慢。`);
+  if (rel === "tCare" || rel === "iCare") rub.push(`${who(rel === "tCare")}照顾得多，事情会堆在这一边；${who(rel === "iCare")}被照顾得多，会等对方先动。`);
+  if (rel === "same") rub.push("遇到同一种难事，两个人会停在同一个地方。");
+  if (vMe.god === vTa.god) rub.push(`你们都${vMe.tag}。用过头时（${vMe.over}），两个人会一起这样。`);
   if (he) rub.push("亲近来得快，有分歧时反而不习惯说开。");
 
   const basis = [
@@ -247,7 +199,7 @@ export function pairMatch(me, ta, relation = "friend") {
   const t = PAIR_TYPES[type];
   return {
     type, line: t.line,
-    good: [...good.filter(([k]) => k === type), ...good.filter(([k]) => k !== type)].map(([, s]) => s), rub, tip: t.tip[relation] || t.tip.friend, basis,
+    good: [...good.filter(([k]) => k === type), ...good.filter(([k]) => k !== type)].map(([, s]) => s), rub, tip: "", basis,
     hourUnknown: me.xiyong.hourUnknown || ta.xiyong.hourUnknown,
   };
 }

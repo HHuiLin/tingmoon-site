@@ -26,7 +26,8 @@ test("每对都能比，每份结果都齐全", () => {
       assert.ok(PAIR_TYPES[r.type], r.type);
       assert.ok(r.good.length >= 1, "至少一条合得来的地方");
       assert.ok(r.rub.length >= 1, `至少一条容易卡住的地方：${r.basis.join("")}`);
-      assert.ok(r.tip && r.line);
+      assert.ok(r.line);
+      assert.equal(r.tip, "");
       assert.equal(r.name, undefined, "搭配不再有“某某型”的名字");
       assert.doesNotMatch(r.line, /日主|日支|五行|命盘/, "一句话写相处的样子，不复述规则");
       for (const s of [r.line, r.tip, ...r.good, ...r.rub]) {
@@ -99,8 +100,8 @@ test("喜用互补按力量说人话，对调后方向跟着换", () => {
       strain += 1;
       assert.match(r.rub.join(""), /要少靠/);
     }
-    if (r.rub.some((s) => s.includes("先不踏实"))) needHit += 1;
-    if (r.rub.some((s) => s.includes("日支") && (s.includes("抢着做") || s.includes("容易先累") || s.includes("要少靠")))) spareHit += 1;
+    if (r.rub.some((s) => s.includes("会先想一想"))) needHit += 1;
+    if (r.rub.some((s) => s.includes("日支") && (s.includes("常先动手") || s.includes("先落到") || s.includes("要少靠")))) spareHit += 1;
   }
   assert.ok(both > 0, "样本里要有两边都补得上的");
   assert.ok(mutual > 0, "日柱没有合、冲时，两边都补得上要能成为互相补位型");
@@ -190,8 +191,8 @@ test("详细合盘：谁照顾谁、谁是谁都有答案，文字里没有分�
       const mind = r.sections.find((s) => s.key === "mind");
       assert.ok(mind.paras.length >= 3 && /用过头/.test(mind.paras.join("")));
       assert.ok(r.good.length >= 1 && r.rub.length >= 1);
-      assert.match(r.tip, /你/);
-      assert.match(r.tip, /TA/);
+      assert.equal(r.tip, "");
+      assert.doesNotMatch([...r.good, ...r.rub].join(""), /你说方向之前|卡在哪|先说一个方向/);
       const all = [r.roles.care.text, r.roles.lead.text, ...r.roles.feel, ...r.roles.daily, ...r.sections.flatMap((s) => s.paras), ...r.good, ...r.rub, r.tip, ...r.luck.now];
       for (const s of all) assert.doesNotMatch(s, /\d+\s*分|不合适|离婚|分手|克夫|克妻|相克|大凶|undefined|null|NaN/, s);
       n++;
@@ -269,13 +270,13 @@ test("说对方的情况时，建议不写成自己的；照顾和推的建议�
     const a = people[i], b = people[(i + 7) % people.length];
     const d = pairDetail(a, b, relation), back = pairDetail(b, a, relation);
     for (const s of d.rub) {
-      if (!/TA ?(容易先不踏实|容易抢着做|容易先累|要少靠)/.test(s) || /你要少靠/.test(s)) continue;
+      if (!/TA 这边会先想一想|TA 常先动手|先落到 TA 这里|TA 要少靠/.test(s) || /你要少靠/.test(s)) continue;
       taLines++;
-      assert.doesNotMatch(s, /你说出(不踏实|累|要少靠|耗你)/, s);
+      assert.doesNotMatch(s, /你说出(在想的|先落到你这里|要少靠|耗你)/, s);
     }
     if (d.type === "care" || d.type === "push") {
       directional++;
-      assert.notEqual(d.tip, back.tip, `${d.type} ${relation}`);
+      assert.notEqual(d.good.join("\n"), back.good.join("\n"), `${d.type} ${relation}`);
     }
   }
   assert.ok(taLines > 0 && directional > 0);
@@ -379,8 +380,25 @@ test("第二期素材：每份合盘用上新的日支、分工、五行、大�
     const rel = RELS4[i % 4];
     const d = pairDetail(a, b, rel, meta);
     const day = d.sections.find((s) => s.key === "day");
-    assert.ok(day.paras.length >= 3, "日常相处：两个人各一段，再加日支关系一段");
-    assert.doesNotMatch(day.paras.join(""), /对你来说是.+容易/, "日常里不再用十神短语");
+    const sameZhi = d.me.zhi === d.ta.zhi;
+    assert.ok(day.paras.length >= (sameZhi ? 2 : 3), sameZhi ? "日支相同：合写一段，再加关系" : "日常相处：两个人各一段，再加日支关系一段");
+    if (sameZhi) {
+      assert.match(day.paras[0], new RegExp(`^你们的日支都是${d.me.zhi}`));
+      assert.equal(day.paras.filter((p) => p.includes(`日支是${d.me.zhi}`)).length, 0, "日支相同不再各写一段");
+    }
+    assert.doesNotMatch(day.paras.join(""), /对你来说是.+容易|盲处|指生活/, "日常里不再用十神短语，也不用标签和定义句");
+    const sha = d.sections.find((s) => s.key === "sha");
+    assert.doesNotMatch(sha.paras.join(""), /这是你的|这是 TA 的|底气|帮一把|搭把手|搭一把手|小波折|不伤感情/);
+    const spoken = [d.line, d.tip, ...(d.good || []), ...(d.rub || []), ...d.sections.flatMap((s) => s.paras || [])].join("\n");
+    assert.doesNotMatch(spoken, /搭把手|搭一把手|推一把|拉一把|喘不过气|钻牛角尖|换换脑子|憋着|吵架/);
+    for (const n of ["天乙贵人", "太极贵人", "文昌贵人", "禄神", "金舆", "国印", "福星贵人", "红艳", "桃花", "驿马", "华盖", "将星", "红鸾", "天喜", "学堂", "流霞", "劫煞", "亡神", "灾煞"]) {
+      const hits = sha.paras.filter((p) => p.includes(n));
+      assert.ok(hits.length <= 1, `${n} 两边都有时只写一段`);
+      if (hits.length === 1 && hits[0].includes(`你的${n}`) && hits[0].includes(`TA 的${n}`)) {
+        assert.match(hits[0], new RegExp(`你的${n}落在 TA `));
+        assert.match(hits[0], new RegExp(`TA 的${n}落在你`));
+      }
+    }
     assert.equal(d.scenes.length, 4);
     assert.ok(d.luck.now.length >= 2 && d.luck.now.length <= 5, `大运和流年 ${d.luck.now.length} 段`);
     assert.ok(d.luck.facts.length >= 3, "原来的几句事实放在对照表里");
