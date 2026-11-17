@@ -127,7 +127,7 @@ export const PAIR_TYPES = {
     },
   },
   spark: {
-    line: "作息和习惯差得多，容易争，也容易互相推一把。",
+    line: "作息和习惯差得多，容易争，也容易互相催着往前。",
     tip: {
       lover: "吵完很快和好是你们的本事。吵之前先约好：不翻旧账。",
       friend: "意见不同时，把它当成两种看法，不用分出谁对谁错。",
@@ -157,7 +157,7 @@ export const PAIR_TYPES = {
   push: {
     line: "一个更常拿主意，一个更常跟着。",
     tip: {
-      lover: "推的一方，先听完再给意见；被推的一方，想要什么直接说。",
+      lover: "拿主意的一方，先听完再给意见；跟着的一方，想要什么直接说。",
       friend: "催人的一方往往是为对方好，被催的一方也可以说“我想慢一点”。",
       family: "提要求之前先问问对方的想法，压力就会变成支持。",
       work: "一个定方向，一个去落实。定方向的人记得给对方留出余地。",
@@ -167,7 +167,7 @@ export const PAIR_TYPES = {
     line: "想事情的方式很像，很多话不用解释。",
     tip: {
       lover: "你们容易一起卡在同一件事上。卡住时，找第三个人听听意见。",
-      friend: "你们很懂彼此，也容易一起钻牛角尖。偶尔拉对方出去换换脑子。",
+      friend: "你们很懂彼此，也容易一起钻牛角尖。偶尔约对方出去换换脑子。",
       family: "相处起来省心，但遇到难事别两个人一起闷着，找人说说。",
       work: "配合默契，但看问题的角度也一样。重要决定，多问一个不同背景的人。",
     },
@@ -212,8 +212,8 @@ export function pairMatch(me, ta, relation = "friend") {
   else if (comp.helpB) good.push(["", `你的命盘里，TA 需要的${comp.helpB.phrase}。TA 在你身边，容易觉得踏实、被补上了。`]);
   if (rel === "tCare") good.push(["care", `TA 的${elTa}生你的${elMe}，TA 在你身边，你容易安心。`]);
   if (rel === "iCare") good.push(["care", `你的${elMe}生 TA 的${elTa}，你在 TA 身边，TA 容易安心。`]);
-  if (rel === "tPush") good.push(["push", `TA 的${elTa}管着你的${elMe}，你犹豫时，TA 常能推你一把。`]);
-  if (rel === "iPush") good.push(["push", `你的${elMe}管着 TA 的${elTa}，TA 犹豫时，你常能推 TA 一把。`]);
+  if (rel === "tPush") good.push(["push", `TA 的${elTa}管着你的${elMe}，你犹豫时，TA 常能先开口。`]);
+  if (rel === "iPush") good.push(["push", `你的${elMe}管着 TA 的${elTa}，TA 犹豫时，你常能先开口。`]);
   if (rel === "same") good.push(["same", `你们的日主同是${elMe}，想事情的方式像，很多话不用解释。`]);
   if (vMe.god === vTa.god) good.push(["", `你们最重的倾向都是${vMe.god}（${vMe.tag}），常常想到一块去。`]);
   else good.push(["", `你最重的倾向是${vMe.god}（${vMe.tag}），TA 是${vTa.god}（${vTa.tag}）。遇事两个人看的角度不同，正好能互相提醒。`]);
@@ -231,7 +231,7 @@ export function pairMatch(me, ta, relation = "friend") {
   if (rel === "tPush" || rel === "iPush") rub.push(`${who(rel === "tPush")}管的那一面用多了，${who(rel === "iPush")}会觉得喘不过气。`);
   if (rel === "tCare" || rel === "iCare") rub.push(`${who(rel === "tCare")}照顾得多，容易累；${who(rel === "iCare")}被照顾惯了，容易等对方先动。`);
   if (rel === "same") rub.push("你们的盲点也一样，遇到同一种难事，容易一起卡住。");
-  if (vMe.god === vTa.god) rub.push(`你们都${vMe.tag}。用过头时（${vMe.over}），两个人会一起这样，没人拉一把。`);
+  if (vMe.god === vTa.god) rub.push(`你们都${vMe.tag}。用过头时（${vMe.over}），两个人会一起这样，没人先开口。`);
   if (he) rub.push("亲近来得快，有分歧时反而不习惯说开。");
 
   const basis = [
