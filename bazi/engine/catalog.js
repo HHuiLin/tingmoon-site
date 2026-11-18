@@ -1,20 +1,22 @@
 // 价目只写在这里。页面和服务器都读这一份，改价格、名称、包含关系只改这里。
 // open：付费按钮上的动作。pay：付款页标题。has：写给读屏和代理的包含关系，页面上靠阶梯排列表达。
+// shop：兑换码在小红书、闲鱼上的售价。平台抽成按 0.6% 算，网站价除以 0.994 往上取整，扣完不少于网站价。
+// 只有带 shop 的项目能做兑换码。兑换出来的订单按网站价记账，平台售价记在兑换码上。
 export const CATALOG = {
   plate: { name: "完整命盘", fen: 990, open: "看这张盘", pay: "这张盘" },
   year: { name: "今年每个月", fen: 990 },
   themes: { name: "事业、财运、感情、人际", fen: 1990 },
   decade: { name: "现在这段大运", fen: 2990, open: "看这一段", pay: "这一段", has: "完整命盘、今年每个月、事业、财运、感情、人际" },
-  book: { name: "全部大运", fen: 5990, open: "看每一段", pay: "每一段", has: "现在这段大运的全部内容，再加每一段大运" },
-  life: { name: "一生命书", fen: 19800, open: "看一生", pay: "这一本", has: "全部大运的全部内容，再加这是你、你的一生、一生的路和总论" },
+  book: { name: "全部大运", fen: 5990, shop: 6090, open: "看每一段", pay: "每一段", has: "现在这段大运的全部内容，再加每一段大运" },
+  life: { name: "一生命书", fen: 19800, shop: 20000, open: "看一生", pay: "这一本", has: "全部大运的全部内容，再加这是你、你的一生、一生的路和总论" },
   // early：预售价和最后一天（北京时间）。second：同一账号再买一本。from：开卖日。
   // ages：能读的年龄段（themes.js 的 ageBand）。成年读成年版，old 读长者版，少年没有年书。
-  yearBook: { name: "2027 丁未年书", fen: 12800, early: { fen: 9800, until: "2027-02-03" }, second: 8800, from: "2027-01-01", open: "看这一年", pay: "这一本", ages: ["adult", "old"] },
+  yearBook: { name: "2027 丁未年书", fen: 12800, shop: 12900, early: { fen: 9800, shop: 9900, until: "2027-02-03" }, second: 8800, from: "2027-01-01", open: "看这一年", pay: "这一本", ages: ["adult", "old"] },
   pair: { name: "合盘", fen: 2990, open: "看合盘", pay: "合盘" },
   month: { name: "月会员", fen: 2490, days: 30, open: "30 天", pay: "30 天", perks: ["today", "near"] },
-  yearMember: { name: "年会员", fen: 29800, days: 365, pay: "1 年", perks: ["today", "near", "months", "book", "early"] },
-  family3: { name: "全部大运 × 3", fen: 12900, slots: 3, pay: "家人包" },
-  family5: { name: "全部大运 × 5", fen: 19900, slots: 5, pay: "家人包" },
+  yearMember: { name: "年会员", fen: 29800, shop: 30000, days: 365, pay: "1 年", perks: ["today", "near", "months", "book", "early"] },
+  family3: { name: "全部大运 × 3", fen: 12900, shop: 13000, slots: 3, pay: "家人包" },
+  family5: { name: "全部大运 × 5", fen: 19900, shop: 20100, slots: 5, pay: "家人包" },
 };
 // 停售的档位：已经付过钱的照旧能看到到期，不能再下单。
 // monthOld：2026-11-11 以前按 ¥39.9 开通的月会员，比现在的月会员多出完整命盘、今年每个月、四主题和现在这段。
@@ -52,5 +54,28 @@ export function priceOf(id, { nowMs = Date.now(), second = false, owned = [] } =
   if (second && sku.second) return sku.second;
   return sku.early && bjDate(nowMs) <= sku.early.until ? sku.early.fen : sku.fen;
 }
+// 同一组购买最多几台设备同时能看。新设备找回时，最早打开的那台退出（paid/sku-pay.js 的 takeSeat）。页面上的提醒也读这个数。
+export const DEVICES = 2;
+// 兑换码的平台售价。年书在预售期内按预售价卖码。
+export const CODE_SKUS = Object.keys(CATALOG).filter((id) => CATALOG[id].shop);
+export function shopPrice(id, nowMs = Date.now()) {
+  const sku = CATALOG[id];
+  if (!sku?.shop) return 0;
+  return sku.early && bjDate(nowMs) <= sku.early.until ? sku.early.shop : sku.shop;
+}
+// 兑换码的样子：12 位，4 位一组。去掉 0、O、1、I、L 这些容易看错的字；第一位不用 T，免得和 TM 开头的订单号混在一起。
+// 最后一位是校验位：前 11 位按位置加权求和，除以 31 取余。打错一个字、相邻两个字对调，网页上当场就认得出，不用问服务器。
+// 生成在 paid/redeem.js；页面和服务器都用这里的 normCode 认码。
+export const CODE_ALPH = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+export const CODE_FIRST = CODE_ALPH.replace("T", "");
+export const CODE_LEN = 12;
+export const codeCheck = (body) => CODE_ALPH[[...body].reduce((n, ch, i) => n + (i + 1) * CODE_ALPH.indexOf(ch), 0) % CODE_ALPH.length];
+// 客人可能带空格、横线、小写。认不出来就是 null。
+export function normCode(text) {
+  const s = typeof text === "string" ? text.toUpperCase().replace(/[\s\-_]/g, "") : "";
+  if (s.length !== CODE_LEN || !CODE_FIRST.includes(s[0]) || [...s].some((ch) => !CODE_ALPH.includes(ch))) return null;
+  return codeCheck(s.slice(0, -1)) === s.at(-1) ? s : null;
+}
+export const showCode = (code) => code.match(/.{4}/g).join("-");
 export const opensWith = (owned, id) => (OPEN_BY[id] || []).some((sku) => owned.has(sku));
 export const MEMBER_PERKS = [["today", "今天"], ["near", "近期关系"], ["months", "今年每个月"], ["book", "2027 年书一本"], ["early", "新功能先开放"]];

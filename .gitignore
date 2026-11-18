@@ -6,3 +6,7 @@ Thumbs.db
 .wrangler/
 preview-guanggao.html
 preview-share.html
+
+# 兑换码原文（bazi/tools/codes.mjs 生成），不要提交
+*.codes.txt
+*.codes.csv

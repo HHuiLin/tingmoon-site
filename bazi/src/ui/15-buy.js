@@ -67,7 +67,16 @@ function applyMine(mine) {
   const charts = mine.charts && typeof mine.charts === "object" ? mine.charts : {};
   const pairs = mine.pairs && typeof mine.pairs === "object" ? mine.pairs : {};
   ownWrite({ memberUntil: Number(mine.memberUntil) || 0, tier: mine.tier || "", slotsLeft: Number(mine.slotsLeft) || 0, slotsTotal: Number(mine.slotsTotal) || 0, charts, pairs, bookGift: !!mine.bookGift });
+  // 这台设备因为别的设备找回而退出了（同时最多 DEVICES 台）：打开一次“兑换或找回”，说清楚怎么回来。同一次退出只说一次
+  if (typeof mine.outAt === "string" && outShow) {
+    let seen = null;
+    try { seen = localStorage.getItem(OUT_SEEN); localStorage.setItem(OUT_SEEN, mine.outAt); } catch {}
+    if (seen !== mine.outAt) outShow();
+  }
 }
+const OUT_SEEN = "bazi-pay-out";
+let outShow = null;
+function onOutShow(fn) { outShow = fn; }
 async function syncOwn() {
   const gen = ++mineGen;
   try {
@@ -574,6 +583,7 @@ function BuyDialog() {
   const [find, setFind] = useState(false);
   const [q, setQ] = useState("");
   const [found, setFound] = useState(null);
+  const [ask, setAsk] = useState(null);
   const [cancelled, setCancelled] = useState(null);
   const hold = useRef(null);
   const tick = useOwnTick();
@@ -597,7 +607,7 @@ function BuyDialog() {
     setPick(one ? o.id : onceOpen()); // 从某一行进来时，这一项先选上。定价打开时停在单次
     setDir("fwd"); setBusy(false); setPhase(shown ? "done" : "idle"); setErr(null); setSlip(shown ? o.done : null); setArm(false); setTip(null);
     setCancelled(null);
-    setFind(false); setQ(""); setFound(null);
+    setFind(!!o?.out); setQ(""); setFound(null); setAsk(null);
     clearTimeout(hold.current);
   }, [o?.id]);
   // 选的这档已经有了，换到下一档没买的。只在第一步（选商品）换：付款这一步刚开通时这档也算“已有”，
@@ -645,18 +655,45 @@ function BuyDialog() {
   const switchTab = (t) => { setTab(t); setPick(t === "member" ? "month" : onceOpen()); };
   const finish = () => { clearTimeout(hold.current); acct.closeBuy(); };
   const orderState = (order) => order.status === "paid" ? "已开通" : order.status === "revoked" ? "已撤回" : order.claimedAt ? "已付款，等核对" : "待付款";
+  // 同一个框：TM 开头的是订单号，其余当兑换码。兑换码先问一次服务器是什么，确认后才用掉（paid/redeem.js）。
+  // 用过的兑换码再输一次，和订单号一样是找回。
   const look = async () => {
-    const id = q.trim();
-    if (!id) { setErr("填订单号"); return; }
+    const text = q.trim();
+    if (!text) { setErr("填兑换码或订单号"); return; }
+    setErr(null); setFound(null); setAsk(null);
+    if (/^TM/i.test(text.replace(/\s/g, ""))) {
+      setBusy(true);
+      try {
+        const j = await accountApi("sku-lookup", { id: text, holder: payHolder() });
+        setFound({ ...j.order, kicked: j.kicked || 0 });
+        if (j.mine) applyMine(j.mine);
+        if (j.order.status === "paid" && paidReg) await paidReg.load();
+      } catch (e) { setErr(e.message || "没有查到"); }
+      setBusy(false);
+      return;
+    }
+    const code = normCode(text);
+    if (!code) { setErr("兑换码不对，核对后再输一次"); return; }
+    await redeem(code, false);
+  };
+  const redeem = async (code, confirm) => {
     setBusy(true); setErr(null);
     try {
-      const j = await accountApi("sku-lookup", { id, holder: payHolder() });
-      setFound(j.order);
-      if (j.mine) applyMine(j.mine);
-      if (j.order.status === "paid" && paidReg) await paidReg.load();
-    } catch (e) { setFound(null); setErr(e.message || "没有查到"); }
+      const j = await accountApi("sku-redeem", { code, holder: payHolder(), chartKey: chartKey || null, confirm });
+      if (j.code.state === "new") {
+        if (j.code.sku === "yearBook" && paidReg?.chart && !CATALOG.yearBook.ages.includes(ageBand(paidReg.chart.birthYear, paidReg.chart.currentYear))) setErr("这张盘还没有年书，这个码可以留给另一张盘。");
+        else setAsk({ ...j.code, code });
+      } else {
+        setAsk(null);
+        setFound({ ...j.order, byCode: true, kicked: j.kicked || 0 });
+        if (j.mine) applyMine(j.mine);
+        if (j.order.status === "paid") { if (confirm) track("opened"); if (paidReg) await paidReg.load(); }
+      }
+    } catch (e) { setAsk(null); setErr(e.message || "没有查到"); }
     setBusy(false);
   };
+  // 兑换前给人看的是哪张盘：出生年、性别、四柱。不知道时辰的盘没有时柱
+  const chartLine = (c) => c && [`${c.birthYear} 年生`, c.sex, ["year", "month", "day", "hour"].map((k) => c.pillars[k] && c.pillars[k].gan + c.pillars[k].zhi).filter(Boolean).join(" ")].join(" · ");
   const pay = async () => {
     if (!slip) return;
     setBusy(true); setErr(null);
@@ -692,7 +729,7 @@ function BuyDialog() {
     try { await accountApi("sku-email", { holder: payHolder(), email: mail }); setMailOk(true); }
     catch (e) { setErr(e.message); }
   };
-  const openFind = () => { setFind(true); setErr(null); setFound(null); setTip(null); };
+  const openFind = () => { setFind(true); setErr(null); setFound(null); setAsk(null); setTip(null); };
   const copyId = async () => {
     try { await navigator.clipboard.writeText(slip.id); setTip(done ? "已复制。换设备时用它找回订单" : "已复制。付款备注里也填这个号"); }
     catch { setTip("没复制上。按住订单号，自己复制留着"); }
@@ -703,14 +740,21 @@ function BuyDialog() {
   const fen = slip?.fen ?? (sku.early ? priceOf("yearBook", { second: bookSecond() }) : upgradable(pick) ? upFen(pick) : sku.fen);
   return html`<div className=${"buy-dlg" + (done ? " is-done" : "")}>
     <div className="buy-ss" style=${maskStyle("shanshui-card.webp", "right top")} aria-hidden="true"></div>
-    <h2 className="acct-title">${find ? "找回订单" : step === 1 ? "定价" : done ? "已开通" : (direct ? (SKUS[o.id].pay || "付款") : "付款")}</h2>
+    <h2 className="acct-title">${find ? "兑换或找回" : step === 1 ? "定价" : done ? "已开通" : (direct ? (SKUS[o.id].pay || "付款") : "付款")}</h2>
     <div className=${"bu-panel bu-" + dir} key=${find ? "find" : step}>
       ${find ? html`<div className="pay-find">
-        <${Input} autoFocus value=${q} placeholder="订单号" aria-label="订单号" maxLength=${32} onChange=${(e) => setQ(e.target.value)} onPressEnter=${() => { if (!busy) look(); }} />
+        ${o.out && !found && html`<p className="cap" role="status">这台设备已经退出：同时最多 ${DEVICES} 台设备能看。可以用订单号或兑换码找回。</p>`}
+        <${Input} autoFocus value=${q} placeholder="兑换码或订单号" aria-label="兑换码或订单号" autoComplete="off" autoCapitalize="characters" spellCheck=${false} maxLength=${32} disabled=${!!ask || found?.status === "paid"} onChange=${(e) => { setQ(e.target.value); setAsk(null); }} onPressEnter=${() => { if (!busy && !ask) look(); }} />
+        ${ask && html`<div className="bu-sum" role="status">
+          <span><b>${ask.name}</b>${ask.chart && html`<span className="cap">${chartLine(paidReg?.chart)}</span>`}</span>
+        </div>`}
+        ${ask?.credit > 0 && html`<p className="cap">这张盘在网站上补差价是 ${yuan(ask.fen - ask.credit)}，这个码可以留给另一张盘。</p>`}
+        ${ask?.gift && html`<p className="cap">年会员可以领一本年书，不用兑换这个码。</p>`}
         ${found && html`<div className="bu-sum" role="status">
           <span><b>${found.name}</b><span className="cap">${orderState(found)}</span></span>
-          <b className="acct-amount">${yuan(found.fen)}</b>
+          ${!found.byCode && html`<b className="acct-amount">${yuan(found.fen)}</b>`}
         </div>`}
+        ${found?.status === "paid" && html`<p className="cap" role=${found.kicked ? "status" : undefined}>${found.kicked ? "最早打开的那台设备已经退出。" : ""}换设备时，用${found.byCode ? "兑换码" : "订单号"}找回。同时最多 ${DEVICES} 台设备能看。</p>`}
       </div>` : step === 1 ? html`<${React.Fragment}>
         ${cancelled && html`<p className="cap" role="status">${cancelled}</p>`}
         <${Segmented} block value=${tab} onChange=${switchTab} options=${[{ label: "会员", value: "member" }, { label: "单次", value: "once" }]} />
@@ -742,7 +786,7 @@ function BuyDialog() {
           <button type="button" className="pay-oid-num" onClick=${copyId}>${slip.id}</button>
           <${Bu} variant="ghost" size="xs" onClick=${copyId}>复制<//>
         </div>`}
-        ${done && slip && html`<p className="cap">换设备时，用订单号找回。</p>`}
+        ${done && slip && html`<p className="cap">换设备时，用订单号找回。同时最多 ${DEVICES} 台设备能看。</p>`}
         ${!done && !slip && html`<p className="cap">${err ? "订单号没出来" : "正在生成订单号"}</p>`}
         ${tip && html`<p className="cap" role="status">${tip}</p>`}
         ${waiting && html`<p className="cap" role="status">每天 8:00–22:00 核对，到账后这里会自动开通。</p>`}
@@ -758,19 +802,21 @@ function BuyDialog() {
       ${err && html`<${Alert} type="error" message=${err} showIcon />`}
       <div className="bu-bar">
         ${find
-          ? html`<${Bu} variant="ghost" disabled=${busy} onClick=${() => { setFind(false); setErr(null); }}>返回<//>`
+          ? html`<${Bu} variant="ghost" disabled=${busy} onClick=${() => { if (ask) { setAsk(null); setErr(null); } else { setFind(false); setErr(null); } }}>返回<//>`
           : step === 2 && slip && !done && !waiting
             ? html`<${Bu} variant="ghost" disabled=${busy} onClick=${cancel}>${arm ? "再点一次，确认取消" : "取消订单"}<//>`
             : !slip && step === 2 && !busy && err
               ? html`<${Bu} variant="ghost" onClick=${() => setSlipTry((n) => n + 1)}>再试一次<//>`
               : step === 1
-                ? html`<${Bu} variant="ghost" size="small" onClick=${openFind}>找回订单<//>`
+                ? html`<${Bu} variant="ghost" size="small" onClick=${openFind}>兑换或找回<//>`
                 : html`<span></span>`}
         <span className="bu-bar-gap"></span>
         ${find
           ? found?.status === "paid"
             ? html`<${Bu} variant="primary" onClick=${finish}>好<//>`
-            : html`<${Bu} variant="primary" loading=${busy} disabled=${!q.trim()} onClick=${look}>找回<//>`
+            : ask
+              ? html`<${Bu} variant="primary" loading=${busy} onClick=${() => redeem(ask.code, true)}>${ask.chart ? "兑换到这张盘" : "兑换"}<//>`
+              : html`<${Bu} variant="primary" loading=${busy} disabled=${!q.trim()} onClick=${look}>确定<//>`
           : step === 1
           ? html`<${Bu} variant="primary" after=${have(pick) ? undefined : "right"} disabled=${have(pick)} onClick=${() => { if (!have(pick)) { setCancelled(null); go(2); } }}>${have(pick) ? "已有" : "确认"}<//>`
           : done

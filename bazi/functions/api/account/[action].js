@@ -7,6 +7,7 @@ import {
   sendCode, useCode, createOrder, grantOrder, revokeOrder, claimOrder, cancelOrder, pendingOrders, findOrder, clientIp, overLimit, accountView, sameSecret, recordInvite, redeemInvite,
 } from "../../../paid/account.js";
 import { createSkuOrder, claimSkuOrder, cancelSkuOrder, skuStatus, pendingSkuOrders, findSkuOrder, grantSkuOrder, closeSkuOrder, normSkuId, lookupSkuOrder, skuMine, spendSlot, spendBookGift, saveSkuEmail, skuGrantInfo, mailGranted, askLink, resetDevices } from "../../../paid/sku-pay.js";
+import { redeemCode, makeCodes, findCode, voidCodes, codeStats } from "../../../paid/redeem.js";
 import { originOkFor, corsHeaders } from "../../../server/origin.js";
 
 const MAX_BODY = 2048;
@@ -200,6 +201,19 @@ async function handle(ctx) {
   try { body = JSON.parse(text); } catch { return reply(400, { error: "格式不对" }); }
   if (!body || typeof body !== "object") return reply(400, { error: "格式不对" });
 
+  // 兑换码的后台（tools/codes.mjs）：生成、查、作废、对账。凭开通用的同一个口令
+  if (action === "code-make" || action === "code-find" || action === "code-void" || action === "code-stats") {
+    const token = (request.headers.get("authorization") || "").replace(/^Bearer /, "");
+    if (!env.DB) return reply(403, { error: "口令不对" });
+    if (await overLimit(env, "admin", clientIp(request), 120)) return reply(429, { error: SLOW });
+    if (!(await sameSecret(token, env.ADMIN_TOKEN))) return reply(403, { error: "口令不对" });
+    if (action === "code-find") {
+      const found = await findCode(env, body.code);
+      return found ? reply(200, { code: found }) : reply(404, { error: "没有这个兑换码" });
+    }
+    const r = action === "code-make" ? await makeCodes(env, body) : action === "code-void" ? await voidCodes(env, body) : await codeStats(env);
+    return r.error ? reply(r.status || 400, { error: r.error }) : reply(200, r);
+  }
   // 人工开通（admin.html 或命令行）：凭口令，所以不看来源
   if (action === "grant" || action === "revoke" || action === "admin-orders" || action === "admin-order" || action === "reset-devices") {
     const token = (request.headers.get("authorization") || "").replace(/^Bearer /, "");
@@ -237,13 +251,14 @@ async function handle(ctx) {
     }
     return reply(200, { granted: await grantOrder(env, id) });
   }
-  if (action === "sku-order" || action === "sku-paid" || action === "sku-cancel" || action === "sku-status" || action === "sku-lookup" || action === "sku-mine" || action === "sku-slot" || action === "sku-gift" || action === "sku-email") {
+  if (action === "sku-order" || action === "sku-paid" || action === "sku-cancel" || action === "sku-status" || action === "sku-lookup" || action === "sku-mine" || action === "sku-slot" || action === "sku-gift" || action === "sku-email" || action === "sku-redeem") {
     if (!originOkFor(request, env)) return reply(403, { error: "来源不对" });
     if (!env.DB) return reply(503, { error: "暂时下不了单" });
     // 等核对的网页会一直查 sku-status；同一个 IP 后面常有很多人（手机网络），所以给得宽
-    const room = action === "sku-lookup" ? 30 : action === "sku-status" ? 600 : action === "sku-mine" ? 120 : 20;
+    // 兑换每次要问两回（先看是什么，再确认）；校验位挡住了打错的码，猜中一个码要试上亿次，30 次足够防猜
+    const room = action === "sku-lookup" || action === "sku-redeem" ? 30 : action === "sku-status" ? 600 : action === "sku-mine" ? 120 : 20;
     if (await overLimit(env, action, clientIp(request) || "local", room)) return reply(429, { error: SLOW });
-    const run = action === "sku-order" ? createSkuOrder : action === "sku-paid" ? claimSkuOrder : action === "sku-cancel" ? cancelSkuOrder : action === "sku-lookup" ? lookupSkuOrder : action === "sku-mine" ? skuMine : action === "sku-slot" ? spendSlot : action === "sku-gift" ? spendBookGift : action === "sku-email" ? saveSkuEmail : skuStatus;
+    const run = action === "sku-order" ? createSkuOrder : action === "sku-paid" ? claimSkuOrder : action === "sku-cancel" ? cancelSkuOrder : action === "sku-lookup" ? lookupSkuOrder : action === "sku-mine" ? skuMine : action === "sku-slot" ? spendSlot : action === "sku-gift" ? spendBookGift : action === "sku-email" ? saveSkuEmail : action === "sku-redeem" ? redeemCode : skuStatus;
     const r = await run(env, body);
     if (r.order?.claimedAt && r.order.status === "pending" && action !== "sku-lookup") r.order.ask = await askLink(env, r.order.id);
     return r.error ? reply(r.status || 400, { error: r.error }) : reply(200, r);

@@ -3,7 +3,7 @@
 // 每台浏览器有自己的凭证，服务器只存摘要。换设备时凭订单号认领同一组购买，不用再买一次。
 import { overLimit } from "./account.js";
 import { allocOrderId, normOrderId } from "./order-id.js";
-import { CATALOG, LEGACY, LADDER, priceOf, saleOpen } from "../engine/catalog.js";
+import { CATALOG, LEGACY, LADDER, DEVICES, priceOf, saleOpen } from "../engine/catalog.js";
 
 export const SKU_PACKS = Object.fromEntries(Object.entries(CATALOG).map(([id, p]) => [id, { name: p.name, fen: p.fen, member: !!p.days, slots: p.slots }]));
 
@@ -13,11 +13,11 @@ const FAMILY_SQL = Object.keys(SKU_PACKS).filter((k) => SKU_PACKS[k].slots).map(
 const MEMBER_SQL = Object.keys(MEMBER_DAYS).map((k) => `'${k}'`).join(", ");
 const iso = (t = Date.now()) => new Date(t).toISOString();
 const sha256 = async (text) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, "0")).join("");
-const holderOk = (h) => typeof h === "string" && /^[0-9a-f]{32}$/.test(h);
-const keyOk = (k) => k == null || k === "" || (typeof k === "string" && /^[0-9a-f]{64}$/.test(k));
+export const holderOk = (h) => typeof h === "string" && /^[0-9a-f]{32}$/.test(h);
+export const keyOk = (k) => k == null || k === "" || (typeof k === "string" && /^[0-9a-f]{64}$/.test(k));
 
 // 这台浏览器认的是哪一组购买。没认领过，就是它自己下的那组。
-async function holderPurse(env, holder) {
+export async function holderPurse(env, holder) {
   if (!holderOk(holder)) return null;
   const hash = await sha256(holder);
   const link = await env.DB.prepare("SELECT purse FROM sku_links WHERE holder_hash = ?").bind(hash).first();
@@ -44,23 +44,82 @@ function memberState(rows, now = Date.now()) {
   return { until, sku, start, id, old };
 }
 
+// 把一组购买（订单、家人包用掉的名额、留的邮箱）从 from 搬到 to。并组和换组名都用它。
+const movePurse = (env, from, to) => [
+  env.DB.prepare("UPDATE sku_orders SET holder_hash = ? WHERE holder_hash = ?").bind(to, from),
+  env.DB.prepare("INSERT INTO sku_slots (holder_hash, chart_key, order_id, created_at) SELECT ?, chart_key, order_id, created_at FROM sku_slots WHERE holder_hash = ? ON CONFLICT(holder_hash, chart_key) DO NOTHING").bind(to, from),
+  env.DB.prepare("DELETE FROM sku_slots WHERE holder_hash = ?").bind(from),
+  env.DB.prepare("INSERT INTO sku_contacts (holder_hash, email, created_at, updated_at) SELECT ?, email, created_at, updated_at FROM sku_contacts WHERE holder_hash = ? ON CONFLICT(holder_hash) DO NOTHING").bind(to, from),
+  env.DB.prepare("DELETE FROM sku_contacts WHERE holder_hash = ?").bind(from),
+];
+
 // 凭一张已开通的订单，把这台设备并进那一组。原来的设备还能看，之后两边新买的也在一起。
 async function joinPurse(env, who, orderPurse) {
   if (!who || who.purse === orderPurse) return;
   await env.DB.batch([
     env.DB.prepare("INSERT INTO sku_links (holder_hash, purse) VALUES (?, ?) ON CONFLICT(holder_hash) DO UPDATE SET purse = excluded.purse").bind(who.purse, orderPurse),
-    env.DB.prepare("UPDATE sku_orders SET holder_hash = ? WHERE holder_hash = ?").bind(orderPurse, who.purse),
-    env.DB.prepare("INSERT INTO sku_slots (holder_hash, chart_key, order_id, created_at) SELECT ?, chart_key, order_id, created_at FROM sku_slots WHERE holder_hash = ? ON CONFLICT(holder_hash, chart_key) DO NOTHING").bind(orderPurse, who.purse),
-    env.DB.prepare("DELETE FROM sku_slots WHERE holder_hash = ?").bind(who.purse),
-    env.DB.prepare("INSERT INTO sku_contacts (holder_hash, email, created_at, updated_at) SELECT ?, email, created_at, updated_at FROM sku_contacts WHERE holder_hash = ? ON CONFLICT(holder_hash) DO NOTHING").bind(orderPurse, who.purse),
-    env.DB.prepare("DELETE FROM sku_contacts WHERE holder_hash = ?").bind(who.purse),
+    ...movePurse(env, who.purse, orderPurse),
     env.DB.prepare("UPDATE sku_links SET purse = ? WHERE purse = ?").bind(orderPurse, who.purse),
   ]);
+  await seatSafe(() => env.DB.prepare("UPDATE sku_seats SET purse = ? WHERE purse = ? AND out_at IS NULL").bind(orderPurse, who.purse).run());
+}
+// sku_seats 是 0022 加的。线上忘了跑迁移时不能连找回都坏掉：设备数先不限，照常并进来
+async function seatSafe(fn, fallback) {
+  try { return await fn(); } catch (e) { console.error("设备记录没写上，先放行", String(e).slice(0, 120)); return fallback; }
+}
+
+// ---- 一组购买同时最多在 DEVICE_MAX 台设备上看 ----
+// 一组里的设备：下单的那台（它的摘要就是组名），加上凭订单号、兑换码并进来的（sku_links）。
+// 新设备并进来超过上限时，最早打开的那台退出，不用人工清。退出的设备要看，再输一次订单号或兑换码，
+// 这时又会顶掉另一台。几个人轮流共用一张订单会一直互相顶掉；另外每张订单每天最多并进 SEAT_DAY 次（按订单号算，组名会变）。
+// 每台设备什么时候并进来的记在 sku_seats；没有记录的老设备算最早的，下单那台按第一张订单的时间算。
+// 下单那台要退出时，组名换成留下的那台设备，下单那台就只剩它自己的空组（renamePurse）。
+export const DEVICE_MAX = DEVICES;
+export const SEAT_DAY = 4;
+
+async function seatsOf(env, purse) {
+  const [links, seats, first] = await Promise.all([
+    env.DB.prepare("SELECT holder_hash FROM sku_links WHERE purse = ? AND holder_hash <> ?").bind(purse, purse).all(),
+    env.DB.prepare("SELECT holder_hash, at FROM sku_seats WHERE purse = ? AND out_at IS NULL").bind(purse).all(),
+    env.DB.prepare("SELECT MIN(created_at) AS at FROM sku_orders WHERE holder_hash = ?").bind(purse).first(),
+  ]);
+  const at = new Map(seats.results.map((r) => [r.holder_hash, r.at]));
+  const owner = { hash: purse, at: at.get(purse) || first?.at || "" };
+  return [owner, ...links.results.map((r) => ({ hash: r.holder_hash, at: at.get(r.holder_hash) || "" }))];
+}
+
+async function renamePurse(env, from, to) {
+  await env.DB.batch([
+    ...movePurse(env, from, to),
+    env.DB.prepare("DELETE FROM sku_links WHERE holder_hash = ?").bind(to),
+    env.DB.prepare("UPDATE sku_links SET purse = ? WHERE purse = ?").bind(to, from),
+    env.DB.prepare("UPDATE sku_seats SET purse = ? WHERE purse = ? AND out_at IS NULL").bind(to, from),
+  ]);
+}
+
+// 这台设备坐进 purse 这一组；超出上限就让最早的退出。返回最后的组名（下单那台退出时会变）和退出了几台。
+async function takeSeat(env, hash, purse) {
+  const t = iso();
+  await env.DB.prepare("INSERT INTO sku_seats (holder_hash, purse, at, out_at) VALUES (?, ?, ?, NULL) ON CONFLICT(holder_hash) DO UPDATE SET purse = excluded.purse, at = excluded.at, out_at = NULL").bind(hash, purse, t).run();
+  const all = await seatsOf(env, purse);
+  const out = all.filter((d) => d.hash !== hash).sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(0, Math.max(0, all.length - DEVICE_MAX));
+  let group = purse;
+  for (const d of out) {
+    if (d.hash === group) {
+      const stay = all.find((x) => x.hash !== group && !out.includes(x)) || { hash };
+      await renamePurse(env, group, stay.hash);
+      group = stay.hash;
+    } else {
+      await env.DB.prepare("DELETE FROM sku_links WHERE holder_hash = ?").bind(d.hash).run();
+    }
+    await env.DB.prepare("INSERT INTO sku_seats (holder_hash, purse, at, out_at) VALUES (?, ?, ?, ?) ON CONFLICT(holder_hash) DO UPDATE SET purse = excluded.purse, out_at = excluded.out_at").bind(d.hash, group, d.at || t, t).run();
+  }
+  return { purse: group, kicked: out.length };
 }
 
 export const normSkuId = normOrderId;
 
-const view = (row) => {
+export const view = (row) => {
   const pack = SKU_PACKS[row.sku] || {};
   return {
     id: row.id, sku: row.sku, name: pack.name || row.sku, fen: row.amount_fen, member: !!pack.member,
@@ -233,7 +292,9 @@ export async function skuMine(env, { holder } = {}) {
   const tierName = { month: "month", yearMember: "year" };
   const tier = mem.until > Date.now() && mem.sku ? (mem.old ? "monthOld" : tierName[mem.sku] || "") : "";
   const slotsTotal = results.reduce((n, r) => n + (SKU_PACKS[r.sku]?.slots || 0), 0);
-  return { mine: { memberUntil: mem.until, tier, slotsLeft: Math.max(0, slotsTotal - used.results.length), slotsTotal, charts, pairs, bookGift: bookGiftLeft(results) } };
+  // 这台设备因为别的设备并进来而退出了：页面上告诉一次怎么找回。自己又买了东西就不用再说
+  const seat = results.length ? null : await seatSafe(() => env.DB.prepare("SELECT out_at FROM sku_seats WHERE holder_hash = ?").bind(who.hash).first(), null);
+  return { mine: { memberUntil: mem.until, tier, slotsLeft: Math.max(0, slotsTotal - used.results.length), slotsTotal, charts, pairs, bookGift: bookGiftLeft(results), outAt: seat?.out_at || null } };
 }
 
 // ¥298 年会员含本人年书一本，用的时候选哪张盘。同一账号只送一次；领到的是一张 0 元的已开通订单。
@@ -310,20 +371,17 @@ export async function trialOpen(env, holder, ip) {
   } catch (e) { console.error("试用天数没查到，先放行", String(e).slice(0, 120)); return { ok: true }; }
 }
 
-// 一组购买最多在几台设备上看：下单的那台，加上凭订单号并进来的。
-// 订单号会出现在付款备注、邮件和截图里，没有上限的话一张订单号能分给任意多人。
-// 清过浏览器数据的旧设备也占一台。满了由人工清：POST /api/account/reset-devices。
-export const DEVICE_MAX = 5;
-
 // 有新设备并进来时，给付款时留的邮箱发一封提醒。没留邮箱就不发；发不出去不影响找回。
-async function mailJoined(env, purse, orderId) {
+// 用兑换码找回时不写码本身：邮件可能被别人看到，码和订单号一样能拿来找回。
+async function mailJoined(env, purse, orderId, kicked) {
   const row = await env.DB.prepare("SELECT email FROM sku_contacts WHERE holder_hash = ?").bind(purse).first();
   if (!row?.email) return false;
   const text = `你好，
 
-刚才有一台新设备用订单号 ${orderId} 找回了你在白话命书（bazi.tingmoon.com）买的内容。
+刚才有一台新设备找回了你在白话命书（bazi.tingmoon.com）买的内容，订单号 ${orderId}。
+同时最多 ${DEVICE_MAX} 台设备能看。${kicked ? "最早打开的那台已经退出，回到那台可以再用订单号或兑换码找回。" : ""}
 是你本人的话，不用理会这封邮件。
-不是你的话，把订单号发给我，我会把其他设备清掉。
+不是你的话，把订单号发给我。
 
 白话命书 · 临听月`;
   if (env.MAIL_DEV === "1") { console.log(`[本机找回提醒] ${row.email}：${orderId}`); return true; }
@@ -338,32 +396,37 @@ async function mailJoined(env, purse, orderId) {
 }
 
 // 人工清设备：只留下单的那一台，其余凭订单号并进来的都要重新找回。
+// 设备自己会顶掉最早的那台，这个只在怀疑订单号被人拿去用时清一次。
 export async function resetDevices(env, orderId) {
   const id = normSkuId(orderId);
   const row = id && await env.DB.prepare("SELECT holder_hash FROM sku_orders WHERE id = ?").bind(id).first();
   if (!row) return null;
+  const t = iso();
+  await seatSafe(() => env.DB.prepare("UPDATE sku_seats SET out_at = ? WHERE holder_hash IN (SELECT holder_hash FROM sku_links WHERE purse = ?)").bind(t, row.holder_hash).run());
   const r = await env.DB.prepare("DELETE FROM sku_links WHERE purse = ?").bind(row.holder_hash).run();
   return { reset: true, removed: r.meta.changes };
 }
 
 // 订单号就是换设备的收据。查得到状态；已经开通的，把这台设备认进那一组购买。
+// 超过 DEVICE_MAX 台时最早打开的那台退出（takeSeat），kicked 告诉页面退出了几台。
 export async function lookupSkuOrder(env, { id, holder }) {
   const oid = normSkuId(id);
   if (!oid || !holderOk(holder)) return { status: 400, error: "格式不对" };
   const row = await env.DB.prepare("SELECT id, sku, amount_fen, chart_key, holder_hash, status, claimed_at, paid_at FROM sku_orders WHERE id = ?").bind(oid).first();
   if (!row) return { status: 404, error: "没有这张订单" };
+  let kicked = 0;
   if (row.status === "paid") {
     const who = await holderPurse(env, holder);
     if (who.purse !== row.holder_hash) {
-      // 两组各有一台下单的设备，再加上各自并进来的
-      const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM sku_links WHERE purse IN (?, ?)").bind(row.holder_hash, who.purse).first();
-      if (n + 2 > DEVICE_MAX) return { status: 409, error: `这张订单已经在 ${DEVICE_MAX} 台设备上找回过了。要换设备，把订单号发给我` };
+      if (await overLimit(env, "seat-join", row.id, SEAT_DAY, DAY)) return { status: 409, error: `今天已经换了 ${SEAT_DAY} 次设备，明天可以再换。着急的话，把订单号发给我。` };
       await joinPurse(env, who, row.holder_hash);
-      await mailJoined(env, row.holder_hash, row.id);
+      const seat = await seatSafe(() => takeSeat(env, who.hash, row.holder_hash), { purse: row.holder_hash, kicked: 0 });
+      kicked = seat.kicked;
+      await mailJoined(env, seat.purse, row.id, kicked);
     }
   }
   const mine = await skuMine(env, { holder });
-  return mine.error ? mine : { order: view(row), mine: mine.mine };
+  return mine.error ? mine : { order: view(row), mine: mine.mine, kicked };
 }
 
 export async function findSkuOrder(env, orderId) {

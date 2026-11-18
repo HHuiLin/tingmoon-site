@@ -6,7 +6,7 @@ import { Miniflare } from "miniflare";
 import { onRequest } from "../functions/api/account/[action].js";
 import { onRequestPost as contentPost } from "../functions/api/content/[module].js";
 import { onRequestPost as funnelPost } from "../functions/api/funnel.js";
-import { SKU_PACKS, holderHasPaid, priceNote } from "../paid/sku-pay.js";
+import { SKU_PACKS, holderHasPaid, priceNote, DEVICE_MAX, SEAT_DAY } from "../paid/sku-pay.js";
 import { CATALOG } from "../engine/catalog.js";
 import { ORDER_RE, allocOrderId, randomOrderId } from "../paid/order-id.js";
 import { chartKeyOf } from "../paid/entitlement.js";
@@ -39,7 +39,7 @@ const chart = "a".repeat(64);
 
 const src = readFileSync(join(root, "src/ui/15-buy.js"), "utf8");
 ok("页面和服务器共用一份价目", src.includes("const SKUS = CATALOG") && Object.entries(SKU_PACKS).every(([id, p]) => CATALOG[id].fen === p.fen && CATALOG[id].name === p.name));
-ok("定价里可以查订单", src.includes("找回订单") && src.includes("sku-lookup") && src.includes("sku-mine") && src.includes("换设备时，用订单号找回。"));
+ok("定价里可以查订单", src.includes("兑换或找回") && src.includes("sku-lookup") && src.includes("sku-mine") && src.includes("换设备时，用订单号找回。同时最多 ${DEVICES} 台设备能看。"));
 // 付款后等核对：关掉窗口、关掉网页再打开，开通后都要看到“已开通”那一屏
 ok("等核对的单存在浏览器里，可以同时等几张", src.includes("localStorage.setItem(PAY_WAIT") && src.includes("const waitAdd") && !src.includes("sessionStorage.setItem(PAY_WAIT"));
 ok("窗口关着时开通，打开窗口停在已开通", readFileSync(join(root, "src/ui/10-account.js"), "utf8").includes("onPaidShow((order) => setOffer((cur) => cur || { id: order.sku, done: order }))") && src.includes('setPhase(shown ? "done" : "idle")'));
@@ -146,20 +146,33 @@ const decadeId = (await hit("sku-order", { sku: "decade", holder: other, chartKe
 ok("换设备之后新买的，原来的设备也能认", (await hit("grant", { orderId: decadeId }, { auth: env.ADMIN_TOKEN })).json.granted === true && await holderHasPaid({ DB }, holder, ["decade"], [mine]));
 const bookId = (await hit("sku-order", { sku: "book", holder: phone, chartKey: mine }, { e: { DB } })).json.order.id;
 await hit("grant", { orderId: bookId }, { auth: env.ADMIN_TOKEN });
-ok("两台各自买过，查出对方的单之后两边都能看", (await hit("sku-lookup", { id: themeId, holder: phone })).json.order?.status === "paid" && await holderHasPaid({ DB }, phone, ["themes"], [mine]) && await holderHasPaid({ DB }, holder, ["book"], [mine]));
-// 一张订单最多在 5 台设备上找回：下单的一台加并进来的。这时已有 holder、other、phone 三台
+// 同一组购买同时最多 DEVICE_MAX 台。这时 holder（下单）和 other 两台在组里；phone 自己买过全部大运
+const third = await hit("sku-lookup", { id: themeId, holder: phone });
+ok("第三台找回：两组并在一起，最早打开的下单那台退出", third.json.order?.status === "paid" && third.json.kicked === 1 && await holderHasPaid({ DB }, phone, ["themes"], [mine]) && await holderHasPaid({ DB }, other, ["book"], [mine]) && !(await holderHasPaid({ DB }, holder, ["themes"], [mine])));
+ok("退出的设备打开页面时知道自己退出了，组里的不会", typeof (await hit("sku-mine", { holder })).json.mine?.outAt === "string" && (await hit("sku-mine", { holder: phone })).json.mine?.outAt === null);
+const back = await hit("sku-lookup", { id: themeId, holder });
+ok("退出的设备再输订单号能回来，顶掉另一台最早的", back.json.kicked === 1 && await holderHasPaid({ DB }, holder, ["themes"], [mine]) && await holderHasPaid({ DB }, holder, ["book"], [mine]) && !(await holderHasPaid({ DB }, other, ["themes"], [mine])) && await holderHasPaid({ DB }, phone, ["themes"], [mine]));
+ok("回来以后不再提示退出", (await hit("sku-mine", { holder })).json.mine?.outAt === null);
+ok("已经在组里的设备再查一次，不顶掉谁", (await hit("sku-lookup", { id: themeId, holder: phone })).json.kicked === 0 && await holderHasPaid({ DB }, holder, ["themes"], [mine]));
+const seeing = (await Promise.all([holder, other, phone].map((h) => holderHasPaid({ DB }, h, ["themes"], [mine])))).filter(Boolean).length;
+ok(`任何时候最多 ${DEVICE_MAX} 台能看`, DEVICE_MAX === 2 && seeing === DEVICE_MAX);
+const acctSrc = readFileSync(join(root, "src/ui/10-account.js"), "utf8");
+const legal = readFileSync(join(root, "legal.html"), "utf8");
+ok("退出的设备打开网页时，弹出“兑换或找回”并说明原因", src.includes("这台设备已经退出：同时最多 ${DEVICES} 台设备能看。可以用订单号或兑换码找回。") && acctSrc.includes('onOutShow(() => setOffer((cur) => cur || { id: "catalog", out: true }))') && src.includes("setFind(!!o?.out)"));
+ok("找回时顶掉了别的设备，页面上说一句", src.includes("最早打开的那台设备已经退出。"));
+ok("条款里的设备数和代码一致", legal.includes(`同时最多 ${DEVICE_MAX} 台设备能看`) && legal.includes(`每天最多换 ${SEAT_DAY} 次设备`) && !legal.includes("5 台设备"));
+// 每张订单每天最多并进 SEAT_DAY 次；人工清设备。用另一张订单，不动上面这一组
 const dev = (n) => String(n).repeat(32);
-ok("第四、第五台还能找回", (await hit("sku-lookup", { id: themeId, holder: dev(4) })).status === 200 && (await hit("sku-lookup", { id: themeId, holder: dev(5) })).status === 200);
-const sixth = await hit("sku-lookup", { id: themeId, holder: dev(6) });
-ok("第六台找不回，回固定代码", sixth.status === 409 && sixth.json.code === "device_limit" && !(await holderHasPaid({ DB }, dev(6), ["themes"], [mine])));
-ok("已经并进来的设备再查一次不受影响", (await hit("sku-lookup", { id: themeId, holder: dev(5) })).status === 200 && await holderHasPaid({ DB }, dev(5), ["themes"], [mine]));
-ok("清设备要口令", (await hit("reset-devices", { orderId: themeId })).status === 403);
-const wiped = await hit("reset-devices", { orderId: themeId }, { auth: env.ADMIN_TOKEN });
-ok("人工清设备后，并进来的设备看不到，要重新找回", wiped.json.reset === true && wiped.json.removed >= 4 && !(await holderHasPaid({ DB }, dev(5), ["themes"], [mine])));
-ok("清完第六台能找回", (await hit("sku-lookup", { id: themeId, holder: dev(6) })).status === 200 && await holderHasPaid({ DB }, dev(6), ["themes"], [mine]));
-// 后面的检查还用 other 和 phone，把它们认回来
-await hit("sku-lookup", { id: themeId, holder: other });
-await hit("sku-lookup", { id: themeId, holder: phone });
+// 直接写一张已开通的单：下单接口每个来源每小时有次数上限，上面的用例已经用满
+const capId = "TM" + "CAP".repeat(4);
+await DB.prepare("INSERT INTO sku_orders (id, holder_hash, sku, amount_fen, chart_key, status, created_at, paid_at) VALUES (?, ?, 'plate', 990, ?, 'paid', ?, ?)").bind(capId, [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(dev(1))))].map((b) => b.toString(16).padStart(2, "0")).join(""), mine, new Date().toISOString(), new Date().toISOString()).run();
+for (let n = 2; n < 2 + SEAT_DAY; n++) await hit("sku-lookup", { id: capId, holder: dev(n) });
+const tooMany = await hit("sku-lookup", { id: capId, holder: dev(9) });
+ok("一天里换设备太多次，回固定代码", tooMany.status === 409 && tooMany.json.code === "device_limit" && !(await holderHasPaid({ DB }, dev(9), ["plate"], [mine])));
+ok("清设备要口令", (await hit("reset-devices", { orderId: capId })).status === 403);
+const wiped = await hit("reset-devices", { orderId: capId }, { auth: env.ADMIN_TOKEN });
+const leftCap = (await Promise.all([1, 2, 3, 4, 5].map((n) => holderHasPaid({ DB }, dev(n), ["plate"], [mine])))).filter(Boolean).length;
+ok("人工清设备后只剩一台，其余要重新找回", wiped.json.reset === true && wiped.json.removed === 1 && leftCap === 1);
 const bag = await hit("sku-mine", { holder });
 ok("打开页面能对上已经开通的", bag.json.mine?.charts?.[mine]?.themes === 1 && bag.json.mine?.charts?.[mine]?.book === 1);
 const expH = "ef".repeat(16);

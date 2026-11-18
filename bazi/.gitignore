@@ -6,3 +6,7 @@ dist/
 .wrangler/
 
 share/alipay-qr.*
+
+# 兑换码原文（tools/codes.mjs 生成），不要提交
+*.codes.txt
+*.codes.csv

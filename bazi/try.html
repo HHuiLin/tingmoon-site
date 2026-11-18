@@ -1500,7 +1500,7 @@ async function loadEngine() {
   }
 }
 const {
-  CATALOG, OPEN_BY, opensWith, saleOpen, priceOf, TERMS, MEMBER_PERKS, paiPan, CITIES, REGIONS, GAN, ZHI, lunarToSolar, removeChinaDst,
+  CATALOG, OPEN_BY, opensWith, saleOpen, priceOf, normCode, showCode, DEVICES, TERMS, MEMBER_PERKS, paiPan, CITIES, REGIONS, GAN, ZHI, lunarToSolar, removeChinaDst,
   buildReport, ganEl, zhiEl, ELEMENTS, SHENG, KE, SHENG_PICTURE, KE_PICTURE,
   themesFree, THEMES, gzGods, chongWith, comfortFree, godVoices, SCENE_ASK, SCENE_KEYS, ageBand,
   pairMatch, repOfChart, VOICES, PAIR_RELATIONS, shishenOf, CANGGAN, liuyueOf, monthIndexAt, luckRelations, liunianGz,
@@ -1657,6 +1657,11 @@ function useAccountState() {
   useEffect(() => {
     onPaidShow((order) => setOffer((cur) => cur || { id: order.sku, done: order }));
     return () => onPaidShow(null);
+  }, []);
+  // 这台设备被新找回的设备顶掉了：打开“兑换或找回”，说怎么找回（15-buy.js 的 applyMine）
+  useEffect(() => {
+    onOutShow(() => setOffer((cur) => cur || { id: "catalog", out: true }));
+    return () => onOutShow(null);
   }, []);
   // 买额度先不做。地址上带着 ?mai=1 时只把参数去掉，不弹登录
   useEffect(() => {
@@ -1817,7 +1822,16 @@ function applyMine(mine) {
   const charts = mine.charts && typeof mine.charts === "object" ? mine.charts : {};
   const pairs = mine.pairs && typeof mine.pairs === "object" ? mine.pairs : {};
   ownWrite({ memberUntil: Number(mine.memberUntil) || 0, tier: mine.tier || "", slotsLeft: Number(mine.slotsLeft) || 0, slotsTotal: Number(mine.slotsTotal) || 0, charts, pairs, bookGift: !!mine.bookGift });
+  // 这台设备因为别的设备找回而退出了（同时最多 DEVICES 台）：打开一次“兑换或找回”，说清楚怎么回来。同一次退出只说一次
+  if (typeof mine.outAt === "string" && outShow) {
+    let seen = null;
+    try { seen = localStorage.getItem(OUT_SEEN); localStorage.setItem(OUT_SEEN, mine.outAt); } catch {}
+    if (seen !== mine.outAt) outShow();
+  }
 }
+const OUT_SEEN = "bazi-pay-out";
+let outShow = null;
+function onOutShow(fn) { outShow = fn; }
 async function syncOwn() {
   const gen = ++mineGen;
   try {
@@ -2324,6 +2338,7 @@ function BuyDialog() {
   const [find, setFind] = useState(false);
   const [q, setQ] = useState("");
   const [found, setFound] = useState(null);
+  const [ask, setAsk] = useState(null);
   const [cancelled, setCancelled] = useState(null);
   const hold = useRef(null);
   const tick = useOwnTick();
@@ -2347,7 +2362,7 @@ function BuyDialog() {
     setPick(one ? o.id : onceOpen()); // 从某一行进来时，这一项先选上。定价打开时停在单次
     setDir("fwd"); setBusy(false); setPhase(shown ? "done" : "idle"); setErr(null); setSlip(shown ? o.done : null); setArm(false); setTip(null);
     setCancelled(null);
-    setFind(false); setQ(""); setFound(null);
+    setFind(!!o?.out); setQ(""); setFound(null); setAsk(null);
     clearTimeout(hold.current);
   }, [o?.id]);
   // 选的这档已经有了，换到下一档没买的。只在第一步（选商品）换：付款这一步刚开通时这档也算“已有”，
@@ -2395,18 +2410,45 @@ function BuyDialog() {
   const switchTab = (t) => { setTab(t); setPick(t === "member" ? "month" : onceOpen()); };
   const finish = () => { clearTimeout(hold.current); acct.closeBuy(); };
   const orderState = (order) => order.status === "paid" ? "已开通" : order.status === "revoked" ? "已撤回" : order.claimedAt ? "已付款，等核对" : "待付款";
+  // 同一个框：TM 开头的是订单号，其余当兑换码。兑换码先问一次服务器是什么，确认后才用掉（paid/redeem.js）。
+  // 用过的兑换码再输一次，和订单号一样是找回。
   const look = async () => {
-    const id = q.trim();
-    if (!id) { setErr("填订单号"); return; }
+    const text = q.trim();
+    if (!text) { setErr("填兑换码或订单号"); return; }
+    setErr(null); setFound(null); setAsk(null);
+    if (/^TM/i.test(text.replace(/\s/g, ""))) {
+      setBusy(true);
+      try {
+        const j = await accountApi("sku-lookup", { id: text, holder: payHolder() });
+        setFound({ ...j.order, kicked: j.kicked || 0 });
+        if (j.mine) applyMine(j.mine);
+        if (j.order.status === "paid" && paidReg) await paidReg.load();
+      } catch (e) { setErr(e.message || "没有查到"); }
+      setBusy(false);
+      return;
+    }
+    const code = normCode(text);
+    if (!code) { setErr("兑换码不对，核对后再输一次"); return; }
+    await redeem(code, false);
+  };
+  const redeem = async (code, confirm) => {
     setBusy(true); setErr(null);
     try {
-      const j = await accountApi("sku-lookup", { id, holder: payHolder() });
-      setFound(j.order);
-      if (j.mine) applyMine(j.mine);
-      if (j.order.status === "paid" && paidReg) await paidReg.load();
-    } catch (e) { setFound(null); setErr(e.message || "没有查到"); }
+      const j = await accountApi("sku-redeem", { code, holder: payHolder(), chartKey: chartKey || null, confirm });
+      if (j.code.state === "new") {
+        if (j.code.sku === "yearBook" && paidReg?.chart && !CATALOG.yearBook.ages.includes(ageBand(paidReg.chart.birthYear, paidReg.chart.currentYear))) setErr("这张盘还没有年书，这个码可以留给另一张盘。");
+        else setAsk({ ...j.code, code });
+      } else {
+        setAsk(null);
+        setFound({ ...j.order, byCode: true, kicked: j.kicked || 0 });
+        if (j.mine) applyMine(j.mine);
+        if (j.order.status === "paid") { if (confirm) track("opened"); if (paidReg) await paidReg.load(); }
+      }
+    } catch (e) { setAsk(null); setErr(e.message || "没有查到"); }
     setBusy(false);
   };
+  // 兑换前给人看的是哪张盘：出生年、性别、四柱。不知道时辰的盘没有时柱
+  const chartLine = (c) => c && [`${c.birthYear} 年生`, c.sex, ["year", "month", "day", "hour"].map((k) => c.pillars[k] && c.pillars[k].gan + c.pillars[k].zhi).filter(Boolean).join(" ")].join(" · ");
   const pay = async () => {
     if (!slip) return;
     setBusy(true); setErr(null);
@@ -2442,7 +2484,7 @@ function BuyDialog() {
     try { await accountApi("sku-email", { holder: payHolder(), email: mail }); setMailOk(true); }
     catch (e) { setErr(e.message); }
   };
-  const openFind = () => { setFind(true); setErr(null); setFound(null); setTip(null); };
+  const openFind = () => { setFind(true); setErr(null); setFound(null); setAsk(null); setTip(null); };
   const copyId = async () => {
     try { await navigator.clipboard.writeText(slip.id); setTip(done ? "已复制。换设备时用它找回订单" : "已复制。付款备注里也填这个号"); }
     catch { setTip("没复制上。按住订单号，自己复制留着"); }
@@ -2453,14 +2495,21 @@ function BuyDialog() {
   const fen = slip?.fen ?? (sku.early ? priceOf("yearBook", { second: bookSecond() }) : upgradable(pick) ? upFen(pick) : sku.fen);
   return html`<div className=${"buy-dlg" + (done ? " is-done" : "")}>
     <div className="buy-ss" style=${maskStyle("shanshui-card.webp", "right top")} aria-hidden="true"></div>
-    <h2 className="acct-title">${find ? "找回订单" : step === 1 ? "定价" : done ? "已开通" : (direct ? (SKUS[o.id].pay || "付款") : "付款")}</h2>
+    <h2 className="acct-title">${find ? "兑换或找回" : step === 1 ? "定价" : done ? "已开通" : (direct ? (SKUS[o.id].pay || "付款") : "付款")}</h2>
     <div className=${"bu-panel bu-" + dir} key=${find ? "find" : step}>
       ${find ? html`<div className="pay-find">
-        <${Input} autoFocus value=${q} placeholder="订单号" aria-label="订单号" maxLength=${32} onChange=${(e) => setQ(e.target.value)} onPressEnter=${() => { if (!busy) look(); }} />
+        ${o.out && !found && html`<p className="cap" role="status">这台设备已经退出：同时最多 ${DEVICES} 台设备能看。可以用订单号或兑换码找回。</p>`}
+        <${Input} autoFocus value=${q} placeholder="兑换码或订单号" aria-label="兑换码或订单号" autoComplete="off" autoCapitalize="characters" spellCheck=${false} maxLength=${32} disabled=${!!ask || found?.status === "paid"} onChange=${(e) => { setQ(e.target.value); setAsk(null); }} onPressEnter=${() => { if (!busy && !ask) look(); }} />
+        ${ask && html`<div className="bu-sum" role="status">
+          <span><b>${ask.name}</b>${ask.chart && html`<span className="cap">${chartLine(paidReg?.chart)}</span>`}</span>
+        </div>`}
+        ${ask?.credit > 0 && html`<p className="cap">这张盘在网站上补差价是 ${yuan(ask.fen - ask.credit)}，这个码可以留给另一张盘。</p>`}
+        ${ask?.gift && html`<p className="cap">年会员可以领一本年书，不用兑换这个码。</p>`}
         ${found && html`<div className="bu-sum" role="status">
           <span><b>${found.name}</b><span className="cap">${orderState(found)}</span></span>
-          <b className="acct-amount">${yuan(found.fen)}</b>
+          ${!found.byCode && html`<b className="acct-amount">${yuan(found.fen)}</b>`}
         </div>`}
+        ${found?.status === "paid" && html`<p className="cap" role=${found.kicked ? "status" : undefined}>${found.kicked ? "最早打开的那台设备已经退出。" : ""}换设备时，用${found.byCode ? "兑换码" : "订单号"}找回。同时最多 ${DEVICES} 台设备能看。</p>`}
       </div>` : step === 1 ? html`<${React.Fragment}>
         ${cancelled && html`<p className="cap" role="status">${cancelled}</p>`}
         <${Segmented} block value=${tab} onChange=${switchTab} options=${[{ label: "会员", value: "member" }, { label: "单次", value: "once" }]} />
@@ -2492,7 +2541,7 @@ function BuyDialog() {
           <button type="button" className="pay-oid-num" onClick=${copyId}>${slip.id}</button>
           <${Bu} variant="ghost" size="xs" onClick=${copyId}>复制<//>
         </div>`}
-        ${done && slip && html`<p className="cap">换设备时，用订单号找回。</p>`}
+        ${done && slip && html`<p className="cap">换设备时，用订单号找回。同时最多 ${DEVICES} 台设备能看。</p>`}
         ${!done && !slip && html`<p className="cap">${err ? "订单号没出来" : "正在生成订单号"}</p>`}
         ${tip && html`<p className="cap" role="status">${tip}</p>`}
         ${waiting && html`<p className="cap" role="status">每天 8:00–22:00 核对，到账后这里会自动开通。</p>`}
@@ -2508,19 +2557,21 @@ function BuyDialog() {
       ${err && html`<${Alert} type="error" message=${err} showIcon />`}
       <div className="bu-bar">
         ${find
-          ? html`<${Bu} variant="ghost" disabled=${busy} onClick=${() => { setFind(false); setErr(null); }}>返回<//>`
+          ? html`<${Bu} variant="ghost" disabled=${busy} onClick=${() => { if (ask) { setAsk(null); setErr(null); } else { setFind(false); setErr(null); } }}>返回<//>`
           : step === 2 && slip && !done && !waiting
             ? html`<${Bu} variant="ghost" disabled=${busy} onClick=${cancel}>${arm ? "再点一次，确认取消" : "取消订单"}<//>`
             : !slip && step === 2 && !busy && err
               ? html`<${Bu} variant="ghost" onClick=${() => setSlipTry((n) => n + 1)}>再试一次<//>`
               : step === 1
-                ? html`<${Bu} variant="ghost" size="small" onClick=${openFind}>找回订单<//>`
+                ? html`<${Bu} variant="ghost" size="small" onClick=${openFind}>兑换或找回<//>`
                 : html`<span></span>`}
         <span className="bu-bar-gap"></span>
         ${find
           ? found?.status === "paid"
             ? html`<${Bu} variant="primary" onClick=${finish}>好<//>`
-            : html`<${Bu} variant="primary" loading=${busy} disabled=${!q.trim()} onClick=${look}>找回<//>`
+            : ask
+              ? html`<${Bu} variant="primary" loading=${busy} onClick=${() => redeem(ask.code, true)}>${ask.chart ? "兑换到这张盘" : "兑换"}<//>`
+              : html`<${Bu} variant="primary" loading=${busy} disabled=${!q.trim()} onClick=${look}>确定<//>`
           : step === 1
           ? html`<${Bu} variant="primary" after=${have(pick) ? undefined : "right"} disabled=${have(pick)} onClick=${() => { if (!have(pick)) { setCancelled(null); go(2); } }}>${have(pick) ? "已有" : "确认"}<//>`
           : done
@@ -6094,21 +6145,23 @@ const M = {};
 M["catalog"] = (() => {
 // 价目只写在这里。页面和服务器都读这一份，改价格、名称、包含关系只改这里。
 // open：付费按钮上的动作。pay：付款页标题。has：写给读屏和代理的包含关系，页面上靠阶梯排列表达。
+// shop：兑换码在小红书、闲鱼上的售价。平台抽成按 0.6% 算，网站价除以 0.994 往上取整，扣完不少于网站价。
+// 只有带 shop 的项目能做兑换码。兑换出来的订单按网站价记账，平台售价记在兑换码上。
 const CATALOG = {
   plate: { name: "完整命盘", fen: 990, open: "看这张盘", pay: "这张盘" },
   year: { name: "今年每个月", fen: 990 },
   themes: { name: "事业、财运、感情、人际", fen: 1990 },
   decade: { name: "现在这段大运", fen: 2990, open: "看这一段", pay: "这一段", has: "完整命盘、今年每个月、事业、财运、感情、人际" },
-  book: { name: "全部大运", fen: 5990, open: "看每一段", pay: "每一段", has: "现在这段大运的全部内容，再加每一段大运" },
-  life: { name: "一生命书", fen: 19800, open: "看一生", pay: "这一本", has: "全部大运的全部内容，再加这是你、你的一生、一生的路和总论" },
+  book: { name: "全部大运", fen: 5990, shop: 6090, open: "看每一段", pay: "每一段", has: "现在这段大运的全部内容，再加每一段大运" },
+  life: { name: "一生命书", fen: 19800, shop: 20000, open: "看一生", pay: "这一本", has: "全部大运的全部内容，再加这是你、你的一生、一生的路和总论" },
   // early：预售价和最后一天（北京时间）。second：同一账号再买一本。from：开卖日。
   // ages：能读的年龄段（themes.js 的 ageBand）。成年读成年版，old 读长者版，少年没有年书。
-  yearBook: { name: "2027 丁未年书", fen: 12800, early: { fen: 9800, until: "2027-02-03" }, second: 8800, from: "2027-01-01", open: "看这一年", pay: "这一本", ages: ["adult", "old"] },
+  yearBook: { name: "2027 丁未年书", fen: 12800, shop: 12900, early: { fen: 9800, shop: 9900, until: "2027-02-03" }, second: 8800, from: "2027-01-01", open: "看这一年", pay: "这一本", ages: ["adult", "old"] },
   pair: { name: "合盘", fen: 2990, open: "看合盘", pay: "合盘" },
   month: { name: "月会员", fen: 2490, days: 30, open: "30 天", pay: "30 天", perks: ["today", "near"] },
-  yearMember: { name: "年会员", fen: 29800, days: 365, pay: "1 年", perks: ["today", "near", "months", "book", "early"] },
-  family3: { name: "全部大运 × 3", fen: 12900, slots: 3, pay: "家人包" },
-  family5: { name: "全部大运 × 5", fen: 19900, slots: 5, pay: "家人包" },
+  yearMember: { name: "年会员", fen: 29800, shop: 30000, days: 365, pay: "1 年", perks: ["today", "near", "months", "book", "early"] },
+  family3: { name: "全部大运 × 3", fen: 12900, shop: 13000, slots: 3, pay: "家人包" },
+  family5: { name: "全部大运 × 5", fen: 19900, shop: 20100, slots: 5, pay: "家人包" },
 };
 // 停售的档位：已经付过钱的照旧能看到到期，不能再下单。
 // monthOld：2026-11-11 以前按 ¥39.9 开通的月会员，比现在的月会员多出完整命盘、今年每个月、四主题和现在这段。
@@ -6146,10 +6199,33 @@ function priceOf(id, { nowMs = Date.now(), second = false, owned = [] } = {}) {
   if (second && sku.second) return sku.second;
   return sku.early && bjDate(nowMs) <= sku.early.until ? sku.early.fen : sku.fen;
 }
+// 同一组购买最多几台设备同时能看。新设备找回时，最早打开的那台退出（paid/sku-pay.js 的 takeSeat）。页面上的提醒也读这个数。
+const DEVICES = 2;
+// 兑换码的平台售价。年书在预售期内按预售价卖码。
+const CODE_SKUS = Object.keys(CATALOG).filter((id) => CATALOG[id].shop);
+function shopPrice(id, nowMs = Date.now()) {
+  const sku = CATALOG[id];
+  if (!sku?.shop) return 0;
+  return sku.early && bjDate(nowMs) <= sku.early.until ? sku.early.shop : sku.shop;
+}
+// 兑换码的样子：12 位，4 位一组。去掉 0、O、1、I、L 这些容易看错的字；第一位不用 T，免得和 TM 开头的订单号混在一起。
+// 最后一位是校验位：前 11 位按位置加权求和，除以 31 取余。打错一个字、相邻两个字对调，网页上当场就认得出，不用问服务器。
+// 生成在 paid/redeem.js；页面和服务器都用这里的 normCode 认码。
+const CODE_ALPH = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+const CODE_FIRST = CODE_ALPH.replace("T", "");
+const CODE_LEN = 12;
+const codeCheck = (body) => CODE_ALPH[[...body].reduce((n, ch, i) => n + (i + 1) * CODE_ALPH.indexOf(ch), 0) % CODE_ALPH.length];
+// 客人可能带空格、横线、小写。认不出来就是 null。
+function normCode(text) {
+  const s = typeof text === "string" ? text.toUpperCase().replace(/[\s\-_]/g, "") : "";
+  if (s.length !== CODE_LEN || !CODE_FIRST.includes(s[0]) || [...s].some((ch) => !CODE_ALPH.includes(ch))) return null;
+  return codeCheck(s.slice(0, -1)) === s.at(-1) ? s : null;
+}
+const showCode = (code) => code.match(/.{4}/g).join("-");
 const opensWith = (owned, id) => (OPEN_BY[id] || []).some((sku) => owned.has(sku));
 const MEMBER_PERKS = [["today", "今天"], ["near", "近期关系"], ["months", "今年每个月"], ["book", "2027 年书一本"], ["early", "新功能先开放"]];
 
-return { CATALOG, LEGACY, OPEN_BY, saleOpen, LADDER, upCredit, priceOf, opensWith, MEMBER_PERKS };
+return { CATALOG, LEGACY, OPEN_BY, saleOpen, LADDER, upCredit, priceOf, DEVICES, CODE_SKUS, shopPrice, CODE_ALPH, CODE_FIRST, CODE_LEN, codeCheck, normCode, showCode, opensWith, MEMBER_PERKS };
 })();
 M["terms"] = (() => {
 // 术语解释，免费内容。页面和服务器（算字数）都读这一份。

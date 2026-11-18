@@ -92,6 +92,11 @@ function useAccountState() {
     onPaidShow((order) => setOffer((cur) => cur || { id: order.sku, done: order }));
     return () => onPaidShow(null);
   }, []);
+  // 这台设备被新找回的设备顶掉了：打开“兑换或找回”，说怎么找回（15-buy.js 的 applyMine）
+  useEffect(() => {
+    onOutShow(() => setOffer((cur) => cur || { id: "catalog", out: true }));
+    return () => onOutShow(null);
+  }, []);
   // 买额度先不做。地址上带着 ?mai=1 时只把参数去掉，不弹登录
   useEffect(() => {
     if (!st.ready) return;
