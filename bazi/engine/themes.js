@@ -243,32 +243,14 @@ export const RESTORE = {
   水: ["去水边走走，或者泡个澡", "好好睡一觉，睡够了再想事情", "一个人安静待一会儿，不用解释", "写写日记，把心里的话写下来"],
 };
 
-const WEATHER = ["宜蓄力", "宜稳进", "宜进取"];
-const NOW_TEXT = [
-  (n) => `你现在走在 ${n}。同样的事要多花些力气，适合打基础、积累实力。做得慢一些也没关系。`,
-  (n) => `你现在走在 ${n}。助力和消耗各占一半。忙不过来时，先守住最要紧的一两件事，其余的可以慢一点。`,
-  (n) => `你现在走在 ${n}。这段大环境对你有帮助。事情多的时候先歇一歇，再接着往前走。`,
-];
-
 export function comfortFree(rep) {
   const god = rep.geju.god;
   const fav = rep.xiyong.elements;
   // 命盘太极端、没有喜用神时，用日主自己的五行来挑
   const els = fav.length ? fav : [rep.me];
   const restore = els.map((e) => ({ element: e, list: RESTORE[e] }));
-  const d = rep.nowStep;
-  let now = null, next = null;
-  if (d && fav.length) {
-    const hits = [ganEl(d.gz[0]), zhiEl(d.gz[1])].filter((e) => fav.includes(e)).length;
-    const age = d.startAge + 10;
-    now = { weather: WEATHER[hits], hits, text: NOW_TEXT[hits](`${d.startAge}–${d.startAge + 9} 岁这段大运`) };
-    const n = rep.dayun.find((x) => x.index === d.index + 1);
-    if (n) {
-      const nh = [ganEl(n.gz[0]), zhiEl(n.gz[1])].filter((e) => fav.includes(e)).length;
-      next = { age, weather: WEATHER[nh], better: nh > hits };
-    }
-  }
-  return { ...STUCK[god], restore, fromXiyong: fav.length > 0, now, next };
+  // 现在这段大运的标签和下一段，只写在下面的大运时间线里，这一节不再重复
+  return { ...STUCK[god], restore, fromXiyong: fav.length > 0 };
 }
 
 // ---------------------------------------------------------------------------

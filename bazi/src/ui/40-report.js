@@ -622,6 +622,7 @@ function YearBookEntry({ data, rep, go }) {
   if (!open && !on) return null;
   return html`<section id="yearbook">
     <h2>2027 丁未</h2>
+    <${YbSpan} />
     ${on ? html`<${Button} block size="large" onClick=${() => go("book")}>读这一本<//>`
       : html`<${BuyRow} id="yearBook" extra=${{ onPaid: async () => { if (key) grantOwn("yearBook", key); } }} />`}
   </section>`;
@@ -637,6 +638,9 @@ function printBook() {
   addEventListener("afterprint", back);
   window.print();
 }
+// 年书现在就能买，写的却是 2027 年，所以在“2027 丁未”下面写明是哪一段时间：流年从立春换，不按 1 月 1 日
+const YbSpan = () => html`<p className="cap">这一本写的是 2027 年（丁未年），从 2027 年 2 月 4 日立春起，到 2028 年 2 月 4 日立春前。</p>`;
+
 function YearBookPage({ data, rep, go }) {
   const tick = useOwnTick();
   const key = useYearBookKey(data, rep);
@@ -654,12 +658,12 @@ function YearBookPage({ data, rep, go }) {
   const sale = ages && !data.sample && bookOnSale();
   if (!on) {
     if (!sale) return html`<section><h2>2027 丁未</h2><${Button} block onClick=${() => go("main")}>回到命盘<//></section>`;
-    return html`<section><h2>2027 丁未</h2><${BuyRow} id="yearBook" extra=${{ onPaid: async () => { if (key) grantOwn("yearBook", key); } }} /></section>`;
+    return html`<section><h2>2027 丁未</h2><${YbSpan} /><${BuyRow} id="yearBook" extra=${{ onPaid: async () => { if (key) grantOwn("yearBook", key); } }} /></section>`;
   }
   if (err) return html`<section><p className="cap">${err}</p></section>`;
   if (!book?.ready) return null;
   return html`<div className="yb">
-    <section><h2>2027 丁未</h2>
+    <section><h2>2027 丁未</h2><${YbSpan} />
       <${Card}><h3>年初</h3><${Paras} text=${book.start} /><//>
     </section>
     <section><h2>这一年</h2><${Card}>

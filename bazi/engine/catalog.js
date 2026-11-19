@@ -9,9 +9,10 @@ export const CATALOG = {
   decade: { name: "现在这段大运", fen: 2990, open: "看这一段", pay: "这一段", has: "完整命盘、今年每个月、事业、财运、感情、人际" },
   book: { name: "全部大运", fen: 5990, shop: 6090, open: "看每一段", pay: "每一段", has: "现在这段大运的全部内容，再加每一段大运" },
   life: { name: "一生命书", fen: 19800, shop: 20000, open: "看一生", pay: "这一本", has: "全部大运的全部内容，再加这是你、你的一生、一生的路和总论" },
-  // early：预售价和最后一天（北京时间）。second：同一账号再买一本。from：开卖日。
+  // early：预售价和最后一天（北京时间）。second：同一账号再买一本。from：开卖日，不写就是已经在卖。
+  // 年书 2026-11-19 起就能买（原定 2027-01-01），页面上写明这一本是 2027 年的。
   // ages：能读的年龄段（themes.js 的 ageBand）。成年读成年版，old 读长者版，少年没有年书。
-  yearBook: { name: "2027 丁未年书", fen: 12800, shop: 12900, early: { fen: 9800, shop: 9900, until: "2027-02-03" }, second: 8800, from: "2027-01-01", open: "看这一年", pay: "这一本", ages: ["adult", "old"] },
+  yearBook: { name: "2027 丁未年书", fen: 12800, shop: 12900, early: { fen: 9800, shop: 9900, until: "2027-02-03" }, second: 8800, open: "看这一年", pay: "这一本", ages: ["adult", "old"] },
   pair: { name: "合盘", fen: 2990, open: "看合盘", pay: "合盘" },
   month: { name: "月会员", fen: 2490, days: 30, open: "30 天", pay: "30 天", perks: ["today", "near"] },
   yearMember: { name: "年会员", fen: 29800, shop: 30000, days: 365, pay: "1 年", perks: ["today", "near", "months", "book", "early"] },

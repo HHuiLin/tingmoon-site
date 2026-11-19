@@ -210,7 +210,7 @@ function Today({ paid, data, rep, only }) {
 }
 
 
-// 难的时候：很多人是在不顺时来看命盘的。按格局说容易被什么卡住、先做什么；按喜用神说怎么缓过来；再看现在这段大运（engine/themes.js 的 comfortFree）
+// 难的时候：很多人是在不顺时来看命盘的。按格局说容易被什么卡住、先做什么；按喜用神说怎么缓过来（engine/themes.js 的 comfortFree）。现在这段大运只在下面的时间线里
 // 这一节不放购买按钮。第一段的句子自己就说了“你通常卡在……”，上面不再加小标题；小事按五行分行，左边的字就是依据，不另写说明。
 // 这一节排在十神后面，离页脚的热线远了，所以热线在这里再写一次，句子和页脚的一样
 function Comfort({ data, rep }) {
@@ -233,11 +233,6 @@ function Comfort({ data, rep }) {
           <dd><ul>${r.list.map((x) => html`<li key=${x}>${x}</li>`)}</ul></dd>
         </div>`)}</dl>
       </div>
-      ${c.now && html`<div className="cf-block">
-        <h3>现在这段大运</h3>
-        <p><span className=${"wx wx-" + c.now.hits}>${c.now.weather}</span>${c.now.text}</p>
-        ${c.next && html`<p className="cap" style=${{ marginTop: 6 }}>${c.next.age} 岁换下一段大运，是“${c.next.weather}”${c.next.better ? "，助力比现在多" : ""}。</p>`}
-      </div>`}
       <p className="cf-help">心里难受、一个人扛不住时，找信任的人说说，或拨打心理援助热线 <a href="tel:12356">12356</a>。</p>
     </div>
   </section>`;

@@ -391,7 +391,7 @@ function freeSaid(rep) {
   }
   if (typeof comfortFree === "function") {
     const c = comfortFree(rep);
-    bits.push(c.stuck, c.ease, c.now?.text);
+    bits.push(c.stuck, c.ease);
   }
   return bits.filter(Boolean).join("\n");
 }

@@ -2152,7 +2152,7 @@ function freeSaid(rep) {
   }
   if (typeof comfortFree === "function") {
     const c = comfortFree(rep);
-    bits.push(c.stuck, c.ease, c.now?.text);
+    bits.push(c.stuck, c.ease);
   }
   return bits.filter(Boolean).join("\n");
 }
@@ -4084,6 +4084,7 @@ function YearBookEntry({ data, rep, go }) {
   if (!open && !on) return null;
   return html`<section id="yearbook">
     <h2>2027 丁未</h2>
+    <${YbSpan} />
     ${on ? html`<${Button} block size="large" onClick=${() => go("book")}>读这一本<//>`
       : html`<${BuyRow} id="yearBook" extra=${{ onPaid: async () => { if (key) grantOwn("yearBook", key); } }} />`}
   </section>`;
@@ -4099,6 +4100,9 @@ function printBook() {
   addEventListener("afterprint", back);
   window.print();
 }
+// 年书现在就能买，写的却是 2027 年，所以在“2027 丁未”下面写明是哪一段时间：流年从立春换，不按 1 月 1 日
+const YbSpan = () => html`<p className="cap">这一本写的是 2027 年（丁未年），从 2027 年 2 月 4 日立春起，到 2028 年 2 月 4 日立春前。</p>`;
+
 function YearBookPage({ data, rep, go }) {
   const tick = useOwnTick();
   const key = useYearBookKey(data, rep);
@@ -4116,12 +4120,12 @@ function YearBookPage({ data, rep, go }) {
   const sale = ages && !data.sample && bookOnSale();
   if (!on) {
     if (!sale) return html`<section><h2>2027 丁未</h2><${Button} block onClick=${() => go("main")}>回到命盘<//></section>`;
-    return html`<section><h2>2027 丁未</h2><${BuyRow} id="yearBook" extra=${{ onPaid: async () => { if (key) grantOwn("yearBook", key); } }} /></section>`;
+    return html`<section><h2>2027 丁未</h2><${YbSpan} /><${BuyRow} id="yearBook" extra=${{ onPaid: async () => { if (key) grantOwn("yearBook", key); } }} /></section>`;
   }
   if (err) return html`<section><p className="cap">${err}</p></section>`;
   if (!book?.ready) return null;
   return html`<div className="yb">
-    <section><h2>2027 丁未</h2>
+    <section><h2>2027 丁未</h2><${YbSpan} />
       <${Card}><h3>年初</h3><${Paras} text=${book.start} /><//>
     </section>
     <section><h2>这一年</h2><${Card}>
@@ -4680,7 +4684,7 @@ function Today({ paid, data, rep, only }) {
 }
 
 
-// 难的时候：很多人是在不顺时来看命盘的。按格局说容易被什么卡住、先做什么；按喜用神说怎么缓过来；再看现在这段大运（engine/themes.js 的 comfortFree）
+// 难的时候：很多人是在不顺时来看命盘的。按格局说容易被什么卡住、先做什么；按喜用神说怎么缓过来（engine/themes.js 的 comfortFree）。现在这段大运只在下面的时间线里
 // 这一节不放购买按钮。第一段的句子自己就说了“你通常卡在……”，上面不再加小标题；小事按五行分行，左边的字就是依据，不另写说明。
 // 这一节排在十神后面，离页脚的热线远了，所以热线在这里再写一次，句子和页脚的一样
 function Comfort({ data, rep }) {
@@ -4703,11 +4707,6 @@ function Comfort({ data, rep }) {
           <dd><ul>${r.list.map((x) => html`<li key=${x}>${x}</li>`)}</ul></dd>
         </div>`)}</dl>
       </div>
-      ${c.now && html`<div className="cf-block">
-        <h3>现在这段大运</h3>
-        <p><span className=${"wx wx-" + c.now.hits}>${c.now.weather}</span>${c.now.text}</p>
-        ${c.next && html`<p className="cap" style=${{ marginTop: 6 }}>${c.next.age} 岁换下一段大运，是“${c.next.weather}”${c.next.better ? "，助力比现在多" : ""}。</p>`}
-      </div>`}
       <p className="cf-help">心里难受、一个人扛不住时，找信任的人说说，或拨打心理援助热线 <a href="tel:12356">12356</a>。</p>
     </div>
   </section>`;
@@ -6185,9 +6184,10 @@ const CATALOG = {
   decade: { name: "现在这段大运", fen: 2990, open: "看这一段", pay: "这一段", has: "完整命盘、今年每个月、事业、财运、感情、人际" },
   book: { name: "全部大运", fen: 5990, shop: 6090, open: "看每一段", pay: "每一段", has: "现在这段大运的全部内容，再加每一段大运" },
   life: { name: "一生命书", fen: 19800, shop: 20000, open: "看一生", pay: "这一本", has: "全部大运的全部内容，再加这是你、你的一生、一生的路和总论" },
-  // early：预售价和最后一天（北京时间）。second：同一账号再买一本。from：开卖日。
+  // early：预售价和最后一天（北京时间）。second：同一账号再买一本。from：开卖日，不写就是已经在卖。
+  // 年书 2026-11-19 起就能买（原定 2027-01-01），页面上写明这一本是 2027 年的。
   // ages：能读的年龄段（themes.js 的 ageBand）。成年读成年版，old 读长者版，少年没有年书。
-  yearBook: { name: "2027 丁未年书", fen: 12800, shop: 12900, early: { fen: 9800, shop: 9900, until: "2027-02-03" }, second: 8800, from: "2027-01-01", open: "看这一年", pay: "这一本", ages: ["adult", "old"] },
+  yearBook: { name: "2027 丁未年书", fen: 12800, shop: 12900, early: { fen: 9800, shop: 9900, until: "2027-02-03" }, second: 8800, open: "看这一年", pay: "这一本", ages: ["adult", "old"] },
   pair: { name: "合盘", fen: 2990, open: "看合盘", pay: "合盘" },
   month: { name: "月会员", fen: 2490, days: 30, open: "30 天", pay: "30 天", perks: ["today", "near"] },
   yearMember: { name: "年会员", fen: 29800, shop: 30000, days: 365, pay: "1 年", perks: ["today", "near", "months", "book", "early"] },
@@ -15599,32 +15599,14 @@ const RESTORE = {
   水: ["去水边走走，或者泡个澡", "好好睡一觉，睡够了再想事情", "一个人安静待一会儿，不用解释", "写写日记，把心里的话写下来"],
 };
 
-const WEATHER = ["宜蓄力", "宜稳进", "宜进取"];
-const NOW_TEXT = [
-  (n) => `你现在走在 ${n}。同样的事要多花些力气，适合打基础、积累实力。做得慢一些也没关系。`,
-  (n) => `你现在走在 ${n}。助力和消耗各占一半。忙不过来时，先守住最要紧的一两件事，其余的可以慢一点。`,
-  (n) => `你现在走在 ${n}。这段大环境对你有帮助。事情多的时候先歇一歇，再接着往前走。`,
-];
-
 function comfortFree(rep) {
   const god = rep.geju.god;
   const fav = rep.xiyong.elements;
   // 命盘太极端、没有喜用神时，用日主自己的五行来挑
   const els = fav.length ? fav : [rep.me];
   const restore = els.map((e) => ({ element: e, list: RESTORE[e] }));
-  const d = rep.nowStep;
-  let now = null, next = null;
-  if (d && fav.length) {
-    const hits = [ganEl(d.gz[0]), zhiEl(d.gz[1])].filter((e) => fav.includes(e)).length;
-    const age = d.startAge + 10;
-    now = { weather: WEATHER[hits], hits, text: NOW_TEXT[hits](`${d.startAge}–${d.startAge + 9} 岁这段大运`) };
-    const n = rep.dayun.find((x) => x.index === d.index + 1);
-    if (n) {
-      const nh = [ganEl(n.gz[0]), zhiEl(n.gz[1])].filter((e) => fav.includes(e)).length;
-      next = { age, weather: WEATHER[nh], better: nh > hits };
-    }
-  }
-  return { ...STUCK[god], restore, fromXiyong: fav.length > 0, now, next };
+  // 现在这段大运的标签和下一段，只写在下面的大运时间线里，这一节不再重复
+  return { ...STUCK[god], restore, fromXiyong: fav.length > 0 };
 }
 
 // ---------------------------------------------------------------------------

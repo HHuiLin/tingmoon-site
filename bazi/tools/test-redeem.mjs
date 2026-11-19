@@ -108,9 +108,9 @@ const mem = await admin("code-make", { sku: "yearMember", count: 1, batch: "xhs-
 const memUse = await redeem({ code: mem.json.codes[0], holder: holder(81), confirm: true });
 ok("年会员的码从兑换那天算一年，还能领一本年书", memUse.status === 200 && memUse.json.mine.tier === "year" && memUse.json.mine.memberUntil > Date.now() + 364 * 86400000 && memUse.json.mine.bookGift === true);
 const yb = await admin("code-make", { sku: "yearBook", count: 1, batch: "xhs-yb-1" });
-// 时间固定在开卖前，不用今天的日期，免得开卖后这条什么都不测
+// 年书 2026-11-19 起就能买，2027 年以前兑换也不拦
 const ybEarly = await hit("sku-redeem", { code: yb.json.codes[0], holder: holder(81), chartKey: chartA }, { e: { ...env, TEST_NOW_MS: String(Date.parse("2026-12-20T00:00:00+08:00")) } });
-ok("年书没开卖前兑换不了", ybEarly.json.code === "not_on_sale");
+ok("年书 2027 年以前也能兑换", ybEarly.json.code !== "not_on_sale" && ybEarly.json.code?.gift === true, JSON.stringify(ybEarly.json));
 const ybAsk = await hit("sku-redeem", { code: yb.json.codes[0], holder: holder(81), chartKey: chartA }, { e: { ...env, TEST_NOW_MS: String(Date.parse("2027-01-05T00:00:00Z")) } });
 ok("年会员还有书没领时，兑年书前提醒", ybAsk.json.code?.gift === true);
 

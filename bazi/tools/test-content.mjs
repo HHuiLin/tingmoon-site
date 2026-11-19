@@ -185,7 +185,9 @@ const bookOrder = (who, sku, e = env, k = key) => createSkuOrder(e, { sku, chart
 const at = (ms) => ({ ...env, TEST_NOW_MS: String(ms) });
 const bj = (d) => Date.parse(d + "T12:00:00+08:00");
 const B1 = "a1".repeat(16), B2 = "b2".repeat(16), B3 = "c3".repeat(16), B4 = "d4".repeat(16);
-ok("开卖日之前不能下单", (await bookOrder(B1, "yearBook", at(bj("2026-12-31")))).status === 400);
+// 年书 2026-11-19 起就能买，不等 2027-01-01；用另一个人下单，免得影响下面 B1 的预售价
+const preBook = await bookOrder("f6".repeat(16), "yearBook", at(bj("2026-11-20")));
+ok("年书现在就能下单，按预售价", preBook.order?.fen === 9800, JSON.stringify(preBook));
 const early = await bookOrder(B1, "yearBook", at(bj("2027-02-03")));
 ok("截止日当天还是预售价", early.order?.fen === 9800, JSON.stringify(early));
 const normal = await bookOrder(B2, "yearBook", at(bj("2027-02-04")));
