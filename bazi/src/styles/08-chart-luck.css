@@ -68,12 +68,12 @@
 .lk-read .gz-title { margin-bottom: 4px; }
 .lk-say { margin-top: 10px; font-family: var(--serif); font-size: 1.02rem; line-height: 1.8; color: var(--ink); }
 .lk-read .dy-more { margin-top: 8px; }
-.lk-sub-h { margin: 16px 0 8px; font-size: .9rem; color: var(--copper); letter-spacing: .1em; }
+.lk-sub-h { margin: 18px 0 4px; }
 
 
 /* 干支关系：左边一个小标签（合用朱，冲刑害破用灰），右边名字 + 一句白话 */
 .gz-analysis { margin-top: 32px; }
-.gz-title { font-size: 1.2rem; margin-bottom: 6px; }
+.gz-title { margin-bottom: 6px; }
 .gz-group { margin-top: 18px; }
 .gz-group h3 { font-family: var(--sans); font-size: .82rem; font-weight: 500; letter-spacing: .16em; color: var(--copper); margin-bottom: 4px; }
 .pr { margin-top: 32px; }

@@ -52,4 +52,12 @@ ok("排过盘后，出生信息只在八字测算页", /const showSide = intro \
 ok("手机和电脑的区块顺序相同，样式里不调换大块位置", !/\\.(layout|page|report|side)[^{}]*\\{[^{}]*\\border:\\s*\\d/.test(css));
 ok("当面填的合盘进我的合盘，记下当时的命盘", /function useRememberTa/.test(pair) && /useRememberTa\(ta, relation, data\)/.test(pair) && /openTa=\$\{openTa\}/.test(pair));
 ok("退出时清掉当面填的合盘记录", /filter\(\(x\) => !x\.ta\)/.test(readFileSync(join(root, "src/ui/10-account.js"), "utf8")));
+// 2026-11-19：朱色只留给标题。折叠行和术语虚线不用朱色；四个主题、一生命书每章的依据各合成一处
+const terms = readFileSync(join(root, "src/ui/20-terms.js"), "utf8");
+const life = readFileSync(join(root, "src/ui/45-life-book.js"), "utf8");
+const rule = (sel) => (css.match(new RegExp("^" + sel.replace(/[.]/g, "\\.") + " \\{[^}]*\\}", "m")) || [""])[0];
+ok("折叠行和术语虚线不用朱色", !/copper/.test(rule(".acc-head")) && !/::after/.test(css.match(/\.acc-head[^{]*\{/g)?.join("") || "") && !/dashed var\(--copper\)/.test(rule(".term")));
+ok("折叠行整行能点，高度够手指点", /width: 100%/.test(rule(".acc-head")) && /min-height: 44px/.test(rule(".acc-head")));
+ok("折叠按钮和内容用 aria-controls 连起来", /aria-controls=\$\{id \+ "p"\}/.test(terms) && /role="region" aria-labelledby=\$\{id \+ "h"\}/.test(terms));
+ok("主题和一生命书的依据合成一处，不在每节各挂一个", !/t\.basis && html`<\$\{Basis\}/.test(themesUi) && /<\$\{BasisAll\} parts=\$\{THEMES/.test(themesUi) && /if \(b\.basis\) return null/.test(life) && /<\$\{BasisAll\} parts=\$\{c\.sections/.test(life));
 process.exit(failed ? 1 : 0);

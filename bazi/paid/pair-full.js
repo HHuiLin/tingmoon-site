@@ -667,18 +667,24 @@ export function pairChars(d) {
   return bits.reduce((n, x) => n + han(x), 0);
 }
 
-// 没付款时只留前几段各一句，不带谁是谁、依据、大运和每一节的后文。
-// 一句取到句号为止，不在分号处断：第一章开头“TA 是戊土，像高山城墙；你是壬水，像江河大海。”断成半句，免费的人读到的就缺一半。
-const firstSentence = (text) => (String(text || "").trim().match(/^[^。！？]*[。！？]?/)?.[0] || "").slice(0, 60);
+// 没付款时试读三句，不带谁是谁、依据、大运和每一节的后文。
+// 原来取前三段各自的第一句，结果是“TA 是丁火，像灯火星光……”（免费页已经写过，页面上会去掉）和“你的日支是辰。”这类标签句，
+// 免费的人只读到半句。现在从第一章接着往下取整句：
+// - 跳过第一章的第一句：两个日主像什么，免费页写过；
+// - 跳过不到 10 个字的标签句，也跳过超过 60 字的长句，不从句子中间截；
+// - 一句取到句号为止，不在分号处断。
+const sentences = (text) => (String(text || "").match(/[^。！？]+[。！？]?/g) || []).map((s) => s.trim()).filter(Boolean);
+// titles：付费后“相处解读”和“在一起会遇到的事”的小标题。都是固定的几种，不按命盘写，免费也给，
+// 遮挡照付费后的样子排，付款前看得出这些字分成哪几章。只发标题，不发标题下的正文。
 export function pairPeek(detail) {
   const lines = [];
   const size = { pair: detail?.roles ? pairChars(detail) : 0 };
-  for (const s of detail?.sections || []) {
-    for (const p of s.paras || []) {
-      if (typeof p !== "string" || !p.trim()) continue;
-      lines.push(firstSentence(p));
-      if (lines.length >= 3) return { lines, size };
-    }
-  }
-  return { lines, size };
+  const titles = [...(detail?.sections || []), ...(detail?.scenes || [])].map((s) => s?.title).filter((t) => typeof t === "string" && t);
+  (detail?.sections || []).some((s, si) => (s.paras || []).some((p, pi) => typeof p === "string" && sentences(p).some((t, k) => {
+    if (si === 0 && pi === 0 && k === 0) return false;
+    if (han(t) < 10 || t.length > 60) return false;
+    lines.push(t);
+    return lines.length >= 3;
+  })));
+  return { lines, size, titles };
 }

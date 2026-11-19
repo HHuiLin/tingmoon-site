@@ -27,12 +27,13 @@
 .pm-li-x { flex: none; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--ink-3); font: inherit; font-size: .84rem; cursor: pointer; }
 .pm-li-x:hover { color: var(--copper); }
 .pm-li-x:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
-.pm-sec { margin-top: 34px; }
-.pm-sec > h3 { font-size: 1.15rem; margin-bottom: 10px; }
-.pm-block { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
-.pm-block:first-of-type { margin-top: 6px; }
-.pm-block h4 { margin: 0 0 6px; font-family: var(--serif); font-size: 1rem; }
-.pm-block p { margin-top: 6px; }
+/* 节标题、小标题的字号和颜色在 01-layout.css 的“标题层级”，这里只管间距：离上一节远、离自己的正文近 */
+.pm-sec { margin-top: 44px; }
+.pm-sec > h3 { margin-bottom: 4px; }
+.pm-block { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line-soft); }
+.pm-block:first-of-type { margin-top: 10px; }
+.pm-block h4, .pay-toc h4 { margin: 0 0 2px; }
+.pm-block p + p { margin-top: 10px; }
 .pm-note { margin-top: 8px; color: var(--ink-2); }
 .pm-who { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .pm-card { padding: 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
@@ -97,7 +98,7 @@
 .near-day { margin-top: 10px; font-size: .92rem; line-height: 1.7; }
 .near-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 .near-two > div { padding: 10px 12px; border-radius: 8px; background: var(--paper); border: 1px solid var(--line); }
-.near-two h4 { margin: 0 0 4px; font-size: .85rem; letter-spacing: .06em; color: var(--ink-3); }
+.near-two h4 { margin: 0 0 4px; font-family: var(--sans); font-size: .85rem; font-weight: 600; letter-spacing: .06em; color: var(--ink-3); } /* 小框里的标签，不是小标题 */
 .near-two ul { margin: 0; padding-left: 1.1em; }
 .near-two li { margin-top: 4px; font-size: .9rem; line-height: 1.6; }
 @media (max-width: 599px) { .near-two { grid-template-columns: 1fr; } }

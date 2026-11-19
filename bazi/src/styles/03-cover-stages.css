@@ -17,20 +17,22 @@
 /* 正文里的干支字：按五行上色，宋体加粗，和四柱里的大字是一套 */
 .gzt { font-family: var(--serif); font-weight: 700; }
 
-/* 看依据：Collapse 去掉外框，只留一行朱色小字 */
-/* 手风琴：整行都能点；行底只有一小段细线，不拉满整行；展开时高度顺滑过渡（grid 行高 0fr → 1fr） */
+/* 看依据（2026-11-19 改）：朱色只留给标题，能点开的东西用浅墨色。原来是朱色字加一小段朱色线，和朱色小标题、术语虚线分不开。
+   现在是一行浅墨色小字，箭头紧跟在字后面；整行都能点，高 44px，手机上不用瞄。展开时高度顺滑过渡（grid 行高 0fr → 1fr） */
 .acc { margin-top: 12px; }
-.acc-head { position: relative; width: 100%; min-height: 46px; padding: 0 2px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font: inherit; font-size: .95rem; color: var(--copper); background: none; border: 0; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
-.acc-head::after { content: ""; position: absolute; left: 2px; bottom: 0; width: 2.4rem; height: 1px; background: var(--copper); opacity: .45; transition: width .3s cubic-bezier(.2, 0, 0, 1), opacity .2s; }
-.acc-head:hover::after, .acc.on .acc-head::after { width: 3.6rem; opacity: .8; }
+.acc-head { width: 100%; min-height: 44px; padding: 0 2px; display: flex; align-items: center; gap: 8px; font: inherit; font-size: .88rem; letter-spacing: .04em; color: var(--ink-mute); background: none; border: 0; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; transition: color .15s; }
+.acc-head:hover, .acc.on .acc-head { color: var(--ink); }
 .acc-head:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; border-radius: 4px; }
+/* 合成一处的依据：每段前面是小节名 */
+.basis-part + .basis-part { margin-top: 8px; }
+.basis-part b { font-family: var(--serif); font-weight: 500; color: var(--ink); letter-spacing: .06em; }
 .acc-panel { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .32s cubic-bezier(.2, 0, 0, 1), visibility 0s .32s; }
 .acc.on .acc-panel { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
 .acc-in { overflow: hidden; min-height: 0; }
 .acc-box { margin-top: 10px; padding: 10px 14px; font-size: .9rem; line-height: 1.8; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; opacity: 0; transform: translateY(-4px); transition: opacity .25s ease, transform .32s cubic-bezier(.2, 0, 0, 1); }
 .acc.on .acc-box { opacity: 1; transform: none; }
 .acc.on .basis-chev { transform: translateY(1px) rotate(225deg); }
-@media (prefers-reduced-motion: reduce) { .acc-panel, .acc-box, .acc-head::after, .basis-chev { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .acc-panel, .acc-box, .acc-head, .basis-chev { transition: none; } }
 /* 箭头自己画：一道细折角，收起朝下、展开朝上。不用组件库的图标（微信里的老浏览器会把它撑得很大） */
 .basis-chev { display: block; width: 6px; height: 6px; border-right: 1.4px solid currentColor; border-bottom: 1.4px solid currentColor;
   transform: translateY(-2px) rotate(45deg); transition: transform .2s; opacity: .8; }
@@ -43,9 +45,9 @@
 .ant-alert.ant-alert-info { background: var(--surface); border-color: var(--line); }
 .ant-alert.ant-alert-info .ant-alert-icon { color: var(--copper); }
 
-/* 术语：虚线下划线，点开是 Popover */
+/* 术语：浅墨色虚线下划线，点开是 Popover，点开时字变朱色。虚线不用朱色：朱色只留给标题 */
 .term { background: none; border: 0; padding: 0; cursor: pointer; color: inherit; font: inherit;
-  border-bottom: 1px dashed var(--copper); line-height: 1.3; position: relative; }
+  border-bottom: 1px dashed var(--ink-mute); border-bottom: 1px dashed color-mix(in srgb, var(--ink-mute) 70%, transparent); line-height: 1.3; position: relative; }
 /* 可点区域比字大一圈，不用瞄得那么准 */
 .term::before { content: ""; position: absolute; inset: -6px -5px; }
 .term:hover, .term:focus-visible { color: var(--copper); }
@@ -150,8 +152,7 @@
 
 /* 喜用神怎么用：颜色色块 + 方位、数字、行业 */
 .xy-use { margin-top: 14px; padding: 14px 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 8px; }
-.xy-use h4 { font-size: .95rem; font-weight: 700; }
-.xy-use h4 .cap { font-weight: 400; }
+.xy-use h4 .cap { font-family: var(--sans); font-weight: 400; letter-spacing: 0; }
 .use-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; }
 @media (max-width: 599px) { .use-cols { grid-template-columns: minmax(0, 1fr); } }
 .xy-use dl { display: grid; grid-template-columns: 2.6em minmax(0, 1fr); gap: 4px 10px; margin: 0; font-size: .92rem; align-content: start; }

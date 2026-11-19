@@ -26,7 +26,6 @@ function FullTheme({ title, t, bare }) {
     ${list("可以留意的地方", t.cautions)}
     ${list("建议", t.advice)}
     ${t.year && html`<${React.Fragment}><h4>今年</h4><p>${t.year}</p><//>`}
-    ${t.basis && html`<${Basis}>${t.basis}<//>`}
   </div>`;
 }
 
@@ -41,7 +40,11 @@ function Themes({ paid }) {
     <h2>事业、财运、感情、人际</h2>
     ${ready(paid, "themes")
       // 四个主题收成四行，默认展开第一个。全部摊开在手机上有四屏多
-      ? html`<${Accordion} first=${THEMES[0].key} items=${THEMES.filter(({ key }) => full[key]).map(({ key, title }) => ({ id: key, title, body: html`<${FullTheme} title=${title} t=${full[key]} bare />` }))} />`
+      // 四个主题的依据合成四行下面的一处，不在每个主题里各挂一个
+      ? html`<${React.Fragment}>
+          <${Accordion} first=${THEMES[0].key} items=${THEMES.filter(({ key }) => full[key]).map(({ key, title }) => ({ id: key, title, body: html`<${FullTheme} title=${title} t=${full[key]} bare />` }))} />
+          <${BasisAll} parts=${THEMES.filter(({ key }) => full[key]).map(({ key, title }) => [title, full[key].basis])} />
+        <//>`
       : html`<${Wait} />`}
   </section>`;
 }

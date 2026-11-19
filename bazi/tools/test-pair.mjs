@@ -206,11 +206,15 @@ test("遮挡只留开头几句，不带后文和每一天", () => {
   const p = pairPeek(r);
   const all = r.sections.flatMap((s) => s.paras);
   // 按钮上的字数随遮挡一起发，和页面上读到的正文一致；不带正文本身
-  assert.deepEqual(Object.keys(p), ["lines", "size"]);
+  assert.deepEqual(Object.keys(p), ["lines", "size", "titles"]);
+  // 小标题和付费后一致，只有标题，不带正文
+  assert.deepEqual(p.titles, [...r.sections, ...(r.scenes || [])].map((s) => s.title));
+  assert.ok(p.titles.length >= 5 && p.titles.every((t) => typeof t === "string" && t.length <= 20));
   assert.equal(p.size.pair, pairChars(r));
   assert.ok(p.size.pair > 1000, `字数 ${p.size.pair}`);
   assert.ok(p.lines.length >= 1 && p.lines.length <= 3);
-  assert.ok(p.lines[0].length >= 8 && p.lines[0].length < all[0].length && all[0].startsWith(p.lines[0]));
+  // 试读接着第一章往下取整句，跳过开头“两个日主像什么”那一句（免费页写过）
+  assert.ok(all[0].includes(p.lines[0]) && !all[0].startsWith(p.lines[0]), `试读第一句：${p.lines[0]}`);
   assert.ok(all.length > p.lines.length);
   assert.equal(p.lines.includes(all.at(-1)), false);
   const w = weeksPeek(pairWeeks(people[0], people[1], "lover", { year: 2026, month: 11, day: 4 }));
@@ -450,9 +454,11 @@ test("免费试读：每一句取到句号，不断在分号上", () => {
     if (a === b) continue;
     const r = pairDetail(a, b, "lover", { a: { sex: "男", birthYear: 1990 }, b: { sex: "女", birthYear: 1995 }, now: { year: 2026, month: 11, day: 14 } });
     const p = pairPeek(r);
-    assert.ok(p.lines.length >= 1 && p.lines.length <= 3);
+    // 试读要够三句，不能只剩一句标签句（“你的日支是辰。”）
+    assert.equal(p.lines.length, 3, `试读只有 ${p.lines.length} 句`);
     assert.doesNotMatch(p.lines[0], /[；，]$/, `第一句不能停在分号或逗号上：${p.lines[0]}`);
-    assert.ok(p.lines.every((s) => s.length <= 60));
+    assert.ok(p.lines.every((s) => s.length <= 60 && /[。！？]$/.test(s) && (s.match(/[一-鿿]/g) || []).length >= 10), JSON.stringify(p.lines));
+    assert.ok(p.lines.every((s) => !/^(你|TA) ?是[甲乙丙丁戊己庚辛壬癸]/.test(s)), `日主像什么已经在免费页：${p.lines[0]}`);
     n++;
   }
   assert.ok(n > 40);

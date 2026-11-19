@@ -189,7 +189,8 @@ function card(o) {
   top.append(money, tag);
   const id = document.createElement("code"); id.textContent = o.id;
   const who = document.createElement("p"); who.className = "cap";
-  who.textContent = o.skuOrder ? o.title + " · 备注里对这个订单号" : o.email + " · " + o.title;
+  // 单次购买的单（paid/sku-pay.js 的 view）名称在 name 里，没有 title；旧的额度单才有 email 和 title
+  who.textContent = o.skuOrder ? (o.name || o.sku) + " · 备注里对这个订单号" : o.email + " · " + o.title;
   const act = (label, again, run) => {
     const btn = document.createElement("button"); btn.type = "button"; btn.textContent = label;
     let armed = false;

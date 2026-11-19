@@ -35,6 +35,17 @@
 .pay-rest { margin-top: 8px; max-height: 5.4em; overflow: hidden; filter: blur(4px); }
 .pay-rest p { margin: 0 0 8px; }
 .pay-fill::before { content: "这里是付费内容，开通后显示完整的文字，开通以后可以一直看。"; }
+/* 合盘遮挡：和付费后同样的小标题（样式在 05-pair.css 和 .pm-block h4 共用）；第一章糊两行，其余章只列标题 */
+.pay-toc { line-height: 1.85; }
+.pay-toc .pay-lead { margin: 0; }
+.pay-cover[data-wall] .pay-block.pay-toc { padding-bottom: 68px; }
+.pay-cover[data-wall] .pay-toc .pay-rest { margin-top: 4px; min-height: 0; max-height: 3.7em; }
+.pay-toc .pay-rest p { margin: 0; }
+/* 标题列表占满卡片中间，按钮放到卡片底下，不压住标题 */
+.pay-cover:has(.pay-toc) .pay-open { top: auto; bottom: 16px; transform: translateX(-50%); }
+.pay-cover:has(.pay-toc) .pay-open:active { transform: translateX(-50%) scale(.98); }
+.pay-toc-more { display: grid; gap: 4px; margin: 16px 0 0; padding: 14px 0 0; list-style: none; border-top: 1px solid var(--line-soft); }
+.pay-toc-more h4 { margin: 0; }
 .pay-cards .pay-rest { max-height: 3.6em; }
 .pay-veil, .pay-bands, .pay-wash { position: absolute; inset: 0; pointer-events: none; }
 .pay-veil { top: 34%; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 46%); mask-image: linear-gradient(to bottom, transparent, #000 46%); }
@@ -77,7 +88,7 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .th-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
 @media (max-width: 599px) { .th-grid { grid-template-columns: minmax(0, 1fr); } }
 .th-card { padding: 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 6px; align-content: start; }
-.th-card h3 { font-size: 1.05rem; color: var(--copper); letter-spacing: .12em; }
+/* .th-card h3 是小标题，字号和颜色在 01-layout.css 的“标题层级” */
 .th-card p { line-height: 1.75; }
 /* 10 种倾向：分量最重的两个做成卡片，十个一排排出分量条 */
 .vc-top { display: grid; gap: 12px; margin-top: 16px; }

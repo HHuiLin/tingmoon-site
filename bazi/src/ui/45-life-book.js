@@ -84,8 +84,9 @@ function LifeShop({ data, rep, go, chartKey }) {
   </div>`;
 }
 
+// 依据不在每一节里各挂一个，整章合成章末一处（LifeReader 里的 BasisAll）
 function LifeBlock({ b }) {
-  if (b.basis) return html`<${Basis}>${b.basis}<//>`;
+  if (b.basis) return null;
   return html`<${React.Fragment}>
     ${b.h && html`<h4>${b.h}</h4>`}
     ${b.text && paras(b.text).map((x, i) => html`<p key=${i}>${x}</p>`)}
@@ -158,6 +159,7 @@ function LifeReader({ data, rep, chartKey, tick }) {
         <h3>${s.title}${s.gz && html`<b><${Gz} s=${s.gz} /></b>`}${s.now && html`<span className="cap">现在</span>`}</h3>
         ${s.blocks.map((b, i) => html`<${LifeBlock} key=${i} b=${b} />`)}
       </article>`)}
+      <${BasisAll} parts=${c.sections.flatMap((s) => s.blocks.filter((b) => b.basis).map((b) => [s.title, b.basis]))} />
     </section>`)}
     <div className="no-print lb-end"><${Button} block size="large" onClick=${printBook}>导出 PDF<//></div>
     <${SpringSheet} open=${toc} label="目录" onClose=${() => setToc(false)} onGone=${() => { if (pending.current) { jumpTo(pending.current); pending.current = null; } }}>

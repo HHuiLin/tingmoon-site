@@ -85,6 +85,9 @@ ok("说付了就不能自己取消", (await hit("sku-cancel", { id: id2, holder 
 ok("没口令看不到待核对的单", (await hit("admin-orders", {}, { e: { DB } })).status === 403);
 const list = await hit("admin-orders", {}, { auth: env.ADMIN_TOKEN, e: env });
 ok("开通页看得到这张单", list.status === 200 && list.json.orders.some((o) => o.id === id2 && o.claimedAt && o.fen === 1990));
+// admin.html 用 name 显示买的是什么；单次购买的单没有 title，原来读 title 显示成“undefined”
+ok("开通页的单带着名称", list.json.orders.filter((o) => o.skuOrder).every((o) => typeof o.name === "string" && o.name && !/undefined/.test(o.name)));
+ok("开通页不读单次购买单没有的 title", /o\.skuOrder \? \(o\.name/.test(readFileSync(new URL("../admin.html", import.meta.url), "utf8")));
 ok("开通后客人查到已开通", (await hit("grant", { orderId: id2 }, { auth: env.ADMIN_TOKEN })).json.granted === true && (await hit("sku-status", { id: id2, holder })).json.order?.status === "paid");
 ok("撤回后客人查到已撤回", (await hit("revoke", { orderId: id2 }, { auth: env.ADMIN_TOKEN })).json.revoked === true && (await hit("sku-status", { id: id2, holder })).json.order?.status === "revoked");
 

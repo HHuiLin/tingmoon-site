@@ -76,9 +76,10 @@ html:has(.page:not([hidden]) > .lb) .bar { background: var(--paper); }
 .lb-ch { scroll-margin-top: calc(var(--bar-h) + 28px); }
 .lb-ch > h2 { font-size: 1.7rem; letter-spacing: .12em; margin-bottom: 8px; }
 .lb-sec { padding-top: 28px; scroll-margin-top: calc(var(--bar-h) + 44px); }
-.lb-sec h3 { display: flex; align-items: baseline; gap: 10px; font-size: 1.2rem; letter-spacing: .06em; color: var(--copper); margin-bottom: 10px; }
+/* 节标题、小标题的字号和颜色在 01-layout.css 的“标题层级”，这里只管间距 */
+.lb-sec h3 { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
 .lb-sec h3 b { font-weight: 500; letter-spacing: .08em; }
-.lb-sec h4 { font-family: var(--serif); font-size: 1rem; font-weight: 600; color: var(--ink); letter-spacing: .06em; margin: 22px 0 2px; }
+.lb-sec h4 { margin: 28px 0 2px; font-size: 1.06rem; } /* 小标题和正文同字号；一生命书的正文是 1.06rem */
 .lb-sec p { font-family: var(--serif); font-size: 1.06rem; line-height: 2.05; color: var(--ink-soft); margin-top: 12px; }
 .lb-sec h4 + p { margin-top: 4px; }
 .lb-sec ul { margin: 8px 0 0; padding-left: 1.2em; font-family: var(--serif); line-height: 2; color: var(--ink-soft); }

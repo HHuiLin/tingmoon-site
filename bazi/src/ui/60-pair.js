@@ -159,7 +159,8 @@ function usePairFull({ req, keyOf, relation, reset, tn, said }) {
     req(false, relation, true).then((j) => {
       if (stop || gen !== peekGen.current || j?.peek !== true) return;
       const lines = (j.detail?.lines || []).map(pairNamer(tn || "TA")).filter(Boolean);
-      if (lines.length) publishPeek("pair", { lines, said, size: j.detail?.size });
+      const titles = (j.detail?.titles || []).map(pairNamer(tn || "TA")).filter(Boolean);
+      if (lines.length) publishPeek("pair", { lines, said, size: j.detail?.size, titles });
     }).catch(() => {});
     return () => { stop = true; };
   }, [reset, relation, tn]);

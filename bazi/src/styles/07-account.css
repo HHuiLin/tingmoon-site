@@ -229,8 +229,9 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 .acct-link { margin-top: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); overflow-wrap: anywhere; line-height: 1.5; }
 .acct-link code { font-size: .84rem; color: var(--ink-2); user-select: all; }
 .full-theme { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
-.full-theme h3 { font-size: 1.2rem; color: var(--copper); letter-spacing: .12em; margin-bottom: 6px; }
-.full-theme h4 { font-size: .86rem; font-weight: 600; color: var(--ink-3); letter-spacing: .1em; margin: 14px 0 4px; }
+/* 节标题、小标题的字号和颜色在 01-layout.css 的“标题层级”，这里只管间距 */
+.full-theme h3 { margin-bottom: 4px; }
+.full-theme h4 { margin: 20px 0 2px; }
 .full-theme ul { margin: 0; padding-left: 1.2em; line-height: 1.85; }
 .cc-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
 .cc-list li { display: grid; grid-template-columns: 4.2em minmax(0, 1fr); gap: 10px; align-items: baseline; line-height: 1.75; }
@@ -246,13 +247,13 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 .mo-list li.now .mo-date { color: var(--copper); }
 @media (max-width: 599px) { .mo-list li { grid-template-columns: minmax(0, 1fr); } .mo-date b { display: inline; margin-left: 8px; } }
 .cb { margin-top: 12px; }
-.cb h4 { color: var(--copper); font-family: var(--serif); font-size: 1rem; letter-spacing: .08em; }
+.cb h4 { margin: 0 0 2px; }
 .cb-where { font-size: .86rem; color: var(--ink-3); }
 .cb p + p { margin-top: 2px; }
 .full-theme .ft-deep { margin-top: 8px; color: var(--ink-2); }
 .full-theme .periods li b { font-family: var(--serif); letter-spacing: .08em; margin: 0 6px; }
 .full-stages { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
-.full-stages h3 { font-size: 1.2rem; margin-bottom: 10px; }
+.full-stages h3 { margin-bottom: 10px; }
 .full-stages .st { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 4px 14px; padding-block: 10px; border-bottom: 1px solid var(--line); font-size: .92rem; line-height: 1.75; }
 .full-stages .st.now .st-age { color: var(--copper); }
 .full-stages .st-age { color: var(--ink-3); font-variant-numeric: tabular-nums; }

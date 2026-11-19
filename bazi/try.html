@@ -208,6 +208,14 @@ section { padding-top: 56px; scroll-margin-top: calc(var(--bar-h) - 24px); }
 h1 { font-size: clamp(1.6rem, 5vw, 2.1rem); }
 h2 { font-size: 1.6rem; margin-bottom: 18px; }
 h3 { font-size: 1.1rem; }
+/* 标题层级（2026-11-19，全站读的内容共用，改字号、颜色只改这里；各页的文件里只留间距）。
+   原来每一页各定一套：小标题有的和正文同字号同墨色只靠加粗，宋体又常常没有真粗体，读的时候分不出来。
+   节标题：下面还有小标题的那一级，宋体 1.2rem 墨色。
+   小标题：紧挨着正文的那一级，宋体和正文同字号，用朱色加字距来认，不靠加粗。离上一节远、离自己的正文近（间距在各页）。 */
+.lb-sec h3, .pm-sec > h3, .full-theme h3, .full-stages h3, .gz-title {
+  font-family: var(--serif); font-size: 1.2rem; font-weight: 500; color: var(--ink); letter-spacing: .06em; }
+.lb-sec h4, .pm-block h4, .pay-toc h4, .full-theme h4, .cb h4, .lk-sub-h, .xy-use h4, .cf-block h3, .pm-rel h3, .th-card h3 {
+  font-family: var(--serif); font-size: 1rem; font-weight: 500; color: var(--copper); letter-spacing: .08em; line-height: 1.5; }
 .lead { color: var(--ink-2); }
 .cap { font-size: .82rem; color: var(--ink-3); }
 
@@ -353,20 +361,22 @@ h3 { font-size: 1.1rem; }
 /* 正文里的干支字：按五行上色，宋体加粗，和四柱里的大字是一套 */
 .gzt { font-family: var(--serif); font-weight: 700; }
 
-/* 看依据：Collapse 去掉外框，只留一行朱色小字 */
-/* 手风琴：整行都能点；行底只有一小段细线，不拉满整行；展开时高度顺滑过渡（grid 行高 0fr → 1fr） */
+/* 看依据（2026-11-19 改）：朱色只留给标题，能点开的东西用浅墨色。原来是朱色字加一小段朱色线，和朱色小标题、术语虚线分不开。
+   现在是一行浅墨色小字，箭头紧跟在字后面；整行都能点，高 44px，手机上不用瞄。展开时高度顺滑过渡（grid 行高 0fr → 1fr） */
 .acc { margin-top: 12px; }
-.acc-head { position: relative; width: 100%; min-height: 46px; padding: 0 2px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font: inherit; font-size: .95rem; color: var(--copper); background: none; border: 0; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
-.acc-head::after { content: ""; position: absolute; left: 2px; bottom: 0; width: 2.4rem; height: 1px; background: var(--copper); opacity: .45; transition: width .3s cubic-bezier(.2, 0, 0, 1), opacity .2s; }
-.acc-head:hover::after, .acc.on .acc-head::after { width: 3.6rem; opacity: .8; }
+.acc-head { width: 100%; min-height: 44px; padding: 0 2px; display: flex; align-items: center; gap: 8px; font: inherit; font-size: .88rem; letter-spacing: .04em; color: var(--ink-mute); background: none; border: 0; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; transition: color .15s; }
+.acc-head:hover, .acc.on .acc-head { color: var(--ink); }
 .acc-head:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; border-radius: 4px; }
+/* 合成一处的依据：每段前面是小节名 */
+.basis-part + .basis-part { margin-top: 8px; }
+.basis-part b { font-family: var(--serif); font-weight: 500; color: var(--ink); letter-spacing: .06em; }
 .acc-panel { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .32s cubic-bezier(.2, 0, 0, 1), visibility 0s .32s; }
 .acc.on .acc-panel { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
 .acc-in { overflow: hidden; min-height: 0; }
 .acc-box { margin-top: 10px; padding: 10px 14px; font-size: .9rem; line-height: 1.8; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; opacity: 0; transform: translateY(-4px); transition: opacity .25s ease, transform .32s cubic-bezier(.2, 0, 0, 1); }
 .acc.on .acc-box { opacity: 1; transform: none; }
 .acc.on .basis-chev { transform: translateY(1px) rotate(225deg); }
-@media (prefers-reduced-motion: reduce) { .acc-panel, .acc-box, .acc-head::after, .basis-chev { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .acc-panel, .acc-box, .acc-head, .basis-chev { transition: none; } }
 /* 箭头自己画：一道细折角，收起朝下、展开朝上。不用组件库的图标（微信里的老浏览器会把它撑得很大） */
 .basis-chev { display: block; width: 6px; height: 6px; border-right: 1.4px solid currentColor; border-bottom: 1.4px solid currentColor;
   transform: translateY(-2px) rotate(45deg); transition: transform .2s; opacity: .8; }
@@ -379,9 +389,9 @@ h3 { font-size: 1.1rem; }
 .ant-alert.ant-alert-info { background: var(--surface); border-color: var(--line); }
 .ant-alert.ant-alert-info .ant-alert-icon { color: var(--copper); }
 
-/* 术语：虚线下划线，点开是 Popover */
+/* 术语：浅墨色虚线下划线，点开是 Popover，点开时字变朱色。虚线不用朱色：朱色只留给标题 */
 .term { background: none; border: 0; padding: 0; cursor: pointer; color: inherit; font: inherit;
-  border-bottom: 1px dashed var(--copper); line-height: 1.3; position: relative; }
+  border-bottom: 1px dashed var(--ink-mute); border-bottom: 1px dashed color-mix(in srgb, var(--ink-mute) 70%, transparent); line-height: 1.3; position: relative; }
 /* 可点区域比字大一圈，不用瞄得那么准 */
 .term::before { content: ""; position: absolute; inset: -6px -5px; }
 .term:hover, .term:focus-visible { color: var(--copper); }
@@ -486,8 +496,7 @@ h3 { font-size: 1.1rem; }
 
 /* 喜用神怎么用：颜色色块 + 方位、数字、行业 */
 .xy-use { margin-top: 14px; padding: 14px 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 8px; }
-.xy-use h4 { font-size: .95rem; font-weight: 700; }
-.xy-use h4 .cap { font-weight: 400; }
+.xy-use h4 .cap { font-family: var(--sans); font-weight: 400; letter-spacing: 0; }
 .use-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; }
 @media (max-width: 599px) { .use-cols { grid-template-columns: minmax(0, 1fr); } }
 .xy-use dl { display: grid; grid-template-columns: 2.6em minmax(0, 1fr); gap: 4px 10px; margin: 0; font-size: .92rem; align-content: start; }
@@ -535,6 +544,17 @@ h3 { font-size: 1.1rem; }
 .pay-rest { margin-top: 8px; max-height: 5.4em; overflow: hidden; filter: blur(4px); }
 .pay-rest p { margin: 0 0 8px; }
 .pay-fill::before { content: "这里是付费内容，开通后显示完整的文字，开通以后可以一直看。"; }
+/* 合盘遮挡：和付费后同样的小标题（样式在 05-pair.css 和 .pm-block h4 共用）；第一章糊两行，其余章只列标题 */
+.pay-toc { line-height: 1.85; }
+.pay-toc .pay-lead { margin: 0; }
+.pay-cover[data-wall] .pay-block.pay-toc { padding-bottom: 68px; }
+.pay-cover[data-wall] .pay-toc .pay-rest { margin-top: 4px; min-height: 0; max-height: 3.7em; }
+.pay-toc .pay-rest p { margin: 0; }
+/* 标题列表占满卡片中间，按钮放到卡片底下，不压住标题 */
+.pay-cover:has(.pay-toc) .pay-open { top: auto; bottom: 16px; transform: translateX(-50%); }
+.pay-cover:has(.pay-toc) .pay-open:active { transform: translateX(-50%) scale(.98); }
+.pay-toc-more { display: grid; gap: 4px; margin: 16px 0 0; padding: 14px 0 0; list-style: none; border-top: 1px solid var(--line-soft); }
+.pay-toc-more h4 { margin: 0; }
 .pay-cards .pay-rest { max-height: 3.6em; }
 .pay-veil, .pay-bands, .pay-wash { position: absolute; inset: 0; pointer-events: none; }
 .pay-veil { top: 34%; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 46%); mask-image: linear-gradient(to bottom, transparent, #000 46%); }
@@ -577,7 +597,7 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .th-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
 @media (max-width: 599px) { .th-grid { grid-template-columns: minmax(0, 1fr); } }
 .th-card { padding: 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 6px; align-content: start; }
-.th-card h3 { font-size: 1.05rem; color: var(--copper); letter-spacing: .12em; }
+/* .th-card h3 是小标题，字号和颜色在 01-layout.css 的“标题层级” */
 .th-card p { line-height: 1.75; }
 /* 10 种倾向：分量最重的两个做成卡片，十个一排排出分量条 */
 .vc-top { display: grid; gap: 12px; margin-top: 16px; }
@@ -646,12 +666,13 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .pm-li-x { flex: none; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--ink-3); font: inherit; font-size: .84rem; cursor: pointer; }
 .pm-li-x:hover { color: var(--copper); }
 .pm-li-x:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
-.pm-sec { margin-top: 34px; }
-.pm-sec > h3 { font-size: 1.15rem; margin-bottom: 10px; }
-.pm-block { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
-.pm-block:first-of-type { margin-top: 6px; }
-.pm-block h4 { margin: 0 0 6px; font-family: var(--serif); font-size: 1rem; }
-.pm-block p { margin-top: 6px; }
+/* 节标题、小标题的字号和颜色在 01-layout.css 的“标题层级”，这里只管间距：离上一节远、离自己的正文近 */
+.pm-sec { margin-top: 44px; }
+.pm-sec > h3 { margin-bottom: 4px; }
+.pm-block { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line-soft); }
+.pm-block:first-of-type { margin-top: 10px; }
+.pm-block h4, .pay-toc h4 { margin: 0 0 2px; }
+.pm-block p + p { margin-top: 10px; }
 .pm-note { margin-top: 8px; color: var(--ink-2); }
 .pm-who { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .pm-card { padding: 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
@@ -716,7 +737,7 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .near-day { margin-top: 10px; font-size: .92rem; line-height: 1.7; }
 .near-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 .near-two > div { padding: 10px 12px; border-radius: 8px; background: var(--paper); border: 1px solid var(--line); }
-.near-two h4 { margin: 0 0 4px; font-size: .85rem; letter-spacing: .06em; color: var(--ink-3); }
+.near-two h4 { margin: 0 0 4px; font-family: var(--sans); font-size: .85rem; font-weight: 600; letter-spacing: .06em; color: var(--ink-3); } /* 小框里的标签，不是小标题 */
 .near-two ul { margin: 0; padding-left: 1.1em; }
 .near-two li { margin-top: 4px; font-size: .9rem; line-height: 1.6; }
 @media (max-width: 599px) { .near-two { grid-template-columns: 1fr; } }
@@ -793,7 +814,7 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .share-go { margin: 14px auto 0; max-width: 320px; display: grid; gap: 8px; }
 .share-tip { margin-top: 12px; text-align: center; color: var(--copper); font-weight: 600; }
 .pm-rel { margin-top: 16px; }
-.pm-rel h3 { font-size: 1.02rem; color: var(--copper); letter-spacing: .08em; }
+.pm-rel h3 { margin-bottom: 2px; }
 .pm-form { margin-top: 18px; max-width: 420px; }
 .pm-result { margin-top: 18px; }
 .pm-head { padding: 16px 18px; border-radius: 10px; border: 1px solid var(--line); border: 1px solid color-mix(in srgb, var(--copper) 45%, var(--line)); background: color-mix(in srgb, var(--copper-soft) 55%, var(--surface)); }
@@ -801,7 +822,7 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .pm-line { line-height: 1.8; }
 .pm-basis { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
 .cf { display: grid; gap: 18px; margin-top: 16px; }
-.cf-block h3 { font-size: 1.02rem; color: var(--copper); letter-spacing: .08em; margin-bottom: 4px; }
+.cf-block h3 { margin-bottom: 2px; }
 .cf-list { margin: 8px 0 0; display: grid; gap: 10px; }
 /* 热线：和页脚那一句同样的字号和颜色 */
 .cf-help { margin-top: 18px; font-size: .82rem; color: var(--ink-3); line-height: 1.8; }
@@ -1055,8 +1076,9 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 .acct-link { margin-top: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); overflow-wrap: anywhere; line-height: 1.5; }
 .acct-link code { font-size: .84rem; color: var(--ink-2); user-select: all; }
 .full-theme { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
-.full-theme h3 { font-size: 1.2rem; color: var(--copper); letter-spacing: .12em; margin-bottom: 6px; }
-.full-theme h4 { font-size: .86rem; font-weight: 600; color: var(--ink-3); letter-spacing: .1em; margin: 14px 0 4px; }
+/* 节标题、小标题的字号和颜色在 01-layout.css 的“标题层级”，这里只管间距 */
+.full-theme h3 { margin-bottom: 4px; }
+.full-theme h4 { margin: 20px 0 2px; }
 .full-theme ul { margin: 0; padding-left: 1.2em; line-height: 1.85; }
 .cc-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
 .cc-list li { display: grid; grid-template-columns: 4.2em minmax(0, 1fr); gap: 10px; align-items: baseline; line-height: 1.75; }
@@ -1072,13 +1094,13 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 .mo-list li.now .mo-date { color: var(--copper); }
 @media (max-width: 599px) { .mo-list li { grid-template-columns: minmax(0, 1fr); } .mo-date b { display: inline; margin-left: 8px; } }
 .cb { margin-top: 12px; }
-.cb h4 { color: var(--copper); font-family: var(--serif); font-size: 1rem; letter-spacing: .08em; }
+.cb h4 { margin: 0 0 2px; }
 .cb-where { font-size: .86rem; color: var(--ink-3); }
 .cb p + p { margin-top: 2px; }
 .full-theme .ft-deep { margin-top: 8px; color: var(--ink-2); }
 .full-theme .periods li b { font-family: var(--serif); letter-spacing: .08em; margin: 0 6px; }
 .full-stages { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
-.full-stages h3 { font-size: 1.2rem; margin-bottom: 10px; }
+.full-stages h3 { margin-bottom: 10px; }
 .full-stages .st { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 4px 14px; padding-block: 10px; border-bottom: 1px solid var(--line); font-size: .92rem; line-height: 1.75; }
 .full-stages .st.now .st-age { color: var(--copper); }
 .full-stages .st-age { color: var(--ink-3); font-variant-numeric: tabular-nums; }
@@ -1176,12 +1198,12 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 .lk-read .gz-title { margin-bottom: 4px; }
 .lk-say { margin-top: 10px; font-family: var(--serif); font-size: 1.02rem; line-height: 1.8; color: var(--ink); }
 .lk-read .dy-more { margin-top: 8px; }
-.lk-sub-h { margin: 16px 0 8px; font-size: .9rem; color: var(--copper); letter-spacing: .1em; }
+.lk-sub-h { margin: 18px 0 4px; }
 
 
 /* 干支关系：左边一个小标签（合用朱，冲刑害破用灰），右边名字 + 一句白话 */
 .gz-analysis { margin-top: 32px; }
-.gz-title { font-size: 1.2rem; margin-bottom: 6px; }
+.gz-title { margin-bottom: 6px; }
 .gz-group { margin-top: 18px; }
 .gz-group h3 { font-family: var(--sans); font-size: .82rem; font-weight: 500; letter-spacing: .16em; color: var(--copper); margin-bottom: 4px; }
 .pr { margin-top: 32px; }
@@ -1355,9 +1377,10 @@ html:has(.page:not([hidden]) > .lb) .bar { background: var(--paper); }
 .lb-ch { scroll-margin-top: calc(var(--bar-h) + 28px); }
 .lb-ch > h2 { font-size: 1.7rem; letter-spacing: .12em; margin-bottom: 8px; }
 .lb-sec { padding-top: 28px; scroll-margin-top: calc(var(--bar-h) + 44px); }
-.lb-sec h3 { display: flex; align-items: baseline; gap: 10px; font-size: 1.2rem; letter-spacing: .06em; color: var(--copper); margin-bottom: 10px; }
+/* 节标题、小标题的字号和颜色在 01-layout.css 的“标题层级”，这里只管间距 */
+.lb-sec h3 { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
 .lb-sec h3 b { font-weight: 500; letter-spacing: .08em; }
-.lb-sec h4 { font-family: var(--serif); font-size: 1rem; font-weight: 600; color: var(--ink); letter-spacing: .06em; margin: 22px 0 2px; }
+.lb-sec h4 { margin: 28px 0 2px; font-size: 1.06rem; } /* 小标题和正文同字号；一生命书的正文是 1.06rem */
 .lb-sec p { font-family: var(--serif); font-size: 1.06rem; line-height: 2.05; color: var(--ink-soft); margin-top: 12px; }
 .lb-sec h4 + p { margin-top: 4px; }
 .lb-sec ul { margin: 8px 0 0; padding-left: 1.2em; font-family: var(--serif); line-height: 2; color: var(--ink-soft); }
@@ -2262,7 +2285,24 @@ function PayFace({ n, wall }) {
   ]} /><span className="pay-wash"></span><//>`;
   return html`<${React.Fragment}>${lines}<span className="pay-glass"></span><//>`;
 }
+// 合盘的遮挡照付费后的页面排：第一章小标题、一句试读、下面糊住；其余各章只列小标题，看得出买到的分成哪几章。
+// 小标题读屏也读得到。糊住的是占位句，不是真的正文，付费内容不发到没付款的页面上。
+// 每章都糊一段会拉到一千多像素高，按钮落在屏幕外，所以其余章只留标题。
+function PairToc({ titles, lead }) {
+  return html`<div className="pay-ghost"><div className="pay-block pay-toc">
+    <h4>${titles[0]}</h4>
+    ${lead && html`<p className="pay-lead">${lead}</p>`}
+    <div className="pay-rest" aria-hidden="true"><p className="pay-fill"></p></div>
+    ${titles.length > 1 && html`<ul className="pay-toc-more">${titles.slice(1).map((t, i) => html`<li key=${i}><h4>${t}</h4></li>`)}</ul>`}
+  </div></div>`;
+}
+// 合盘试读：服务器给三句整句。和免费版重复的整句不要，不在句子中间删分句，免得读成半句。
+function pairTrial(peek) {
+  const said = peek.said || freeSaid(paidReg?.rep);
+  return (peek.lines || []).filter((s) => !String(s).split(/(?<=[。；，])/).some((c) => c.trim() && similarToFree(c.trim(), said))).join("");
+}
 function PayGhost({ id, wall, peek }) {
+  if (id === "pair" && wall === "gate" && peek?.titles?.length) return html`<${PairToc} titles=${peek.titles} lead=${pairTrial(peek)} />`;
   const blocks = wall === "gate" ? gateBlocks(id, peek) : null;
   if (blocks) {
     if (blocks.length > 1) return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-cards">${blocks.map((block, n) => html`<b key=${n}><${GateFace} block=${block} /></b>`)}</div></div>`;
@@ -2616,13 +2656,23 @@ function Rich({ s }) {
 
 // 手风琴：点整行展开 / 收起，高度顺滑地展开，箭头跟着转；展开后点里面的内容也会收起（里面的术语、链接、按钮照常点）
 // learn：末尾加一行“想系统学”，去百科的七天（#baike）。只放在报告里讲“怎么算”的几处
+// 按钮和展开的内容用 aria-controls / aria-labelledby 连起来：读屏和代理点开前就知道它管哪一块，点开后能按名字找到这块内容。
+// 样子是浅墨色小字（朱色只留给标题），可点的范围是整行，手机上不用瞄。
 function Basis({ children, label = "看依据", learn }) {
   const [open, setOpen] = useState(false);
+  const id = React.useId();
   const shut = (e) => { if (!e.target.closest("button, a, input, .term")) setOpen(false); };
   return html`<div className=${"basis acc" + (open ? " on" : "")}>
-    <button type="button" className="acc-head" aria-expanded=${open} onClick=${() => setOpen(!open)}><span>${label}</span><i className="basis-chev" aria-hidden="true" /></button>
-    <div className="acc-panel"><div className="acc-in"><div className="acc-box" onClick=${shut}>${children}${learn && html`<p className="basis-learn"><a href="#baike">想系统学</a></p>`}</div></div></div>
+    <button type="button" className="acc-head" id=${id + "h"} aria-expanded=${open} aria-controls=${id + "p"} onClick=${() => setOpen(!open)}><span>${label}</span><i className="basis-chev" aria-hidden="true" /></button>
+    <div className="acc-panel" id=${id + "p"} role="region" aria-labelledby=${id + "h"}><div className="acc-in"><div className="acc-box" onClick=${shut}>${children}${learn && html`<p className="basis-learn"><a href="#baike">想系统学</a></p>`}</div></div></div>
   </div>`;
+}
+// 同一大节里各小节的依据合成一处（原来每个主题、每一节各挂一个“看依据”）。
+// parts：[[小节名, 依据文字], …]。每段前面写小节名，读的人、读屏和代理都分得清哪句是哪一节的依据。
+function BasisAll({ parts }) {
+  const list = (parts || []).filter(([, text]) => text);
+  if (!list.length) return null;
+  return html`<${Basis} label="依据">${list.map(([title, text], i) => html`<p className="basis-part" key=${i}><b>${title}</b>：${text}</p>`)}<//>`;
 }
 
 const El = ({ e }) => html`<span className=${"el e-" + e}>${e}</span>`;
@@ -4221,8 +4271,9 @@ function LifeShop({ data, rep, go, chartKey }) {
   </div>`;
 }
 
+// 依据不在每一节里各挂一个，整章合成章末一处（LifeReader 里的 BasisAll）
 function LifeBlock({ b }) {
-  if (b.basis) return html`<${Basis}>${b.basis}<//>`;
+  if (b.basis) return null;
   return html`<${React.Fragment}>
     ${b.h && html`<h4>${b.h}</h4>`}
     ${b.text && paras(b.text).map((x, i) => html`<p key=${i}>${x}</p>`)}
@@ -4295,6 +4346,7 @@ function LifeReader({ data, rep, chartKey, tick }) {
         <h3>${s.title}${s.gz && html`<b><${Gz} s=${s.gz} /></b>`}${s.now && html`<span className="cap">现在</span>`}</h3>
         ${s.blocks.map((b, i) => html`<${LifeBlock} key=${i} b=${b} />`)}
       </article>`)}
+      <${BasisAll} parts=${c.sections.flatMap((s) => s.blocks.filter((b) => b.basis).map((b) => [s.title, b.basis]))} />
     </section>`)}
     <div className="no-print lb-end"><${Button} block size="large" onClick=${printBook}>导出 PDF<//></div>
     <${SpringSheet} open=${toc} label="目录" onClose=${() => setToc(false)} onGone=${() => { if (pending.current) { jumpTo(pending.current); pending.current = null; } }}>
@@ -4482,7 +4534,6 @@ function FullTheme({ title, t, bare }) {
     ${list("可以留意的地方", t.cautions)}
     ${list("建议", t.advice)}
     ${t.year && html`<${React.Fragment}><h4>今年</h4><p>${t.year}</p><//>`}
-    ${t.basis && html`<${Basis}>${t.basis}<//>`}
   </div>`;
 }
 
@@ -4497,7 +4548,11 @@ function Themes({ paid }) {
     <h2>事业、财运、感情、人际</h2>
     ${ready(paid, "themes")
       // 四个主题收成四行，默认展开第一个。全部摊开在手机上有四屏多
-      ? html`<${Accordion} first=${THEMES[0].key} items=${THEMES.filter(({ key }) => full[key]).map(({ key, title }) => ({ id: key, title, body: html`<${FullTheme} title=${title} t=${full[key]} bare />` }))} />`
+      // 四个主题的依据合成四行下面的一处，不在每个主题里各挂一个
+      ? html`<${React.Fragment}>
+          <${Accordion} first=${THEMES[0].key} items=${THEMES.filter(({ key }) => full[key]).map(({ key, title }) => ({ id: key, title, body: html`<${FullTheme} title=${title} t=${full[key]} bare />` }))} />
+          <${BasisAll} parts=${THEMES.filter(({ key }) => full[key]).map(({ key, title }) => [title, full[key].basis])} />
+        <//>`
       : html`<${Wait} />`}
   </section>`;
 }
@@ -4854,7 +4909,8 @@ function usePairFull({ req, keyOf, relation, reset, tn, said }) {
     req(false, relation, true).then((j) => {
       if (stop || gen !== peekGen.current || j?.peek !== true) return;
       const lines = (j.detail?.lines || []).map(pairNamer(tn || "TA")).filter(Boolean);
-      if (lines.length) publishPeek("pair", { lines, said, size: j.detail?.size });
+      const titles = (j.detail?.titles || []).map(pairNamer(tn || "TA")).filter(Boolean);
+      if (lines.length) publishPeek("pair", { lines, said, size: j.detail?.size, titles });
     }).catch(() => {});
     return () => { stop = true; };
   }, [reset, relation, tn]);
