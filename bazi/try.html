@@ -214,7 +214,7 @@ h3 { font-size: 1.1rem; }
    小标题：紧挨着正文的那一级，宋体和正文同字号，用朱色加字距来认，不靠加粗。离上一节远、离自己的正文近（间距在各页）。 */
 .lb-sec h3, .pm-sec > h3, .full-theme h3, .gz-title {
   font-family: var(--serif); font-size: 1.2rem; font-weight: 500; color: var(--ink); letter-spacing: .06em; }
-.lb-sec h4, .pm-block h4, .pay-toc h4, .full-theme h4, .cb h4, .lk-sub-h, .xy-use h4, .cf-block h3, .pm-rel h3, .th-card h3 {
+.lb-sec h4, .pm-block h4, .pay-toc h4, .full-theme h4, .cb h4, .lk-sub-h, .cf-block h3, .pm-rel h3, .th-card h3 {
   font-family: var(--serif); font-size: 1rem; font-weight: 500; color: var(--copper); letter-spacing: .08em; line-height: 1.5; }
 .lead { color: var(--ink-2); }
 .cap { font-size: .82rem; color: var(--ink-3); }
@@ -491,9 +491,8 @@ h3 { font-size: 1.1rem; }
 .dy-panel { height: 0; overflow: hidden; visibility: hidden; }
 .dy-panel.on { height: auto; visibility: visible; }
 
-/* 喜用神怎么用：颜色色块 + 方位、数字、行业 */
-.xy-use { margin-top: 14px; padding: 14px 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 8px; }
-.xy-use h4 .cap { font-family: var(--sans); font-weight: 400; letter-spacing: 0; }
+/* 颜色、方位、数字、行业收在折叠里，这里只排表格 */
+.xy-use { display: grid; gap: 8px; }
 .use-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; }
 @media (max-width: 599px) { .use-cols { grid-template-columns: minmax(0, 1fr); } }
 .xy-use dl { display: grid; grid-template-columns: 2.6em minmax(0, 1fr); gap: 4px 10px; margin: 0; font-size: .92rem; align-content: start; }
@@ -1583,7 +1582,7 @@ const ShanShui = ({ className = "" }) => html`<div className=${"shanshui " + cla
 // ---------------------------------------------------------------------------
 // 账号和额度。账号状态从 /api/account/me 来；接口没开（线上没设 ACCOUNT_OPEN）或读不到时 open 是 false，
 // 排盘不登录。顶栏不放登录。写定的长文和会变的那一层标价格，购买还没开放。
-// 这是页面上的门：排盘和双人匹配在浏览器里计算，懂技术的人绕得过去；付费内容和选难事的文字在服务器上，绕不过去。
+// 这是页面上的门：排盘和双人匹配在浏览器里计算，懂技术的人绕得过去；付费内容的文字在服务器上，绕不过去。
 // ---------------------------------------------------------------------------
 const AcctCtx = React.createContext(null);
 // 我的命盘：排过自己的命盘就记在这台设备上（只在浏览器里，不上传），下次打开直接显示，不再显示示例。
@@ -1761,10 +1760,10 @@ function AccountLayer() {
 }
 
 // 命盘上的按钮、顶上的「定价」，都读 engine/catalog.js。
-// 高档含低档：每段大运含四主题、完整命盘、眼下十年和十二个月；十年含四主题、完整命盘和十二个月。
-// 今年每个月、四主题不再单独卖。已经买过的，还能看。
-// 月会员：今天、近期关系、现在这段（含完整命盘、今年每个月、四主题）。30 天里换一张盘也能看。
-// 年会员：今天、今年每个月、近期关系，管一年。会员期内新功能先开放，页面上用 html[data-early] 认。
+// 高档含低档：全部大运含现在这段；现在这段含完整命盘、今年每个月、事业、财运、感情、人际。
+// 今年每个月、四主题不再单独卖。已经买过的还能看。再买高档时，按已付的钱补差价。
+// 月会员：只有今天和近期关系，不含完整命盘、十二个月、四主题、现在这段。30 天。
+// 年会员：今天、近期关系、今年每个月、年书一本。会员期内新功能先开放，页面上用 html[data-early] 认。
 // 家人包：一次买几张额度，一张换一张盘的「全部大运」。不设期限，用过的一直能看。合盘不含。
 const SKUS = CATALOG; // 价目在 engine/catalog.js，页面和服务器共用
 // 漏斗：只记“今天这一步发生过”，不带身份和命盘。同一台浏览器同一步每天只报一次。
@@ -1900,14 +1899,18 @@ const priceLabel = (id) => {
   if (upgradable(id)) return yuan(upFen(id));
   if (sku.days === 30) return yuan(sku.fen) + " / 30 天";
   if (sku.days === 365) return yuan(sku.fen) + " / 1 年";
-  if (sku.early) {
-    const fen = priceOf(id, { second: bookSecond() });
-    if (fen !== sku.early.fen) return yuan(fen);
-    const [, m, d] = sku.early.until.split("-").map(Number);
-    return `${yuan(fen)}（原价 ${yuan(sku.fen)}，到 ${m} 月 ${d} 日）`;
-  }
+  if (sku.early) return yuan(priceOf(id, { second: bookSecond() }));
   return yuan(sku.fen);
 };
+// 预售价还在时，原价和截止日期写在名字下面。右边只留现在的价格，名字才不会被长句子挤换行。
+function earlyNote(id) {
+  const sku = SKUS[id];
+  if (!sku?.early) return "";
+  const fen = priceOf(id, { second: bookSecond() });
+  if (fen !== sku.early.fen) return "";
+  const [, m, d] = sku.early.until.split("-").map(Number);
+  return `原价 ${yuan(sku.fen)}，到 ${m} 月 ${d} 日`;
+}
 const bookSecond = () => Object.values(ownRead().charts || {}).some((c) => c.yearBook);
 const bookOnSale = () => ["localhost", "127.0.0.1"].includes(location.hostname) || saleOpen("yearBook");
 const lifeOnSale = () => ["localhost", "127.0.0.1"].includes(location.hostname) || saleOpen("life");
@@ -1931,10 +1934,11 @@ const FLECK = [
 
 function SkuPack({ id, on, pick, have, within, apart }) {
   const sku = SKUS[id];
-  return html`<button type="button" role="radio" aria-checked=${have ? false : on} aria-label=${`${sku.name} ${have ? "已有" : priceLabel(id)}${sku.has ? `，含${sku.has}` : ""}`} className=${"acct-pack" + (apart ? " pack-apart" : "") + (within ? " pack-within" : "")} disabled=${have || undefined} onClick=${() => { if (!have) pick(id); }}>
+  const note = have ? "" : earlyNote(id);
+  return html`<button type="button" role="radio" aria-checked=${have ? false : on} aria-label=${`${sku.name} ${have ? "已有" : priceLabel(id)}${note ? `，${note}` : ""}${sku.has ? `，含${sku.has}` : ""}`} className=${"acct-pack" + (apart ? " pack-apart" : "") + (within ? " pack-within" : "")} disabled=${have || undefined} onClick=${() => { if (!have) pick(id); }}>
     <i aria-hidden="true"></i>
-    <span><b>${sku.name}</b></span>
-    <em>${have ? "已有" : sku.early || upgradable(id) ? priceLabel(id) : yuan(sku.fen)}</em>
+    <span><b>${sku.name}</b>${note && html`<span className="cap">${note}</span>`}</span>
+    <em>${have ? "已有" : priceLabel(id)}</em>
   </button>`;
 }
 
@@ -2304,7 +2308,7 @@ function WallPick() {
   </div>`, document.body);
 }
 
-function BuyRow({ id, owned, extra }) {
+function BuyRow({ id, owned, extra, row }) {
   const acct = useContext(AcctCtx);
   const picked = useWall();
   useOwnTick();
@@ -2332,9 +2336,18 @@ function BuyRow({ id, owned, extra }) {
     }
     setBusy(false);
   };
+  const act = () => { if (left > 0 || gift) spend(); else acct.openBuy(skuId, extra); };
+  // row：阶梯的下一档，跟在上一档遮挡下面，不再铺第二块遮挡
+  if (row) {
+    const name = gift ? "用年会员领这一本" : left > 0 ? `用家人包 · 剩 ${left} 张` : `${sku.open || sku.name}${chars ? ` · ${chars} 字` : ""}`;
+    return html`<button type="button" className="sku-row" disabled=${busy || undefined} aria-label=${label} onClick=${act}>
+      <span><b>${name}</b></span>
+      <b className="sku-price">${price}</b>
+    </button>`;
+  }
   return html`<div className="pay-cover" data-wall=${wall}>
     <${PayGhost} id=${id} wall=${wall} peek=${peek} />
-    <button type="button" className="pay-open" disabled=${busy || undefined} onClick=${() => { if (left > 0 || gift) spend(); else acct.openBuy(skuId, extra); }}>${label}</button>
+    <button type="button" className="pay-open" disabled=${busy || undefined} onClick=${act}>${label}</button>
   </div>`;
 }
 
@@ -3570,7 +3583,7 @@ function useDayLine(data, rep) {
   return got?.gz === gz ? got.text : null;
 }
 
-function Summary({ data, rep, onShare, go }) {
+function Summary({ data, rep, onShare }) {
   const day = data.result.pillars.day;
   const g = rep.geju;
   const t = GEJU_TEXT[g.god];
@@ -3582,7 +3595,6 @@ function Summary({ data, rep, onShare, go }) {
     <p className="sum-me">日主是<b className=${"e-" + rep.me}>${day.gan}</b>，属${g.yang ? "阳" : "阴"}${rep.me}，像${STEM_IMAGE[day.gan]}</p>
     <h2 className="sum-title">${t.title}</h2>
     ${line !== "" && html`<p className="sum-day">${line || " "}</p>`}
-    ${line && html`<${SummaryLife} data=${data} rep=${rep} go=${go} />`}
     <div className="sum-row">
       <span className="sum-k"><${Term} t="格局" /></span>
       <span className="sum-geju">${g.name}${g.combo ? html`<i>·</i>${g.combo}` : ""}</span>
@@ -3609,7 +3621,7 @@ function Who({ data }) {
   </div>`;
 }
 
-function Cover({ data, rep, onShare, go }) {
+function Cover({ data, rep, onShare }) {
   const { result: r } = data;
   const p = r.pillars;
   const c = r.correction;
@@ -3625,8 +3637,7 @@ function Cover({ data, rep, onShare, go }) {
         document.querySelector(".pick-row")?.focus({ preventScroll: true });
       }}>填我的出生信息<//>
     </div>`}
-    <${Summary} data=${data} rep=${rep} onShare=${onShare} go=${go} />
-    ${!data.sample && html`<${Feedback} data=${data} part="summary" question="这段性格，和你对得上吗？" onShare=${() => onShare("summary")} />`}
+    <${Summary} data=${data} rep=${rep} onShare=${onShare} />
     <${Who} data=${data} />
     <div className="pillars" aria-label="四柱">
       ${["year", "month", "day", "hour"].map((k) => {
@@ -3832,7 +3843,6 @@ function Voices({ data, rep, go, onShare }) {
       <p style=${{ marginTop: 6 }}>分量多不代表好，少也不代表缺点，只说明你更习惯哪种想法。</p>
       <p style=${{ marginTop: 6 }}>和开头的格局不一样也正常：格局只看出生月，定的是底色；这里数的是整张命盘，说的是你平时更常用哪种想法。</p>
     <//>
-    ${!data.sample && html`<${Feedback} data=${data} part="voices" question="分量最重的这两种，像平时的你吗？" />`}
   </section>`;
 }
 
@@ -3846,19 +3856,20 @@ const INDUSTRY = {
 };
 // 中和的命盘偏向不明显，喜用神本身就不确定，这些对应只能当很弱的参考
 function XiYongUse({ x }) {
-  return html`<div className="xy-use">
-    <h4>喜用神怎么用<span className="cap">　传统五行对应，作参考</span></h4>
-    <div className="use-cols">
-      ${x.elements.map((e, i) => html`<dl key=${e}>
-        <dt className=${"use-el e-" + e}>${e}</dt><dd />
-        <dt>颜色</dt><dd className="use-colors">${x.colors[i].list.map((c) => html`<span key=${c.name}><span className="swatch" style=${{ background: c.hex }} />${c.name}</span>`)}</dd>
-        <dt>方位</dt><dd>${x.directions[i].dir}</dd>
-        <dt>数字</dt><dd>${x.numbers[i].nums.join("、")}</dd>
-        <dt>行业</dt><dd>${INDUSTRY[e]}</dd>
-      </dl>`)}
+  return html`<${Basis} label="看颜色、方位、数字、行业">
+    <div className="xy-use">
+      <div className="use-cols">
+        ${x.elements.map((e, i) => html`<dl key=${e}>
+          <dt className=${"use-el e-" + e}>${e}</dt><dd />
+          <dt>颜色</dt><dd className="use-colors">${x.colors[i].list.map((c) => html`<span key=${c.name}><span className="swatch" style=${{ background: c.hex }} />${c.name}</span>`)}</dd>
+          <dt>方位</dt><dd>${x.directions[i].dir}</dd>
+          <dt>数字</dt><dd>${x.numbers[i].nums.join("、")}</dd>
+          <dt>行业</dt><dd>${INDUSTRY[e]}</dd>
+        </dl>`)}
+      </div>
+      <p className="cap">颜色用在衣服、随身物件、家居上；方位看选城市、座位朝向；数字看号码、楼层。${x.verdict.startsWith("中和") ? "你的命盘偏向不明显，这几项参考价值有限。" : ""}</p>
     </div>
-    <p className="cap">颜色用在衣服、随身物件、家居上；方位看选城市、座位朝向；数字看号码、楼层。${x.verdict.startsWith("中和") ? "你的命盘偏向不明显，这几项参考价值有限。" : ""}</p>
-  </div>`;
+  <//>`;
 }
 
 // 喜用神（扶抑法，规则见 engine/report.js 的 xiyong）
@@ -3950,7 +3961,8 @@ function dyAdvice(rep, d, g, z) {
 
 // 大运的一段：年龄、干支、十神，下面一句白话。每段大运在整个网站只在这里出现一次，付费内容也放进这一段，不在下面另列。
 // 买了全部大运：这一段的标题整行能点，点开看这一段；“现在”那段默认展开。
-// 只买了“现在这段”，或还没买：“现在”那段下面接 PaidDecade（内容或购买行），其余各段只有一句白话。
+// 还没买：免费的一句留在时间线上，“现在”那段下面是现在这段的遮挡，再加一行全部大运，不另铺一块遮挡。
+// 只买了现在这段：内容接在“现在”下面，全部大运的购买放在时间线后面。
 function DyStep({ rep, d, paid, stage }) {
   const [on, setOn] = useState(d.isNow);
   const panel = useRef(null);
@@ -3970,16 +3982,6 @@ function DyStep({ rep, d, paid, stage }) {
   <//>`;
 }
 
-function Shelf({ rows, note }) {
-  return html`<div className="sku-list">
-    ${rows.map((r) => html`<div className="sku-row" key=${r.name}>
-      <span><b>${r.name}</b><span className="cap">${r.what}</span></span>
-      <b className="sku-price">${r.price}</b>
-    </div>`)}
-    ${note && html`<p className="cap">${note}</p>`}
-  </div>`;
-}
-
 function Stages({ data, rep, paid }) {
   const r = data.result;
   const stages = ready(paid, "book") && Array.isArray(paid.full.stages) ? paid.full.stages : [];
@@ -3993,11 +3995,10 @@ function Stages({ data, rep, paid }) {
   <section id="stages">
     <h2>大运</h2>
     <${Timeline} className="dayun" items=${items} />
-    ${paid.owned("book") ? html`<${PaidBook} data=${data} paid=${paid} />` : html`<${BuyRow} id="book" />`}
+    ${paid.owned("book") ? html`<${PaidBook} data=${data} paid=${paid} />` : paid.owned("decade") ? html`<${BuyRow} id="book" />` : null}
     <${Basis} label="看大运怎么排" learn>
       ${data.input.sex}命，出生年天干“<${Gz} s=${r.pillars.year.gan} />”属${"甲丙戊庚壬".includes(r.pillars.year.gan) ? "阳" : "阴"}，大运${r.forward ? "顺着往后排" : "倒着往前排"}。从出生时刻${r.forward ? "往后数到下一个" : "往前数到上一个"}节气，按每 3 天折算 1 岁，${r.qiyun.text}（约 ${r.qiyun.age} 岁）起运，起运日期是 ${r.qiyun.year} 年 ${r.qiyun.month} 月 ${r.qiyun.day} 日。岁数都按虚岁算，出生那年算 1 岁。每段旁边的小字是这组干支对你来说是哪种十神，天干在前，地支在后。${rep.xiyong.elements.length ? `每段开头的小标签，看的是这一段的天干、地支是不是你的喜用神（${rep.xiyong.elements.join("、")}）：两个都是，助力多，宜进取；一个是，助力和消耗各半，宜稳进；都不是，宜蓄力。宜蓄力不是运气差，是做事要多下些功夫，适合打基础、积累实力。` : ""}
     <//>
-    ${!data.sample && rep.nowStep?.index > 1 && html`<${Feedback} data=${data} part="stages" question="已经走过的几段，和你的经历对得上吗？" />`}
   </section>`;
 }
 
@@ -4029,7 +4030,6 @@ function SampleMonth({ data, rep, s }) {
     <h2>${s.gz}月</h2>
     <${Card}>
       <${MonthBody} rep=${rep} s=${s} fold />
-      ${!data.sample && html`<${Feedback} data=${data} part="sample" question="这个月，和你对得上吗？" />`}
     <//>
   </section>`;
 }
@@ -4112,7 +4112,12 @@ function YearBookPage({ data, rep, go }) {
     fetchContent("yearBook", { ...chartOf(data, rep), holder: payHolder() }, "年书").then((c) => { if (!stop) setBook(c); }).catch((e) => { if (!stop) setErr(e.message); });
     return () => { stop = true; };
   }, [key, on, rep, tick]);
-  if (!on) return html`<section><h2>2027 丁未</h2><${Button} block onClick=${() => go("main")}>回到命盘<//></section>`;
+  const ages = CATALOG.yearBook.ages.includes(ageBand(data.result.solarDate.year, data.result.currentYear));
+  const sale = ages && !data.sample && bookOnSale();
+  if (!on) {
+    if (!sale) return html`<section><h2>2027 丁未</h2><${Button} block onClick=${() => go("main")}>回到命盘<//></section>`;
+    return html`<section><h2>2027 丁未</h2><${BuyRow} id="yearBook" extra=${{ onPaid: async () => { if (key) grantOwn("yearBook", key); } }} /></section>`;
+  }
   if (err) return html`<section><p className="cap">${err}</p></section>`;
   if (!book?.ready) return null;
   return html`<div className="yb">
@@ -4150,7 +4155,6 @@ function ThisYear({ data, rep, paid }) {
         ? html`<p style=${{ marginTop: 12 }}>今年的“<${Gz} s=${y.gz[1]} />”和你${y.chong.map((c, i) => html`<${React.Fragment} key=${i}>${i ? "、" : ""}${c.pos}的“<${Gz} s=${c.zhi} />”<//>`)}方向相对，叫<${Term} t="冲" />。传统上表示这一块会有变动，具体是什么事没法提前说准。不如年底回头看看，这一块有没有哪件事今年“动”了。</p>`
         : html`<p style=${{ marginTop: 12 }}>今年的地支和你命盘里的字没有相冲，变动相对少。</p>`}
       ${new Date().getFullYear() !== y.year && html`<p className="cap" style=${{ marginTop: 12 }}>按节气，流年从立春换。现在还没到立春，所以仍算 ${y.year} 年（${y.gz}年）。</p>`}
-      ${!data.sample && html`<${Feedback} data=${data} part="year" question="今年到现在，和你的经历对得上吗？" />`}
     <//>
     <${PaidYear} data=${data} paid=${paid} />
   </section>`;
@@ -4201,20 +4205,7 @@ function useLifePeek(data, rep) {
   return peek;
 }
 
-function LifeGo({ data, rep, go, peek, className = "" }) {
-  const chartKey = useYearBookKey(data, rep);
-  if (!peek || !chartKey || data.sample || !lifeOnSale()) return null;
-  const chars = Math.round(Number(peek.size?.life) || 0);
-  const label = covers(ownRead(), chartKey, "life") ? "读一生" : `${SKUS.life.open}${chars ? ` · ${chars} 字` : ""} · ${priceLabel("life")}`;
-  return html`<button type="button" className=${"lb-go " + className} onClick=${() => go("life")}>${label}</button>`;
-}
-
-function SummaryLife({ data, rep, go }) {
-  const peek = useLifePeek(data, rep);
-  return html`<${LifeGo} data=${data} rep=${rep} go=${go} peek=${peek} />`;
-}
-
-// 测算页的“你的一生”：买过低档的能读每题第一段。入口只留第一屏那一个，这里不再放。
+// 测算页上，买过低档的能读每题第一段。整本从「一生」标签进。
 function LifeTopics({ data, rep, paid }) {
   const peek = useLifePeek(data, rep);
   if (data.sample || !lifeOnSale() || !peek?.topics?.length || !paid.owned("decade") || !peek.topics[0].first) return null;
@@ -4543,7 +4534,6 @@ function PaidYear({ data, paid }) {
     ${now.length > 0
       ? html`<${React.Fragment}><ul className="mo-list">${now.map(line)}</ul><${Basis} label=${`看全年 ${m.list.length} 个月`}><ul className="mo-list">${m.list.map(line)}</ul><//><//>`
       : html`<ul className="mo-list">${m.list.map(line)}</ul>`}
-    ${!data.sample && html`<${Feedback} data=${data} part="months" question="已经过去的几个月，和你的经历对得上吗？" />`}
   </div>`;
 }
 
@@ -4560,7 +4550,8 @@ function StageBody({ s }) {
 // 只买了“现在这段大运”：内容接在时间线“现在”那段下面。买了全部大运的，每段内容由 Stages 里的 DyStep 放进各自那一段
 function PaidDecade({ paid }) {
   const s = paid.full?.stages?.find((x) => x.now) || paid.full?.stages?.[0];
-  if (!paid.owned("decade")) return html`<${BuyRow} id="decade" />`;
+  if (paid.owned("book")) return null;
+  if (!paid.owned("decade")) return html`<${React.Fragment}><${BuyRow} id="decade" /><${BuyRow} id="book" row /><//>`;
   if (!ready(paid, "decade") || !s?.career) return html`<${Wait} />`;
   return html`<${StageBody} s=${s} />`;
 }
@@ -4581,12 +4572,11 @@ function PaidBook({ data, paid }) {
     <div className="full-theme">
       ${full.comfort.letter.map((x, i) => html`<p key=${i}>${x}</p>`)}
     </div>
-    ${!data.sample && html`<${Feedback} data=${data} part="book" question="这几段，和你对得上吗？" />`}
   <//>`;
 }
 
 // 完整版（付费）：放在“不顺的时候”后面，先给安慰，再给细讲
-// 向服务器要内容：完整版（themes）和免费的“选一种难事”（scene）都走这里。出错时抛出给人看的提示
+// 向服务器要内容。出错时抛出给人看的提示
 async function fetchContent(module, body, what) {
   // 断网时 fetch 抛出的是英文的 “Failed to fetch”，换成一句人话
   const res = await fetch("/api/content/" + module, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
@@ -4600,7 +4590,7 @@ async function fetchContent(module, body, what) {
   return (await res.json()).content;
 }
 
-// 完整版的内容放在 Report 里：页面最上面的“今天”、不顺的时候的选难事、完整版本身三处共用
+// 完整版的内容放在 Report 里：页面上的“今天”和完整版共用这一次请求
 function usePaid(data, rep) {
   const acct = useContext(AcctCtx);
   const [full, setFull] = useState(null);
@@ -4663,7 +4653,16 @@ function usePaid(data, rep) {
 }
 
 // 页面最上面的“今天”：买了完整版以后才有，每天打开都不一样
-function Today({ paid, data, rep }) {
+function TodayText({ t }) {
+  return html`<section id="today" className="today">
+    <p className="today-head"><b>今天</b><span>${t.date} · <${Gz} s=${t.gz} />日</span>${t.weather && html`<span className=${"wx wx-" + t.hits}>${t.weather}</span>`}</p>
+    <p className="today-say">${t.note}</p>
+    ${t.ask && html`<p className="sum-ask">${t.ask}</p>`}
+    <p className="today-links"><a className="back-link" href="https://tingmoon.com/yiyang.html#dangling-qu">颐养 · ${t.term}</a><a className="back-link" href=${"https://tingmoon.com/shufang.html#" + t.book.id}>书房 · ${t.book.name}</a></p>
+  </section>`;
+}
+// only="text"：前 7 天的正文，放在性格卡后面。only="buy"：过了试用才出现的购买卡，放在今年旁边，不挡在四柱和五行中间。
+function Today({ paid, data, rep, only }) {
   const owned = paid.owned("today");
   const firstWeek = !owned && inFirstWeek();
   const [open, setOpen] = useState(null);
@@ -4673,16 +4672,11 @@ function Today({ paid, data, rep }) {
     fetchContent("todayOpen", { ...chartOf(data, rep), holder: payHolder() }, "今天").then((c) => { if (!stop) setOpen(c || false); }).catch(() => { if (!stop) setOpen(false); });
     return () => { stop = true; };
   }, [rep, firstWeek]);
-  if (!owned && (!firstWeek || open === false)) return html`<section id="today" className="today"><h2>今天</h2><${BuyRow} id="today" /></section>`;
-  if (owned && !ready(paid, "today")) return null;
-  const t = owned ? paid.full?.today : open;
-  if (!t?.note) return null;
-  return html`<section id="today" className="today">
-    <p className="today-head"><b>今天</b><span>${t.date} · <${Gz} s=${t.gz} />日</span>${t.weather && html`<span className=${"wx wx-" + t.hits}>${t.weather}</span>`}</p>
-    <p className="today-say">${t.note}</p>
-    ${t.ask && html`<p className="sum-ask">${t.ask}</p>`}
-    <p className="today-links"><a className="back-link" href="https://tingmoon.com/yiyang.html#dangling-qu">颐养 · ${t.term}</a><a className="back-link" href=${"https://tingmoon.com/shufang.html#" + t.book.id}>书房 · ${t.book.name}</a></p>
-  </section>`;
+  const buy = !owned && (!firstWeek || open === false);
+  if (only === "buy") return buy ? html`<section id="today" className="today"><h2>今天</h2><${BuyRow} id="today" /></section>` : null;
+  if (only === "text") return firstWeek && open?.note ? html`<${TodayText} t=${open} />` : null;
+  if (!owned || !ready(paid, "today") || !paid.full?.today?.note) return null;
+  return html`<${TodayText} t=${paid.full.today} />`;
 }
 
 
@@ -4716,7 +4710,6 @@ function Comfort({ data, rep }) {
       </div>`}
       <p className="cf-help">心里难受、一个人扛不住时，找信任的人说说，或拨打心理援助热线 <a href="tel:12356">12356</a>。</p>
     </div>
-    ${!data.sample && html`<${Feedback} data=${data} part="comfort" question="你卡住时的样子，这里说得对吗？" />`}
   </section>`;
 }
 
@@ -5964,18 +5957,20 @@ function Report({ data, page, go }) {
   return html`<div className="report">
     ${seen.has("main") && html`<div className="page" hidden=${page !== "main"}>
       ${paid.owned("today") && html`<${Today} paid=${paid} data=${data} rep=${rep} />`}
-      <${Cover} data=${data} rep=${rep} onShare=${onShare} go=${go} />
-      ${!paid.owned("today") && html`<${Today} paid=${paid} data=${data} rep=${rep} />`}
+      <${Cover} data=${data} rep=${rep} onShare=${onShare} />
+      ${!paid.owned("today") && html`<${Today} paid=${paid} data=${data} rep=${rep} only="text" />`}
       <${Cycle} rep=${rep} />
       <${Voices} data=${data} rep=${rep} go=${go} onShare=${onShare} />
       ${/* 不顺的时候放在十神后面：很多人是状态不好时来的，不该滑过十几屏才看到这一节和热线 */ ""}
       <${Comfort} data=${data} rep=${rep} />
       <${Stages} data=${data} rep=${rep} paid=${paid} />
       <${LifeTopics} data=${data} rep=${rep} paid=${paid} />
+      ${!paid.owned("today") && html`<${Today} paid=${paid} data=${data} rep=${rep} only="buy" />`}
       <${ThisYear} data=${data} rep=${rep} paid=${paid} />
       <${ThisMonth} data=${data} rep=${rep} />
       <${YearBookEntry} data=${data} rep=${rep} go=${go} />
       <${Themes} paid=${paid} />
+      ${!data.sample && html`<${Feedback} data=${data} part="report" question="这份解读，和你对得上吗？" onShare=${() => onShare("summary")} />`}
     </div>`}
     ${seen.has("book") && html`<div className="page" hidden=${page !== "book"}><${YearBookPage} data=${data} rep=${rep} go=${go} /></div>`}
     ${seen.has("life") && html`<div className="page" hidden=${page !== "life"}><${LifePage} data=${data} rep=${rep} go=${go} /></div>`}
@@ -5992,7 +5987,25 @@ function Report({ data, page, go }) {
 // 出生信息不进网址，转发链接不会带出别人的生日。浏览器的返回键能回到上一页
 // ---------------------------------------------------------------------------
 // 完整命盘页：四柱表、大运流年、逐柱解释。合盘页：近期关系在最上面（有对方时）。旧网址 #luck、#near 照样能打开，停在那一节（见 SECTION_OF）
-const PAGES = [{ key: "main", title: "八字测算" }, { key: "chart", title: "完整命盘" }, { key: "life", title: "一生" }, { key: "pair", title: "合盘" }];
+const PAGES = [{ key: "main", title: "八字测算" }, { key: "chart", title: "完整命盘" }, { key: "life", title: "一生" }, { key: "book", title: "年书" }, { key: "pair", title: "合盘" }];
+// 年书和「一生」一样是一本要来回读的书，所以是标签。少年没有这一本。没开卖、也没买过时不放这个标签，测算页上的样章照旧能看。本机预览按已开卖。
+function useYearBookTab(data) {
+  useOwnTick();
+  const [key, setKey] = useState(null);
+  const sig = !data?.result ? "" : [data.input.sex, ...["year", "month", "day", "hour"].map((k) => { const q = data.result.pillars[k]; return q ? q.gan + q.zhi : "--"; })].join("|");
+  useEffect(() => {
+    if (!data?.result) { setKey(null); return; }
+    let stop = false;
+    const p = data.result.pillars;
+    const pick = (q) => (q ? { gan: q.gan, zhi: q.zhi } : null);
+    chartKeyInBrowser({ sex: data.input.sex, pillars: { year: pick(p.year), month: pick(p.month), day: pick(p.day), hour: pick(p.hour) } }).then((k) => { if (!stop) setKey(k); });
+    return () => { stop = true; };
+  }, [sig]);
+  if (!data?.result || data.sample) return false;
+  if (!CATALOG.yearBook.ages.includes(ageBand(data.result.solarDate.year, data.result.currentYear))) return false;
+  if (key && covers(ownRead(), key, "yearBook")) return true;
+  return bookOnSale();
+}
 const SECTION_OF = { "#luck": "luck", "#near": "near" };
 const pageOfUrl = () => (location.hash === "#book" ? "book" : location.hash === "#life" && lifeOnSale() ? "life" : location.hash === "#chart" || location.hash === "#luck" ? "chart" : /^#(baike|learn)(\/|$)/.test(location.hash) ? "baike" : /^#(pair|near)(\/|$)/.test(location.hash) ? "pair" : "main");
 
@@ -6011,9 +6024,9 @@ class Guard extends React.Component {
 }
 
 // 两页是并列的，用标签页切换（不用面包屑：面包屑表示上下级）
-function PageTabs({ page, go }) {
+function PageTabs({ page, go, yearBook }) {
   return html`<div className="page-tabs-in">
-    <${Tabs} className="page-tabs" activeKey=${page} onTabClick=${go} items=${PAGES.filter((p) => p.key !== "life" || lifeOnSale()).map((p) => ({ key: p.key, label: p.title }))} />
+    <${Tabs} className="page-tabs" activeKey=${page} onTabClick=${go} items=${PAGES.filter((p) => (p.key !== "life" || lifeOnSale()) && (p.key !== "book" || yearBook)).map((p) => ({ key: p.key, label: p.title }))} />
   </div>`;
 }
 
@@ -6083,6 +6096,7 @@ function App() {
   // 排过盘以后，出生信息只在八字测算这一页，其他标签页不放
   const showSide = intro || page === "main";
   const inviteId = (location.hash.match(/^#pair\/([\w-]{16,40})$/) || [])[1];
+  const yearBook = useYearBookTab(data);
   // 记下这一屏的块有多大。下次打开时，占位就按这个画，不再每次都是同一套条。只记宽高，不记文字。
   useEffect(() => {
     let t = 0;
@@ -6124,7 +6138,7 @@ function App() {
     <${AccountLayer} />
     <header className="bar">
       <div className="bar-in"><${BackHome} /><span className="brand" role="heading" aria-level="1">白话命书</span><a className="bar-buy bar-link" href="#baike" aria-current=${page === "baike" ? "page" : undefined}>百科</a><${BarBuys} /><${AccountChip} /></div>
-      ${data && html`<${PageTabs} page=${page} go=${go} />`}
+      ${data && html`<${PageTabs} page=${page} go=${go} yearBook=${yearBook} />`}
     </header>
     ${intro && html`<div className="intro-ss" aria-hidden="true"><${ShanShui} /></div>`}
     <div className="wrap"><div className=${"layout" + order}>
@@ -6201,12 +6215,25 @@ const OPEN_BY = {
 const bjDate = (ms) => new Date(ms + 8 * 3600e3).toISOString().slice(0, 10);
 const saleOpen = (id, nowMs = Date.now()) => !CATALOG[id]?.from || bjDate(nowMs) >= CATALOG[id].from;
 // 单次的阶梯：后一档包含前面所有档。同一张盘买过低档，再买高档只付差价：原价减去已买最高那一档的原价。
+// 「今年每个月」「四主题」不再单卖。已经买过的，再买高档时按当时的价格抵。高档已经包含低档时不重复加：
+// 买过完整命盘又买过四主题，只按四主题抵，因为四主题里已经有完整命盘。
 // 家人包用在这张盘上算全部大运。合盘、年书、家人包、会员不在阶梯上，不补差价。
 const LADDER = ["plate", "decade", "book", "life"];
+const RETIRED = ["themes", "year"];
+const openedBy = (sku) => Object.keys(OPEN_BY).filter((content) => OPEN_BY[content].includes(sku));
+const coversAll = (sku, by) => { const opened = openedBy(sku); return opened.length > 0 && opened.every((content) => OPEN_BY[content].includes(by)); };
 function upCredit(id, owned = []) {
   const at = LADDER.indexOf(id);
-  for (let i = at - 1; i >= 0; i--) if (owned.includes(LADDER[i])) return CATALOG[LADDER[i]].fen;
-  return 0;
+  if (at < 0) return 0;
+  let base = null, credit = 0;
+  for (let i = at - 1; i >= 0; i--) if (owned.includes(LADDER[i])) { base = LADDER[i]; credit = CATALOG[base].fen; break; }
+  const retired = RETIRED.filter((k) => owned.includes(k) && coversAll(k, id)).sort((a, b) => CATALOG[b].fen - CATALOG[a].fen);
+  for (const k of retired) {
+    if (base && coversAll(k, base)) continue;
+    credit += base && coversAll(base, k) ? CATALOG[k].fen - CATALOG[base].fen : CATALOG[k].fen;
+    base = k;
+  }
+  return Math.min(credit, CATALOG[id].fen);
 }
 // owned：这张盘已经开通的项目（服务器从订单算，页面从本机记录算），用来算补差价
 function priceOf(id, { nowMs = Date.now(), second = false, owned = [] } = {}) {

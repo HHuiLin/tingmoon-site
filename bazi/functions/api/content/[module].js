@@ -6,7 +6,7 @@ import { MODULES } from "../../../paid/registry.js";
 import { entitled, loggedIn, chartKeyOf } from "../../../paid/entitlement.js";
 import { repOfChart } from "../../../engine/pair.js";
 import { GAN, ZHI } from "../../../engine/bazi-core.js";
-import { clientIp, overLimit, freeScenePick } from "../../../paid/account.js";
+import { clientIp, overLimit } from "../../../paid/account.js";
 import { paidSkus, trialOpen } from "../../../paid/sku-pay.js";
 import { originOk } from "../../../server/origin.js";
 import { withCode } from "../../../server/error-codes.js";
@@ -77,10 +77,5 @@ export async function onRequestPost({ request, env, params }) {
   const content = mod.build(rep, c.sex, c, { preview: env.PAID_PREVIEW === "1" });
   if (content && content.error) return reply(400, { error: content.error });
   if (mod.size) content.size = mod.size(content);
-  // 免费的“选一种难事”：页面上的限制防不住脚本，服务器再查一次（先生成再查，乱填的难事不会占掉名额）
-  if (mod.onePick && ok.user) {
-    const no = await freeScenePick(env, ok.user.id, chartKey, c.scene);
-    if (no) return reply(no.status, { error: no.error, need: no.need, module: params.module });
-  }
   return reply(200, { module: params.module, title: mod.title, content });
 }

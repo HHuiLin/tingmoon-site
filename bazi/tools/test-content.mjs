@@ -178,9 +178,7 @@ ok("成年的样章不读长者版", adultSample?.blocks?.every((b) => !elderBod
 ok("长者版每月一句：写到工作的那几组换成长者版，其余沿用", LAYERS.elderMonth.entries.filter((e) => e.id.endsWith(".one")).every((e) => !/工作|主业/.test(e.body) && /工作|主业/.test(contentEntry(e.id.slice(6))?.body || "")));
 const openEnv = { ...env, ACCOUNT_OPEN: "1", RESEND_API_KEY: "x", MAIL_FROM: "x@example.test" };
 ok("开放登录后样章仍不用登录", (await post("sample", {}, openEnv)).status === 200);
-const sceneOpen = await post("scene", { scene: "work" }, openEnv);
-ok("开放登录后选难事仍要登录", sceneOpen.status === 402 && sceneOpen.json.need === "login", JSON.stringify(sceneOpen.json));
-ok("难事的限选不影响样章", MODULES.scene.onePick === true && !MODULES.sample.onePick);
+ok("选难事这项已经没有", (await post("scene", { scene: "work" }, openEnv)).status === 404 && !MODULES.scene);
 
 // 整本年书
 const bookOrder = (who, sku, e = env, k = key) => createSkuOrder(e, { sku, chartKey: k, holder: who });
@@ -223,6 +221,23 @@ const upDecade = await bookOrder(U2, "decade"); await grantSkuOrder(env, upDecad
 ok("买过现在这段大运，全部大运补差价 ¥30", (await bookOrder(U2, "book")).order?.fen === 3000);
 ok("买过现在这段大运，一生命书补差价 ¥168.1", (await bookOrder(U2, "life", lifeOpen)).order?.fen === 16810);
 ok("合盘不补差价", (await bookOrder(U2, "pair")).order?.fen === 2990);
+const T1 = "d7".repeat(16);
+await grantSkuOrder(env, (await bookOrder(T1, "themes")).order.id);
+ok("买过四主题，现在这段大运补差价 ¥10", (await bookOrder(T1, "decade")).order?.fen === 1000);
+ok("买过四主题，全部大运补差价 ¥40", (await bookOrder(T1, "book")).order?.fen === 4000);
+const Y1 = "e7".repeat(16);
+await grantSkuOrder(env, (await bookOrder(Y1, "year")).order.id);
+ok("买过今年每个月，现在这段大运补差价 ¥20", (await bookOrder(Y1, "decade")).order?.fen === 2000);
+const P1 = "f7".repeat(16);
+await grantSkuOrder(env, (await bookOrder(P1, "plate")).order.id);
+await grantSkuOrder(env, (await bookOrder(P1, "themes")).order.id);
+ok("买过完整命盘和四主题，只按四主题抵", (await bookOrder(P1, "decade")).order?.fen === 1000);
+const PY = "a8".repeat(16);
+await grantSkuOrder(env, (await bookOrder(PY, "plate")).order.id);
+await grantSkuOrder(env, (await bookOrder(PY, "year")).order.id);
+ok("买过完整命盘和今年每个月，两笔都抵", (await bookOrder(PY, "decade")).order?.fen === 1010);
+await grantSkuOrder(env, (await bookOrder(U2, "themes")).order.id);
+ok("买过现在这段大运和四主题，全部大运仍补差价 ¥30", (await bookOrder(U2, "book")).order?.fen === 3000);
 ok("完整命盘是最低一档，没有差价", (await bookOrder("c7".repeat(16), "plate")).order?.fen === 990);
 const lifePeeked = (await post("life", { peek: true, holder: undefined, dayun: fullDayun })).json.content;
 ok("没买一生命书只有开头、目录和字数", lifePeeked.lines.length > 0 && lifePeeked.lines.every((l) => l.length <= 48) && lifePeeked.toc.length === 4 && !lifePeeked.chapters && lifePeeked.size.life > 0);

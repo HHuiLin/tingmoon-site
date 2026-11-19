@@ -69,7 +69,7 @@ h3 { font-size: 1.1rem; }
    小标题：紧挨着正文的那一级，宋体和正文同字号，用朱色加字距来认，不靠加粗。离上一节远、离自己的正文近（间距在各页）。 */
 .lb-sec h3, .pm-sec > h3, .full-theme h3, .gz-title {
   font-family: var(--serif); font-size: 1.2rem; font-weight: 500; color: var(--ink); letter-spacing: .06em; }
-.lb-sec h4, .pm-block h4, .pay-toc h4, .full-theme h4, .cb h4, .lk-sub-h, .xy-use h4, .cf-block h3, .pm-rel h3, .th-card h3 {
+.lb-sec h4, .pm-block h4, .pay-toc h4, .full-theme h4, .cb h4, .lk-sub-h, .cf-block h3, .pm-rel h3, .th-card h3 {
   font-family: var(--serif); font-size: 1rem; font-weight: 500; color: var(--copper); letter-spacing: .08em; line-height: 1.5; }
 .lead { color: var(--ink-2); }
 .cap { font-size: .82rem; color: var(--ink-3); }

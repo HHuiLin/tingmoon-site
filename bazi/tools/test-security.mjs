@@ -99,20 +99,7 @@ ok("同一张单重复开通，一次都不加", twice.every((r) => r.json.grant
 log("\n== 三、抓取付费内容 ==");
 ok("没登录抓不到完整版", (await read("themes", {})).json.need === "login");
 // 没登录只给遮挡开头：test-sku-pay.mjs 的“没付款只给遮挡开头”查得更细，这里不重复
-ok("没登录抓不到难事", (await read("scene", { scene: "work" })).json.need === "login");
-const scraper = await signup("scraper@example.test");
-const opts = { cookie: scraper.cookie };
-const band = (await read("scene", { scene: "没有这种" }, opts));
-ok("乱填难事被拒，不占名额", band.status === 400);
-const SCENES = await import("../engine/themes.js").then((m) => m.SCENE_KEYS.adult);
-const first = await read("scene", { scene: SCENES[0] }, opts);
-ok("免费选第一种可以", first.status === 200 && !!first.json.content.scene);
-ok("刷新再看同一种可以", (await read("scene", { scene: SCENES[0] }, opts)).status === 200);
-const others = await Promise.all(SCENES.slice(1).map((s) => read("scene", { scene: s }, opts)));
-ok(`其余 ${others.length} 种全部抓不到，回复里没有正文`, others.every((r) => r.status === 402 && !r.json.content));
-let lastStatus;
-for (let i = 1; i <= 12; i++) lastStatus = (await read("scene", { ...chartN(i), scene: SCENES[0] }, opts)).status;
-ok("换命盘硬抓：一天最多 10 张", lastStatus === 429);
+ok("选难事的接口已经没有", (await read("scene", { scene: "work" })).status === 404);
 const owner = await signup("owner2@example.test");
 ok("别人解锁的命盘，你看不了", (await read("themes", {}, { cookie: owner.cookie })).json.need === "spend");
 const ipRun = [];

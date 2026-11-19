@@ -39,12 +39,25 @@ export const OPEN_BY = {
 const bjDate = (ms) => new Date(ms + 8 * 3600e3).toISOString().slice(0, 10);
 export const saleOpen = (id, nowMs = Date.now()) => !CATALOG[id]?.from || bjDate(nowMs) >= CATALOG[id].from;
 // 单次的阶梯：后一档包含前面所有档。同一张盘买过低档，再买高档只付差价：原价减去已买最高那一档的原价。
+// 「今年每个月」「四主题」不再单卖。已经买过的，再买高档时按当时的价格抵。高档已经包含低档时不重复加：
+// 买过完整命盘又买过四主题，只按四主题抵，因为四主题里已经有完整命盘。
 // 家人包用在这张盘上算全部大运。合盘、年书、家人包、会员不在阶梯上，不补差价。
 export const LADDER = ["plate", "decade", "book", "life"];
+const RETIRED = ["themes", "year"];
+const openedBy = (sku) => Object.keys(OPEN_BY).filter((content) => OPEN_BY[content].includes(sku));
+const coversAll = (sku, by) => { const opened = openedBy(sku); return opened.length > 0 && opened.every((content) => OPEN_BY[content].includes(by)); };
 export function upCredit(id, owned = []) {
   const at = LADDER.indexOf(id);
-  for (let i = at - 1; i >= 0; i--) if (owned.includes(LADDER[i])) return CATALOG[LADDER[i]].fen;
-  return 0;
+  if (at < 0) return 0;
+  let base = null, credit = 0;
+  for (let i = at - 1; i >= 0; i--) if (owned.includes(LADDER[i])) { base = LADDER[i]; credit = CATALOG[base].fen; break; }
+  const retired = RETIRED.filter((k) => owned.includes(k) && coversAll(k, id)).sort((a, b) => CATALOG[b].fen - CATALOG[a].fen);
+  for (const k of retired) {
+    if (base && coversAll(k, base)) continue;
+    credit += base && coversAll(base, k) ? CATALOG[k].fen - CATALOG[base].fen : CATALOG[k].fen;
+    base = k;
+  }
+  return Math.min(credit, CATALOG[id].fen);
 }
 // owned：这张盘已经开通的项目（服务器从订单算，页面从本机记录算），用来算补差价
 export function priceOf(id, { nowMs = Date.now(), second = false, owned = [] } = {}) {

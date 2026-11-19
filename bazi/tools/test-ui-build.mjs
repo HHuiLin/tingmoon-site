@@ -35,7 +35,7 @@ const ui = readdirSync(join(root, "src/ui")).filter((f) => f.endsWith(".js")).ma
 ok("开通记录没变时不通知，不重复取正文", /if \(text === ownLast\) return;/.test(buy));
 ok("弹窗有名字", /label="定价和付款"/.test(shan) && /setAttribute\("aria-label", label\)/.test(shan));
 ok("顶栏的站名是一级标题", /className="brand" role="heading" aria-level="1"/.test(app));
-ok("大运每段的标题读得出年龄、干支和十神，能点开时也一样", /const label = `\$\{d\.ages/.test(summary) && (summary.slice(summary.indexOf("function DyStep("), summary.indexOf("function Shelf(")).match(/aria-label=\$\{label\}/g) || []).length === 2);
+ok("大运每段的标题读得出年龄、干支和十神，能点开时也一样", /const label = `\$\{d\.ages/.test(summary) && (summary.slice(summary.indexOf("function DyStep("), summary.indexOf("function Stages(")).match(/aria-label=\$\{label\}/g) || []).length === 2);
 const themesUi = readFileSync(join(root, "src/ui/50-themes-paid.js"), "utf8");
 // 每段大运只出现一次：付费内容放进时间线里的那一段，全部大运不再在下面另列一组；大运流年页的“这步大运”只放合冲关系
 ok("每段大运在页面上只出现一次", /<\$\{DyStep\}/.test(summary) && /<\$\{StageBody\} s=\$\{stage\}/.test(summary) && !/full-stages|stages\.map/.test(themesUi)
@@ -63,4 +63,10 @@ ok("折叠行和术语虚线不用朱色", !/copper/.test(rule(".acc-head")) && 
 ok("折叠行整行能点，高度够手指点", /width: 100%/.test(rule(".acc-head")) && /min-height: 44px/.test(rule(".acc-head")));
 ok("折叠按钮和内容用 aria-controls 连起来", /aria-controls=\$\{id \+ "p"\}/.test(terms) && /role="region" aria-labelledby=\$\{id \+ "h"\}/.test(terms));
 ok("主题和一生命书的依据合成一处，不在每节各挂一个", !/t\.basis && html`<\$\{Basis\}/.test(themesUi) && /<\$\{BasisAll\} parts=\$\{THEMES/.test(themesUi) && /if \(b\.basis\) return null/.test(life) && /<\$\{BasisAll\} parts=\$\{c\.sections/.test(life));
+ok("性格卡里不放一生命书的购买", !/SummaryLife/.test(summary + life));
+ok("测算页只在页尾问一次对得上", !/<\$\{Feedback\}/.test(summary) && /part="report"/.test(app) && !/<\$\{Feedback\}/.test(themesUi) && /<\$\{Feedback\}/.test(pair));
+ok("颜色方位数字行业收在折叠里", /label="看颜色、方位、数字、行业"/.test(summary) && /颜色用在衣服、随身物件、家居上/.test(summary) && !/喜用神怎么用/.test(summary));
+ok("年书是单独标签，跟在一生后面", /title: "一生" \}, \{ key: "book", title: "年书" \}/.test(app) && /p\.key !== "book" \|\| yearBook/.test(app) && !/年书/.test(app.slice(app.indexOf("<header"), app.indexOf("</header>"))));
+ok("今天的购买卡不挡在四柱前面", /only="text"/.test(app) && /only="buy"/.test(app));
+ok("年书价格写在名字下面", /function earlyNote\(/.test(buy) && /原价 \$\{yuan\(sku\.fen\)\}，到 \$\{m\} 月 \$\{d\} 日/.test(buy) && !/（原价/.test(buy));
 process.exit(failed ? 1 : 0);

@@ -43,20 +43,7 @@ function useLifePeek(data, rep) {
   return peek;
 }
 
-function LifeGo({ data, rep, go, peek, className = "" }) {
-  const chartKey = useYearBookKey(data, rep);
-  if (!peek || !chartKey || data.sample || !lifeOnSale()) return null;
-  const chars = Math.round(Number(peek.size?.life) || 0);
-  const label = covers(ownRead(), chartKey, "life") ? "读一生" : `${SKUS.life.open}${chars ? ` · ${chars} 字` : ""} · ${priceLabel("life")}`;
-  return html`<button type="button" className=${"lb-go " + className} onClick=${() => go("life")}>${label}</button>`;
-}
-
-function SummaryLife({ data, rep, go }) {
-  const peek = useLifePeek(data, rep);
-  return html`<${LifeGo} data=${data} rep=${rep} go=${go} peek=${peek} />`;
-}
-
-// 测算页的“你的一生”：买过低档的能读每题第一段。入口只留第一屏那一个，这里不再放。
+// 测算页上，买过低档的能读每题第一段。整本从「一生」标签进。
 function LifeTopics({ data, rep, paid }) {
   const peek = useLifePeek(data, rep);
   if (data.sample || !lifeOnSale() || !peek?.topics?.length || !paid.owned("decade") || !peek.topics[0].first) return null;

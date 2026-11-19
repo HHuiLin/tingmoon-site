@@ -20,18 +20,20 @@ function Report({ data, page, go }) {
   return html`<div className="report">
     ${seen.has("main") && html`<div className="page" hidden=${page !== "main"}>
       ${paid.owned("today") && html`<${Today} paid=${paid} data=${data} rep=${rep} />`}
-      <${Cover} data=${data} rep=${rep} onShare=${onShare} go=${go} />
-      ${!paid.owned("today") && html`<${Today} paid=${paid} data=${data} rep=${rep} />`}
+      <${Cover} data=${data} rep=${rep} onShare=${onShare} />
+      ${!paid.owned("today") && html`<${Today} paid=${paid} data=${data} rep=${rep} only="text" />`}
       <${Cycle} rep=${rep} />
       <${Voices} data=${data} rep=${rep} go=${go} onShare=${onShare} />
       ${/* 不顺的时候放在十神后面：很多人是状态不好时来的，不该滑过十几屏才看到这一节和热线 */ ""}
       <${Comfort} data=${data} rep=${rep} />
       <${Stages} data=${data} rep=${rep} paid=${paid} />
       <${LifeTopics} data=${data} rep=${rep} paid=${paid} />
+      ${!paid.owned("today") && html`<${Today} paid=${paid} data=${data} rep=${rep} only="buy" />`}
       <${ThisYear} data=${data} rep=${rep} paid=${paid} />
       <${ThisMonth} data=${data} rep=${rep} />
       <${YearBookEntry} data=${data} rep=${rep} go=${go} />
       <${Themes} paid=${paid} />
+      ${!data.sample && html`<${Feedback} data=${data} part="report" question="这份解读，和你对得上吗？" onShare=${() => onShare("summary")} />`}
     </div>`}
     ${seen.has("book") && html`<div className="page" hidden=${page !== "book"}><${YearBookPage} data=${data} rep=${rep} go=${go} /></div>`}
     ${seen.has("life") && html`<div className="page" hidden=${page !== "life"}><${LifePage} data=${data} rep=${rep} go=${go} /></div>`}
@@ -48,7 +50,25 @@ function Report({ data, page, go }) {
 // 出生信息不进网址，转发链接不会带出别人的生日。浏览器的返回键能回到上一页
 // ---------------------------------------------------------------------------
 // 完整命盘页：四柱表、大运流年、逐柱解释。合盘页：近期关系在最上面（有对方时）。旧网址 #luck、#near 照样能打开，停在那一节（见 SECTION_OF）
-const PAGES = [{ key: "main", title: "八字测算" }, { key: "chart", title: "完整命盘" }, { key: "life", title: "一生" }, { key: "pair", title: "合盘" }];
+const PAGES = [{ key: "main", title: "八字测算" }, { key: "chart", title: "完整命盘" }, { key: "life", title: "一生" }, { key: "book", title: "年书" }, { key: "pair", title: "合盘" }];
+// 年书和「一生」一样是一本要来回读的书，所以是标签。少年没有这一本。没开卖、也没买过时不放这个标签，测算页上的样章照旧能看。本机预览按已开卖。
+function useYearBookTab(data) {
+  useOwnTick();
+  const [key, setKey] = useState(null);
+  const sig = !data?.result ? "" : [data.input.sex, ...["year", "month", "day", "hour"].map((k) => { const q = data.result.pillars[k]; return q ? q.gan + q.zhi : "--"; })].join("|");
+  useEffect(() => {
+    if (!data?.result) { setKey(null); return; }
+    let stop = false;
+    const p = data.result.pillars;
+    const pick = (q) => (q ? { gan: q.gan, zhi: q.zhi } : null);
+    chartKeyInBrowser({ sex: data.input.sex, pillars: { year: pick(p.year), month: pick(p.month), day: pick(p.day), hour: pick(p.hour) } }).then((k) => { if (!stop) setKey(k); });
+    return () => { stop = true; };
+  }, [sig]);
+  if (!data?.result || data.sample) return false;
+  if (!CATALOG.yearBook.ages.includes(ageBand(data.result.solarDate.year, data.result.currentYear))) return false;
+  if (key && covers(ownRead(), key, "yearBook")) return true;
+  return bookOnSale();
+}
 const SECTION_OF = { "#luck": "luck", "#near": "near" };
 const pageOfUrl = () => (location.hash === "#book" ? "book" : location.hash === "#life" && lifeOnSale() ? "life" : location.hash === "#chart" || location.hash === "#luck" ? "chart" : /^#(baike|learn)(\/|$)/.test(location.hash) ? "baike" : /^#(pair|near)(\/|$)/.test(location.hash) ? "pair" : "main");
 
@@ -67,9 +87,9 @@ class Guard extends React.Component {
 }
 
 // 两页是并列的，用标签页切换（不用面包屑：面包屑表示上下级）
-function PageTabs({ page, go }) {
+function PageTabs({ page, go, yearBook }) {
   return html`<div className="page-tabs-in">
-    <${Tabs} className="page-tabs" activeKey=${page} onTabClick=${go} items=${PAGES.filter((p) => p.key !== "life" || lifeOnSale()).map((p) => ({ key: p.key, label: p.title }))} />
+    <${Tabs} className="page-tabs" activeKey=${page} onTabClick=${go} items=${PAGES.filter((p) => (p.key !== "life" || lifeOnSale()) && (p.key !== "book" || yearBook)).map((p) => ({ key: p.key, label: p.title }))} />
   </div>`;
 }
 
@@ -139,6 +159,7 @@ function App() {
   // 排过盘以后，出生信息只在八字测算这一页，其他标签页不放
   const showSide = intro || page === "main";
   const inviteId = (location.hash.match(/^#pair\/([\w-]{16,40})$/) || [])[1];
+  const yearBook = useYearBookTab(data);
   // 记下这一屏的块有多大。下次打开时，占位就按这个画，不再每次都是同一套条。只记宽高，不记文字。
   useEffect(() => {
     let t = 0;
@@ -180,7 +201,7 @@ function App() {
     <${AccountLayer} />
     <header className="bar">
       <div className="bar-in"><${BackHome} /><span className="brand" role="heading" aria-level="1">白话命书</span><a className="bar-buy bar-link" href="#baike" aria-current=${page === "baike" ? "page" : undefined}>百科</a><${BarBuys} /><${AccountChip} /></div>
-      ${data && html`<${PageTabs} page=${page} go=${go} />`}
+      ${data && html`<${PageTabs} page=${page} go=${go} yearBook=${yearBook} />`}
     </header>
     ${intro && html`<div className="intro-ss" aria-hidden="true"><${ShanShui} /></div>`}
     <div className="wrap"><div className=${"layout" + order}>

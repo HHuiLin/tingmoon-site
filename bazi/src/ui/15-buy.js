@@ -1,8 +1,8 @@
 // 命盘上的按钮、顶上的「定价」，都读 engine/catalog.js。
-// 高档含低档：每段大运含四主题、完整命盘、眼下十年和十二个月；十年含四主题、完整命盘和十二个月。
-// 今年每个月、四主题不再单独卖。已经买过的，还能看。
-// 月会员：今天、近期关系、现在这段（含完整命盘、今年每个月、四主题）。30 天里换一张盘也能看。
-// 年会员：今天、今年每个月、近期关系，管一年。会员期内新功能先开放，页面上用 html[data-early] 认。
+// 高档含低档：全部大运含现在这段；现在这段含完整命盘、今年每个月、事业、财运、感情、人际。
+// 今年每个月、四主题不再单独卖。已经买过的还能看。再买高档时，按已付的钱补差价。
+// 月会员：只有今天和近期关系，不含完整命盘、十二个月、四主题、现在这段。30 天。
+// 年会员：今天、近期关系、今年每个月、年书一本。会员期内新功能先开放，页面上用 html[data-early] 认。
 // 家人包：一次买几张额度，一张换一张盘的「全部大运」。不设期限，用过的一直能看。合盘不含。
 const SKUS = CATALOG; // 价目在 engine/catalog.js，页面和服务器共用
 // 漏斗：只记“今天这一步发生过”，不带身份和命盘。同一台浏览器同一步每天只报一次。
@@ -138,14 +138,18 @@ const priceLabel = (id) => {
   if (upgradable(id)) return yuan(upFen(id));
   if (sku.days === 30) return yuan(sku.fen) + " / 30 天";
   if (sku.days === 365) return yuan(sku.fen) + " / 1 年";
-  if (sku.early) {
-    const fen = priceOf(id, { second: bookSecond() });
-    if (fen !== sku.early.fen) return yuan(fen);
-    const [, m, d] = sku.early.until.split("-").map(Number);
-    return `${yuan(fen)}（原价 ${yuan(sku.fen)}，到 ${m} 月 ${d} 日）`;
-  }
+  if (sku.early) return yuan(priceOf(id, { second: bookSecond() }));
   return yuan(sku.fen);
 };
+// 预售价还在时，原价和截止日期写在名字下面。右边只留现在的价格，名字才不会被长句子挤换行。
+function earlyNote(id) {
+  const sku = SKUS[id];
+  if (!sku?.early) return "";
+  const fen = priceOf(id, { second: bookSecond() });
+  if (fen !== sku.early.fen) return "";
+  const [, m, d] = sku.early.until.split("-").map(Number);
+  return `原价 ${yuan(sku.fen)}，到 ${m} 月 ${d} 日`;
+}
 const bookSecond = () => Object.values(ownRead().charts || {}).some((c) => c.yearBook);
 const bookOnSale = () => ["localhost", "127.0.0.1"].includes(location.hostname) || saleOpen("yearBook");
 const lifeOnSale = () => ["localhost", "127.0.0.1"].includes(location.hostname) || saleOpen("life");
@@ -169,10 +173,11 @@ const FLECK = [
 
 function SkuPack({ id, on, pick, have, within, apart }) {
   const sku = SKUS[id];
-  return html`<button type="button" role="radio" aria-checked=${have ? false : on} aria-label=${`${sku.name} ${have ? "已有" : priceLabel(id)}${sku.has ? `，含${sku.has}` : ""}`} className=${"acct-pack" + (apart ? " pack-apart" : "") + (within ? " pack-within" : "")} disabled=${have || undefined} onClick=${() => { if (!have) pick(id); }}>
+  const note = have ? "" : earlyNote(id);
+  return html`<button type="button" role="radio" aria-checked=${have ? false : on} aria-label=${`${sku.name} ${have ? "已有" : priceLabel(id)}${note ? `，${note}` : ""}${sku.has ? `，含${sku.has}` : ""}`} className=${"acct-pack" + (apart ? " pack-apart" : "") + (within ? " pack-within" : "")} disabled=${have || undefined} onClick=${() => { if (!have) pick(id); }}>
     <i aria-hidden="true"></i>
-    <span><b>${sku.name}</b></span>
-    <em>${have ? "已有" : sku.early || upgradable(id) ? priceLabel(id) : yuan(sku.fen)}</em>
+    <span><b>${sku.name}</b>${note && html`<span className="cap">${note}</span>`}</span>
+    <em>${have ? "已有" : priceLabel(id)}</em>
   </button>`;
 }
 
@@ -542,7 +547,7 @@ function WallPick() {
   </div>`, document.body);
 }
 
-function BuyRow({ id, owned, extra }) {
+function BuyRow({ id, owned, extra, row }) {
   const acct = useContext(AcctCtx);
   const picked = useWall();
   useOwnTick();
@@ -570,9 +575,18 @@ function BuyRow({ id, owned, extra }) {
     }
     setBusy(false);
   };
+  const act = () => { if (left > 0 || gift) spend(); else acct.openBuy(skuId, extra); };
+  // row：阶梯的下一档，跟在上一档遮挡下面，不再铺第二块遮挡
+  if (row) {
+    const name = gift ? "用年会员领这一本" : left > 0 ? `用家人包 · 剩 ${left} 张` : `${sku.open || sku.name}${chars ? ` · ${chars} 字` : ""}`;
+    return html`<button type="button" className="sku-row" disabled=${busy || undefined} aria-label=${label} onClick=${act}>
+      <span><b>${name}</b></span>
+      <b className="sku-price">${price}</b>
+    </button>`;
+  }
   return html`<div className="pay-cover" data-wall=${wall}>
     <${PayGhost} id=${id} wall=${wall} peek=${peek} />
-    <button type="button" className="pay-open" disabled=${busy || undefined} onClick=${() => { if (left > 0 || gift) spend(); else acct.openBuy(skuId, extra); }}>${label}</button>
+    <button type="button" className="pay-open" disabled=${busy || undefined} onClick=${act}>${label}</button>
   </div>`;
 }
 

@@ -72,18 +72,6 @@ export async function overLimit(env, action, subject, max, windowMs = HOUR) {
   return row.n > max;
 }
 
-// 免费版“选一种难事”：每张命盘只能选一种，每个账号每天最多看 10 张新命盘。解锁过的不限。
-// 返回出错信息；没问题返回 null
-export async function freeScenePick(env, userId, chartKey, scene) {
-  if (await hasUnlock(env, userId, chartKey, "themes")) return null;
-  const old = await env.DB.prepare("SELECT scene FROM scene_picks WHERE user_id = ? AND chart_key = ?").bind(userId, chartKey).first();
-  if (old) return old.scene === scene ? null : { status: 402, need: "spend", error: "免费版每张命盘只能选一种，解锁后能看全部" };
-  const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM scene_picks WHERE user_id = ? AND created_at > ?").bind(userId, iso(Date.now() - DAY)).first();
-  if (n >= 10) return { status: 429, error: "今天看得太多了，明天再来" };
-  await env.DB.prepare("INSERT OR IGNORE INTO scene_picks (user_id, chart_key, scene, created_at) VALUES (?, ?, ?, ?)").bind(userId, chartKey, scene, iso()).run();
-  const now = await env.DB.prepare("SELECT scene FROM scene_picks WHERE user_id = ? AND chart_key = ?").bind(userId, chartKey).first();
-  return now.scene === scene ? null : { status: 402, need: "spend", error: "免费版每张命盘只能选一种，解锁后能看全部" };
-}
 // 登录失败按邮箱计数（只存摘要）：不管这个邮箱注册没注册过，表现完全一样，所以没法靠“被锁了”来探测谁注册过。
 // 连错 LOCK_FAILS 次，LOCK_TIME 内不再验密码（也就不再做耗时的加密运算）。重设密码成功后清零
 const failKey = async (env, email) => sha256(`${saltOf(env)}|login-fail|${email}`);

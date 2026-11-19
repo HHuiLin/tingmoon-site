@@ -121,7 +121,7 @@ function useDayLine(data, rep) {
   return got?.gz === gz ? got.text : null;
 }
 
-function Summary({ data, rep, onShare, go }) {
+function Summary({ data, rep, onShare }) {
   const day = data.result.pillars.day;
   const g = rep.geju;
   const t = GEJU_TEXT[g.god];
@@ -133,7 +133,6 @@ function Summary({ data, rep, onShare, go }) {
     <p className="sum-me">日主是<b className=${"e-" + rep.me}>${day.gan}</b>，属${g.yang ? "阳" : "阴"}${rep.me}，像${STEM_IMAGE[day.gan]}</p>
     <h2 className="sum-title">${t.title}</h2>
     ${line !== "" && html`<p className="sum-day">${line || " "}</p>`}
-    ${line && html`<${SummaryLife} data=${data} rep=${rep} go=${go} />`}
     <div className="sum-row">
       <span className="sum-k"><${Term} t="格局" /></span>
       <span className="sum-geju">${g.name}${g.combo ? html`<i>·</i>${g.combo}` : ""}</span>
@@ -160,7 +159,7 @@ function Who({ data }) {
   </div>`;
 }
 
-function Cover({ data, rep, onShare, go }) {
+function Cover({ data, rep, onShare }) {
   const { result: r } = data;
   const p = r.pillars;
   const c = r.correction;
@@ -176,8 +175,7 @@ function Cover({ data, rep, onShare, go }) {
         document.querySelector(".pick-row")?.focus({ preventScroll: true });
       }}>填我的出生信息<//>
     </div>`}
-    <${Summary} data=${data} rep=${rep} onShare=${onShare} go=${go} />
-    ${!data.sample && html`<${Feedback} data=${data} part="summary" question="这段性格，和你对得上吗？" onShare=${() => onShare("summary")} />`}
+    <${Summary} data=${data} rep=${rep} onShare=${onShare} />
     <${Who} data=${data} />
     <div className="pillars" aria-label="四柱">
       ${["year", "month", "day", "hour"].map((k) => {
@@ -383,7 +381,6 @@ function Voices({ data, rep, go, onShare }) {
       <p style=${{ marginTop: 6 }}>分量多不代表好，少也不代表缺点，只说明你更习惯哪种想法。</p>
       <p style=${{ marginTop: 6 }}>和开头的格局不一样也正常：格局只看出生月，定的是底色；这里数的是整张命盘，说的是你平时更常用哪种想法。</p>
     <//>
-    ${!data.sample && html`<${Feedback} data=${data} part="voices" question="分量最重的这两种，像平时的你吗？" />`}
   </section>`;
 }
 
@@ -397,19 +394,20 @@ const INDUSTRY = {
 };
 // 中和的命盘偏向不明显，喜用神本身就不确定，这些对应只能当很弱的参考
 function XiYongUse({ x }) {
-  return html`<div className="xy-use">
-    <h4>喜用神怎么用<span className="cap">　传统五行对应，作参考</span></h4>
-    <div className="use-cols">
-      ${x.elements.map((e, i) => html`<dl key=${e}>
-        <dt className=${"use-el e-" + e}>${e}</dt><dd />
-        <dt>颜色</dt><dd className="use-colors">${x.colors[i].list.map((c) => html`<span key=${c.name}><span className="swatch" style=${{ background: c.hex }} />${c.name}</span>`)}</dd>
-        <dt>方位</dt><dd>${x.directions[i].dir}</dd>
-        <dt>数字</dt><dd>${x.numbers[i].nums.join("、")}</dd>
-        <dt>行业</dt><dd>${INDUSTRY[e]}</dd>
-      </dl>`)}
+  return html`<${Basis} label="看颜色、方位、数字、行业">
+    <div className="xy-use">
+      <div className="use-cols">
+        ${x.elements.map((e, i) => html`<dl key=${e}>
+          <dt className=${"use-el e-" + e}>${e}</dt><dd />
+          <dt>颜色</dt><dd className="use-colors">${x.colors[i].list.map((c) => html`<span key=${c.name}><span className="swatch" style=${{ background: c.hex }} />${c.name}</span>`)}</dd>
+          <dt>方位</dt><dd>${x.directions[i].dir}</dd>
+          <dt>数字</dt><dd>${x.numbers[i].nums.join("、")}</dd>
+          <dt>行业</dt><dd>${INDUSTRY[e]}</dd>
+        </dl>`)}
+      </div>
+      <p className="cap">颜色用在衣服、随身物件、家居上；方位看选城市、座位朝向；数字看号码、楼层。${x.verdict.startsWith("中和") ? "你的命盘偏向不明显，这几项参考价值有限。" : ""}</p>
     </div>
-    <p className="cap">颜色用在衣服、随身物件、家居上；方位看选城市、座位朝向；数字看号码、楼层。${x.verdict.startsWith("中和") ? "你的命盘偏向不明显，这几项参考价值有限。" : ""}</p>
-  </div>`;
+  <//>`;
 }
 
 // 喜用神（扶抑法，规则见 engine/report.js 的 xiyong）
@@ -501,7 +499,8 @@ function dyAdvice(rep, d, g, z) {
 
 // 大运的一段：年龄、干支、十神，下面一句白话。每段大运在整个网站只在这里出现一次，付费内容也放进这一段，不在下面另列。
 // 买了全部大运：这一段的标题整行能点，点开看这一段；“现在”那段默认展开。
-// 只买了“现在这段”，或还没买：“现在”那段下面接 PaidDecade（内容或购买行），其余各段只有一句白话。
+// 还没买：免费的一句留在时间线上，“现在”那段下面是现在这段的遮挡，再加一行全部大运，不另铺一块遮挡。
+// 只买了现在这段：内容接在“现在”下面，全部大运的购买放在时间线后面。
 function DyStep({ rep, d, paid, stage }) {
   const [on, setOn] = useState(d.isNow);
   const panel = useRef(null);
@@ -521,16 +520,6 @@ function DyStep({ rep, d, paid, stage }) {
   <//>`;
 }
 
-function Shelf({ rows, note }) {
-  return html`<div className="sku-list">
-    ${rows.map((r) => html`<div className="sku-row" key=${r.name}>
-      <span><b>${r.name}</b><span className="cap">${r.what}</span></span>
-      <b className="sku-price">${r.price}</b>
-    </div>`)}
-    ${note && html`<p className="cap">${note}</p>`}
-  </div>`;
-}
-
 function Stages({ data, rep, paid }) {
   const r = data.result;
   const stages = ready(paid, "book") && Array.isArray(paid.full.stages) ? paid.full.stages : [];
@@ -544,11 +533,10 @@ function Stages({ data, rep, paid }) {
   <section id="stages">
     <h2>大运</h2>
     <${Timeline} className="dayun" items=${items} />
-    ${paid.owned("book") ? html`<${PaidBook} data=${data} paid=${paid} />` : html`<${BuyRow} id="book" />`}
+    ${paid.owned("book") ? html`<${PaidBook} data=${data} paid=${paid} />` : paid.owned("decade") ? html`<${BuyRow} id="book" />` : null}
     <${Basis} label="看大运怎么排" learn>
       ${data.input.sex}命，出生年天干“<${Gz} s=${r.pillars.year.gan} />”属${"甲丙戊庚壬".includes(r.pillars.year.gan) ? "阳" : "阴"}，大运${r.forward ? "顺着往后排" : "倒着往前排"}。从出生时刻${r.forward ? "往后数到下一个" : "往前数到上一个"}节气，按每 3 天折算 1 岁，${r.qiyun.text}（约 ${r.qiyun.age} 岁）起运，起运日期是 ${r.qiyun.year} 年 ${r.qiyun.month} 月 ${r.qiyun.day} 日。岁数都按虚岁算，出生那年算 1 岁。每段旁边的小字是这组干支对你来说是哪种十神，天干在前，地支在后。${rep.xiyong.elements.length ? `每段开头的小标签，看的是这一段的天干、地支是不是你的喜用神（${rep.xiyong.elements.join("、")}）：两个都是，助力多，宜进取；一个是，助力和消耗各半，宜稳进；都不是，宜蓄力。宜蓄力不是运气差，是做事要多下些功夫，适合打基础、积累实力。` : ""}
     <//>
-    ${!data.sample && rep.nowStep?.index > 1 && html`<${Feedback} data=${data} part="stages" question="已经走过的几段，和你的经历对得上吗？" />`}
   </section>`;
 }
 
@@ -580,7 +568,6 @@ function SampleMonth({ data, rep, s }) {
     <h2>${s.gz}月</h2>
     <${Card}>
       <${MonthBody} rep=${rep} s=${s} fold />
-      ${!data.sample && html`<${Feedback} data=${data} part="sample" question="这个月，和你对得上吗？" />`}
     <//>
   </section>`;
 }
@@ -663,7 +650,12 @@ function YearBookPage({ data, rep, go }) {
     fetchContent("yearBook", { ...chartOf(data, rep), holder: payHolder() }, "年书").then((c) => { if (!stop) setBook(c); }).catch((e) => { if (!stop) setErr(e.message); });
     return () => { stop = true; };
   }, [key, on, rep, tick]);
-  if (!on) return html`<section><h2>2027 丁未</h2><${Button} block onClick=${() => go("main")}>回到命盘<//></section>`;
+  const ages = CATALOG.yearBook.ages.includes(ageBand(data.result.solarDate.year, data.result.currentYear));
+  const sale = ages && !data.sample && bookOnSale();
+  if (!on) {
+    if (!sale) return html`<section><h2>2027 丁未</h2><${Button} block onClick=${() => go("main")}>回到命盘<//></section>`;
+    return html`<section><h2>2027 丁未</h2><${BuyRow} id="yearBook" extra=${{ onPaid: async () => { if (key) grantOwn("yearBook", key); } }} /></section>`;
+  }
   if (err) return html`<section><p className="cap">${err}</p></section>`;
   if (!book?.ready) return null;
   return html`<div className="yb">
@@ -701,7 +693,6 @@ function ThisYear({ data, rep, paid }) {
         ? html`<p style=${{ marginTop: 12 }}>今年的“<${Gz} s=${y.gz[1]} />”和你${y.chong.map((c, i) => html`<${React.Fragment} key=${i}>${i ? "、" : ""}${c.pos}的“<${Gz} s=${c.zhi} />”<//>`)}方向相对，叫<${Term} t="冲" />。传统上表示这一块会有变动，具体是什么事没法提前说准。不如年底回头看看，这一块有没有哪件事今年“动”了。</p>`
         : html`<p style=${{ marginTop: 12 }}>今年的地支和你命盘里的字没有相冲，变动相对少。</p>`}
       ${new Date().getFullYear() !== y.year && html`<p className="cap" style=${{ marginTop: 12 }}>按节气，流年从立春换。现在还没到立春，所以仍算 ${y.year} 年（${y.gz}年）。</p>`}
-      ${!data.sample && html`<${Feedback} data=${data} part="year" question="今年到现在，和你的经历对得上吗？" />`}
     <//>
     <${PaidYear} data=${data} paid=${paid} />
   </section>`;

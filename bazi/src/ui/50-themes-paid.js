@@ -64,7 +64,6 @@ function PaidYear({ data, paid }) {
     ${now.length > 0
       ? html`<${React.Fragment}><ul className="mo-list">${now.map(line)}</ul><${Basis} label=${`看全年 ${m.list.length} 个月`}><ul className="mo-list">${m.list.map(line)}</ul><//><//>`
       : html`<ul className="mo-list">${m.list.map(line)}</ul>`}
-    ${!data.sample && html`<${Feedback} data=${data} part="months" question="已经过去的几个月，和你的经历对得上吗？" />`}
   </div>`;
 }
 
@@ -81,7 +80,8 @@ function StageBody({ s }) {
 // 只买了“现在这段大运”：内容接在时间线“现在”那段下面。买了全部大运的，每段内容由 Stages 里的 DyStep 放进各自那一段
 function PaidDecade({ paid }) {
   const s = paid.full?.stages?.find((x) => x.now) || paid.full?.stages?.[0];
-  if (!paid.owned("decade")) return html`<${BuyRow} id="decade" />`;
+  if (paid.owned("book")) return null;
+  if (!paid.owned("decade")) return html`<${React.Fragment}><${BuyRow} id="decade" /><${BuyRow} id="book" row /><//>`;
   if (!ready(paid, "decade") || !s?.career) return html`<${Wait} />`;
   return html`<${StageBody} s=${s} />`;
 }
@@ -102,12 +102,11 @@ function PaidBook({ data, paid }) {
     <div className="full-theme">
       ${full.comfort.letter.map((x, i) => html`<p key=${i}>${x}</p>`)}
     </div>
-    ${!data.sample && html`<${Feedback} data=${data} part="book" question="这几段，和你对得上吗？" />`}
   <//>`;
 }
 
 // 完整版（付费）：放在“不顺的时候”后面，先给安慰，再给细讲
-// 向服务器要内容：完整版（themes）和免费的“选一种难事”（scene）都走这里。出错时抛出给人看的提示
+// 向服务器要内容。出错时抛出给人看的提示
 async function fetchContent(module, body, what) {
   // 断网时 fetch 抛出的是英文的 “Failed to fetch”，换成一句人话
   const res = await fetch("/api/content/" + module, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
@@ -121,7 +120,7 @@ async function fetchContent(module, body, what) {
   return (await res.json()).content;
 }
 
-// 完整版的内容放在 Report 里：页面最上面的“今天”、不顺的时候的选难事、完整版本身三处共用
+// 完整版的内容放在 Report 里：页面上的“今天”和完整版共用这一次请求
 function usePaid(data, rep) {
   const acct = useContext(AcctCtx);
   const [full, setFull] = useState(null);
@@ -184,7 +183,16 @@ function usePaid(data, rep) {
 }
 
 // 页面最上面的“今天”：买了完整版以后才有，每天打开都不一样
-function Today({ paid, data, rep }) {
+function TodayText({ t }) {
+  return html`<section id="today" className="today">
+    <p className="today-head"><b>今天</b><span>${t.date} · <${Gz} s=${t.gz} />日</span>${t.weather && html`<span className=${"wx wx-" + t.hits}>${t.weather}</span>`}</p>
+    <p className="today-say">${t.note}</p>
+    ${t.ask && html`<p className="sum-ask">${t.ask}</p>`}
+    <p className="today-links"><a className="back-link" href="https://tingmoon.com/yiyang.html#dangling-qu">颐养 · ${t.term}</a><a className="back-link" href=${"https://tingmoon.com/shufang.html#" + t.book.id}>书房 · ${t.book.name}</a></p>
+  </section>`;
+}
+// only="text"：前 7 天的正文，放在性格卡后面。only="buy"：过了试用才出现的购买卡，放在今年旁边，不挡在四柱和五行中间。
+function Today({ paid, data, rep, only }) {
   const owned = paid.owned("today");
   const firstWeek = !owned && inFirstWeek();
   const [open, setOpen] = useState(null);
@@ -194,16 +202,11 @@ function Today({ paid, data, rep }) {
     fetchContent("todayOpen", { ...chartOf(data, rep), holder: payHolder() }, "今天").then((c) => { if (!stop) setOpen(c || false); }).catch(() => { if (!stop) setOpen(false); });
     return () => { stop = true; };
   }, [rep, firstWeek]);
-  if (!owned && (!firstWeek || open === false)) return html`<section id="today" className="today"><h2>今天</h2><${BuyRow} id="today" /></section>`;
-  if (owned && !ready(paid, "today")) return null;
-  const t = owned ? paid.full?.today : open;
-  if (!t?.note) return null;
-  return html`<section id="today" className="today">
-    <p className="today-head"><b>今天</b><span>${t.date} · <${Gz} s=${t.gz} />日</span>${t.weather && html`<span className=${"wx wx-" + t.hits}>${t.weather}</span>`}</p>
-    <p className="today-say">${t.note}</p>
-    ${t.ask && html`<p className="sum-ask">${t.ask}</p>`}
-    <p className="today-links"><a className="back-link" href="https://tingmoon.com/yiyang.html#dangling-qu">颐养 · ${t.term}</a><a className="back-link" href=${"https://tingmoon.com/shufang.html#" + t.book.id}>书房 · ${t.book.name}</a></p>
-  </section>`;
+  const buy = !owned && (!firstWeek || open === false);
+  if (only === "buy") return buy ? html`<section id="today" className="today"><h2>今天</h2><${BuyRow} id="today" /></section>` : null;
+  if (only === "text") return firstWeek && open?.note ? html`<${TodayText} t=${open} />` : null;
+  if (!owned || !ready(paid, "today") || !paid.full?.today?.note) return null;
+  return html`<${TodayText} t=${paid.full.today} />`;
 }
 
 
@@ -237,7 +240,6 @@ function Comfort({ data, rep }) {
       </div>`}
       <p className="cf-help">心里难受、一个人扛不住时，找信任的人说说，或拨打心理援助热线 <a href="tel:12356">12356</a>。</p>
     </div>
-    ${!data.sample && html`<${Feedback} data=${data} part="comfort" question="你卡住时的样子，这里说得对吗？" />`}
   </section>`;
 }
 

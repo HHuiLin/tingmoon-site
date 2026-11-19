@@ -464,13 +464,6 @@ function scene(rep, key) {
   };
 }
 
-// 免费：只给用户选的那一种（页面上每张命盘只让选一次；完整版能看全部）
-export function sceneOne(rep, sex, chart) {
-  const band = bandOf(chart);
-  if (!SCENE_KEYS[band].includes(chart.scene)) return { error: "没有这种难事" };
-  return { loudest: godVoices(rep).slice(0, 3).map((x) => `${x.god}（${x.tag}）`), scene: scene(rep, chart.scene) };
-}
-
 function council(rep, band = "adult") {
   return {
     loudest: godVoices(rep).slice(0, 3).map((x) => `${x.god}（${x.tag}）`),

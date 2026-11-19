@@ -147,9 +147,8 @@
 .dy-panel { height: 0; overflow: hidden; visibility: hidden; }
 .dy-panel.on { height: auto; visibility: visible; }
 
-/* 喜用神怎么用：颜色色块 + 方位、数字、行业 */
-.xy-use { margin-top: 14px; padding: 14px 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 8px; }
-.xy-use h4 .cap { font-family: var(--sans); font-weight: 400; letter-spacing: 0; }
+/* 颜色、方位、数字、行业收在折叠里，这里只排表格 */
+.xy-use { display: grid; gap: 8px; }
 .use-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; }
 @media (max-width: 599px) { .use-cols { grid-template-columns: minmax(0, 1fr); } }
 .xy-use dl { display: grid; grid-template-columns: 2.6em minmax(0, 1fr); gap: 4px 10px; margin: 0; font-size: .92rem; align-content: start; }

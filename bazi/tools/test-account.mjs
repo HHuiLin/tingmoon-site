@@ -29,10 +29,10 @@ const closed = await hit("me", undefined, null, { DB });
 ok("没开开关时 me 返回 open: false", closed.json.open === false);
 ok("没开开关时不能注册", (await hit("send-code", { email, purpose: "register" }, null, { DB })).status === 403);
 ok("没开开关时完整版仍是“没开放”", (await read("themes", {}, null, { DB })).json.need === "closed");
-ok("没开开关时选难事不要登录", (await read("scene", { scene: "x" }, null, { DB })).json.need !== "login");
+ok("没开开关时没有选难事这项", (await read("scene", { scene: "x" }, null, { DB })).status === 404);
 
 // 注册
-ok("没登录看选难事要登录", (await read("scene", { scene: "x" })).json.need === "login");
+ok("没有选难事这项内容", (await read("scene", { scene: "x" })).status === 404);
 await hit("send-code", { email, purpose: "register" });
 ok("发出了验证码", codes.length === 1);
 const wrong = codes[0] === "000000" ? "111111" : "000000";
@@ -146,7 +146,7 @@ await DB.prepare("DELETE FROM orders WHERE user_id LIKE 'load-%'").run();
 // 发信没配好：开关开着也当没开，免得所有人都收不到验证码、网站锁死
 ok("开了开关但没配发信时不算开放", (await hit("me", undefined, null, { DB, ACCOUNT_OPEN: "1" })).json.open === false);
 ok("配好发信才算开放", (await hit("me", undefined, null, { DB, ACCOUNT_OPEN: "1", RESEND_API_KEY: "x", MAIL_FROM: "a@b.test" })).json.open === true);
-ok("没开放时选难事不要登录", (await read("scene", { scene: "x" }, null, { DB, ACCOUNT_OPEN: "1" })).json.need !== "login");
+ok("没配发信时也没有选难事这项", (await read("scene", { scene: "x" }, null, { DB, ACCOUNT_OPEN: "1" })).status === 404);
 
 // 邀请
 const host = (await signup("inviter@example.test")).cookie;
