@@ -562,8 +562,9 @@ function BuyRow({ id, owned, extra, row }) {
   const price = sku.days === 30 ? yuan(sku.fen) : priceLabel(skuId);
   const raw = Number(peek?.size?.[id === "today" || id === "month" ? "month" : id]);
   const chars = Number.isFinite(raw) && raw > 0 ? Math.round(raw) : 0;
+  // 年会员还有一本年书没领：年书算在年会员里，已经付过钱，按钮和别人的一样，只是不写价格
   const gift = id === "yearBook" && ownRead().bookGift;
-  const label = gift ? "用年会员领这一本" : left > 0 ? `用家人包 · 剩 ${left} 张` : `${sku.open || sku.name}${chars ? ` · ${chars} 字` : ""} · ${price}`;
+  const label = left > 0 ? `用家人包 · 剩 ${left} 张` : `${sku.open || sku.name}${chars ? ` · ${chars} 字` : ""}${gift ? "" : ` · ${price}`}`;
   const spend = async () => {
     if (busy || !paidReg?.chart) return;
     setBusy(true);
@@ -579,7 +580,7 @@ function BuyRow({ id, owned, extra, row }) {
   const act = () => { if (left > 0 || gift) spend(); else acct.openBuy(skuId, extra); };
   // row：阶梯的下一档，跟在上一档遮挡下面，不再铺第二块遮挡
   if (row) {
-    const name = gift ? "用年会员领这一本" : left > 0 ? `用家人包 · 剩 ${left} 张` : `${sku.open || sku.name}${chars ? ` · ${chars} 字` : ""}`;
+    const name = left > 0 ? `用家人包 · 剩 ${left} 张` : `${sku.open || sku.name}${chars ? ` · ${chars} 字` : ""}`;
     return html`<button type="button" className="sku-row" disabled=${busy || undefined} aria-label=${label} onClick=${act}>
       <span><b>${name}</b></span>
       <b className="sku-price">${price}</b>

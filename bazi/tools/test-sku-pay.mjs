@@ -240,7 +240,7 @@ ok("月会员还剩几天时，年会员还没开始", (await hit("sku-mine", { 
 const catalogSrc = readFileSync(join(root, "engine/catalog.js"), "utf8");
 ok("页面不再堆说明", src.includes("MemberCompare") && src.includes("pack-ladder") && src.includes("用家人包 · 剩") && !src.includes("高级月会员") && !src.includes("familyNote") && !src.includes("这里是付费内容"));
 ok("年会员有新功能先开放", catalogSrc.includes("新功能先开放") && src.includes('toggleAttribute("data-early", tierOf(s) === "year")') && CATALOG.yearMember.perks.includes("early") && !CATALOG.month.perks.includes("early"));
-ok("付费按钮保留字数", src.includes("字` : \"\"} · ${price}"));
+ok("付费按钮保留字数，年会员领年书时不写价格", src.includes('字` : ""}${gift ? "" : ` · ${price}`}') && !src.includes("用年会员领") && !src.includes('"免费"'));
 const drop = (await hit("sku-order", { sku: "month", holder }, { e: { DB } })).json.order;
 await hit("grant", { orderId: drop.id }, { auth: env.ADMIN_TOKEN });
 await hit("revoke", { orderId: drop.id }, { auth: env.ADMIN_TOKEN });

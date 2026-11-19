@@ -596,7 +596,6 @@ function ThisMonth({ data, rep }) {
   </section>`;
 }
 
-// 整本年书的入口：样章下面一个按钮，买过就是一个进去读的按钮
 function useYearBookKey(data, rep) {
   const [key, setKey] = useState(null);
   useEffect(() => {
@@ -606,12 +605,12 @@ function useYearBookKey(data, rep) {
   }, [rep]);
   return key;
 }
-function YearBookEntry({ data, rep, go }) {
+// 年书的试读和字数：年书标签页的遮挡、定价弹窗都用它。年书有自己的标签页，八字测算页上不再放年书那一块，这里只取数据，不显示
+function YearBookPeek({ data, rep }) {
   useOwnTick();
   const key = useYearBookKey(data, rep);
   const on = !!(key && covers(ownRead(), key, "yearBook"));
-  const ages = CATALOG.yearBook.ages.includes(ageBand(data.result.solarDate.year, data.result.currentYear));
-  const open = ages && !data.sample && bookOnSale();
+  const open = CATALOG.yearBook.ages.includes(ageBand(data.result.solarDate.year, data.result.currentYear)) && !data.sample && bookOnSale();
   useEffect(() => {
     if (!open || !key || on) return;
     let stop = false;
@@ -620,13 +619,7 @@ function YearBookEntry({ data, rep, go }) {
     }).catch(() => {});
     return () => { stop = true; };
   }, [key, on, rep, open]);
-  if (!open && !on) return null;
-  return html`<section id="yearbook">
-    <h2>2027 丁未</h2>
-    <${YbSpan} />
-    ${on ? html`<${Button} block size="large" onClick=${() => go("book")}>读这一本<//>`
-      : html`<${BuyRow} id="yearBook" extra=${{ onPaid: async () => { if (key) grantOwn("yearBook", key); } }} />`}
-  </section>`;
+  return null;
 }
 
 const paras = (text) => String(text || "").split(/\n\n+/).filter(Boolean);

@@ -31,7 +31,7 @@ function Report({ data, page, go }) {
       ${!paid.owned("today") && html`<${Today} paid=${paid} data=${data} rep=${rep} only="buy" />`}
       <${ThisYear} data=${data} rep=${rep} paid=${paid} />
       <${ThisMonth} data=${data} rep=${rep} />
-      <${YearBookEntry} data=${data} rep=${rep} go=${go} />
+      <${YearBookPeek} data=${data} rep=${rep} />
       <${Themes} paid=${paid} />
       ${!data.sample && html`<${Feedback} data=${data} part="report" question="这份解读，和你对得上吗？" onShare=${() => onShare("summary")} />`}
     </div>`}
