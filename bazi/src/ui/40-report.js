@@ -615,7 +615,7 @@ function YearBookEntry({ data, rep, go }) {
     if (!open || !key || on) return;
     let stop = false;
     fetchContent("yearBook", { ...chartOf(data, rep), peek: true }, "年书").then((c) => {
-      if (!stop && c?.lines?.length) publishPeek("yearBook", { lines: c.lines, size: c.size, said: freeSaid(rep) });
+      if (!stop && c?.lines?.length) publishPeek("yearBook", { lines: c.lines, size: c.size, titles: c.titles, said: freeSaid(rep) });
     }).catch(() => {});
     return () => { stop = true; };
   }, [key, on, rep, open]);

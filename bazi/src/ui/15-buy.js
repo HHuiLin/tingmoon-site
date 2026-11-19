@@ -509,7 +509,7 @@ function PayFace({ n, wall }) {
   ]} /><span className="pay-wash"></span><//>`;
   return html`<${React.Fragment}>${lines}<span className="pay-glass"></span><//>`;
 }
-// 合盘的遮挡照付费后的页面排：第一章小标题、一句试读、下面糊住；其余各章只列小标题，看得出买到的分成哪几章。
+// 合盘和年书的遮挡照付费后的页面排：第一章小标题、试读、下面糊住；其余各章只列小标题，看得出买到的分成哪几章。
 // 小标题读屏也读得到。糊住的是占位句，不是真的正文，付费内容不发到没付款的页面上。
 // 每章都糊一段会拉到一千多像素高，按钮落在屏幕外，所以其余章只留标题。
 function PairToc({ titles, lead }) {
@@ -520,13 +520,14 @@ function PairToc({ titles, lead }) {
     ${titles.length > 1 && html`<ul className="pay-toc-more">${titles.slice(1).map((t, i) => html`<li key=${i}><h4>${t}</h4></li>`)}</ul>`}
   </div></div>`;
 }
-// 合盘试读：服务器给三句整句。和免费版重复的整句不要，不在句子中间删分句，免得读成半句。
-function pairTrial(peek) {
+// 试读：合盘给三句整句，年书只露一句。和免费版重复的整句不要，不在句子中间删分句，免得读成半句。
+function tocTrial(id, peek) {
   const said = peek.said || freeSaid(paidReg?.rep);
-  return (peek.lines || []).filter((s) => !String(s).split(/(?<=[。；，])/).some((c) => c.trim() && similarToFree(c.trim(), said))).join("");
+  const fresh = (peek.lines || []).filter((s) => !String(s).split(/(?<=[。；，])/).some((c) => c.trim() && similarToFree(c.trim(), said)));
+  return (id === "yearBook" ? fresh.slice(0, 1) : fresh).join("");
 }
 function PayGhost({ id, wall, peek }) {
-  if (id === "pair" && wall === "gate" && peek?.titles?.length) return html`<${PairToc} titles=${peek.titles} lead=${pairTrial(peek)} />`;
+  if ((id === "pair" || id === "yearBook") && wall === "gate" && peek?.titles?.length) return html`<${PairToc} titles=${peek.titles} lead=${tocTrial(id, peek)} />`;
   const blocks = wall === "gate" ? gateBlocks(id, peek) : null;
   if (blocks) {
     if (blocks.length > 1) return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-cards">${blocks.map((block, n) => html`<b key=${n}><${GateFace} block=${block} /></b>`)}</div></div>`;

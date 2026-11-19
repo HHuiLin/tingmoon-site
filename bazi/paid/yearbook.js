@@ -69,7 +69,10 @@ export function yearbookSize(full) {
   for (const m of full.months) { bits.push(m.one); for (const b of m.blocks) bits.push(b.body, ...b.do, ...b.skip); }
   return { yearBook: bits.reduce((n, x) => n + han(x), 0) };
 }
-export const yearbookPeek = (full) => ({ lines: full?.lines || [] });
+// 没买时的遮挡照买了以后的页面排：第一章露一句试读，其余各章只列章名。章名是固定的几章，不按命盘写，不含付费正文
+const YB_MONTHS = liuyueOf(BOOK_YEAR);
+const YB_TITLES = ["这一年", "关键节点", `${YB_MONTHS[0].gz}月到${YB_MONTHS[YB_MONTHS.length - 1].gz}月`, "年初、年中、年底"];
+export const yearbookPeek = (full) => ({ lines: full?.lines || [], titles: full?.ready ? YB_TITLES : [] });
 export const yearbookFor = (full, skus) => (opensWith(new Set(skus), "yearBook") ? full : yearbookPeek(full));
 
 export function yearbookSample(rep, sex, chart, { preview = false, nowUs = Date.now() * 1000 } = {}) {

@@ -205,6 +205,7 @@ ok("整本不少于 1 万字", bf.size.yearBook >= 7000 && bf.size.yearBook < 20
 const bookPeek = await post("yearBook", { holder: undefined, peek: true });
 ok("没买只有开头和字数", bookPeek.status === 200 && bookPeek.json.content.lines.length > 0 && bookPeek.json.content.lines.every((l) => l.length <= 48) && !bookPeek.json.content.months && bookPeek.json.content.size.yearBook > 0);
 ok("没买不给全文", (await post("yearBook", { holder: undefined })).json.need === "sku");
+ok("没买的遮挡列出章名，章名里没有正文", bookPeek.json.content.titles?.length === 4 && bookPeek.json.content.titles[2] === "壬寅月到癸丑月" && bookPeek.json.content.titles.every((t) => t.length <= 12), JSON.stringify(bookPeek.json.content.titles));
 ok("少年没有这一本", (await post("yearBook", { peek: true, birthYear: 2015, holder: undefined })).json.content.lines.length === 0);
 // 一生命书
 const lifeOpen = env;
@@ -311,6 +312,12 @@ const ENDING = /才能|才会|才敢|才容易|才踏实|才知道|反而|更有
 const bookLayers = [LAYERS.month, LAYERS.elderMonth, LAYERS.yearbook, LAYERS.elderBook];
 const badEndings = bookLayers.flatMap((l) => l.entries).filter((e) => ENDING.test(e.body.trim().split(/(?<=[。！？])/).filter((x) => x.trim()).pop() || "")).map((e) => e.id);
 ok("年书正文的结尾不总结、不许诺、不叫人回头看", badEndings.length === 0, badEndings.join(" "));
+// 合盘方案“动笔前先读”同样用在年书：建议用“可以”，不用“不要”“别”“必须”开头；不写“具体来说”这类过渡说明；不写“不是……是……”
+const bookSents = bookLayers.flatMap((l) => l.entries).flatMap((e) => e.body.replace(/\n/g, "").split(/(?<=[。！？])/).map((s) => [e.id, s.trim()]));
+const orders = bookSents.filter(([, s]) => /^(不要|别(?!人)|必须|务必|一定要|千万)/.test(s)).map(([id, s]) => `${id}：${s}`);
+ok("年书正文不用命令口气开头", orders.length === 0, orders.slice(0, 5).join("\n"));
+const fillers = bookSents.filter(([, s]) => /具体来说|具体可以这样做|总的来说|换句话说/.test(s) || /不是[^。；，]{0,20}，?(而是|是)/.test(s)).map(([id, s]) => `${id}：${s}`);
+ok("年书正文没有过渡说明和“不是……是……”", fillers.length === 0, fillers.slice(0, 5).join("\n"));
 const thisMonthHeads = [...LAYERS.month.entries, ...LAYERS.elderMonth.entries].filter((e) => /^(你?这个月|你?本月)/.test(e.body)).map((e) => e.id);
 ok("每月内容不用“这个月”开头", thisMonthHeads.length === 0, thisMonthHeads.slice(0, 5).join(" "));
 ok("500 张知道时辰的盘每本不少于 1.5 万字", Math.min(...lifeSizes) >= 15000, String(Math.min(...lifeSizes)));
