@@ -41,8 +41,9 @@ const themesUi = readFileSync(join(root, "src/ui/50-themes-paid.js"), "utf8");
 ok("每段大运在页面上只出现一次", /<\$\{DyStep\}/.test(summary) && /<\$\{StageBody\} s=\$\{stage\}/.test(summary) && !/full-stages|stages\.map/.test(themesUi)
   && !/dy-paid|f=\$\{dyF\}/.test(readFileSync(join(root, "src/ui/80-luck.js"), "utf8")));
 ok("长的节收起来：四主题、这个月的四块用手风琴，今年只摊开这个月", /<\$\{Accordion\} first=\$\{THEMES\[0\]\.key\}/.test(themesUi) && /看全年 \$\{m\.list\.length\} 个月/.test(themesUi) && /<\$\{MonthBody\} rep=\$\{rep\} s=\$\{s\} fold \/>/.test(summary));
-ok("不顺的时候排在十神后面、大运前面", /<\$\{Voices\}[^\n]*\n[^\n]*\n\s*<\$\{Comfort\}[^\n]*\n\s*<\$\{Stages\}/.test(app));
-ok("不顺的时候不放购买按钮，不写说明句，热线在这一节里", !/BuyRow|pay-open/.test(themesUi.slice(themesUi.indexOf("function Comfort("))) && !/马上能做的小事|喜用神说法不一/.test(themesUi) && /cf-help">[^<]*热线 <a href="tel:12356">/.test(themesUi));
+ok("缓一缓排在十神后面、大运前面", /<\$\{Voices\}[^\n]*\n[^\n]*\n\s*<\$\{Comfort\}[^\n]*\n\s*<\$\{Stages\}/.test(app));
+ok("缓一缓不放购买按钮，不写说明句，热线在这一节里", !/BuyRow|pay-open/.test(themesUi.slice(themesUi.indexOf("function Comfort("))) && !/马上能做的小事|喜用神说法不一/.test(themesUi) && /cf-help">[^<]*热线 <a href="tel:12356">/.test(themesUi));
+ok("这一节的标题是缓一缓", /<h2>缓一缓<\/h2>/.test(themesUi) && !/<h2>不顺的时候<\/h2>/.test(themesUi) && /list\("缓一缓"/.test(themesUi));
 ok("打印时收起来的段落全部展开", /\.sa-panel, \.dy-panel \{ height: auto !important/.test(css));
 ok("等正文时不在页面文字里放占位的话", !/>正在写</.test(ui) && /function Wait\(\)/.test(ui) && /\.wait \{/.test(css));
 ok("服务器不认本机的开通记录时，会重新核对", /resynced\.current = data; syncOwn\(\)/.test(ui));

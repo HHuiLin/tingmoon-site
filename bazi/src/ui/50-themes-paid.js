@@ -21,7 +21,7 @@ function FullTheme({ title, t, bare }) {
   return html`<div className="full-theme">
     ${!bare && html`<h3>${title}</h3>`}
     ${(t.deep || []).map((x, i) => html`<p key=${i} className="ft-deep">${x}</p>`)}
-    ${list("不顺的时候", t.hard)}
+    ${list("缓一缓", t.hard)}
     ${list("你的优势", t.strengths)}
     ${list("可以留意的地方", t.cautions)}
     ${list("建议", t.advice)}
@@ -106,7 +106,7 @@ function PaidBook({ data, paid }) {
   <//>`;
 }
 
-// 完整版（付费）：放在“不顺的时候”后面，先给安慰，再给细讲
+// 完整版（付费）：放在“缓一缓”后面，先给安慰，再给细讲
 // 向服务器要内容：完整版（themes）和免费的“选一种难事”（scene）都走这里。出错时抛出给人看的提示
 async function fetchContent(module, body, what) {
   // 断网时 fetch 抛出的是英文的 “Failed to fetch”，换成一句人话
@@ -121,7 +121,7 @@ async function fetchContent(module, body, what) {
   return (await res.json()).content;
 }
 
-// 完整版的内容放在 Report 里：页面最上面的“今天”、不顺的时候的选难事、完整版本身三处共用
+// 完整版的内容放在 Report 里：页面最上面的“今天”、缓一缓里的选难事、完整版本身三处共用
 function usePaid(data, rep) {
   const acct = useContext(AcctCtx);
   const [full, setFull] = useState(null);
@@ -214,7 +214,7 @@ function Comfort({ data, rep }) {
   const c = useMemo(() => comfortFree(rep), [rep]);
   return html`
   <section id="comfort">
-    <h2>不顺的时候</h2>
+    <h2>缓一缓</h2>
     <div className="cf">
       <div className="cf-block">
         <p>${c.stuck}</p>
