@@ -24,7 +24,7 @@ function Report({ data, page, go }) {
       ${!paid.owned("today") && html`<${Today} paid=${paid} data=${data} rep=${rep} />`}
       <${Cycle} rep=${rep} />
       <${Voices} data=${data} rep=${rep} go=${go} onShare=${onShare} />
-      ${/* 不顺的时候放在十神后面：很多人是状态不好时来的，不该滑过十几屏才看到这一节和热线 */ ""}
+      ${/* 缓一缓放在十神后面：很多人是状态不好时来的，不该滑过十几屏才看到这一节和热线 */ ""}
       <${Comfort} data=${data} rep=${rep} />
       <${Stages} data=${data} rep=${rep} paid=${paid} />
       <${LifeTopics} data=${data} rep=${rep} paid=${paid} />

@@ -4500,7 +4500,7 @@ function FullTheme({ title, t, bare }) {
   return html`<div className="full-theme">
     ${!bare && html`<h3>${title}</h3>`}
     ${(t.deep || []).map((x, i) => html`<p key=${i} className="ft-deep">${x}</p>`)}
-    ${list("不顺的时候", t.hard)}
+    ${list("缓一缓", t.hard)}
     ${list("你的优势", t.strengths)}
     ${list("可以留意的地方", t.cautions)}
     ${list("建议", t.advice)}
@@ -4585,7 +4585,7 @@ function PaidBook({ data, paid }) {
   <//>`;
 }
 
-// 完整版（付费）：放在“不顺的时候”后面，先给安慰，再给细讲
+// 完整版（付费）：放在“缓一缓”后面，先给安慰，再给细讲
 // 向服务器要内容：完整版（themes）和免费的“选一种难事”（scene）都走这里。出错时抛出给人看的提示
 async function fetchContent(module, body, what) {
   // 断网时 fetch 抛出的是英文的 “Failed to fetch”，换成一句人话
@@ -4600,7 +4600,7 @@ async function fetchContent(module, body, what) {
   return (await res.json()).content;
 }
 
-// 完整版的内容放在 Report 里：页面最上面的“今天”、不顺的时候的选难事、完整版本身三处共用
+// 完整版的内容放在 Report 里：页面最上面的“今天”、缓一缓里的选难事、完整版本身三处共用
 function usePaid(data, rep) {
   const acct = useContext(AcctCtx);
   const [full, setFull] = useState(null);
@@ -4693,7 +4693,7 @@ function Comfort({ data, rep }) {
   const c = useMemo(() => comfortFree(rep), [rep]);
   return html`
   <section id="comfort">
-    <h2>不顺的时候</h2>
+    <h2>缓一缓</h2>
     <div className="cf">
       <div className="cf-block">
         <p>${c.stuck}</p>
@@ -5434,7 +5434,7 @@ function PairPage({ data, rep, go }) {
 // ---------------------------------------------------------------------------
 // 发给朋友：把“最像你的一句话”画成一张图，图上带二维码，朋友扫一下就能打开，不用输网址。
 // 入口不放顶部栏，放在读到被说中的那一刻：性格卡片右上角、搭配结果右上角、选了“对得上”之后。
-// 图上不放生日、出生地、完整八字，也不放“不顺的时候”的内容。
+// 图上不放生日、出生地、完整八字，也不放“缓一缓”的内容。
 // 微信里的网页调不起系统分享，也不能下载文件，只能长按图片保存；其他手机浏览器能直接“发给朋友”。另有“复制链接”，带一句话
 // ---------------------------------------------------------------------------
 // 每张图的内容。图是发给别人看的：不写“我的日主是……”这种自我介绍，开头就是一句被说中的话，结尾问对方“你是哪一种”
@@ -5968,7 +5968,7 @@ function Report({ data, page, go }) {
       ${!paid.owned("today") && html`<${Today} paid=${paid} data=${data} rep=${rep} />`}
       <${Cycle} rep=${rep} />
       <${Voices} data=${data} rep=${rep} go=${go} onShare=${onShare} />
-      ${/* 不顺的时候放在十神后面：很多人是状态不好时来的，不该滑过十几屏才看到这一节和热线 */ ""}
+      ${/* 缓一缓放在十神后面：很多人是状态不好时来的，不该滑过十几屏才看到这一节和热线 */ ""}
       <${Comfort} data=${data} rep=${rep} />
       <${Stages} data=${data} rep=${rep} paid=${paid} />
       <${LifeTopics} data=${data} rep=${rep} paid=${paid} />
@@ -15546,7 +15546,7 @@ function themesFree(rep, sex) {
 }
 
 // ---------------------------------------------------------------------------
-// 难的时候：很多人是在不顺的时候来看命盘的，想找一点安慰和方向。
+// 缓一缓：很多人是在难的时候来看命盘的，想找一点安慰和方向。
 // 这里按格局说“你容易被什么卡住、卡住时先做什么”，按喜用神说“什么能让你缓过来”，
 // 再看现在这段大运处在哪。只陪着想，不下结论；不说“你会好起来”“多半是一时的”这种打包票的话。
 // ---------------------------------------------------------------------------
@@ -15576,7 +15576,7 @@ const WEATHER = ["宜蓄力", "宜稳进", "宜进取"];
 const NOW_TEXT = [
   (n) => `你现在走在 ${n}。同样的事要多花些力气，适合打基础、积累实力。做得慢一些也没关系。`,
   (n) => `你现在走在 ${n}。助力和消耗各占一半。忙不过来时，先守住最要紧的一两件事，其余的可以慢一点。`,
-  (n) => `你现在走在 ${n}。这段大环境对你有帮助。眼下不顺，先缓一缓，再接着往前走。`,
+  (n) => `你现在走在 ${n}。这段大环境对你有帮助。事情多的时候先歇一歇，再接着往前走。`,
 ];
 
 function comfortFree(rep) {
