@@ -16,7 +16,7 @@ const lists = (t, pairs) => pairs.filter(([k]) => t[k]?.length).map(([k, h]) => 
 function domainBlocks(t) {
   return [
     ...(t.deep || []).map((text) => ({ text })),
-    ...lists(t, [["hard", "不顺的时候"], ["strengths", "你的优势"], ["cautions", "可以留意的地方"], ["advice", "建议"]]),
+    ...lists(t, [["hard", "缓一缓"], ["strengths", "你的优势"], ["cautions", "可以留意的地方"], ["advice", "建议"]]),
     ...(t.year ? [{ h: "今年", text: t.year }] : []),
     ...(t.basis ? [{ basis: t.basis }] : []),
   ];
