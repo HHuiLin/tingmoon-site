@@ -306,6 +306,11 @@ for (const pre of ["", "elder."]) for (const g of "甲乙丙丁戊己庚辛壬�
   for (const [head, ids] of Object.entries(seen)) if (ids.size > 3) openRepeats.push(`${pre || "成年"} ${g} ${field} “${head}” ${ids.size} 次`);
 }
 ok("每本年书同一块的开头最多重复 3 次", openRepeats.length === 0, openRepeats.join("\n"));
+// 年书正文不在结尾总结、许诺结果或者叫人回头看：“……才能长久”“十年结束时，你会……”“年底回来看看”。情形和做法说完就停。
+const ENDING = /才能|才会|才敢|才容易|才踏实|才知道|反而|更有效|更容易被|会更|也会更|都会|就会|就能|你会发现|十年结束时|到了年底|留下了什么|会感谢|这一年的分寸|回来看|回来读|回头看|做了几回|就有了|更能让|最能让|是值得的|会轻松|心里会|心里就|心里才|自然看得到/;
+const bookLayers = [LAYERS.month, LAYERS.elderMonth, LAYERS.yearbook, LAYERS.elderBook];
+const badEndings = bookLayers.flatMap((l) => l.entries).filter((e) => ENDING.test(e.body.trim().split(/(?<=[。！？])/).filter((x) => x.trim()).pop() || "")).map((e) => e.id);
+ok("年书正文的结尾不总结、不许诺、不叫人回头看", badEndings.length === 0, badEndings.join(" "));
 const thisMonthHeads = [...LAYERS.month.entries, ...LAYERS.elderMonth.entries].filter((e) => /^(你?这个月|你?本月)/.test(e.body)).map((e) => e.id);
 ok("每月内容不用“这个月”开头", thisMonthHeads.length === 0, thisMonthHeads.slice(0, 5).join(" "));
 ok("500 张知道时辰的盘每本不少于 1.5 万字", Math.min(...lifeSizes) >= 15000, String(Math.min(...lifeSizes)));
