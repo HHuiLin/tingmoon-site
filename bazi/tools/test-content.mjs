@@ -9,7 +9,8 @@ import { Phenology } from "../engine/tyme4ts.js";
 import { BOOKS } from "../server/shelf-books.js";
 import { gzGods } from "../engine/themes.js";
 import { MODULES } from "../paid/registry.js";
-import { LAYERS, contentEntry, reviewed } from "../paid/content/index.js";
+import { LAYERS, contentEntry, reviewed, monthOneId } from "../paid/content/index.js";
+import { liuyueOf } from "../engine/luck.js";
 import { onRequestPost as contentPost } from "../functions/api/content/[module].js";
 import { createSkuOrder, grantSkuOrder, skuMine, spendBookGift } from "../paid/sku-pay.js";
 import { chartKeyOf } from "../paid/entitlement.js";
@@ -290,6 +291,23 @@ ok("1000 张 60 岁以上的盘都能出长者版年书", elderSet.every((b) => 
 const elderStep = elderSet.filter((b) => b.step).map((b) => b.size);
 ok("还在大运里的长者版每本不少于 1 万字", Math.min(...elderStep) >= 10000, String(Math.min(...elderStep)));
 ok("超出已排大运的长者版也不少于 9500 字", Math.min(...elderSet.map((b) => b.size)) >= 9500, String(Math.min(...elderSet.map((b) => b.size))));
+// 一本年书 12 个月，每一块（一句话、事业、财富、感情、健康）的开头前 3 个字，同一个最多出现 3 次。
+// 页面上每个月已有月份标题和日期，正文不用“这个月”开头；10 个日干、成年版和长者版各排一遍 2027 年。
+const openRepeats = [];
+for (const pre of ["", "elder."]) for (const g of "甲乙丙丁戊己庚辛壬癸") for (const field of ["one", "career", "wealth", "love", "health"]) {
+  const seen = {};
+  for (const m of liuyueOf(2027)) {
+    const [gan, zhi] = gzGods(g, m.gz);
+    const base = `month.${zhi}.${gan}`;
+    const id = field === "one" ? monthOneId(pre, base) : `${pre}${base}.${field}`;
+    const body = contentEntry(id)?.body;
+    if (body) (seen[body.slice(0, 3)] ||= new Set()).add(id);
+  }
+  for (const [head, ids] of Object.entries(seen)) if (ids.size > 3) openRepeats.push(`${pre || "成年"} ${g} ${field} “${head}” ${ids.size} 次`);
+}
+ok("每本年书同一块的开头最多重复 3 次", openRepeats.length === 0, openRepeats.join("\n"));
+const thisMonthHeads = [...LAYERS.month.entries, ...LAYERS.elderMonth.entries].filter((e) => /^(你?这个月|你?本月)/.test(e.body)).map((e) => e.id);
+ok("每月内容不用“这个月”开头", thisMonthHeads.length === 0, thisMonthHeads.slice(0, 5).join(" "));
 ok("500 张知道时辰的盘每本不少于 1.5 万字", Math.min(...lifeSizes) >= 15000, String(Math.min(...lifeSizes)));
 ok("一生命书能打开低档内容", ["plate", "year", "themes", "decade", "book"].every((id) => opensWith(new Set(["life"]), id)) && !opensWith(new Set(["book"]), "life"));
 const member = await bookOrder(B3, "yearMember"); await grantSkuOrder(env, member.order.id);
