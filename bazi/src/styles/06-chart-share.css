@@ -39,6 +39,9 @@
 .pm-incl { margin: 0 0 14px; padding-left: 1.2em; color: var(--ink-2); }
 .pm-locked { padding: 18px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
 .pm-wk-list { display: grid; gap: 10px; margin-top: 10px; }
+.pm-wk-list > .st { border-bottom: 1px solid var(--line-soft); }
+@keyframes pm-wk-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: no-preference) { .pm-wk-in { animation: pm-wk-in .18s cubic-bezier(.16, 1, .3, 1); } }
 .pm-week { padding: 14px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
 .pm-week.good { border-color: color-mix(in srgb, var(--wood) 45%, var(--line)); }
 .pm-week.rough { border-color: color-mix(in srgb, var(--fire) 40%, var(--line)); }

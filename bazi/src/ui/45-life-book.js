@@ -142,7 +142,7 @@ function LifeReader({ data, rep, chartKey, tick }) {
   }, [book, chartKey]);
 
   if (err) return html`<section><p className="cap">${err}</p></section>`;
-  if (!book?.ready) return null;
+  if (!book?.ready) return html`<div className="lb"><header className="lb-top"><${LifeCover} rep=${rep} /></header><${Wait} /></div>`;
   const chapter = book.chapters.find((c) => c.sections.some((s) => s.id === at)) || book.chapters[0];
   const pick = (id) => { pending.current = id; setToc(false); };
   return html`<div className="lb" ref=${root}>

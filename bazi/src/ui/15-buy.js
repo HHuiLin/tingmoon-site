@@ -49,7 +49,10 @@ const ownRead = () => { try { return JSON.parse(localStorage.getItem(OWN_KEY)) |
 const memberOn = (s) => (s.memberUntil || 0) > Date.now();
 const tierOf = (s) => (memberOn(s) ? (s.tier || "") : "");
 let ownStamp = 0;
+// 从缓存起步：打开页面后的第一次对账内容没变，就不再通知，付费正文和一生命书不用重新取一遍
 let ownLast = null;
+try { ownLast = localStorage.getItem(OWN_KEY); } catch {}
+document.documentElement.toggleAttribute("data-early", tierOf(ownRead()) === "year");
 // 内容没变就不通知。每次打开页面、切回页面都会向服务器对一次开通记录，
 // 以前对完不管变没变都通知，付费正文和一生命书跟着各重新取一遍，一次打开要取三遍，容易顶到内容接口的限流
 const ownWrite = (s) => {

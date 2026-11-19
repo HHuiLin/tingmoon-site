@@ -765,6 +765,9 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .pm-incl { margin: 0 0 14px; padding-left: 1.2em; color: var(--ink-2); }
 .pm-locked { padding: 18px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
 .pm-wk-list { display: grid; gap: 10px; margin-top: 10px; }
+.pm-wk-list > .st { border-bottom: 1px solid var(--line-soft); }
+@keyframes pm-wk-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: no-preference) { .pm-wk-in { animation: pm-wk-in .18s cubic-bezier(.16, 1, .3, 1); } }
 .pm-week { padding: 14px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
 .pm-week.good { border-color: color-mix(in srgb, var(--wood) 45%, var(--line)); }
 .pm-week.rough { border-color: color-mix(in srgb, var(--fire) 40%, var(--line)); }
@@ -1804,7 +1807,10 @@ const ownRead = () => { try { return JSON.parse(localStorage.getItem(OWN_KEY)) |
 const memberOn = (s) => (s.memberUntil || 0) > Date.now();
 const tierOf = (s) => (memberOn(s) ? (s.tier || "") : "");
 let ownStamp = 0;
+// 从缓存起步：打开页面后的第一次对账内容没变，就不再通知，付费正文和一生命书不用重新取一遍
 let ownLast = null;
+try { ownLast = localStorage.getItem(OWN_KEY); } catch {}
+document.documentElement.toggleAttribute("data-early", tierOf(ownRead()) === "year");
 // 内容没变就不通知。每次打开页面、切回页面都会向服务器对一次开通记录，
 // 以前对完不管变没变都通知，付费正文和一生命书跟着各重新取一遍，一次打开要取三遍，容易顶到内容接口的限流
 const ownWrite = (s) => {
@@ -4273,7 +4279,7 @@ function LifeReader({ data, rep, chartKey, tick }) {
   }, [book, chartKey]);
 
   if (err) return html`<section><p className="cap">${err}</p></section>`;
-  if (!book?.ready) return null;
+  if (!book?.ready) return html`<div className="lb"><header className="lb-top"><${LifeCover} rep=${rep} /></header><${Wait} /></div>`;
   const chapter = book.chapters.find((c) => c.sections.some((s) => s.id === at)) || book.chapters[0];
   const pick = (id) => { pending.current = id; setToc(false); };
   return html`<div className="lb" ref=${root}>
@@ -5068,18 +5074,22 @@ function NearDays({ days, nm }) {
   <//>`;
 }
 
+// 上周、本周、下周放进同一张卡，顶上用 beUI Tabs 的弹簧下划线切换，默认本周；换周时内容按 beUI 的 TabsContent 淡入上移 4px
 function NearWeeks({ weeks, nm }) {
+  const [pick, setPick] = useState(weeks.some((w) => w.label === "本周") ? "本周" : weeks[0]?.label);
+  const w = weeks.find((x) => x.label === pick) || weeks[0];
+  if (!w) return null;
   return html`<div className="pm-wk-list">
-    ${weeks.map((w) => html`<div className=${"pm-week " + w.mood} key=${w.label}>
-      <p className="pm-wk">${w.label}<small>${w.range}</small></p>
-      <p className="pm-wh">${w.head}</p>
+    <${SpringTabs} label="哪一周" items=${weeks.map((x) => ({ id: x.label, title: x.label }))} value=${w.label} onPick=${setPick} />
+    <div className=${"pm-week pm-wk-in " + w.mood} key=${w.label}>
+      <p className="pm-wk"><span className="pm-wh">${w.head}</span><small>${w.range}</small></p>
       <p><${Rich} s=${nm(w.read)} /></p>
       <${NearDays} days=${w.days} nm=${nm} />
       <div className="near-two">
         <div><h4>可以做</h4><ul>${w.do.map((x) => html`<li key=${x}>${x}</li>`)}</ul></div>
         <div><h4>先别做</h4><ul>${w.skip.map((x) => html`<li key=${x}>${x}</li>`)}</ul></div>
       </div>
-    </div>`)}
+    </div>
   </div>`;
 }
 

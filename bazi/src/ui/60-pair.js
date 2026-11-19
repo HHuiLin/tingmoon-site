@@ -379,18 +379,22 @@ function NearDays({ days, nm }) {
   <//>`;
 }
 
+// 上周、本周、下周放进同一张卡，顶上用 beUI Tabs 的弹簧下划线切换，默认本周；换周时内容按 beUI 的 TabsContent 淡入上移 4px
 function NearWeeks({ weeks, nm }) {
+  const [pick, setPick] = useState(weeks.some((w) => w.label === "本周") ? "本周" : weeks[0]?.label);
+  const w = weeks.find((x) => x.label === pick) || weeks[0];
+  if (!w) return null;
   return html`<div className="pm-wk-list">
-    ${weeks.map((w) => html`<div className=${"pm-week " + w.mood} key=${w.label}>
-      <p className="pm-wk">${w.label}<small>${w.range}</small></p>
-      <p className="pm-wh">${w.head}</p>
+    <${SpringTabs} label="哪一周" items=${weeks.map((x) => ({ id: x.label, title: x.label }))} value=${w.label} onPick=${setPick} />
+    <div className=${"pm-week pm-wk-in " + w.mood} key=${w.label}>
+      <p className="pm-wk"><span className="pm-wh">${w.head}</span><small>${w.range}</small></p>
       <p><${Rich} s=${nm(w.read)} /></p>
       <${NearDays} days=${w.days} nm=${nm} />
       <div className="near-two">
         <div><h4>可以做</h4><ul>${w.do.map((x) => html`<li key=${x}>${x}</li>`)}</ul></div>
         <div><h4>先别做</h4><ul>${w.skip.map((x) => html`<li key=${x}>${x}</li>`)}</ul></div>
       </div>
-    </div>`)}
+    </div>
   </div>`;
 }
 
