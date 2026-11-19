@@ -1,8 +1,8 @@
 // 不登录的付款单：下单、备注用的订单号、取消、说付了、人工开通、撤回。
-import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { ok, done, testDb, root } from "./test-kit.mjs";
+import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Miniflare } from "miniflare";
 import { onRequest } from "../functions/api/account/[action].js";
 import { onRequestPost as contentPost } from "../functions/api/content/[module].js";
 import { onRequestPost as funnelPost } from "../functions/api/funnel.js";
@@ -12,17 +12,9 @@ import { ORDER_RE, allocOrderId, randomOrderId } from "../paid/order-id.js";
 import { chartKeyOf } from "../paid/entitlement.js";
 import { roundChars } from "../paid/themes-full.js";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const mf = new Miniflare({ modules: true, script: "export default { fetch() { return new Response('') } }", d1Databases: ["DB"] });
-const DB = await mf.getD1Database("DB");
-for (const stmt of readdirSync(join(root, "migrations")).filter((f) => f.endsWith(".sql")).sort()
-  .flatMap((f) => readFileSync(join(root, "migrations", f), "utf8").replace(/--.*$/gm, "").split(";")).map((s) => s.trim()).filter(Boolean)) {
-  await DB.prepare(stmt).run();
-}
+const { mf, DB } = await testDb();
 const env = { DB, ADMIN_TOKEN: "test-admin" };
 const BASE = "http://127.0.0.1:8799";
-let failed = 0;
-const ok = (name, cond) => { console.log(`${cond ? "通过" : "失败"}  ${name}`); if (!cond) failed++; };
 const hit = async (action, body, { auth, origin, e = env } = {}) => {
   const r = await onRequest({
     request: new Request(`${BASE}/api/account/${action}`, {
@@ -42,7 +34,7 @@ ok("页面和服务器共用一份价目", src.includes("const SKUS = CATALOG") 
 ok("定价里可以查订单", src.includes("兑换或找回") && src.includes("sku-lookup") && src.includes("sku-mine") && src.includes("换设备时，用订单号找回。同时最多 ${DEVICES} 台设备能看。"));
 // 付款后等核对：关掉窗口、关掉网页再打开，开通后都要看到“已开通”那一屏
 ok("等核对的单存在浏览器里，可以同时等几张", src.includes("localStorage.setItem(PAY_WAIT") && src.includes("const waitAdd") && !src.includes("sessionStorage.setItem(PAY_WAIT"));
-ok("窗口关着时开通，打开窗口停在已开通", readFileSync(join(root, "src/ui/10-account.js"), "utf8").includes("onPaidShow((order) => setOffer((cur) => cur || { id: order.sku, done: order }))") && src.includes('setPhase(shown ? "done" : "idle")'));
+ok("窗口关着时开通，打开窗口停在已开通", /onPaidShow\([\s\S]{0,80}done:\s*order/.test(readFileSync(join(root, "src/ui/10-account.js"), "utf8")) && /setPhase\(\s*shown\s*\?\s*"done"/.test(src));
 ok("已开通那一屏看过就不再查这张单", src.includes('if (phase === "done" && slip?.id) waitDrop(slip.id)'));
 {
   // 网页查单的次数，一小时内不能超过服务器给 sku-status 的次数，否则等开通时反而查不到
@@ -158,7 +150,7 @@ const seeing = (await Promise.all([holder, other, phone].map((h) => holderHasPai
 ok(`任何时候最多 ${DEVICE_MAX} 台能看`, DEVICE_MAX === 2 && seeing === DEVICE_MAX);
 const acctSrc = readFileSync(join(root, "src/ui/10-account.js"), "utf8");
 const legal = readFileSync(join(root, "legal.html"), "utf8");
-ok("退出的设备打开网页时，弹出“兑换或找回”并说明原因", src.includes("这台设备已经退出：同时最多 ${DEVICES} 台设备能看。可以用订单号或兑换码找回。") && acctSrc.includes('onOutShow(() => setOffer((cur) => cur || { id: "catalog", out: true }))') && src.includes("setFind(!!o?.out)"));
+ok("退出的设备打开网页时，弹出“兑换或找回”并说明原因", src.includes("这台设备已经退出：同时最多 ${DEVICES} 台设备能看。可以用订单号或兑换码找回。") && /onOutShow\([\s\S]{0,80}out:\s*true/.test(acctSrc) && /setFind\([^)]*out/.test(src));
 ok("找回时顶掉了别的设备，页面上说一句", src.includes("最早打开的那台设备已经退出。"));
 ok("条款里的设备数和代码一致", legal.includes(`同时最多 ${DEVICE_MAX} 台设备能看`) && legal.includes(`每天最多换 ${SEAT_DAY} 次设备`) && !legal.includes("5 台设备"));
 // 每张订单每天最多并进 SEAT_DAY 次；人工清设备。用另一张订单，不动上面这一组
@@ -298,6 +290,4 @@ let made = 0;
 for (let i = 0; i < 22; i++) if ((await todayRead(i.toString(16).padStart(32, "d"), T0, "203.0.113.9")).status === 200) made++;
 ok("同一个来源一天最多开始 20 个新试用", made === 20);
 
-await mf.dispose();
-if (failed) { console.log(`\n${failed} 项失败`); process.exit(1); }
-console.log("\n全部通过");
+await done(mf);

@@ -1,8 +1,7 @@
 // 素材库和内容权限：真实素材过检查；检查规则本身能发现问题；页面和服务器的开通规则一致；新模块只登记不改接口。
+import { ok, done, testDb, root } from "./test-kit.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { Miniflare } from "miniflare";
 import { checkContent, makeCharts } from "./check-content.mjs";
 import { CATALOG, LEGACY, OPEN_BY, opensWith } from "../engine/catalog.js";
 import { themesFor, themesFull, todayOf, dayOfYear } from "../paid/themes-full.js";
@@ -22,9 +21,6 @@ import { repOfChart } from "../engine/pair.js";
 import { paiPan } from "../engine/bazi.js";
 import { lifeFull, lifeSize } from "../paid/life-book.js";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-let failed = 0;
-const ok = (name, cond, extra = "") => { console.log(`${cond ? "通过" : "失败"}  ${name}${cond ? "" : " " + extra}`); if (!cond) failed++; };
 
 // 真实素材
 const charts = makeCharts();
@@ -123,12 +119,7 @@ const src = readFileSync(join(root, "functions/api/content/[module].js"), "utf8"
 ok("接口里不再写死模块名", !src.includes('params.module === "themes"') && !src.includes("themesFor"));
 
 // 新模块只登记
-const mf = new Miniflare({ modules: true, script: "export default { fetch() { return new Response('') } }", d1Databases: ["DB"] });
-const DB = await mf.getD1Database("DB");
-for (const stmt of readdirSync(join(root, "migrations")).filter((f) => f.endsWith(".sql")).sort()
-  .flatMap((f) => readFileSync(join(root, "migrations", f), "utf8").replace(/--.*$/gm, "").split(";")).map((s) => s.trim()).filter(Boolean)) {
-  await DB.prepare(stmt).run();
-}
+const { mf, DB } = await testDb();
 const env = { DB, ADMIN_TOKEN: "test-admin" };
 MODULES.__test = { title: "测试模块", build: () => ({ whole: "全文" }), forSkus: (x, skus) => ({ whole: x.whole, skus }), peek: () => ({ first: "开头" }), size: () => 123 };
 const holder = "ab".repeat(16);
@@ -358,6 +349,4 @@ ok("全部大运的字数已含完整命盘", bookSize.book > 0 && bookSize.book
   ok("前 7 天用的开放模块已登记，不走付费", MODULES.todayOpen.open && MODULES.todayOpen.free && MODULES.todayOpen.trial && !MODULES.todayOpen.forSkus);
 }
 
-await mf.dispose();
-console.log(failed ? `\n${failed} 项失败` : "\n全部通过");
-process.exit(failed ? 1 : 0);
+await done(mf);

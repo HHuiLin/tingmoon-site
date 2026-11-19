@@ -1,29 +1,15 @@
 // 测书房的读后感和讨论区：先读后写、机器把关、同感、举报折叠、回复一层、删除、封人、后台。用 Miniflare 的内存 D1。
 // 用法：node tools/test-shelf.mjs
 
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { Miniflare } from "miniflare";
+import { ok, done, testDb, root, codes, clearCodes } from "./test-kit.mjs";
 import { onRequest as account } from "../functions/api/account/[action].js";
 import { onRequest as shelf } from "../functions/api/shelf/[action].js";
 import { screen } from "../server/shelf-guard.js";
 import { BOOKS } from "../server/shelf-books.js";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const mf = new Miniflare({ modules: true, script: "export default { fetch() { return new Response('') } }", d1Databases: ["DB"] });
-const DB = await mf.getD1Database("DB");
-for (const stmt of readdirSync(join(root, "migrations")).filter((f) => f.endsWith(".sql")).sort()
-  .flatMap((f) => readFileSync(join(root, "migrations", f), "utf8").replace(/--.*$/gm, "").split(";")).map((s) => s.trim()).filter(Boolean)) {
-  await DB.prepare(stmt).run();
-}
+const { mf, DB } = await testDb();
 const env = { DB, ACCOUNT_OPEN: "1", MAIL_DEV: "1", ADMIN_TOKEN: "test-admin", SHELF_OWNER_EMAIL: "owner@example.test" };
 
-let codes = [];
-const log = console.log;
-console.log = (...a) => { const m = String(a[0]).match(/本机验证码.*?(\d{6})$/); if (m) codes.push(m[1]); else log(...a); };
-let failed = 0;
-const ok = (name, cond) => { log(`${cond ? "通过" : "失败"}  ${name}`); if (!cond) failed++; };
 const BASE = "http://localhost:8799";
 
 const acct = async (action, body) => {
@@ -31,7 +17,7 @@ const acct = async (action, body) => {
   return { status: r.status, cookie: (r.headers.get("set-cookie") || "").split(";")[0] };
 };
 const signup = async (email) => {
-  codes = [];
+  clearCodes();
   await acct("send-code", { email, purpose: "register" });
   const r = await acct("register", { email, code: codes[0], password: "test-pass-1234", agree: true });
   return r.cookie;
@@ -179,7 +165,4 @@ ok("读后感每天最多 5 条", last.status === 429);
 // 没开放账号时不能写
 ok("账号没开放时写不了", (await post("comment", { book: "fusheng", body: "没开放的时候试试看" }, a, { DB })).status === 403);
 
-console.log = log;
-log(failed ? `\n${failed} 项失败` : "\n全部通过");
-await mf.dispose();
-process.exit(failed ? 1 : 0);
+await done(mf);

@@ -1,22 +1,15 @@
 // 站在攻击者的角度测：刷验证码、猜密码、越权、抓付费内容、灌假反馈、伪造付款。再从头到尾走一遍真实用户的付款流程。
 // 邮件服务是假的（拦下发往 Resend 的请求），不会真发信。用法：node tools/test-security.mjs
+import { ok, log, done, testDb, root, CHART } from "./test-kit.mjs";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { Miniflare } from "miniflare";
 import { onRequest } from "../functions/api/account/[action].js";
 import { onRequestPost as contentPost } from "../functions/api/content/[module].js";
 import { onRequestPost as feedbackPost } from "../functions/api/feedback.js";
 import { onRequest as middleware } from "../functions/api/_middleware.js";
 import { clientIp } from "../paid/account.js";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const mf = new Miniflare({ modules: true, script: "export default { fetch() { return new Response('') } }", d1Databases: ["DB"] });
-const DB = await mf.getD1Database("DB");
-for (const stmt of readdirSync(join(root, "migrations")).filter((f) => f.endsWith(".sql")).sort()
-  .flatMap((f) => readFileSync(join(root, "migrations", f), "utf8").replace(/--.*$/gm, "").split(";")).map((s) => s.trim()).filter(Boolean)) {
-  await DB.prepare(stmt).run();
-}
+const { mf, DB } = await testDb();
 
 // 假的邮件服务：记下要发的信，验证码从信里取
 const sent = [];
@@ -29,12 +22,9 @@ globalThis.fetch = async (url, init) => {
   }
   return realFetch(url, init);
 };
-const log = console.log;
 console.error = () => {};
 const env = { DB, ACCOUNT_OPEN: "1", LEGACY_PACKS: "1", RESEND_API_KEY: "test-key", MAIL_FROM: "白话命书 <noreply@mail.tingmoon.com>", ADMIN_TOKEN: "test-admin-token", NOTIFY_EMAIL: "owner@example.test", ALIPAY_QR: "share/alipay-qr.png", DAILY_MAIL_MAX: "100000" };
 
-let failed = 0, total = 0;
-const ok = (name, cond) => { total++; log(`${cond ? "通过" : "失败"}  ${name}`); if (!cond) failed++; };
 const BASE = "https://bazi.tingmoon.com";
 const send = (fn, path, params, { body, cookie, ip, origin, auth, type = "application/json", raw, e = env } = {}) => {
   const headers = { ...(type ? { "content-type": type } : {}), ...(cookie ? { cookie } : {}), ...(ip ? { "eo-connecting-ip": ip } : {}), ...(origin ? { origin } : {}), ...(auth ? { authorization: `Bearer ${auth}` } : {}) };
@@ -45,7 +35,6 @@ const hit = async (action, body, o = {}) => {
   const r = await send(onRequest, `/api/account/${action}`, { action }, { body, ...o });
   return { status: r.status, json: await r.json().catch(() => ({})), cookie: (r.headers.get("set-cookie") || "").split(";")[0], setCookie: r.headers.get("set-cookie") || "", store: r.headers.get("cache-control") };
 };
-const CHART = { sex: "女", pillars: { year: { gan: "丙", zhi: "子" }, month: { gan: "乙", zhi: "未" }, day: { gan: "戊", zhi: "戌" }, hour: { gan: "辛", zhi: "酉" } }, dayun: [{ gz: "丙申", startAge: 5 }], birthYear: 1996, currentYear: 2026, currentGz: "丙午" };
 const chartN = (n) => { const G = "甲丙戊庚壬", Z = "子寅辰午申戌"; return { ...CHART, pillars: { ...CHART.pillars, hour: { gan: G[n % 5], zhi: Z[n % 6] }, year: { gan: G[(n >> 2) % 5], zhi: Z[(n >> 3) % 6] } } }; };
 const read = async (module, extra, o = {}) => {
   const r = await send(contentPost, `/api/content/${module}`, { module }, { body: { ...CHART, ...extra }, ...o });
@@ -109,9 +98,7 @@ ok("同一张单重复开通，一次都不加", twice.every((r) => r.json.grant
 
 log("\n== 三、抓取付费内容 ==");
 ok("没登录抓不到完整版", (await read("themes", {})).json.need === "login");
-const peeked = await read("themes", { peek: true }, { ip: ipOf() });
-const peekBody = peeked.json.content || {};
-ok("没登录只能看到遮挡用的开头", peeked.status === 200 && peeked.json.peek === true && !peekBody.career?.advice && peekBody.today?.note && !peekBody.today.date && !peekBody.today.gz && peekBody.today.note.split("。").filter(Boolean).length <= 3 && !peekBody.comfort && !peekBody.combos && (peekBody.months?.list || []).length <= 5);
+// 没登录只给遮挡开头：test-sku-pay.mjs 的“没付款只给遮挡开头”查得更细，这里不重复
 ok("没登录抓不到难事", (await read("scene", { scene: "work" })).json.need === "login");
 const scraper = await signup("scraper@example.test");
 const opts = { cookie: scraper.cookie };
@@ -174,9 +161,9 @@ ok("伪造的登录 cookie 无效", (await hit("me", undefined, { cookie: "tm_se
 {
   const e2 = { ...env, COOKIE_DOMAIN: ".tingmoon.com" };
   const em = `tong${Date.now()}@example.com`;
-  await send(onRequest, "/api/account/send-code", { action: "send-code" }, { body: { email: em, purpose: "register" }, ip: "9.9.9.1", e: e2 });
+  const sc0 = await send(onRequest, "/api/account/send-code", { action: "send-code" }, { body: { email: em, purpose: "register" }, ip: "9.9.9.1", e: e2 });
   const row = await DB.prepare("SELECT 1 FROM email_codes WHERE email = ?").bind(em).first();
-  ok("全站凭证：发码有记录", !!row);
+  ok("全站凭证：发码成功，有记录", sc0.status === 200 && !!row);
   const rs = await send(onRequest, "/api/account/logout", { action: "logout" }, { body: {}, ip: "9.9.9.2", e: e2, origin: "https://tingmoon.com" });
   const sc = rs.headers.get("set-cookie") || "";
   ok("凭证叫 tm_session、Path=/、Domain=.tingmoon.com、HttpOnly、Secure、SameSite=Lax", /^tm_session=/.test(sc) && sc.includes("Path=/;") && sc.includes("Domain=.tingmoon.com") && sc.includes("HttpOnly") && sc.includes("Secure") && sc.includes("SameSite=Lax"));
@@ -222,9 +209,10 @@ ok("id 不合规进不去", (await fb(good({ id: "x" }), { cookie: back.cookie }
 ok("别的网站提交被拒", (await fb(good(), { cookie: back.cookie, origin: "https://evil.example" })) === 403);
 const fbRuns = [];
 for (let i = 0; i < 62; i++) fbRuns.push(await fb(good(), { cookie: back.cookie, ip: "4.4.4.4" }));
-ok("同一来源猛灌会被限流", fbRuns.at(-1) === 429);
+const taken = fbRuns.filter((s) => s === 204).length;
+ok("同一来源猛灌会被限流：收下 60 条，之后都拒", taken === 60 && fbRuns.slice(60).every((s) => s === 429));
 const added = (await DB.prepare("SELECT COUNT(*) AS n FROM feedback").first()).n - before;
-ok("进库的只有合规选项，没有任何自由文本", added <= 61 && !JSON.stringify((await DB.prepare("SELECT answer, part, reasons FROM feedback").all()).results).includes("忽略"));
+ok("进库的只有合规选项，没有任何自由文本", added === 1 + taken && !JSON.stringify((await DB.prepare("SELECT answer, part, reasons FROM feedback").all()).results).includes("忽略"));
 const farm = await signup("farm@example.test");
 const farmCode = (await hit("me", undefined, { cookie: farm.cookie })).json.user.invite.code;
 await signup("x@gmail.com", farmCode); await signup("x+1@gmail.com", farmCode); await signup("x.@gmail.com", farmCode);
@@ -250,7 +238,8 @@ ok("没配 ORIGIN_SECRET 时放行（本机、配好之前）", (await gate({}, 
 ok("真实 IP 优先用 EdgeOne 设置的头", (() => { const h = new Request(BASE, { headers: { "x-tm-client-ip": "1.2.3.4", "eo-connecting-ip": "5.6.7.8", "cf-connecting-ip": "9.9.9.9" } }); return clientIp(h) === "1.2.3.4"; })());
 
 log("\n== 八、线上打包内容有没有泄密 ==");
-await import("./build-site.mjs");
+// 一起跑时 run-tests.mjs 已经先生成过 dist/（生成会重写 try.html，不能和读它的测试同时做）；单独跑这个文件时自己生成
+if (process.env.TEST_DIST_READY !== "1") await import("./build-site.mjs");
 const dist = join(root, "dist");
 const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
 const files = walk(dist).filter((f) => /\.(html|js|json|txt|css)$|_headers|_redirects/.test(f));
@@ -268,6 +257,4 @@ ok("有安全响应头", /frame-ancestors 'none'/.test(hdr));
 const rb = readFileSync(join(dist, "robots.txt"), "utf8");
 ok("robots.txt 拒绝 AI 爬虫，也挡 /api/ 和开通页", /GPTBot/.test(rb) && /Bytespider/.test(rb) && /Disallow: \/api\//.test(rb) && /Disallow: \/admin\.html/.test(rb));
 
-await mf.dispose();
-log(`\n共 ${total} 项，${failed ? `${failed} 项失败` : "全部通过"}`);
-process.exit(failed ? 1 : 0);
+await done(mf);

@@ -20,7 +20,7 @@ Cloudflare Pages：静态试算页 + `functions/` 服务端接口 + D1 数据库
 
 ```bash
 node tools/dev-server.mjs        # 本机预览，打开 http://localhost:8792/try.html
-node tools/run-tests.mjs         # 全部测试（在 bazi/ 里跑），约 7 分钟，最慢的是 account 和 security
+node tools/run-tests.mjs         # 全部测试（在 bazi/ 里跑），各文件同时跑，约 15 秒
 ```
 
 ## 写文字和做设计

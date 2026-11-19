@@ -1,27 +1,13 @@
 // 测月会员和合盘次数：首充价只有一次、开通后积分、提前续费排队、积分优先于次数、积分不够用次数、到期作废、合盘次数到账。
 // 用 Miniflare 的内存 D1。用法：node tools/test-member.mjs（在 tools/ 能找到 miniflare 的地方跑）
 
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { Miniflare } from "miniflare";
+import { ok, done, testDb, root, codes, clearCodes } from "./test-kit.mjs";
 import { onRequest } from "../functions/api/account/[action].js";
 import { onRequestPost as contentPost } from "../functions/api/content/[module].js";
 import { spendCredit } from "../paid/account.js";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const mf = new Miniflare({ modules: true, script: "export default { fetch() { return new Response('') } }", d1Databases: ["DB"] });
-const DB = await mf.getD1Database("DB");
-for (const stmt of readdirSync(join(root, "migrations")).filter((f) => f.endsWith(".sql")).sort()
-  .flatMap((f) => readFileSync(join(root, "migrations", f), "utf8").replace(/--.*$/gm, "").split(";")).map((s) => s.trim()).filter(Boolean)) {
-  await DB.prepare(stmt).run();
-}
+const { mf, DB } = await testDb();
 const env = { DB, ACCOUNT_OPEN: "1", MAIL_DEV: "1", ADMIN_TOKEN: "test-admin", LEGACY_PACKS: "1" };
-let codes = [];
-const log = console.log;
-console.log = (...a) => { const m = String(a[0]).match(/本机验证码.*?(\d{6})$/); if (m) codes.push(m[1]); else log(...a); };
-let failed = 0;
-const ok = (name, cond) => { log(`${cond ? "通过" : "失败"}  ${name}`); if (!cond) failed++; };
 const BASE = "http://localhost:8799";
 const hit = async (action, body, cookie, headers = {}) => {
   const init = body === undefined ? {} : { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" } };
@@ -36,7 +22,7 @@ const read = async (extra, cookie) => {
   return { status: r.status, json: await r.json() };
 };
 const signup = async (email) => {
-  codes = [];
+  clearCodes();
   await hit("send-code", { email, purpose: "register" });
   return (await hit("register", { email, code: codes[0], password: "test-pass-1234", agree: true })).cookie;
 };
@@ -120,7 +106,7 @@ ok("开通页的单带套餐名", list.length > 0 && list.every((o) => typeof o.
 
 // 新账号送额度
 const regRaw = async (email) => {
-  codes = [];
+  clearCodes();
   await hit("send-code", { email, purpose: "register" });
   return hit("register", { email, code: codes[0], password: "test-pass-1234", agree: true });
 };
@@ -189,5 +175,4 @@ env.WELCOME_GIFT = "";
   ok("同时点三次撤回，只成功一次、只扣一次", both.filter((x) => x.json.revoked).length === 1 && (await me(cc)).credits === bc - 5);
 }
 
-log(failed ? `\n${failed} 项失败` : "\n全部通过");
-process.exit(failed ? 1 : 0);
+await done(mf);

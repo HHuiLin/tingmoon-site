@@ -1,22 +1,15 @@
 // 反馈接口测试：node --test tools/test-feedback.mjs
 // 用 Miniflare 的内存 D1，跑真实的建表语句和接口代码。
 
+import { testDb } from "./test-kit.mjs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
-import { Miniflare } from "miniflare";
+import { readFileSync } from "node:fs";
 import { onRequestPost } from "../functions/api/feedback.js";
 
+// 注意：下面的用例按顺序共用一个库，后面的用例按前面留下的条数判断，不能单独跑其中一条
 let mf, DB;
-before(async () => {
-  mf = new Miniflare({ modules: true, script: "export default { fetch() { return new Response('') } }", d1Databases: ["DB"] });
-  DB = await mf.getD1Database("DB");
-  const dir = new URL("../migrations/", import.meta.url);
-  for (const f of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
-    const sql = readFileSync(new URL(f, dir), "utf8").replace(/--.*$/gm, "");
-    for (const s of sql.split(";").map((x) => x.trim()).filter(Boolean)) await DB.prepare(s).run();
-  }
-});
+before(async () => { ({ mf, DB } = await testDb()); });
 after(() => mf.dispose());
 
 const ID = "6f1c2a4e-1b2c-4d3e-8f90-123456789abc";

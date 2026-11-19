@@ -1,24 +1,13 @@
 // 测合盘邀请接口：发起、看邀请、加入、两边看结果、凭证不对、重复加入、删除、过期。用 Miniflare 的内存 D1，不碰本地数据。
 // 用法：node tools/test-pair-invite.mjs（在 tools/ 能找到 miniflare 的地方跑）
 
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { Miniflare } from "miniflare";
+import { ok, done, testDb } from "./test-kit.mjs";
 import { onRequest } from "../functions/api/pair/[[path]].js";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const mf = new Miniflare({ modules: true, script: "export default { fetch() { return new Response('') } }", d1Databases: ["DB"] });
-const DB = await mf.getD1Database("DB");
-for (const stmt of readdirSync(join(root, "migrations")).filter((f) => f.endsWith(".sql")).sort()
-  .flatMap((f) => readFileSync(join(root, "migrations", f), "utf8").replace(/--.*$/gm, "").split(";")).map((s) => s.trim()).filter(Boolean)) {
-  await DB.prepare(stmt).run();
-}
+const { mf, DB } = await testDb();
 const preview = { DB, PAID_PREVIEW: "1" }; // 本机预览：不用登录
 const open = { DB, ACCOUNT_OPEN: "1", MAIL_DEV: "1" };    // 开放登录：没登录要被拦住
 
-let failed = 0;
-const ok = (name, cond) => { console.log(`${cond ? "通过" : "失败"}  ${name}`); if (!cond) failed++; };
 const hit = async (path, body, env = preview, method) => {
   const m = method || (body === undefined ? "GET" : "POST");
   const init = { method: m, ...(m === "POST" ? { body: JSON.stringify(body), headers: { "content-type": "application/json" } } : {}) };
@@ -106,6 +95,4 @@ ok("没填称呼用默认", (await hit([(await hit([], { relation: "friend", cha
   ok("没开通也能看到近期关系的开头，看不到每一天", weekPeek.status === 200 && weekPeek.json.peek === true && weekPeek.json.weeks.length === 3 && weekPeek.json.weeks[0].read && !weekPeek.json.weeks[0].days && !weekPeek.json.weeks[0].do);
 }
 
-await mf.dispose();
-console.log(failed ? `\n${failed} 项失败` : "\n全部通过");
-process.exit(failed ? 1 : 0);
+await done(mf);

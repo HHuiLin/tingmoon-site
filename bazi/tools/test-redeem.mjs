@@ -1,24 +1,15 @@
 // 兑换码：生成、校验位、兑换前确认、兑换成订单、换设备找回、作废、对账、和原有规则的衔接。
-import { readFileSync, readdirSync } from "node:fs";
+import { ok, done, testDb, root } from "./test-kit.mjs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { Miniflare } from "miniflare";
 import { onRequest } from "../functions/api/account/[action].js";
 import { makeCode, normCode, showCode } from "../paid/redeem.js";
 import { grantSkuOrder, DEVICE_MAX, SEAT_DAY } from "../paid/sku-pay.js";
 import { CATALOG, CODE_SKUS, shopPrice } from "../engine/catalog.js";
 import { ORDER_RE } from "../paid/order-id.js";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const mf = new Miniflare({ modules: true, script: "export default { fetch() { return new Response('') } }", d1Databases: ["DB"] });
-const DB = await mf.getD1Database("DB");
-for (const stmt of readdirSync(join(root, "migrations")).filter((f) => f.endsWith(".sql")).sort()
-  .flatMap((f) => readFileSync(join(root, "migrations", f), "utf8").replace(/--.*$/gm, "").split(";")).map((s) => s.trim()).filter(Boolean)) {
-  await DB.prepare(stmt).run();
-}
+const { mf, DB } = await testDb();
 const env = { DB, ADMIN_TOKEN: "test-admin" };
-let failed = 0;
-const ok = (name, cond, extra = "") => { console.log(`${cond ? "通过" : "失败"}  ${name}${cond ? "" : " " + extra}`); if (!cond) failed++; };
 const hit = async (action, body, { auth, e = env } = {}) => {
   const r = await onRequest({
     request: new Request(`http://127.0.0.1:8799/api/account/${action}`, {
@@ -104,9 +95,10 @@ ok("换一张盘就没有多付", (await redeem({ code: L2, holder: holder(60), 
 
 // 两台设备同时点兑换，只有一台成功
 const race = await Promise.all([redeem({ code: L3, holder: holder(70), chartKey: chartA, confirm: true }), redeem({ code: L3, holder: holder(71), chartKey: chartB, confirm: true })]);
-const wins = race.filter((r) => r.json.order?.status === "paid" && r.json.code?.state === "used");
 const paidLife = await DB.prepare("SELECT COUNT(*) AS n FROM sku_orders WHERE sku = 'life' AND holder_hash IN (?, ?)").bind(await sha(holder(70)), await sha(holder(71))).first();
-ok("同一个码同时兑两次，只开通一张", paidLife.n === 1 && wins.length >= 1);
+const won = race.filter((r) => r.status === 200 && r.json.code?.state === "used" && r.json.order?.status === "paid");
+const lost = race.filter((r) => r.status === 409 && r.json.code === "redeem_code_used");
+ok("同一个码同时兑两次：一台开通，另一台说码已用过，库里只有一张", won.length === 1 && lost.length === 1 && paidLife.n === 1);
 
 // 家人包和会员不绑盘
 const fam = await admin("code-make", { sku: "family3", count: 1, batch: "xhs-fam-1" });
@@ -116,8 +108,9 @@ const mem = await admin("code-make", { sku: "yearMember", count: 1, batch: "xhs-
 const memUse = await redeem({ code: mem.json.codes[0], holder: holder(81), confirm: true });
 ok("年会员的码从兑换那天算一年，还能领一本年书", memUse.status === 200 && memUse.json.mine.tier === "year" && memUse.json.mine.memberUntil > Date.now() + 364 * 86400000 && memUse.json.mine.bookGift === true);
 const yb = await admin("code-make", { sku: "yearBook", count: 1, batch: "xhs-yb-1" });
-const ybEarly = await redeem({ code: yb.json.codes[0], holder: holder(81), chartKey: chartA }, { e: env });
-ok("年书没开卖前兑换不了", ybEarly.json.code === "not_on_sale" || Date.now() >= Date.parse("2027-01-01T00:00:00+08:00"));
+// 时间固定在开卖前，不用今天的日期，免得开卖后这条什么都不测
+const ybEarly = await hit("sku-redeem", { code: yb.json.codes[0], holder: holder(81), chartKey: chartA }, { e: { ...env, TEST_NOW_MS: String(Date.parse("2026-12-20T00:00:00+08:00")) } });
+ok("年书没开卖前兑换不了", ybEarly.json.code === "not_on_sale");
 const ybAsk = await hit("sku-redeem", { code: yb.json.codes[0], holder: holder(81), chartKey: chartA }, { e: { ...env, TEST_NOW_MS: String(Date.parse("2027-01-05T00:00:00Z")) } });
 ok("年会员还有书没领时，兑年书前提醒", ybAsk.json.code?.gift === true);
 
@@ -152,12 +145,10 @@ ok("批次名不能带点和斜杠，不会被当成别处的文件路径", (awa
 // 网页和说明
 const ui = readFileSync(join(root, "src/ui/15-buy.js"), "utf8");
 ok("定价里能兑换", ui.includes("sku-redeem") && ui.includes("兑换码或订单号"));
-ok("兑换前在页面上认出打错的码，和服务器同一套校验", ui.includes("normCode(text)") && readFileSync(join(root, "src/ui/00-setup.js"), "utf8").includes("normCode") && readFileSync(join(root, "paid/redeem.js"), "utf8").includes('from "../engine/catalog.js"'));
-ok("确认前给人看是哪张盘，确认后才用掉", ui.includes("chartLine(paidReg?.chart)") && ui.includes("redeem(ask.code, true)") && ui.includes("兑换到这张盘"));
+ok("兑换前在页面上认出打错的码，和服务器同一套校验", /\bnormCode\(/.test(ui) && readFileSync(join(root, "src/ui/00-setup.js"), "utf8").includes("normCode") && readFileSync(join(root, "paid/redeem.js"), "utf8").includes('from "../engine/catalog.js"'));
+ok("确认前给人看是哪张盘，确认后才用掉", /chartLine\(/.test(ui) && /redeem\([^)]*,\s*true\)/.test(ui) && ui.includes("兑换到这张盘"));
 ok("说明写进 paid/README", readFileSync(join(root, "paid/README.md"), "utf8").includes("## 兑换码"));
 
 async function sha(text) { return [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, "0")).join(""); }
 
-await mf.dispose();
-console.log(failed ? `\n${failed} 项失败` : "\n全部通过");
-process.exit(failed ? 1 : 0);
+await done(mf);
