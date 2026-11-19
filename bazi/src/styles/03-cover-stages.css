@@ -133,6 +133,9 @@
 .dy-say { margin-top: 4px; font-size: .9rem; line-height: 1.7; color: var(--ink-3); }
 .dayun .now .dy-say { color: var(--ink); }
 .yr-say { margin-top: 14px; font-family: var(--serif); font-size: 1.05rem; line-height: 1.8; color: var(--ink); }
+/* 年书每月的节气：前面是两个节气的日期（浅墨色小字，不另起标题），后面一句当季起居 */
+.jq { margin-top: 10px; font-size: .92rem; line-height: 1.75; color: var(--ink-2); }
+.jq span { margin-right: 2px; font-size: .82rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 /* 宜进取 / 宜稳进 / 宜蓄力：小字标签，宜进取用朱，其余用灰，不用红绿 */
 .wx { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 999px; font-family: var(--sans); font-size: .76rem; line-height: 1.7;
   letter-spacing: .08em; vertical-align: 1px; border: 1px solid var(--line); color: var(--ink-3); }

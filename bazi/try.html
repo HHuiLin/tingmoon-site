@@ -477,6 +477,9 @@ h3 { font-size: 1.1rem; }
 .dy-say { margin-top: 4px; font-size: .9rem; line-height: 1.7; color: var(--ink-3); }
 .dayun .now .dy-say { color: var(--ink); }
 .yr-say { margin-top: 14px; font-family: var(--serif); font-size: 1.05rem; line-height: 1.8; color: var(--ink); }
+/* 年书每月的节气：前面是两个节气的日期（浅墨色小字，不另起标题），后面一句当季起居 */
+.jq { margin-top: 10px; font-size: .92rem; line-height: 1.75; color: var(--ink-2); }
+.jq span { margin-right: 2px; font-size: .82rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 /* 宜进取 / 宜稳进 / 宜蓄力：小字标签，宜进取用朱，其余用灰，不用红绿 */
 .wx { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 999px; font-family: var(--sans); font-size: .76rem; line-height: 1.7;
   letter-spacing: .08em; vertical-align: 1px; border: 1px solid var(--line); color: var(--ink-3); }
@@ -4012,6 +4015,7 @@ function MonthBody({ rep, s, fold }) {
   return html`<${React.Fragment}>
     <p className="cap"><${Weather} f=${f} />${s.range}</p>
     <p className="yr-say">${s.one}</p>
+    ${s.jq && html`<p className="jq"><span>${s.jq.terms}　</span>${s.jq.text}</p>`}
     ${fold
       ? html`<${Accordion} key=${s.gz} first=${s.blocks[0]?.key} items=${s.blocks.map((b) => ({ id: b.key, title: b.title, body: html`<div className="full-theme fold">
           <p className="ft-deep">${b.body}</p>
@@ -15072,15 +15076,18 @@ const { luckRelations } = M["shensha"];
 // 十二个“节”（月的开头）：名称和太阳黄经；小寒落在下一个公历年的一月
 const JIE = [["立春", 315], ["惊蛰", 345], ["清明", 15], ["立夏", 45], ["芒种", 75], ["小暑", 105],
   ["立秋", 135], ["白露", 165], ["寒露", 195], ["立冬", 225], ["大雪", 255], ["小寒", 285]];
+// 每个月中间的“气”，比这个月的“节”晚 15 度
+const QI = ["雨水", "春分", "谷雨", "小满", "夏至", "大暑", "处暑", "秋分", "霜降", "小雪", "冬至", "大寒"];
 
-/** 某个流年（立春到下一个立春）的 12 个月：{ gz, term, month, day, startUs } */
+/** 某个流年（立春到下一个立春）的 12 个月：{ gz, term, month, day, startUs, qi: { term, month, day } } */
 function liuyueOf(year) {
   const yg = liunianGz(year)[0];
   const first = ((GAN.indexOf(yg) % 5) * 2 + 2) % 10; // 五虎遁：寅月的天干
   return JIE.map(([term, lon], i) => {
     const us = solarTermUs(i === 11 ? year + 1 : year, lon);
     const t = usToBeijing(us);
-    return { gz: GAN[(first + i) % 10] + ZHI[(2 + i) % 12], term, month: t.month, day: t.day, startUs: us };
+    const q = usToBeijing(solarTermUs(i === 11 ? year + 1 : year, (lon + 15) % 360));
+    return { gz: GAN[(first + i) % 10] + ZHI[(2 + i) % 12], term, month: t.month, day: t.day, startUs: us, qi: { term: QI[i], month: q.month, day: q.day } };
   });
 }
 

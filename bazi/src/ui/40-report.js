@@ -549,6 +549,7 @@ function MonthBody({ rep, s, fold }) {
   return html`<${React.Fragment}>
     <p className="cap"><${Weather} f=${f} />${s.range}</p>
     <p className="yr-say">${s.one}</p>
+    ${s.jq && html`<p className="jq"><span>${s.jq.terms}　</span>${s.jq.text}</p>`}
     ${fold
       ? html`<${Accordion} key=${s.gz} first=${s.blocks[0]?.key} items=${s.blocks.map((b) => ({ id: b.key, title: b.title, body: html`<div className="full-theme fold">
           <p className="ft-deep">${b.body}</p>

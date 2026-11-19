@@ -176,10 +176,11 @@ function bookCore(rep, pre) {
   }
   return out;
 }
+const JQ_IDS = [...ZHI].map((z) => `yb.jq.${z}`);
 export function pickBook(rep, ctx) {
   if (!adult(ctx)) return {};
   const day = cell(rep, "day");
-  return { ...bookCore(rep, ""), 关键节点: pickNodes(rep).map((x) => x.id), 年初年中年底: ["yb.page.年初", "yb.page.年中", "yb.page.年底", `yb.ask.${day.gan}`] };
+  return { ...bookCore(rep, ""), 关键节点: pickNodes(rep).map((x) => x.id), 年初年中年底: ["yb.page.年初", "yb.page.年中", "yb.page.年底", `yb.ask.${day.gan}`], 节气: JQ_IDS };
 }
 function pickElderBook(rep, ctx) {
   if (!old(ctx)) return {};
@@ -235,7 +236,7 @@ export const LAYERS = {
   dayun: { title: "一生的路", entries: dayun, release: true, pick: pickDayun },
   zonglun: { title: "一生总论", entries: zonglun, release: true, pick: (rep) => ({ 一生总论: [`zonglun.${rep.geju.god}`] }) },
   month: { title: "年书流月", entries: month, release: true, noSeason: true, pick: pickMonths },
-  yearbook: { title: "年书其余章节", entries: yearbook, release: true, fixed: ["年初年中年底"], pick: pickBook },
+  yearbook: { title: "年书其余章节", entries: yearbook, release: true, fixed: ["年初年中年底", "节气"], pick: pickBook },
   elderMonth: { title: "年书流月 · 长者版", entries: elderPart("elder.month."), release: true, noSeason: true, pick: pickElderMonths },
   elderBook: { title: "年书其余章节 · 长者版", entries: elderPart("elder.yb."), release: true, fixed: ["年中年底"], pick: pickElderBook },
   todayHou: { title: "今天 · 七十二候", entries: todayPart("today.hou."), release: TODAY_RELEASE, fixed: ["全年"], pick: allIds("today.hou.") },

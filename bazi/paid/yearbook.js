@@ -30,10 +30,13 @@ function monthPage(rep, m, nextStartUs, opts, pre) {
     const e = contentEntry(`${pre}${base}.${key}`, opts);
     return e && { key, title, body: e.body, do: e.do, skip: e.skip };
   });
-  if (!one || blocks.some((b) => !b)) return null;
+  // 节气：这个月的“节”和“气”的日期，加一句当季起居。成年版和长者版共用一条，按月支取
+  const jq = contentEntry(`yb.jq.${m.gz[1]}`, opts);
+  if (!one || !jq || blocks.some((b) => !b)) return null;
   const fav = rep.xiyong.elements;
   const helped = [ganEl(m.gz[0]), zhiEl(m.gz[1])].some((e) => fav.includes(e));
-  return { gz: m.gz, range: `${md(m)} – ${md(dayBefore(nextStartUs))}`, one: one.body, blocks, doFirst: helped };
+  return { gz: m.gz, range: `${md(m)} – ${md(dayBefore(nextStartUs))}`, one: one.body, blocks, doFirst: helped,
+    jq: { terms: `${m.term} ${md(m)} · ${m.qi.term} ${md(m.qi)}`, text: jq.body } };
 }
 
 const han = (s) => (String(s || "").match(/[一-鿿]/g) || []).length;
@@ -66,7 +69,7 @@ export function yearbookFull(rep, sex, chart, { preview = false } = {}) {
 export function yearbookSize(full) {
   if (!full?.ready) return { yearBook: 0 };
   const bits = [full.start, ...full.overview, ...full.step, ...full.nodes.map((n) => n.text), full.middle, full.end, full.ask];
-  for (const m of full.months) { bits.push(m.one); for (const b of m.blocks) bits.push(b.body, ...b.do, ...b.skip); }
+  for (const m of full.months) { bits.push(m.one, m.jq?.text); for (const b of m.blocks) bits.push(b.body, ...b.do, ...b.skip); }
   return { yearBook: bits.reduce((n, x) => n + han(x), 0) };
 }
 // 没买时的遮挡照买了以后的页面排：第一章露一句试读，其余各章只列章名。章名是固定的几章，不按命盘写，不含付费正文

@@ -318,6 +318,9 @@ const orders = bookSents.filter(([, s]) => /^(不要|别(?!人)|必须|务必|�
 ok("年书正文不用命令口气开头", orders.length === 0, orders.slice(0, 5).join("\n"));
 const fillers = bookSents.filter(([, s]) => /具体来说|具体可以这样做|总的来说|换句话说/.test(s) || /不是[^。；，]{0,20}，?(而是|是)/.test(s)).map(([id, s]) => `${id}：${s}`);
 ok("年书正文没有过渡说明和“不是……是……”", fillers.length === 0, fillers.slice(0, 5).join("\n"));
+// “可以做”“先别做”只放正文里没写过的做法，同一件事不读两遍
+const listRepeats = [...LAYERS.month.entries, ...LAYERS.elderMonth.entries].flatMap((e) => [...(e.do || []), ...(e.skip || [])].filter((x) => x.length >= 6 && e.body.includes(x)).map((x) => `${e.id}：${x}`));
+ok("可以做、先别做不重复正文", listRepeats.length === 0, listRepeats.slice(0, 5).join("\n"));
 const thisMonthHeads = [...LAYERS.month.entries, ...LAYERS.elderMonth.entries].filter((e) => /^(你?这个月|你?本月)/.test(e.body)).map((e) => e.id);
 ok("每月内容不用“这个月”开头", thisMonthHeads.length === 0, thisMonthHeads.slice(0, 5).join(" "));
 ok("500 张知道时辰的盘每本不少于 1.5 万字", Math.min(...lifeSizes) >= 15000, String(Math.min(...lifeSizes)));
