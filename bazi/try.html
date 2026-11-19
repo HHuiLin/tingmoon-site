@@ -212,7 +212,7 @@ h3 { font-size: 1.1rem; }
    原来每一页各定一套：小标题有的和正文同字号同墨色只靠加粗，宋体又常常没有真粗体，读的时候分不出来。
    节标题：下面还有小标题的那一级，宋体 1.2rem 墨色。
    小标题：紧挨着正文的那一级，宋体和正文同字号，用朱色加字距来认，不靠加粗。离上一节远、离自己的正文近（间距在各页）。 */
-.lb-sec h3, .pm-sec > h3, .full-theme h3, .full-stages h3, .gz-title {
+.lb-sec h3, .pm-sec > h3, .full-theme h3, .gz-title {
   font-family: var(--serif); font-size: 1.2rem; font-weight: 500; color: var(--ink); letter-spacing: .06em; }
 .lb-sec h4, .pm-block h4, .pay-toc h4, .full-theme h4, .cb h4, .lk-sub-h, .xy-use h4, .cf-block h3, .pm-rel h3, .th-card h3 {
   font-family: var(--serif); font-size: 1rem; font-weight: 500; color: var(--copper); letter-spacing: .08em; line-height: 1.5; }
@@ -482,17 +482,14 @@ h3 { font-size: 1.1rem; }
   letter-spacing: .08em; vertical-align: 1px; border: 1px solid var(--line); color: var(--ink-3); }
 .wx-2 { color: var(--copper); border-color: var(--line); border-color: color-mix(in srgb, var(--copper) 40%, var(--line)); background: var(--copper-soft); }
 .wx-1 { color: var(--ink-2); }
-/* 大运每段的细节：前 5 年 / 后 5 年 / 建议；“现在”那段直接展开，其余点开看 */
-.dy-more { margin-top: 6px; font-size: .88rem; line-height: 1.75; color: var(--ink-2); display: grid; gap: 2px; }
-.dy-more b { font-weight: 600; color: var(--ink); }
-.dy-toggle.ant-btn { padding: 0; height: auto; font-size: .82rem; margin-top: 2px; }
-.dy-more .dy-toggle.ant-btn { margin: 0 0 0 8px; vertical-align: baseline; }
-/* 展开 / 收起：用网格行从 0 到 1 份过渡高度（不用量具体高度），内容同时淡入淡出 */
-.dy-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .2s cubic-bezier(0.2, 0, 0, 1); }
-.dy-fold.open { grid-template-rows: 1fr; }
-.dy-fold-in { min-height: 0; overflow: hidden; opacity: 0; transition: opacity .2s cubic-bezier(0.2, 0, 0, 1); }
-.dy-fold.open .dy-fold-in { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .dy-fold, .dy-fold-in { transition: none; } }
+/* 每段的付费内容就接在这一段下面。买了全部大运，标题整行能点（上下各借 11px，点得到的高度约 44px，排版不变），箭头和手风琴同一个 */
+.dy-paid { margin-top: 6px; display: grid; gap: 4px; font-size: .92rem; line-height: 1.75; }
+.dy-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; width: 100%; margin: -11px 0; padding: 11px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dy-head:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; border-radius: 4px; }
+.dy-head .sa-chev { margin-left: auto; align-self: center; }
+.dy-head[aria-expanded="true"] .sa-chev { transform: rotate(180deg); }
+.dy-panel { height: 0; overflow: hidden; visibility: hidden; }
+.dy-panel.on { height: auto; visibility: visible; }
 
 /* 喜用神怎么用：颜色色块 + 方位、数字、行业 */
 .xy-use { margin-top: 14px; padding: 14px 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 8px; }
@@ -1099,13 +1096,6 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 .cb p + p { margin-top: 2px; }
 .full-theme .ft-deep { margin-top: 8px; color: var(--ink-2); }
 .full-theme .periods li b { font-family: var(--serif); letter-spacing: .08em; margin: 0 6px; }
-.full-stages { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
-.full-stages h3 { margin-bottom: 10px; }
-.full-stages .st { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 4px 14px; padding-block: 10px; border-bottom: 1px solid var(--line); font-size: .92rem; line-height: 1.75; }
-.full-stages .st.now .st-age { color: var(--copper); }
-.full-stages .st-age { color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.full-stages .st-age b { display: block; font-family: var(--serif); color: var(--ink); letter-spacing: .08em; }
-@media (max-width: 599px) { .full-stages .st { grid-template-columns: minmax(0, 1fr); } }
 /* 单次的阶梯：连成一摞，选下面一档时，上面被包含的几档一起染色。 */
 .buy-dlg .pack-ladder { display: grid; }
 .buy-dlg .pack-ladder .acct-pack { border-radius: 0; margin-top: -1px; }
@@ -1142,12 +1132,12 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 .page > section { animation: page-in .22s cubic-bezier(0.2, 0, 0, 1); }
 @keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
 /* 小打磨：反馈原因、完整版出现时淡入；转盘看不见时暂停；手机上点入口卡片、选择行有按下去的反馈 */
-.fb-why, .fb-done, .full-theme, .full-stages { animation: page-in .22s cubic-bezier(0.2, 0, 0, 1); }
+.fb-why, .fb-done, .full-theme { animation: page-in .22s cubic-bezier(0.2, 0, 0, 1); }
 .cycle svg.paused .disc { animation-play-state: paused; }
 .to-chart a, .pick-row { transition: transform .12s ease-out, background-color .12s ease-out; }
 .to-chart a:active { transform: scale(.99); }
 .pick-row:active { background: var(--surface); background: color-mix(in srgb, var(--copper-soft) 50%, var(--surface)); }
-@media (prefers-reduced-motion: reduce) { .fb-why, .fb-done, .full-theme, .full-stages { animation: none; } .to-chart a, .pick-row { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .fb-why, .fb-done, .full-theme { animation: none; } .to-chart a, .pick-row { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .page > section { animation: none; } }
 
 /* 第一页最底下去完整命盘的入口：一整行可点 */
@@ -1197,7 +1187,6 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 .lk-read { margin-top: 34px; padding-top: 20px; border-top: 1px solid var(--line); }
 .lk-read .gz-title { margin-bottom: 4px; }
 .lk-say { margin-top: 10px; font-family: var(--serif); font-size: 1.02rem; line-height: 1.8; color: var(--ink); }
-.lk-read .dy-more { margin-top: 8px; }
 .lk-sub-h { margin: 18px 0 4px; }
 
 
@@ -1311,16 +1300,8 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 .sa-row.on .sa-chev { transform: rotate(180deg); }
 .sa-panel { height: 0; overflow: hidden; visibility: hidden; }
 .sa-row.on .sa-panel { height: auto; visibility: visible; }
-/* 测算页上收起来的几节：四主题、每段大运、这个月的四块。手风琴里的正文不再画上边线和上边距，标题用手风琴自己的 */
+/* 测算页上收起来的几节：四主题、这个月的四块。手风琴里的正文不再画上边线和上边距，标题用手风琴自己的 */
 .sa-panel .full-theme { margin-top: 0; padding: 0 2px 16px; border-top: 0; }
-.full-stages .sa-row h3 { font-size: inherit; margin: 0; }
-/* 这一块上面已经有一条分隔线，第一行不再画线，免得两条线叠在一起 */
-.full-stages .sa { margin-top: -18px; }
-.full-stages .sa-row:first-child { border-top: 0; }
-.full-stages .sa-head .st-age { font-family: inherit; font-size: .92rem; letter-spacing: 0; }
-.full-stages .sa-head .st-age.now { color: var(--copper); }
-.full-stages .sa-head .st-age b { display: inline; margin-left: 10px; font-size: 1.15rem; }
-.full-stages .st-body { padding: 0 2px 14px; font-size: .92rem; line-height: 1.75; }
 
 .st { position: relative; display: flex; flex: 1; min-width: 0; }
 .st button { position: relative; z-index: 1; flex: 1; min-height: 44px; padding: 0 4px; background: none; border: 0; color: var(--ink-mute); font: inherit; font-size: .9rem; white-space: nowrap; cursor: pointer; transition: color .2s ease; }
@@ -1436,7 +1417,7 @@ html:has(.page:not([hidden]) > .lb) .bar { background: var(--paper); }
   .lb-ch { break-before: page; }
   .rise-wait { opacity: 1 !important; }
   /* 屏幕上收起来的段落，打印和导出时全部展开 */
-  .sa-panel { height: auto !important; visibility: visible !important; }
+  .sa-panel, .dy-panel { height: auto !important; visibility: visible !important; }
   .sa-chev { display: none; }
   .lb-sec.now::before { display: none; }
 }
@@ -3370,8 +3351,8 @@ function TextReveal({ as = "span", text, className, inView = false }) {
 }
 
 // beUI Bouncy Accordion：同时只开一项，高度走弹簧。
-function AccordionRow({ item, on, toggle, panelId }) {
-  const panel = useRef(null);
+// 展开、收起时高度走弹簧。面板收起时靠样式 height: 0; visibility: hidden，里面只放一个子元素。手风琴和大运每段都用它
+function useFold(panel, on) {
   const first = useRef(true);
   useLayoutEffect(() => {
     if (first.current) { first.current = false; return; }
@@ -3383,6 +3364,10 @@ function AccordionRow({ item, on, toggle, panelId }) {
       spring(on ? SPRING.open : SPRING.close),
     );
   }, [on]);
+}
+function AccordionRow({ item, on, toggle, panelId }) {
+  const panel = useRef(null);
+  useFold(panel, on);
   return html`<div className=${"sa-row" + (on ? " on" : "")}>
     <h3><button type="button" className="sa-head" aria-expanded=${on} aria-controls=${panelId} onClick=${toggle}>
       <span>${item.title}</span>
@@ -3941,9 +3926,8 @@ function fortune(rep, gz, shishen) {
 }
 const Weather = ({ f }) => f.weather && html`<span className=${"wx wx-" + f.hits}>${f.weather}</span>`;
 
-// 大运每段的细节：传统上天干管前 5 年、地支管后 5 年；看这段的地支和命盘四柱有没有相冲。
-// 建议按这段的十神来给，再看它是不是喜用神：[不是喜用时, 是喜用时]。以前只按“宜进取 / 宜稳进 / 宜蓄力”三档给一句，
-// 同一档的大运建议全都一样，所以改成逐段不同。事业、感情逐段的说法在付费完整版里（paid/themes-full.js）
+// 现在这段大运的建议（分享图上用，见 15-buy.js）：传统上天干管前 5 年、地支管后 5 年。
+// 按这段的十神来给，再看它是不是喜用神：[不是喜用时, 是喜用时]。事业、感情逐段的说法在付费完整版里（paid/themes-full.js）
 const GOD_DO = {
   比肩: ["凡事别全揽在自己身上，学会分给别人", "适合独立做事，也适合和伙伴一起闯"],
   劫财: ["合伙、借钱先把规矩说清，守住财富", "适合合伙、比拼实力，有竞争反而更想往前走"],
@@ -3963,36 +3947,27 @@ function dyAdvice(rep, d, g, z) {
   const a = doOf(g, ganEl(d.gz[0])), b = doOf(z, zhiEl(d.gz[1]));
   return a === b ? `${a}。` : `前 5 年${a}；后 5 年${b}。`;
 }
-const POS_NAME = { year: "年柱", month: "月柱", day: "日柱", hour: "时柱" };
-// 一个字的白话：属什么五行，是不是喜用神，这个十神带来什么
-const gzHalf = (rep, ch, el, god) => {
-  const fav = rep.xiyong.elements;
-  return `“${ch}”属${el}${fav.length ? (fav.includes(el) ? "，是你的喜用" : "，不是你的喜用") : ""}，${GOD_PLAIN[god]}`;
-};
-// 一段大运的几句话：前 5 年、后 5 年、和命盘相冲、建议
-function dyLines(rep, d) {
-  const [g, z] = gzGods(rep.table.find((t) => t.key === "day").gan, d.gz);
-  const chong = rep.table.filter((t) => !t.unknown && chongWith(t.zhi, d.gz[1]));
-  return [
-    html`<b>前 5 年</b>：${gzHalf(rep, d.gz[0], ganEl(d.gz[0]), g)}。`,
-    html`<b>后 5 年</b>：${gzHalf(rep, d.gz[1], zhiEl(d.gz[1]), z)}。`,
-    chong.length > 0 && `这段的“${d.gz[1]}”和你${chong.map((t) => `${POS_NAME[t.key]}的“${t.zhi}”`).join("、")}相冲，这 10 年里这一块变动会多一些。`,
-    html`<b>建议</b>：${dyAdvice(rep, d, g, z)}`,
-  ].filter(Boolean);
-}
-function DyMore({ rep, d }) {
-  const [open, setOpen] = useState(d.isNow);
-  const lines = dyLines(rep, d);
-  // 细节一直留在页面里，收起时高度为 0，这样展开 / 收起能平滑过渡；收起时 inert，键盘和读屏都跳过它。
-  // “收起”接在最后一句后面，不单独占一行
-  return html`<div className=${"dy-fold" + (open ? " open" : "")}>
-    <div className="dy-fold-in" inert=${open ? undefined : ""} aria-hidden=${!open}>
-      <div className="dy-more">
-        ${lines.map((x, i) => html`<p key=${i}>${x}${i === lines.length - 1 && html`<${Button} type="link" className="dy-toggle" onClick=${() => setOpen(false)}>收起<//>`}</p>`)}
-      </div>
-    </div>
-    ${!open && html`<${Button} type="link" className="dy-toggle" onClick=${() => setOpen(true)}>看这 10 年的细节<//>`}
-  </div>`;
+
+// 大运的一段：年龄、干支、十神，下面一句白话。每段大运在整个网站只在这里出现一次，付费内容也放进这一段，不在下面另列。
+// 买了全部大运：这一段的标题整行能点，点开看这一段；“现在”那段默认展开。
+// 只买了“现在这段”，或还没买：“现在”那段下面接 PaidDecade（内容或购买行），其余各段只有一句白话。
+function DyStep({ rep, d, paid, stage }) {
+  const [on, setOn] = useState(d.isNow);
+  const panel = useRef(null);
+  const id = React.useId();
+  useFold(panel, on);
+  const f = fortune(rep, d.gz, d.shishen);
+  const label = `${d.ages.replace("-", " 到 ")}，${d.gz}${d.isNow ? "，现在" : ""}，${d.shishen}`;
+  const head = html`<span className="age">${d.ages.replace("-", "–").replace("岁", " 岁")}</span><span className="gzs"><${Gz} s=${d.gz} /></span>${d.isNow && html`<${Tag} color="gold" bordered=${false}>现在<//>`}<span className="pro">${d.shishen}</span>`;
+  return html`<${React.Fragment}>
+    ${stage
+      ? html`<h3><button type="button" className="dy-head" aria-label=${label} aria-expanded=${on} aria-controls=${id} onClick=${() => setOn(!on)}>${head}<svg className="sa-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button></h3>`
+      : html`<h3 aria-label=${label}>${head}</h3>`}
+    <p className="dy-say"><${Weather} f=${f} />${f.text}</p>
+    ${stage
+      ? html`<div className=${"dy-panel" + (on ? " on" : "")} id=${id} ref=${panel}><div><${StageBody} s=${stage} /></div></div>`
+      : d.isNow && html`<${PaidDecade} paid=${paid} />`}
+  <//>`;
 }
 
 function Shelf({ rows, note }) {
@@ -4007,17 +3982,13 @@ function Shelf({ rows, note }) {
 
 function Stages({ data, rep, paid }) {
   const r = data.result;
-  const items = rep.dayun.map((d) => {
-    const f = fortune(rep, d.gz, d.shishen);
-    return {
-      key: d.index,
-      color: d.isNow ? "var(--copper)" : "var(--ink-3)",
-      className: d.isNow ? "now" : "",
-      children: html`<h3 aria-label=${`${d.ages.replace("-", " 到 ")}，${d.gz}${d.isNow ? "，现在" : ""}，${d.shishen}`}><span className="age">${d.ages.replace("-", "–").replace("岁", " 岁")}</span><span className="gzs"><${Gz} s=${d.gz} /></span>${d.isNow && html`<${Tag} color="gold" bordered=${false}>现在<//>`}<span className="pro">${d.shishen}</span></h3>
-        <p className="dy-say"><${Weather} f=${f} />${f.text}</p>
-        ${d.isNow && html`<${PaidDecade} paid=${paid} />`}`,
-    };
-  });
+  const stages = ready(paid, "book") && Array.isArray(paid.full.stages) ? paid.full.stages : [];
+  const items = rep.dayun.map((d) => ({
+    key: d.index,
+    color: d.isNow ? "var(--copper)" : "var(--ink-3)",
+    className: d.isNow ? "now" : "",
+    children: html`<${DyStep} rep=${rep} d=${d} paid=${paid} stage=${stages.find((s) => s.gz === d.gz && s.career)} />`,
+  }));
   return html`
   <section id="stages">
     <h2>大运</h2>
@@ -4576,29 +4547,30 @@ function PaidYear({ data, paid }) {
   </div>`;
 }
 
-function PaidDecade({ paid }) {
-  const s = paid.full?.stages?.find((x) => x.now) || paid.full?.stages?.[0];
-  if (!paid.owned("decade")) return html`<${BuyRow} id="decade" />`;
-  if (!ready(paid, "decade") || !s?.career) return html`<${Wait} />`;
+// 一段大运的付费内容。60 岁以后的段落，服务器给的标签是“生活、身边的人”；没有标签就用“事业、感情”
+function StageBody({ s }) {
+  const [a, b] = s.labels || ["事业", "感情"];
   return html`<div className="dy-paid">
-    <p>事业：${s.career}</p>
-    <p>感情：${s.love}</p>
+    <p>${a}：${s.career}</p>
+    <p>${b}：${s.love}</p>
     ${s.mind && html`<p>心态：${s.mind}</p>`}
   </div>`;
 }
 
+// 只买了“现在这段大运”：内容接在时间线“现在”那段下面。买了全部大运的，每段内容由 Stages 里的 DyStep 放进各自那一段
+function PaidDecade({ paid }) {
+  const s = paid.full?.stages?.find((x) => x.now) || paid.full?.stages?.[0];
+  if (!paid.owned("decade")) return html`<${BuyRow} id="decade" />`;
+  if (!ready(paid, "decade") || !s?.career) return html`<${Wait} />`;
+  return html`<${StageBody} s=${s} />`;
+}
+
+// 全部大运里，每段以外的部分：组合和长信。每段的内容已经在时间线里，这里不再列一遍
 function PaidBook({ data, paid }) {
   const full = paid.full;
   if (!paid.owned("book")) return null;
   if (!ready(paid, "book") || !Array.isArray(full.stages) || !full.comfort?.letter) return html`<${Wait} />`;
   return html`<${React.Fragment}>
-    <div className="full-stages">
-      <${Accordion} key=${full.stages.map((s) => s.gz).join("")} first=${(full.stages.find((s) => s.now) || full.stages[0])?.ages} items=${full.stages.map((s) => ({
-        id: s.ages,
-        title: html`<span className=${"st-age" + (s.now ? " now" : "")}>${s.ages}${s.now ? " · 现在" : ""}<b>${s.gz}</b></span>`,
-        body: html`<div className="st-body"><p>事业：${s.career}</p><p>感情：${s.love}</p>${s.mind && html`<p>心态：${s.mind}</p>`}</div>`,
-      }))} />
-    </div>
     ${full.combos?.length > 0 && html`<div className="full-theme">
       ${full.combos.map((c) => html`<div className="cb" key=${c.name}>
         <h4>${c.name}</h4>
@@ -5875,20 +5847,13 @@ function LkCell({ top, sub, gz, gods, on, now, onClick }) {
   </button>`;
 }
 
-// 流年、流月的建议：天干、地支各按十神和是不是喜用神给一句
-function lkAdvice(rep, g, z, gz) {
-  const fav = rep.xiyong.elements;
-  const a = GOD_DO[g][fav.includes(ganEl(gz[0])) ? 1 : 0], b = GOD_DO[z][fav.includes(zhiEl(gz[1])) ? 1 : 0];
-  return a === b ? `${a}。` : `${a}；${b}。`;
-}
-
-// 一层的解析：标题、一行小字、宜进取 / 稳进 / 蓄力 + 一句白话、几行细节、和命盘的关系
-function LkRead({ title, cap, f, lines, relTitle, rel, sub }) {
+// 一层的解析：标题、一行小字、宜进取 / 稳进 / 蓄力 + 一句白话、和命盘的关系。
+// 大运那层不传 f：它的标签、白话和付费内容都在八字测算页的时间线里，这里只放这一页才有的合冲关系
+function LkRead({ title, cap, f, relTitle, rel, sub }) {
   return html`<div className="lk-read">
     <h3 className="gz-title">${title}</h3>
     <p className="cap">${cap}</p>
-    <p className="lk-say"><${Weather} f=${f} />${f.text}</p>
-    ${lines.length > 0 && html`<div className="dy-more">${lines.map((x, i) => html`<p key=${i}>${x}</p>`)}</div>`}
+    ${f && html`<p className="lk-say"><${Weather} f=${f} />${f.text}</p>`}
     <h4 className="lk-sub-h">${relTitle}</h4>
     <${LkRelations} list=${rel} sub=${sub} />
   </div>`;
@@ -5925,7 +5890,6 @@ function LuckPage({ data, rep, paid }) {
 
   // 解析：大运、流年、流月各自和命盘比（流年再加大运，流月再加流年）
   const [dG, dZ] = godsOf(d.gz);
-  const dyF = fortune(rep, d.gz, d.shishen);
   const dyRel = luckRelations(d.gz, natal, monthZhi);
   const [lyG, lyZ] = godsOf(lyGz);
   const lyF = fortune(rep, lyGz, `${lyG} · ${lyZ}`);
@@ -5934,8 +5898,6 @@ function LuckPage({ data, rep, paid }) {
   const mF = fortune(rep, m.gz, `${mG} · ${mZ}`);
   const mRel = luckRelations(m.gz, [...natal, { key: "liunian", gan: lyGz[0], zhi: lyGz[1] }], monthZhi);
   const [dyRelD, lyRelD, mRelD] = dedupeRels(dyRel, year === nowYear ? lyRel : [], year === nowYear && mi === nowMonth ? mRel : []);
-  const nowDi = steps.findIndex((s) => s.isNow);
-  const futureDy = nowDi >= 0 && di > nowDi;
 
   return html`
   <section id="luck">
@@ -5961,26 +5923,15 @@ function LuckPage({ data, rep, paid }) {
       </div>
     </div>
 
-    ${futureDy
-      ? paid?.owned("book")
-        ? (() => {
-            const hit = ready(paid, "book") && (paid.full.stages || []).find((s) => s.gz === d.gz);
-            if (!hit) return html`<${Wait} />`;
-            const labels = hit.labels || ["事业", "感情"];
-            return html`<div className="dy-paid"><p>${labels[0]}：${hit.career}</p><p>${labels[1]}：${hit.love}</p>${hit.mind && html`<p>心态：${hit.mind}</p>`}</div>`;
-          })()
-        : html`<${BuyRow} id="book" />`
-      : html`<${React.Fragment}>
-          <${LkRead} title=${html`这步大运：<${Gz} s=${d.gz} />运 · ${age(d.startYear)}–${age(d.startYear) + 9} 岁`}
-            cap=${`${d.startYear} 年 ${d.startMonth} 月 ${d.startDay} 日起 · 天干${dG}，地支${dZ}`}
-            f=${dyF} lines=${[]} relTitle="和你命盘的关系" rel=${dyRelD} sub=${d.gz + "运"} />
-          ${year === nowYear && html`<${LkRead} title=${html`${year} 年：<${Gz} s=${lyGz} />年 · ${age(year)} 岁`}
-            cap=${`天干${lyG}，地支${lyZ}`}
-            f=${lyF} lines=${[]} relTitle="和命盘、这步大运的关系" rel=${lyRelD} sub=${lyGz + "年"} />`}
-          ${year === nowYear && mi === nowMonth && html`<${LkRead} title=${html`${m.term}月：<${Gz} s=${m.gz} />月`}
-            cap=${`${m.month} 月 ${m.day} 日${m.term}起 · 天干${mG}，地支${mZ}`}
-            f=${mF} lines=${[]} relTitle="和命盘、这一年的关系" rel=${mRelD} sub=${m.gz + "月"} />`}
-        <//>`}
+    <${LkRead} title=${html`这步大运：<${Gz} s=${d.gz} />运 · ${age(d.startYear)}–${age(d.startYear) + 9} 岁`}
+      cap=${`${d.startYear} 年 ${d.startMonth} 月 ${d.startDay} 日起 · 天干${dG}，地支${dZ}`}
+      relTitle="和你命盘的关系" rel=${dyRelD} sub=${d.gz + "运"} />
+    ${year === nowYear && html`<${LkRead} title=${html`${year} 年：<${Gz} s=${lyGz} />年 · ${age(year)} 岁`}
+      cap=${`天干${lyG}，地支${lyZ}`}
+      f=${lyF} relTitle="和命盘、这步大运的关系" rel=${lyRelD} sub=${lyGz + "年"} />`}
+    ${year === nowYear && mi === nowMonth && html`<${LkRead} title=${html`${m.term}月：<${Gz} s=${m.gz} />月`}
+      cap=${`${m.month} 月 ${m.day} 日${m.term}起 · 天干${mG}，地支${mZ}`}
+      f=${mF} relTitle="和命盘、这一年的关系" rel=${mRelD} sub=${m.gz + "月"} />`}
 
     <${Basis} label="怎么看大运、流年、流月">
       大运：${data.input.sex}命，大运${data.result.forward ? "顺着往后排" : "倒着往前排"}，${data.result.qiyun.text}（约 ${data.result.qiyun.age} 岁）起运（${data.result.qiyun.year} 年 ${data.result.qiyun.month} 月 ${data.result.qiyun.day} 日），之后每 10 年换一步。年龄按虚岁，出生那年算 1 岁。流年按立春换年，所以每年 2 月初以前还算上一年。流月按“节”换月（立春、惊蛰、清明……），不按农历初一。

@@ -60,20 +60,13 @@ function LkCell({ top, sub, gz, gods, on, now, onClick }) {
   </button>`;
 }
 
-// 流年、流月的建议：天干、地支各按十神和是不是喜用神给一句
-function lkAdvice(rep, g, z, gz) {
-  const fav = rep.xiyong.elements;
-  const a = GOD_DO[g][fav.includes(ganEl(gz[0])) ? 1 : 0], b = GOD_DO[z][fav.includes(zhiEl(gz[1])) ? 1 : 0];
-  return a === b ? `${a}。` : `${a}；${b}。`;
-}
-
-// 一层的解析：标题、一行小字、宜进取 / 稳进 / 蓄力 + 一句白话、几行细节、和命盘的关系
-function LkRead({ title, cap, f, lines, relTitle, rel, sub }) {
+// 一层的解析：标题、一行小字、宜进取 / 稳进 / 蓄力 + 一句白话、和命盘的关系。
+// 大运那层不传 f：它的标签、白话和付费内容都在八字测算页的时间线里，这里只放这一页才有的合冲关系
+function LkRead({ title, cap, f, relTitle, rel, sub }) {
   return html`<div className="lk-read">
     <h3 className="gz-title">${title}</h3>
     <p className="cap">${cap}</p>
-    <p className="lk-say"><${Weather} f=${f} />${f.text}</p>
-    ${lines.length > 0 && html`<div className="dy-more">${lines.map((x, i) => html`<p key=${i}>${x}</p>`)}</div>`}
+    ${f && html`<p className="lk-say"><${Weather} f=${f} />${f.text}</p>`}
     <h4 className="lk-sub-h">${relTitle}</h4>
     <${LkRelations} list=${rel} sub=${sub} />
   </div>`;
@@ -110,7 +103,6 @@ function LuckPage({ data, rep, paid }) {
 
   // 解析：大运、流年、流月各自和命盘比（流年再加大运，流月再加流年）
   const [dG, dZ] = godsOf(d.gz);
-  const dyF = fortune(rep, d.gz, d.shishen);
   const dyRel = luckRelations(d.gz, natal, monthZhi);
   const [lyG, lyZ] = godsOf(lyGz);
   const lyF = fortune(rep, lyGz, `${lyG} · ${lyZ}`);
@@ -119,8 +111,6 @@ function LuckPage({ data, rep, paid }) {
   const mF = fortune(rep, m.gz, `${mG} · ${mZ}`);
   const mRel = luckRelations(m.gz, [...natal, { key: "liunian", gan: lyGz[0], zhi: lyGz[1] }], monthZhi);
   const [dyRelD, lyRelD, mRelD] = dedupeRels(dyRel, year === nowYear ? lyRel : [], year === nowYear && mi === nowMonth ? mRel : []);
-  const nowDi = steps.findIndex((s) => s.isNow);
-  const futureDy = nowDi >= 0 && di > nowDi;
 
   return html`
   <section id="luck">
@@ -146,26 +136,15 @@ function LuckPage({ data, rep, paid }) {
       </div>
     </div>
 
-    ${futureDy
-      ? paid?.owned("book")
-        ? (() => {
-            const hit = ready(paid, "book") && (paid.full.stages || []).find((s) => s.gz === d.gz);
-            if (!hit) return html`<${Wait} />`;
-            const labels = hit.labels || ["事业", "感情"];
-            return html`<div className="dy-paid"><p>${labels[0]}：${hit.career}</p><p>${labels[1]}：${hit.love}</p>${hit.mind && html`<p>心态：${hit.mind}</p>`}</div>`;
-          })()
-        : html`<${BuyRow} id="book" />`
-      : html`<${React.Fragment}>
-          <${LkRead} title=${html`这步大运：<${Gz} s=${d.gz} />运 · ${age(d.startYear)}–${age(d.startYear) + 9} 岁`}
-            cap=${`${d.startYear} 年 ${d.startMonth} 月 ${d.startDay} 日起 · 天干${dG}，地支${dZ}`}
-            f=${dyF} lines=${[]} relTitle="和你命盘的关系" rel=${dyRelD} sub=${d.gz + "运"} />
-          ${year === nowYear && html`<${LkRead} title=${html`${year} 年：<${Gz} s=${lyGz} />年 · ${age(year)} 岁`}
-            cap=${`天干${lyG}，地支${lyZ}`}
-            f=${lyF} lines=${[]} relTitle="和命盘、这步大运的关系" rel=${lyRelD} sub=${lyGz + "年"} />`}
-          ${year === nowYear && mi === nowMonth && html`<${LkRead} title=${html`${m.term}月：<${Gz} s=${m.gz} />月`}
-            cap=${`${m.month} 月 ${m.day} 日${m.term}起 · 天干${mG}，地支${mZ}`}
-            f=${mF} lines=${[]} relTitle="和命盘、这一年的关系" rel=${mRelD} sub=${m.gz + "月"} />`}
-        <//>`}
+    <${LkRead} title=${html`这步大运：<${Gz} s=${d.gz} />运 · ${age(d.startYear)}–${age(d.startYear) + 9} 岁`}
+      cap=${`${d.startYear} 年 ${d.startMonth} 月 ${d.startDay} 日起 · 天干${dG}，地支${dZ}`}
+      relTitle="和你命盘的关系" rel=${dyRelD} sub=${d.gz + "运"} />
+    ${year === nowYear && html`<${LkRead} title=${html`${year} 年：<${Gz} s=${lyGz} />年 · ${age(year)} 岁`}
+      cap=${`天干${lyG}，地支${lyZ}`}
+      f=${lyF} relTitle="和命盘、这步大运的关系" rel=${lyRelD} sub=${lyGz + "年"} />`}
+    ${year === nowYear && mi === nowMonth && html`<${LkRead} title=${html`${m.term}月：<${Gz} s=${m.gz} />月`}
+      cap=${`${m.month} 月 ${m.day} 日${m.term}起 · 天干${mG}，地支${mZ}`}
+      f=${mF} relTitle="和命盘、这一年的关系" rel=${mRelD} sub=${m.gz + "月"} />`}
 
     <${Basis} label="怎么看大运、流年、流月">
       大运：${data.input.sex}命，大运${data.result.forward ? "顺着往后排" : "倒着往前排"}，${data.result.qiyun.text}（约 ${data.result.qiyun.age} 岁）起运（${data.result.qiyun.year} 年 ${data.result.qiyun.month} 月 ${data.result.qiyun.day} 日），之后每 10 年换一步。年龄按虚岁，出生那年算 1 岁。流年按立春换年，所以每年 2 月初以前还算上一年。流月按“节”换月（立春、惊蛰、清明……），不按农历初一。

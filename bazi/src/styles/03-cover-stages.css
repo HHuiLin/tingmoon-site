@@ -138,17 +138,14 @@
   letter-spacing: .08em; vertical-align: 1px; border: 1px solid var(--line); color: var(--ink-3); }
 .wx-2 { color: var(--copper); border-color: var(--line); border-color: color-mix(in srgb, var(--copper) 40%, var(--line)); background: var(--copper-soft); }
 .wx-1 { color: var(--ink-2); }
-/* 大运每段的细节：前 5 年 / 后 5 年 / 建议；“现在”那段直接展开，其余点开看 */
-.dy-more { margin-top: 6px; font-size: .88rem; line-height: 1.75; color: var(--ink-2); display: grid; gap: 2px; }
-.dy-more b { font-weight: 600; color: var(--ink); }
-.dy-toggle.ant-btn { padding: 0; height: auto; font-size: .82rem; margin-top: 2px; }
-.dy-more .dy-toggle.ant-btn { margin: 0 0 0 8px; vertical-align: baseline; }
-/* 展开 / 收起：用网格行从 0 到 1 份过渡高度（不用量具体高度），内容同时淡入淡出 */
-.dy-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .2s cubic-bezier(0.2, 0, 0, 1); }
-.dy-fold.open { grid-template-rows: 1fr; }
-.dy-fold-in { min-height: 0; overflow: hidden; opacity: 0; transition: opacity .2s cubic-bezier(0.2, 0, 0, 1); }
-.dy-fold.open .dy-fold-in { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .dy-fold, .dy-fold-in { transition: none; } }
+/* 每段的付费内容就接在这一段下面。买了全部大运，标题整行能点（上下各借 11px，点得到的高度约 44px，排版不变），箭头和手风琴同一个 */
+.dy-paid { margin-top: 6px; display: grid; gap: 4px; font-size: .92rem; line-height: 1.75; }
+.dy-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; width: 100%; margin: -11px 0; padding: 11px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dy-head:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; border-radius: 4px; }
+.dy-head .sa-chev { margin-left: auto; align-self: center; }
+.dy-head[aria-expanded="true"] .sa-chev { transform: rotate(180deg); }
+.dy-panel { height: 0; overflow: hidden; visibility: hidden; }
+.dy-panel.on { height: auto; visibility: visible; }
 
 /* 喜用神怎么用：颜色色块 + 方位、数字、行业 */
 .xy-use { margin-top: 14px; padding: 14px 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 8px; }

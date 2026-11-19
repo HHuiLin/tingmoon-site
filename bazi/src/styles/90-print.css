@@ -6,7 +6,7 @@
   .lb-ch { break-before: page; }
   .rise-wait { opacity: 1 !important; }
   /* 屏幕上收起来的段落，打印和导出时全部展开 */
-  .sa-panel { height: auto !important; visibility: visible !important; }
+  .sa-panel, .dy-panel { height: auto !important; visibility: visible !important; }
   .sa-chev { display: none; }
   .lb-sec.now::before { display: none; }
 }

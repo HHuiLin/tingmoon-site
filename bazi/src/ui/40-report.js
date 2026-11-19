@@ -477,9 +477,8 @@ function fortune(rep, gz, shishen) {
 }
 const Weather = ({ f }) => f.weather && html`<span className=${"wx wx-" + f.hits}>${f.weather}</span>`;
 
-// 大运每段的细节：传统上天干管前 5 年、地支管后 5 年；看这段的地支和命盘四柱有没有相冲。
-// 建议按这段的十神来给，再看它是不是喜用神：[不是喜用时, 是喜用时]。以前只按“宜进取 / 宜稳进 / 宜蓄力”三档给一句，
-// 同一档的大运建议全都一样，所以改成逐段不同。事业、感情逐段的说法在付费完整版里（paid/themes-full.js）
+// 现在这段大运的建议（分享图上用，见 15-buy.js）：传统上天干管前 5 年、地支管后 5 年。
+// 按这段的十神来给，再看它是不是喜用神：[不是喜用时, 是喜用时]。事业、感情逐段的说法在付费完整版里（paid/themes-full.js）
 const GOD_DO = {
   比肩: ["凡事别全揽在自己身上，学会分给别人", "适合独立做事，也适合和伙伴一起闯"],
   劫财: ["合伙、借钱先把规矩说清，守住财富", "适合合伙、比拼实力，有竞争反而更想往前走"],
@@ -499,36 +498,27 @@ function dyAdvice(rep, d, g, z) {
   const a = doOf(g, ganEl(d.gz[0])), b = doOf(z, zhiEl(d.gz[1]));
   return a === b ? `${a}。` : `前 5 年${a}；后 5 年${b}。`;
 }
-const POS_NAME = { year: "年柱", month: "月柱", day: "日柱", hour: "时柱" };
-// 一个字的白话：属什么五行，是不是喜用神，这个十神带来什么
-const gzHalf = (rep, ch, el, god) => {
-  const fav = rep.xiyong.elements;
-  return `“${ch}”属${el}${fav.length ? (fav.includes(el) ? "，是你的喜用" : "，不是你的喜用") : ""}，${GOD_PLAIN[god]}`;
-};
-// 一段大运的几句话：前 5 年、后 5 年、和命盘相冲、建议
-function dyLines(rep, d) {
-  const [g, z] = gzGods(rep.table.find((t) => t.key === "day").gan, d.gz);
-  const chong = rep.table.filter((t) => !t.unknown && chongWith(t.zhi, d.gz[1]));
-  return [
-    html`<b>前 5 年</b>：${gzHalf(rep, d.gz[0], ganEl(d.gz[0]), g)}。`,
-    html`<b>后 5 年</b>：${gzHalf(rep, d.gz[1], zhiEl(d.gz[1]), z)}。`,
-    chong.length > 0 && `这段的“${d.gz[1]}”和你${chong.map((t) => `${POS_NAME[t.key]}的“${t.zhi}”`).join("、")}相冲，这 10 年里这一块变动会多一些。`,
-    html`<b>建议</b>：${dyAdvice(rep, d, g, z)}`,
-  ].filter(Boolean);
-}
-function DyMore({ rep, d }) {
-  const [open, setOpen] = useState(d.isNow);
-  const lines = dyLines(rep, d);
-  // 细节一直留在页面里，收起时高度为 0，这样展开 / 收起能平滑过渡；收起时 inert，键盘和读屏都跳过它。
-  // “收起”接在最后一句后面，不单独占一行
-  return html`<div className=${"dy-fold" + (open ? " open" : "")}>
-    <div className="dy-fold-in" inert=${open ? undefined : ""} aria-hidden=${!open}>
-      <div className="dy-more">
-        ${lines.map((x, i) => html`<p key=${i}>${x}${i === lines.length - 1 && html`<${Button} type="link" className="dy-toggle" onClick=${() => setOpen(false)}>收起<//>`}</p>`)}
-      </div>
-    </div>
-    ${!open && html`<${Button} type="link" className="dy-toggle" onClick=${() => setOpen(true)}>看这 10 年的细节<//>`}
-  </div>`;
+
+// 大运的一段：年龄、干支、十神，下面一句白话。每段大运在整个网站只在这里出现一次，付费内容也放进这一段，不在下面另列。
+// 买了全部大运：这一段的标题整行能点，点开看这一段；“现在”那段默认展开。
+// 只买了“现在这段”，或还没买：“现在”那段下面接 PaidDecade（内容或购买行），其余各段只有一句白话。
+function DyStep({ rep, d, paid, stage }) {
+  const [on, setOn] = useState(d.isNow);
+  const panel = useRef(null);
+  const id = React.useId();
+  useFold(panel, on);
+  const f = fortune(rep, d.gz, d.shishen);
+  const label = `${d.ages.replace("-", " 到 ")}，${d.gz}${d.isNow ? "，现在" : ""}，${d.shishen}`;
+  const head = html`<span className="age">${d.ages.replace("-", "–").replace("岁", " 岁")}</span><span className="gzs"><${Gz} s=${d.gz} /></span>${d.isNow && html`<${Tag} color="gold" bordered=${false}>现在<//>`}<span className="pro">${d.shishen}</span>`;
+  return html`<${React.Fragment}>
+    ${stage
+      ? html`<h3><button type="button" className="dy-head" aria-label=${label} aria-expanded=${on} aria-controls=${id} onClick=${() => setOn(!on)}>${head}<svg className="sa-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button></h3>`
+      : html`<h3 aria-label=${label}>${head}</h3>`}
+    <p className="dy-say"><${Weather} f=${f} />${f.text}</p>
+    ${stage
+      ? html`<div className=${"dy-panel" + (on ? " on" : "")} id=${id} ref=${panel}><div><${StageBody} s=${stage} /></div></div>`
+      : d.isNow && html`<${PaidDecade} paid=${paid} />`}
+  <//>`;
 }
 
 function Shelf({ rows, note }) {
@@ -543,17 +533,13 @@ function Shelf({ rows, note }) {
 
 function Stages({ data, rep, paid }) {
   const r = data.result;
-  const items = rep.dayun.map((d) => {
-    const f = fortune(rep, d.gz, d.shishen);
-    return {
-      key: d.index,
-      color: d.isNow ? "var(--copper)" : "var(--ink-3)",
-      className: d.isNow ? "now" : "",
-      children: html`<h3 aria-label=${`${d.ages.replace("-", " 到 ")}，${d.gz}${d.isNow ? "，现在" : ""}，${d.shishen}`}><span className="age">${d.ages.replace("-", "–").replace("岁", " 岁")}</span><span className="gzs"><${Gz} s=${d.gz} /></span>${d.isNow && html`<${Tag} color="gold" bordered=${false}>现在<//>`}<span className="pro">${d.shishen}</span></h3>
-        <p className="dy-say"><${Weather} f=${f} />${f.text}</p>
-        ${d.isNow && html`<${PaidDecade} paid=${paid} />`}`,
-    };
-  });
+  const stages = ready(paid, "book") && Array.isArray(paid.full.stages) ? paid.full.stages : [];
+  const items = rep.dayun.map((d) => ({
+    key: d.index,
+    color: d.isNow ? "var(--copper)" : "var(--ink-3)",
+    className: d.isNow ? "now" : "",
+    children: html`<${DyStep} rep=${rep} d=${d} paid=${paid} stage=${stages.find((s) => s.gz === d.gz && s.career)} />`,
+  }));
   return html`
   <section id="stages">
     <h2>大运</h2>

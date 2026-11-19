@@ -61,8 +61,8 @@ function TextReveal({ as = "span", text, className, inView = false }) {
 }
 
 // beUI Bouncy Accordion：同时只开一项，高度走弹簧。
-function AccordionRow({ item, on, toggle, panelId }) {
-  const panel = useRef(null);
+// 展开、收起时高度走弹簧。面板收起时靠样式 height: 0; visibility: hidden，里面只放一个子元素。手风琴和大运每段都用它
+function useFold(panel, on) {
   const first = useRef(true);
   useLayoutEffect(() => {
     if (first.current) { first.current = false; return; }
@@ -74,6 +74,10 @@ function AccordionRow({ item, on, toggle, panelId }) {
       spring(on ? SPRING.open : SPRING.close),
     );
   }, [on]);
+}
+function AccordionRow({ item, on, toggle, panelId }) {
+  const panel = useRef(null);
+  useFold(panel, on);
   return html`<div className=${"sa-row" + (on ? " on" : "")}>
     <h3><button type="button" className="sa-head" aria-expanded=${on} aria-controls=${panelId} onClick=${toggle}>
       <span>${item.title}</span>

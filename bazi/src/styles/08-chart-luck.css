@@ -12,12 +12,12 @@
 .page > section { animation: page-in .22s cubic-bezier(0.2, 0, 0, 1); }
 @keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
 /* 小打磨：反馈原因、完整版出现时淡入；转盘看不见时暂停；手机上点入口卡片、选择行有按下去的反馈 */
-.fb-why, .fb-done, .full-theme, .full-stages { animation: page-in .22s cubic-bezier(0.2, 0, 0, 1); }
+.fb-why, .fb-done, .full-theme { animation: page-in .22s cubic-bezier(0.2, 0, 0, 1); }
 .cycle svg.paused .disc { animation-play-state: paused; }
 .to-chart a, .pick-row { transition: transform .12s ease-out, background-color .12s ease-out; }
 .to-chart a:active { transform: scale(.99); }
 .pick-row:active { background: var(--surface); background: color-mix(in srgb, var(--copper-soft) 50%, var(--surface)); }
-@media (prefers-reduced-motion: reduce) { .fb-why, .fb-done, .full-theme, .full-stages { animation: none; } .to-chart a, .pick-row { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .fb-why, .fb-done, .full-theme { animation: none; } .to-chart a, .pick-row { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .page > section { animation: none; } }
 
 /* 第一页最底下去完整命盘的入口：一整行可点 */
@@ -67,7 +67,6 @@
 .lk-read { margin-top: 34px; padding-top: 20px; border-top: 1px solid var(--line); }
 .lk-read .gz-title { margin-bottom: 4px; }
 .lk-say { margin-top: 10px; font-family: var(--serif); font-size: 1.02rem; line-height: 1.8; color: var(--ink); }
-.lk-read .dy-more { margin-top: 8px; }
 .lk-sub-h { margin: 18px 0 4px; }
 
 

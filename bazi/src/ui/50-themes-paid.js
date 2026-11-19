@@ -68,29 +68,30 @@ function PaidYear({ data, paid }) {
   </div>`;
 }
 
-function PaidDecade({ paid }) {
-  const s = paid.full?.stages?.find((x) => x.now) || paid.full?.stages?.[0];
-  if (!paid.owned("decade")) return html`<${BuyRow} id="decade" />`;
-  if (!ready(paid, "decade") || !s?.career) return html`<${Wait} />`;
+// 一段大运的付费内容。60 岁以后的段落，服务器给的标签是“生活、身边的人”；没有标签就用“事业、感情”
+function StageBody({ s }) {
+  const [a, b] = s.labels || ["事业", "感情"];
   return html`<div className="dy-paid">
-    <p>事业：${s.career}</p>
-    <p>感情：${s.love}</p>
+    <p>${a}：${s.career}</p>
+    <p>${b}：${s.love}</p>
     ${s.mind && html`<p>心态：${s.mind}</p>`}
   </div>`;
 }
 
+// 只买了“现在这段大运”：内容接在时间线“现在”那段下面。买了全部大运的，每段内容由 Stages 里的 DyStep 放进各自那一段
+function PaidDecade({ paid }) {
+  const s = paid.full?.stages?.find((x) => x.now) || paid.full?.stages?.[0];
+  if (!paid.owned("decade")) return html`<${BuyRow} id="decade" />`;
+  if (!ready(paid, "decade") || !s?.career) return html`<${Wait} />`;
+  return html`<${StageBody} s=${s} />`;
+}
+
+// 全部大运里，每段以外的部分：组合和长信。每段的内容已经在时间线里，这里不再列一遍
 function PaidBook({ data, paid }) {
   const full = paid.full;
   if (!paid.owned("book")) return null;
   if (!ready(paid, "book") || !Array.isArray(full.stages) || !full.comfort?.letter) return html`<${Wait} />`;
   return html`<${React.Fragment}>
-    <div className="full-stages">
-      <${Accordion} key=${full.stages.map((s) => s.gz).join("")} first=${(full.stages.find((s) => s.now) || full.stages[0])?.ages} items=${full.stages.map((s) => ({
-        id: s.ages,
-        title: html`<span className=${"st-age" + (s.now ? " now" : "")}>${s.ages}${s.now ? " · 现在" : ""}<b>${s.gz}</b></span>`,
-        body: html`<div className="st-body"><p>事业：${s.career}</p><p>感情：${s.love}</p>${s.mind && html`<p>心态：${s.mind}</p>`}</div>`,
-      }))} />
-    </div>
     ${full.combos?.length > 0 && html`<div className="full-theme">
       ${full.combos.map((c) => html`<div className="cb" key=${c.name}>
         <h4>${c.name}</h4>
