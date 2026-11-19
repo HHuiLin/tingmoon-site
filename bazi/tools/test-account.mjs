@@ -233,9 +233,16 @@ ok("每次兑换都有流水", logs === 5);
   ok("退出其他设备：踢掉别的，留下当前", lo.status === 200 && lo.json.count >= 1 && (await hit("me", undefined, d1)).json.user !== null && (await hit("me", undefined, d2)).json.user === null);
   const cp = await hit("change-password", { old: pw + "x", password: pw + "y" }, d1);
   ok("改密码给邮箱发了提醒", cp.status === 200 && notices.some((n) => n.includes("修改了密码")));
-  ok("改邮箱发码成功", (await hit("change-email-code", { email: "enum1new@example.test", password: pw + "y" }, cp.cookie)).status === 200);
-  ok("改邮箱成功，新邮箱能登录", (await hit("change-email", { email: "enum1new@example.test", code: codes.pop(), password: pw + "y" }, cp.cookie)).status === 200
-    && (await hit("login", { email: "enum1new@example.test", password: pw + "y" })).status === 200);
+  // 改邮箱的验证码和注册验证码各算各的：新邮箱刚收过注册码，改邮箱照样能发码；两种码不能互相顶替
+  const NEW = "enum1new@example.test";
+  ok("新邮箱先收到一张注册验证码", (await hit("send-code", { email: NEW, purpose: "register" })).status === 200 && codes.length > 0);
+  const regCode = codes.pop();
+  ok("一分钟内仍能发改邮箱的验证码", (await hit("change-email-code", { email: NEW, password: pw + "y" }, cp.cookie)).status === 200 && codes.length > 0);
+  const mailCode = codes.pop();
+  ok("注册验证码不能拿来改邮箱", regCode === mailCode || (await hit("change-email", { email: NEW, code: regCode, password: pw + "y" }, cp.cookie)).status === 400);
+  ok("改邮箱的验证码不能拿来注册", regCode === mailCode || (await hit("register", { email: NEW, code: mailCode, password: "other-pass-1234", agree: true })).status === 400);
+  ok("改邮箱成功，新邮箱能登录", (await hit("change-email", { email: NEW, code: mailCode, password: pw + "y" }, cp.cookie)).status === 200
+    && (await hit("login", { email: NEW, password: pw + "y" })).status === 200);
   ok("改邮箱给旧邮箱发了提醒，且新邮箱只露一部分", notices.some((n) => n.startsWith(`[本机通知] ${reg}`) && n.includes("en***@example.test")) && !notices.some((n) => n.includes("enum1new@")));
 }
 

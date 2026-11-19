@@ -118,7 +118,7 @@ const ACTIONS = {
     await noteLogin(env, user, ok);
     if (!ok) return reply(401, { error: "密码不对" });
     if (await overLimit(env, "mail-to", email, 5, 86400000)) return reply(429, { error: SLOW });
-    const bad = await sendCode(env, email, "register");
+    const bad = await sendCode(env, email, "email");
     return bad ? reply(429, { error: bad }) : reply(200, { ok: true });
   },
   async "change-email"({ env, request, body }) {
@@ -131,7 +131,7 @@ const ACTIONS = {
     const ok = typeof body.password === "string" && (await passOk(user, body.password.slice(0, 72)));
     await noteLogin(env, user, ok);
     if (!ok) return reply(401, { error: "密码不对" });
-    if (!(await useCode(env, email, "register", body.code))) return reply(400, { error: "验证码不对或已过期，重新发一个试试" });
+    if (!(await useCode(env, email, "email", body.code))) return reply(400, { error: "验证码不对或已过期，重新发一个试试" });
     try { await env.DB.prepare("UPDATE users SET email = ? WHERE id = ?").bind(email, user.id).run(); }
     catch { return reply(409, { error: "这个邮箱已经被注册过了" }); }
     await sendNotice(env, user.email, `把登录邮箱改成了 ${email.replace(/^(.{2}).*(@.*)$/, "$1***$2")}`);

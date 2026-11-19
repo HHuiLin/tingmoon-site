@@ -155,7 +155,7 @@ export async function currentUser(env, request) {
 // ---- 邮箱验证码 ----
 const codeHash = (email, purpose, code) => sha256(`${email}|${purpose}|${code}`);
 async function sendMail(env, email, code, purpose) {
-  const what = purpose === "register" ? "注册白话命书" : "重设白话命书的密码";
+  const what = { register: "注册白话命书", reset: "重设白话命书的密码", email: "把白话命书的登录邮箱改成这个邮箱" }[purpose];
   if (env.MAIL_DEV === "1") { console.log(`[本机验证码] ${email} ${what}：${code}`); return true; }
   if (!env.RESEND_API_KEY || !env.MAIL_FROM) return false;
   // 主题带上网站名、正文说清是谁发的：光是“验证码 123456”容易被 QQ、163 当成垃圾邮件
@@ -192,7 +192,8 @@ export async function sendNotice(env, to, what, when = new Date()) {
     return res.ok;
   } catch { return false; }
 }
-// 返回出错提示，没问题返回 null。邮箱状态不对（注册时已存在、重设时不存在）时不发信，但回复一样，免得被拿来试谁注册过
+// 返回出错提示，没问题返回 null。邮箱状态不对（注册、改邮箱时已存在，重设时不存在）时不发信，但回复一样，免得被拿来试谁注册过
+// purpose：register 注册、reset 重设密码、email 改邮箱。三类各存一行，互不顶替，一类的码不能拿去做另一类的事
 export async function sendCode(env, email, purpose) {
   const now = Date.now();
   const last = await env.DB.prepare("SELECT sent_at FROM email_codes WHERE email = ? AND purpose = ?").bind(email, purpose).first();
@@ -200,7 +201,7 @@ export async function sendCode(env, email, purpose) {
   const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM email_codes WHERE sent_at > ?").bind(iso(now - DAY)).first();
   if (n >= (Number(env.DAILY_MAIL_MAX) || DAILY_MAIL_MAX)) return "今天发的验证码太多了，明天再试";
   const exists = await env.DB.prepare("SELECT 1 FROM users WHERE email = ?").bind(email).first();
-  const should = purpose === "register" ? !exists : !!exists;
+  const should = purpose === "reset" ? !!exists : !exists;
   const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
   await env.DB.prepare("INSERT OR REPLACE INTO email_codes (email, purpose, code_hash, tries, sent_at, expires_at) VALUES (?, ?, ?, 0, ?, ?)")
     .bind(email, purpose, should ? await codeHash(email, purpose, code) : "-", iso(now), iso(now + CODE_TTL)).run();
