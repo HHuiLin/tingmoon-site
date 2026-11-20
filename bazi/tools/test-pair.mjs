@@ -187,11 +187,11 @@ test("详细合盘：谁照顾谁、谁是谁都有答案，文字里没有分�
         assert.ok(s.paras.length >= 1, key);
         assert.doesNotMatch(s.paras.join(""), /托着|定方向/, "照顾和拿主意的方向只在“谁照顾谁、谁拿主意”里讲");
         // 三柱的十神：两个方向各一段，写成“对你来说是某某”“对 TA 来说是某某”（素材审定前是原来的“对你是……对 TA 是……”）
-        // 两个人看对方这一柱是同一个十神时，只写一段，另一个方向写“反过来，TA 看你也是同样的感觉”
-        assert.match(s.paras.join(""), /对你(来说)?是.+(对 TA (来说)?是|反过来，TA 看你)/);
+        // 两个人看对方这一柱是同一个十神时，只写一段，另一个方向写“反过来，你的某柱对 TA 也是某某”
+        assert.match(s.paras.join(""), /对你(来说)?是.+(对 TA (来说)?是|反过来，你的.柱对 TA 也是)/);
       }
       const mind = r.sections.find((s) => s.key === "mind");
-      assert.ok(mind.paras.length >= 3 && /用过头/.test(mind.paras.join("")));
+      assert.ok(mind.paras.length >= 2 && /用过头/.test(mind.paras.join("")) && mind.paras.every((p) => !/^(你|TA ?)(最重的|其次)是[^。]+。$/.test(p)));
       assert.deepEqual([r.good, r.rub], [[], []], "合得来、容易卡住不放进付费全文，依据各归一节");
       assert.equal(r.tip, "");
       const all = [r.roles.care.text, r.roles.lead.text, ...r.roles.feel, ...r.roles.daily, ...r.sections.flatMap((s) => s.paras), ...r.good, ...r.rub, r.tip, ...r.luck.now];

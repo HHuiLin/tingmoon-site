@@ -623,7 +623,7 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
       paras: zhuYou && zhuTa ? dedupe([
         pairWords(zhuYou.body, "你", "TA"),
         // 两个人看对方的这一柱是同一个十神时，两段只差主语，只写一段，另一个方向用一句话带过
-        gYou === gTa ? `反过来，TA 看你${{ year: "早年的背景和家里的做法", month: "做事和花费的习惯", hour: "对以后的打算" }[p.key]}，也是同样的感觉。` : pairWords(zhuTa.body, "TA", "你"),
+        gYou === gTa ? `反过来，你的${nm}对 TA 也是${gTa}。` : pairWords(zhuTa.body, "TA", "你"),
       ]) : [
         `TA 的${p.b.gan}对你是${gYou}：你容易${GOD_FEEL[gYou]}。`,
         `你的${p.a.gan}对 TA 是${gTa}：TA 容易${GOD_FEEL[gTa]}。`,
@@ -641,19 +641,25 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
     basis: ["只取最常见的查法，当作提示。先看你的记号落在 TA 身上，再看 TA 的记号落在你身上。"],
   });
   const tMe = vA.slice(0, 2), tTa = vB.slice(0, 2);
-  const asWho = (who, text) => gap(String(who).trim() === "TA" ? text.replaceAll("你", "TA") : text);
-  const voice = (who, v, rank) => `${who}${rank}是${v.god}（${v.tag}）。用得好，${asWho(who, v.good)}。用过头，${asWho(who, v.over)}。`;
-  const next = (who, v) => v && v.score > 0 ? voice(who, v, "其次") : null;
-  // 两个人最重的是同一种倾向时，“用得好、用过头”的话一样，只写一遍（dedupe）
-  sections.push({ key: "mind", title: "性格倾向放一起看", paras: dedupe([
-    voice("你", tMe[0], "最重的"),
-    next("你", tMe[1]),
-    voice("TA ", tTa[0], "最重的"),
-    next("TA ", tTa[1]),
-    tMe[0].god === tTa[0].god
-      ? `你们最重的都是${tMe[0].tag}。用过头时是同一件事。`
-      : `你习惯${tMe[0].tag}，TA 习惯${tTa[0].tag}。`,
-  ].filter(Boolean)), basis: ["你的两种和 TA 的两种分开看。"] });
+  const asWho = (who, text) => gap(who === "TA " ? text.replaceAll("你", "TA") : who === "你和 TA " ? text.replaceAll("你", "你们") : text);
+  const told = new Set();
+  // 一种倾向的“用得好、用过头”只写一次：第二次出现时写“也是”，不留下没有下文的半句
+  const voice = (who, v, rank) => {
+    if (told.has(v.god)) return `${who}${rank}也是${v.god}（${v.tag}）。`;
+    told.add(v.god);
+    return `${who}${rank}${who === "你和 TA " ? "都" : ""}是${v.god}（${v.tag}）。用得好，${asWho(who, v.good)}。用过头，${asWho(who, v.over)}。`;
+  };
+  const has = (v, i) => v && (i === 0 || v.score > 0);
+  const mindParas = [];
+  if (tMe[0].god === tTa[0].god) {
+    // 两个人同一位置是同一种倾向时合成一段，主语写“你和 TA”
+    mindParas.push(voice("你和 TA ", tMe[0], "最重的"));
+    if (has(tMe[1], 1) && has(tTa[1], 1) && tMe[1].god === tTa[1].god) mindParas.push(voice("你和 TA ", tMe[1], "其次"));
+    else { if (has(tMe[1], 1)) mindParas.push(voice("你", tMe[1], "其次")); if (has(tTa[1], 1)) mindParas.push(voice("TA ", tTa[1], "其次")); }
+  } else {
+    for (const [who, list] of [["你", tMe], ["TA ", tTa]]) list.forEach((v, i) => { if (has(v, i)) mindParas.push(voice(who, v, i ? "其次" : "最重的")); });
+  }
+  sections.push({ key: "mind", title: "性格倾向放一起看", paras: mindParas, basis: ["你的两种和 TA 的两种分开看。"] });
 
   // ---------- 大运、流年 ----------
   const stepText = (rep, who) => {

@@ -72,12 +72,13 @@ function LifeShop({ data, rep, go, chartKey }) {
 }
 
 // 依据不在每一节里各挂一个，整章合成章末一处（LifeReader 里的 BasisAll）
+// 十神、日支这类术语点开看解释（和合盘一样用 Rich），正文里不再一句一句讲名词
 function LifeBlock({ b }) {
   if (b.basis) return null;
   return html`<${React.Fragment}>
     ${b.h && html`<h4>${b.h}</h4>`}
-    ${b.text && paras(b.text).map((x, i) => html`<p key=${i}>${x}</p>`)}
-    ${b.list && html`<ul>${b.list.map((x, i) => html`<li key=${i}>${x}。</li>`)}</ul>`}
+    ${b.text && paras(b.text).map((x, i) => html`<p key=${i}><${Rich} s=${x} /></p>`)}
+    ${b.list && html`<ul>${b.list.map((x, i) => html`<li key=${i}><${Rich} s=${x} />。</li>`)}</ul>`}
   <//>`;
 }
 

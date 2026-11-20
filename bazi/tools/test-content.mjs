@@ -201,7 +201,7 @@ const fullDayun = [["丁卯", 5], ["戊辰", 15], ["己巳", 25], ["庚午", 35]
 const bookFull = await post("yearBook", { holder: B1, dayun: fullDayun });
 const bf = bookFull.json.content;
 ok("买过能读整本", bookFull.status === 200 && bf.ready === true && bf.months.length === 12 && bf.months.every((m) => m.blocks.length === 4) && bf.nodes.length >= 2 && bf.nodes.length <= 4 && bf.overview.length === 3 && bf.step.length === 1 && bf.start && bf.middle && bf.end && bf.ask, JSON.stringify(bookFull.json).slice(0, 300));
-ok("整本不少于 1 万字", bf.size.yearBook >= 7000 && bf.size.yearBook < 20000, String(bf.size.yearBook));
+ok("整本约 1 万字",bf.size.yearBook >= 7000 && bf.size.yearBook < 20000, String(bf.size.yearBook));
 const bookPeek = await post("yearBook", { holder: undefined, peek: true });
 ok("没买只有开头和字数", bookPeek.status === 200 && bookPeek.json.content.lines.length > 0 && bookPeek.json.content.lines.every((l) => l.length <= 48) && !bookPeek.json.content.months && bookPeek.json.content.size.yearBook > 0);
 ok("没买不给全文", (await post("yearBook", { holder: undefined })).json.need === "sku");
@@ -270,7 +270,9 @@ const lifeSample = (n) => {
   return picks;
 };
 const lifeSizes = lifeSample(500);
-// 长者版年书：60 岁以上的盘都能出书；还在某步大运里的盘每本不少于 1 万字。
+// 字数只要“约多少字”，不写死（2026-11-20 定）：比目标少 5% 以内都算够。删讲名词这类改动会少几百字，不为凑数补空话。
+const about = (n) => Math.round(n * 0.95);
+// 长者版年书：60 岁以上的盘都能出书；还在某步大运里的盘每本约 1 万字。
 // 年纪超出已排出的大运时没有“这十年”和“这一年在这步大运里”两段，少 300 多字，单独看。
 const elderBooks = (n) => {
   let seed = 20271101;
@@ -290,8 +292,8 @@ const elderBooks = (n) => {
 const elderSet = elderBooks(1000);
 ok("1000 张 60 岁以上的盘都能出长者版年书", elderSet.every((b) => b.ready && b.elder));
 const elderStep = elderSet.filter((b) => b.step).map((b) => b.size);
-ok("还在大运里的长者版每本不少于 1 万字", Math.min(...elderStep) >= 10000, String(Math.min(...elderStep)));
-ok("超出已排大运的长者版也不少于 9500 字", Math.min(...elderSet.map((b) => b.size)) >= 9500, String(Math.min(...elderSet.map((b) => b.size))));
+ok("还在大运里的长者版每本约 1 万字", Math.min(...elderStep) >= about(10000), String(Math.min(...elderStep)));
+ok("超出已排大运的长者版也约 1 万字", Math.min(...elderSet.map((b) => b.size)) >= about(10000), String(Math.min(...elderSet.map((b) => b.size))));
 // 一本年书 12 个月，每一块（一句话、事业、财富、感情、健康）的开头前 3 个字，同一个最多出现 3 次。
 // 页面上每个月已有月份标题和日期，正文不用“这个月”开头；10 个日干、成年版和长者版各排一遍 2027 年。
 const openRepeats = [];
@@ -323,7 +325,7 @@ const listRepeats = [...LAYERS.month.entries, ...LAYERS.elderMonth.entries].flat
 ok("可以做、先别做不重复正文", listRepeats.length === 0, listRepeats.slice(0, 5).join("\n"));
 const thisMonthHeads = [...LAYERS.month.entries, ...LAYERS.elderMonth.entries].filter((e) => /^(你?这个月|你?本月)/.test(e.body)).map((e) => e.id);
 ok("每月内容不用“这个月”开头", thisMonthHeads.length === 0, thisMonthHeads.slice(0, 5).join(" "));
-ok("500 张知道时辰的盘每本不少于 1.5 万字", Math.min(...lifeSizes) >= 15000, String(Math.min(...lifeSizes)));
+ok("500 张知道时辰的盘每本约 1.5 万字", Math.min(...lifeSizes) >= about(15000), String(Math.min(...lifeSizes)));
 ok("一生命书能打开低档内容", ["plate", "year", "themes", "decade", "book"].every((id) => opensWith(new Set(["life"]), id)) && !opensWith(new Set(["book"]), "life"));
 const member = await bookOrder(B3, "yearMember"); await grantSkuOrder(env, member.order.id);
 ok("年会员可以领一本", (await skuMine(env, { holder: B3 })).mine.bookGift === true);

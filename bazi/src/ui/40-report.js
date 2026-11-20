@@ -548,16 +548,16 @@ function MonthBody({ rep, s, fold }) {
   const col = (title, items) => html`<div key=${title}><h4>${title}</h4><ul>${items.map((x, i) => html`<li key=${i}>${x}</li>`)}</ul></div>`;
   return html`<${React.Fragment}>
     <p className="cap"><${Weather} f=${f} />${s.range}</p>
-    <p className="yr-say">${s.one}</p>
+    <p className="yr-say"><${Rich} s=${s.one} /></p>
     ${s.jq && html`<p className="jq"><span>${s.jq.terms}　</span>${s.jq.text}</p>`}
     ${fold
       ? html`<${Accordion} key=${s.gz} first=${s.blocks[0]?.key} items=${s.blocks.map((b) => ({ id: b.key, title: b.title, body: html`<div className="full-theme fold">
-          <p className="ft-deep">${b.body}</p>
+          <p className="ft-deep"><${Rich} s=${b.body} /></p>
           <div className="near-two">${s.doFirst ? [col("可以做", b.do), col("先别做", b.skip)] : [col("先别做", b.skip), col("可以做", b.do)]}</div>
         </div>` }))} />`
       : s.blocks.map((b) => html`<div className="full-theme" key=${b.key}>
       <h3>${b.title}</h3>
-      <p className="ft-deep">${b.body}</p>
+      <p className="ft-deep"><${Rich} s=${b.body} /></p>
       <div className="near-two">${s.doFirst ? [col("可以做", b.do), col("先别做", b.skip)] : [col("先别做", b.skip), col("可以做", b.do)]}</div>
     </div>`)}
   <//>`;
@@ -623,7 +623,8 @@ function YearBookPeek({ data, rep }) {
 }
 
 const paras = (text) => String(text || "").split(/\n\n+/).filter(Boolean);
-const Paras = ({ text }) => paras(text).map((x, i) => html`<p key=${i} className="ft-deep">${x}</p>`);
+// 年书正文：十神、日支这类术语点开看解释（和合盘、一生命书一样用 Rich）
+const Paras = ({ text }) => paras(text).map((x, i) => html`<p key=${i} className="ft-deep"><${Rich} s=${x} /></p>`);
 function printBook() {
   const h = document.documentElement;
   const old = h.getAttribute("data-theme");
@@ -664,7 +665,7 @@ function YearBookPage({ data, rep, go }) {
       ${[...book.overview, ...book.step].map((x, i) => html`<${Paras} key=${i} text=${x} />`)}
     <//></section>
     <section><h2>关键节点</h2><${Card}>
-      ${book.nodes.map((n, i) => html`<div className="full-theme" key=${i}><p className="cap">${n.range}</p><p className="ft-deep">${n.text}</p></div>`)}
+      ${book.nodes.map((n, i) => html`<div className="full-theme" key=${i}><p className="cap">${n.range}</p><p className="ft-deep"><${Rich} s=${n.text} /></p></div>`)}
     <//></section>
     ${book.months.map((m, i) => html`<${React.Fragment} key=${m.gz}>
       <section><h2>${m.gz}月</h2><${Card}><${MonthBody} rep=${rep} s=${m} /><//></section>
