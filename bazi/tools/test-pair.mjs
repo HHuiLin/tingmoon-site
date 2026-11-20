@@ -114,6 +114,7 @@ test("喜用互补按力量说人话，对调后方向跟着换", () => {
 // ---------------------------------------------------------------------------
 // 详细合盘（pairDetail）
 // ---------------------------------------------------------------------------
+import * as PAIR_ENGINE from "../engine/pair.js";
 import { pairDetail, pairPeek, pairChars, pairWeeks, weeksPeek, nayinOf, ganRel, zhiRel } from "../paid/pair-full.js";
 import { repOfChart } from "../engine/pair.js";
 
@@ -183,16 +184,16 @@ test("详细合盘：谁照顾谁、谁是谁都有答案，文字里没有分�
       for (const key of ["year", "month", "hour"]) {
         const s = r.sections.find((x) => x.key === key);
         if (!s || /没填出生时间/.test(s.paras[0])) continue;
-        assert.ok(s.paras.length >= 3, key);
+        assert.ok(s.paras.length >= 1, key);
+        assert.doesNotMatch(s.paras.join(""), /托着|定方向/, "照顾和拿主意的方向只在“谁照顾谁、谁拿主意”里讲");
         // 三柱的十神：两个方向各一段，写成“对你来说是某某”“对 TA 来说是某某”（素材审定前是原来的“对你是……对 TA 是……”）
         // 两个人看对方这一柱是同一个十神时，只写一段，另一个方向写“反过来，TA 看你也是同样的感觉”
         assert.match(s.paras.join(""), /对你(来说)?是.+(对 TA (来说)?是|反过来，TA 看你)/);
       }
       const mind = r.sections.find((s) => s.key === "mind");
       assert.ok(mind.paras.length >= 3 && /用过头/.test(mind.paras.join("")));
-      assert.ok(r.good.length >= 1 && r.rub.length >= 1);
+      assert.deepEqual([r.good, r.rub], [[], []], "合得来、容易卡住不放进付费全文，依据各归一节");
       assert.equal(r.tip, "");
-      assert.doesNotMatch([...r.good, ...r.rub].join(""), /你说方向之前|卡在哪|先说一个方向/);
       const all = [r.roles.care.text, r.roles.lead.text, ...r.roles.feel, ...r.roles.daily, ...r.sections.flatMap((s) => s.paras), ...r.good, ...r.rub, r.tip, ...r.luck.now];
       for (const s of all) assert.doesNotMatch(s, /\d+\s*分|不合适|离婚|分手|克夫|克妻|相克|大凶|undefined|null|NaN/, s);
       n++;
@@ -272,7 +273,7 @@ test("说对方的情况时，建议不写成自己的；照顾和推的建议�
   let directional = 0, taLines = 0;
   for (let i = 0; i < people.length; i++) for (const relation of relations) {
     const a = people[i], b = people[(i + 7) % people.length];
-    const d = pairDetail(a, b, relation), back = pairDetail(b, a, relation);
+    const d = pairMatch(a, b, relation), back = pairMatch(b, a, relation); // 免费引擎还在算合得来、容易卡住
     for (const s of d.rub) {
       if (!/TA 这边会先想一想|TA 常先动手|先落到 TA 这里|TA 要少靠/.test(s) || /你要少靠/.test(s)) continue;
       taLines++;
@@ -447,6 +448,18 @@ test("素材句式：同一组素材的结尾句开头不重复", () => {
   }
 });
 
+// 每一句只写情形或做法，不写第三种：做了会怎样（“会更顺”“让友谊更长久”）、
+// 这样算好（“这样的相处很公平”“是很好的底子”）、以后回头看（“过一段时间再看”）。不只查结尾，逐句查。
+const NO_RESULT = /会更|就会|才能|才会|反而|你会发现|会发现|更顺|更稳|更近|更省心|更周全|更完整|更长久|更牢|更有效|更有层次|更合理|更有默契|更好判断|更好配合|更好商量|比[^，。；]*更好|越来越|相处久了|久了会|回头看|回来看|回来读|过一段时间再看|留下了|这样的(相处|分工|小差别)|这份(主动|照顾|补位|体贴|帮忙|重视)|是很好的|很公平|很好的休息|状态很好|状态最好|会很投缘|会很舒服|会有收获|不错的结果|让[^，。；]{0,16}(更|有条理|保持|放心|安心|有温度|有回应|有落点|省心|不怕乱|被看见)/;
+test("合盘文字逐句检查：不写结果、不评价、不回头看", async () => {
+  const hits = Object.values(LAYERS).flatMap((l) => l.entries).filter((e) => e.id.startsWith("pair."))
+    .flatMap((e) => e.body.split(/(?<=[。！？])/).filter((x) => NO_RESULT.test(x)).map((x) => `${e.id}：${x}`));
+  const { readFileSync } = await import("node:fs");
+  const code = readFileSync(new URL("../paid/pair-full.js", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+  for (const [, str] of code.matchAll(/"([^"\n]*[\u4e00-\u9fff][^"\n]*)"/g)) if (NO_RESULT.test(str)) hits.push(`pair-full.js：${str}`);
+  assert.deepEqual(hits, []);
+});
+
 test("免费试读：每一句取到句号，不断在分号上", () => {
   let n = 0;
   for (let i = 0; i < 60; i++) {
@@ -462,4 +475,48 @@ test("免费试读：每一句取到句号，不断在分号上", () => {
     n++;
   }
   assert.ok(n > 40);
+});
+
+// 第三期（待审，用 preview 打开）：每个依据只在一处讲，用同一个标准
+test("第三期：谁照顾谁按真实原因写，五行按喜用写，场景的 {X} 和谁照顾谁、谁拿主意同方向", () => {
+  const { yongJi } = PAIR_ENGINE;
+  let n = 0;
+  for (let i = 0; i < people.length; i += 2) for (let j = 1; j < people.length; j += 7) for (const { value } of PAIR_RELATIONS) {
+    if (i === j) continue;
+    const d = pairDetail(people[i], people[j], value, { a: {}, b: {}, preview: true });
+    const care = d.roles.care.text;
+    assert.doesNotMatch(care, /可能|[{}]|undefined/, care);
+    // 方向：照顾得多的一方写在第一句里
+    const first = care.split("。")[0];
+    if (d.roles.care.who.startsWith("a") && !/日支/.test(first)) assert.match(care, /由你来做|你的命盘根基|TA 的命盘喜|你照应 TA/, care);
+    if (["b", "b?"].includes(d.roles.care.who) && !/日支/.test(first)) assert.match(care, /由 TA 来做|TA 的命盘根基|你的命盘喜|TA 照应你/, care);
+    if (d.roles.care.who === "both") assert.match(care, /互相照应|没有固定的方向/, care);
+    // 五行：说 TA 有你喜的，那一行一定在你的喜用里；说你不喜的，一定不在
+    const mine = yongJi(people[i]);
+    const wxTail = d.wuxingNotes.map((s) => s.split("。").slice(1).join("。").replace(/你|TA ?/g, "")).filter(Boolean);
+    assert.equal(new Set(wxTail).size, wxTail.length, "五行两个方向的情形句不换主语重复");
+    for (const s of d.wuxingNotes) {
+      assert.doesNotMatch(s, /[{}]|少，TA 的|补上/, s);
+      const m = s.match(/^你的命盘(不)?喜(.)/);
+      if (m && mine) assert.equal(mine.yong.includes(m[2]), !m[1], s);
+    }
+    // 你们各是什么样：最后最多一句“最主要的一处”，生、管的方向和谁照顾谁、谁拿主意一致
+    const look = d.sections.find((x) => x.key === "look").paras;
+    assert.ok(look.length <= 2, look.join("\n"));
+    const point = look[1] || "";
+    assert.doesNotMatch(point, /[{}]|可能/, point);
+    const m = point.match(/^(你|TA) ?的.(生|管着)/);
+    if (m) {
+      const who = m[2] === "生" ? d.roles.care.who : d.roles.lead.who;
+      assert.equal(m[1] === "你", who === "a" || who === "a?", point);
+    }
+    // 场景里做得多的一方和上面的结论一致
+    const more = (who) => (who === "b" || who === "b?" ? "TA" : "你");
+    for (const sc of d.scenes) {
+      const t = sc.paras.join("");
+      if (d.type === "care" && /多照顾/.test(t)) assert.ok(t.startsWith(more(d.roles.care.who)) || t.includes(`${more(d.roles.care.who)}多照顾`), t);
+    }
+    n++;
+  }
+  assert.ok(n > 100);
 });

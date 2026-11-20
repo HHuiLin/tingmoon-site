@@ -33,6 +33,12 @@ import pairZhi from "./pair-zhi.json" with { type: "json" };
 import pairCare from "./pair-care.json" with { type: "json" };
 import pairLuck from "./pair-luck.json" with { type: "json" };
 import pairScene2 from "./pair-scene2.json" with { type: "json" };
+// 第三期（2026-11-20，待审）：谁照顾谁按真实原因取文字，pair.care2.core.<sheng|yin|bu|qiang>、pair.care2.scene.<原因>.<关系>、
+// pair.care2.none|mutual(.<关系>)、pair.care2.why.<原因>、pair.care2.light（{X} 是照顾得多的一方，其余花括号由代码按命盘填）；
+// 五行改用喜用来算，pair.wx2.yong.<五行>（{A} 喜这一行，{B} 有）、pair.wx2.ji.<五行>（{A} 不喜，{B} 很足）；
+// pair.point.<he|chong|same|sheng|guan>：“你们各是什么样”最后一句，这一对最主要的一处（{X} 是生的、管的那一方）；
+// pair.rizhu2.<天干><天干>：日主搭配新版，不写难处和建议（{X} 是天干排前面那位）。
+import pairReason from "./pair-reason.json" with { type: "json" };
 
 const cell = (rep, key) => rep.table.find((t) => t.key === key);
 const known = (t) => t && !t.unknown;
@@ -220,6 +226,8 @@ export const LAYERS = {
   pairCare: { title: "合盘 · 分工和五行", entries: pairCare, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairCare) },
   pairLuck: { title: "合盘 · 大运和流年", entries: pairLuck, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairLuck) },
   pairScene2: { title: "合盘 · 相处场景（后两个）", entries: pairScene2, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairScene2) },
+  // 第三期：2026-11-20 审定，105 条 ok 都是 true，release 已打开。线上用这一层替代 pair.care、pair.wx、pair.rizhu 的对应文字
+  pairReason: { title: "合盘 · 照顾的原因、喜用五行和日主新版", entries: pairReason, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairReason) },
   rizhu: {
     title: "60 日柱", entries: rizhu, release: true,
     pick: (rep) => { const d = cell(rep, "day"); return { 日柱: [`rizhu.${d.gan}${d.zhi}`] }; },

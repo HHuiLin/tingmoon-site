@@ -291,7 +291,6 @@ function PairGods({ d, tn }) {
   </div>`;
 }
 
-const RichList = ({ items, nm }) => items.map((s) => html`<p key=${s}><${Rich} s=${nm(s)} /></p>`);
 
 function PairReading({ d, nm }) {
   return html`<div className="pm-sec">
@@ -328,13 +327,6 @@ function PairBasis({ d, nm }) {
       <h4>${title}</h4>
       <ul className="pm-basis">${items.map((x) => html`<li key=${x}><${Rich} s=${nm(x)} /></li>`)}</ul>
     </div>`)}
-  </div>`;
-}
-
-function PairGoodRub({ d, nm }) {
-  return html`<div className="pm-sec cf">
-    <div className="cf-block"><h3>合得来的地方</h3><${RichList} items=${d.good} nm=${nm} /></div>
-    <div className="cf-block"><h3>容易卡住的地方</h3><${RichList} items=${d.rub} nm=${nm} /></div>
   </div>`;
 }
 
@@ -441,7 +433,6 @@ function PairFull({ d, tn, nm }) {
     <${PairReading} d=${d} nm=${nm} />
     <${PairScenes} d=${d} nm=${nm} />
     <${PairWuxingNotes} d=${d} nm=${nm} />
-    <${PairGoodRub} d=${d} nm=${nm} />
     <${PairLuckNow} d=${d} nm=${nm} />
     <${Basis} label="对照表"><div onClick=${(e) => e.stopPropagation()}>
       <${PairOverview} d=${d} tn=${tn} nm=${nm} />
