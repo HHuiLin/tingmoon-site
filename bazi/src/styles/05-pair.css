@@ -1,5 +1,5 @@
 /* 双人匹配度：结果开头一行搭配名，朱色衬线，和“今天”同一种分量 */
-.back-link { display: inline-block; margin-bottom: 14px; color: var(--copper); text-decoration: none; font-size: .92rem; }
+.back-link { display: inline-block; margin-bottom: 14px; color: var(--copper); text-decoration: none; font-size: .9rem; }
 .back-link:hover { opacity: .8; }
 .pm-head { position: relative; }
 /* 合盘：各块是一张浅色卡，里面的对比表都用细线分行，不用深色块 */
@@ -8,7 +8,7 @@
 .pm-mode:hover { border-color: color-mix(in srgb, var(--copper) 50%, var(--line)); }
 .pm-mode[aria-pressed="true"] { border-color: var(--copper); background: var(--copper-soft); }
 .pm-mode:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
-.pm-mode-t { font-family: var(--serif); font-weight: 700; }
+.pm-mode-t { font-family: var(--serif); font-weight: 500; }
 @media (max-width: 420px) { .pm-modes { grid-template-columns: 1fr; } }
 .pm-invite { margin-top: 18px; padding: 18px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
 .pm-invite .pm-name { margin-bottom: 4px; }
@@ -24,7 +24,7 @@
 .pm-li-row { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); }
 .pm-li-row:last-child { border-bottom: 1px solid var(--line); }
 .pm-li-row .pm-li { flex: 1; min-width: 0; border: 0; }
-.pm-li-x { flex: none; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--ink-3); font: inherit; font-size: .84rem; cursor: pointer; }
+.pm-li-x { flex: none; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--ink-3); font: inherit; font-size: .9rem; cursor: pointer; }
 .pm-li-x:hover { color: var(--copper); }
 .pm-li-x:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 /* 节标题、小标题的字号和颜色在 01-layout.css 的“标题层级”，这里只管间距：离上一节远、离自己的正文近 */
@@ -37,31 +37,31 @@
 .pm-note { margin-top: 8px; color: var(--ink-2); }
 .pm-who { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .pm-card { padding: 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
-.pm-card-n { font-size: .85rem; color: var(--ink-3); }
-.pm-card-gz { font-family: var(--serif); font-size: 1.9rem; font-weight: 700; letter-spacing: .15em; line-height: 1.4; }
+.pm-card-n { font-size: .9rem; color: var(--ink-3); }
+.pm-card-gz { font-family: var(--serif); font-size: 1.9rem; font-weight: 500; letter-spacing: .15em; line-height: 1.4; }
 .pm-roles { display: grid; gap: 12px; }
 .pm-role { padding: 14px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
-.pm-role-k { font-size: .85rem; color: var(--ink-3); display: flex; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+.pm-role-k { font-size: .9rem; color: var(--ink-3); display: flex; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
 .pm-role-who { color: var(--copper); font-weight: 600; }
 .pm-feel { margin: 12px 0 0; padding-left: 1.2em; color: var(--ink-2); }
 .pm-feel li { margin-top: 4px; }
 /* 两张命盘 */
 .pm-charts { display: grid; gap: 12px; }
 .pm-chart { padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
-.pm-chart-h { font-family: var(--serif); font-weight: 700; margin-bottom: 4px; }
+.pm-chart-h { font-family: var(--serif); font-weight: 500; margin-bottom: 4px; }
 .pm-ct { display: grid; grid-template-columns: 3.6rem repeat(4, 1fr); text-align: center; align-items: stretch; font-size: .9rem; }
 .pm-ct > span { padding: 4px 0; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
 .pm-ct > .pm-ch { border-top: 0; font-size: .8rem; color: var(--ink-3); }
-.pm-ct > .pm-k, .pm-tr > .pm-k { text-align: left; justify-content: flex-start;font-size: .82rem; color: var(--ink-3); }
-.pm-gz { font-family: var(--serif); font-size: 1.15rem; font-weight: 700; }
+.pm-ct > .pm-k, .pm-tr > .pm-k { text-align: left; justify-content: flex-start;font-size: .8rem; color: var(--ink-3); }
+.pm-gz { font-family: var(--serif); font-size: 1.15rem; font-weight: 500; }
 /* 综合对比、四柱对比：一行一项，左你、中间关系、右 TA */
 .pm-table { border-top: 1px solid var(--line); margin-top: 8px; }
 .pm-tr { display: grid; grid-template-columns: 4.2rem 1fr 3rem 1fr; align-items: center; text-align: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
-.pm-th { color: var(--ink-3); font-size: .85rem; padding: 6px 0; }
+.pm-th { color: var(--ink-3); font-size: .9rem; padding: 6px 0; }
 .pm-pillars .pm-tr { grid-template-columns: 3.4rem repeat(4, 1fr); }
-.pm-v { font-family: var(--serif); font-weight: 600; }
+.pm-v { font-family: var(--serif); font-weight: 500; }
 .pm-tr > .pm-rel { display: flex; justify-content: center; }
-.pm-pair { display: inline-flex; align-items: center; justify-content: center; gap: 3px; font-family: var(--serif); font-weight: 700; font-size: 1.15rem; }
+.pm-pair { display: inline-flex; align-items: center; justify-content: center; gap: 3px; font-family: var(--serif); font-weight: 500; font-size: 1.15rem; }
 .rel { font: inherit; font-size: .72rem; line-height: 1; padding: 4px 7px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); cursor: pointer; white-space: nowrap; font-family: var(--sans); font-weight: 500; }
 .rel:hover, .rel:focus-visible, .rel.ant-popover-open { border-color: var(--copper); color: var(--copper); outline: none; }
 .rel-he { background: var(--copper-soft); color: var(--copper); border-color: color-mix(in srgb, var(--copper) 40%, var(--line)); }
@@ -72,9 +72,9 @@
 @media (max-width: 420px) { .pm-pair { gap: 1px; font-size: 1rem; } .rel { padding: 3px 5px; font-size: .68rem; } .pm-tr { grid-template-columns: 3.4rem 1fr 2.6rem 1fr; } }
 /* 五行、十神对比条：中间是名字，左你右 TA，条的长度按占比 */
 .pm-bars { margin-top: 8px; }
-.pm-bh { display: grid; grid-template-columns: 1fr 1fr; color: var(--ink-3); font-size: .85rem; padding-bottom: 4px; }
+.pm-bh { display: grid; grid-template-columns: 1fr 1fr; color: var(--ink-3); font-size: .9rem; padding-bottom: 4px; }
 .pm-bh span:last-child { text-align: right; }
-.pm-bar { display: grid; grid-template-columns: 3.6rem 1fr 2.8rem 1fr 3.6rem; align-items: center; gap: 4px; padding: 5px 0; font-size: .85rem; }
+.pm-bar { display: grid; grid-template-columns: 3.6rem 1fr 2.8rem 1fr 3.6rem; align-items: center; gap: 4px; padding: 5px 0; font-size: .9rem; }
 .pm-n { display: flex; flex-direction: column; line-height: 1.25; }
 .pm-n.r { text-align: right; align-items: flex-end; }
 .pm-track { height: 10px; border-radius: 999px; background: var(--copper-soft); display: flex; overflow: hidden; }
@@ -86,8 +86,8 @@
 /* 大运对照：两行，每步一小格，现在走的那步亮着 */
 .pm-luck { margin-top: 10px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .pm-lrow { display: flex; gap: 6px; margin-bottom: 8px; min-width: max-content; align-items: stretch; }
-.pm-lk { width: 3rem; flex: none; display: flex; align-items: center; font-size: .85rem; color: var(--ink-3); }
-.pm-ls { display: flex; flex-direction: column; align-items: center; min-width: 3.6rem; padding: 6px 4px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); line-height: 1.35; }
+.pm-lk { width: 3rem; flex: none; display: flex; align-items: center; font-size: .9rem; color: var(--ink-3); }
+.pm-ls { display: flex; flex-direction: column; align-items: center; min-width: 3.6rem; padding: 6px 4px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); line-height: 1.35; }
 .pm-ls small { font-size: .68rem; color: var(--ink-3); }
 .pm-ls.now { border-color: var(--copper); background: var(--copper-soft); }
 .near-seven { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 12px; }
@@ -95,10 +95,10 @@
 .near-mark { width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; border: 1.5px solid var(--ink-3); }
 .near-mark.good { background: var(--wood); border-color: var(--wood); }
 .near-mark.rough { width: 12px; height: 2px; margin: 8px 0 3px; border: 0; border-radius: 1px; background: var(--fire); }
-.near-day { margin-top: 10px; font-size: .92rem; line-height: 1.7; }
+.near-day { margin-top: 10px; font-size: .9rem; line-height: 1.7; }
 .near-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-.near-two > div { padding: 10px 12px; border-radius: 8px; background: var(--paper); border: 1px solid var(--line); }
-.near-two h4 { margin: 0 0 4px; font-family: var(--sans); font-size: .85rem; font-weight: 600; letter-spacing: .06em; color: var(--ink-3); } /* 小框里的标签，不是小标题 */
+.near-two > div { padding: 10px 12px; border-radius: 10px; background: var(--paper); border: 1px solid var(--line); }
+.near-two h4 { margin: 0 0 4px; font-family: var(--sans); font-size: .9rem; font-weight: 600; letter-spacing: .06em; color: var(--ink-3); } /* 小框里的标签，不是小标题 */
 .near-two ul { margin: 0; padding-left: 1.1em; }
 .near-two li { margin-top: 4px; font-size: .9rem; line-height: 1.6; }
 @media (max-width: 599px) { .near-two { grid-template-columns: 1fr; } }

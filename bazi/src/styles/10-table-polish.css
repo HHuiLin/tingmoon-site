@@ -13,7 +13,7 @@
 .pm-table { border-top: 1px solid var(--line); }
 .pm-tr:last-child { border-bottom: 1px solid var(--line); }
 .pm-th { padding: 8px 0; }
-.pm-tr > .pm-k { text-align: left; font-size: .82rem; color: var(--ink-3); }
+.pm-tr > .pm-k { text-align: left; font-size: .8rem; color: var(--ink-3); }
 
 /* 对比条：表头下一条细线，其余不动 */
 .pm-bh { padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }

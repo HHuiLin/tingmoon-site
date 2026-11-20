@@ -23,7 +23,7 @@
 .ci-find input:focus-visible { outline: 2px solid var(--copper); outline-offset: 1px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .ci { margin: 4px 0 0; }
-.ci dt { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line-soft); font-family: var(--serif); font-size: 1.1rem; font-weight: 700; color: var(--ink); scroll-margin-top: calc(var(--bar-h) + 72px); }
+.ci dt { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line-soft); font-family: var(--serif); font-size: 1.1rem; font-weight: 500; color: var(--ink); scroll-margin-top: calc(var(--bar-h) + 72px); }
 .ci dt:first-child { margin-top: 0; padding-top: 4px; border-top: 0; }
 .ci dt.hit { color: var(--copper); }
 .ci dd { margin: 6px 0 0; line-height: 1.8; color: var(--ink-2); }

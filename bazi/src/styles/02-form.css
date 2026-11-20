@@ -16,11 +16,11 @@
 
 /* 手机式选择行 + 底部滚轮弹层：点一行，从底部升起滚轮，取消/完成 */
 .pick-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 8px 14px;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 4px; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  background: var(--surface); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .pick-row:hover, .pick-row:focus-visible { border-color: var(--copper); outline: none; }
 .pick-row .ph { color: var(--ink-3); }
 .pick-row .chev { color: var(--ink-3); flex: none; font-size: .9rem; }
-.pick-sub { display: block; font-size: .78rem; color: var(--ink-3); line-height: 1.4; }
+.pick-sub { display: block; font-size: .8rem; color: var(--ink-3); line-height: 1.4; }
 .sheet-mask { position: fixed; inset: 0; z-index: 1000; background: rgba(20, 24, 22, .45); display: flex; align-items: flex-end; justify-content: center;
   animation: mask-in .18s ease-out; }
 .sheet { width: 100%; max-width: 520px; max-height: 88vh; display: flex; flex-direction: column; background: var(--surface); color: var(--ink);
@@ -35,13 +35,13 @@
 /* 电脑上不从底部升起，改成屏幕中间的小窗 */
 @media (min-width: 768px) {
   .sheet-mask { align-items: center; padding: 24px; }
-  .sheet { max-width: 440px; border-radius: 12px; box-shadow: 0 18px 48px rgba(20, 24, 22, .18); }
+  .sheet { max-width: 440px; border-radius: 10px; box-shadow: 0 18px 48px rgba(20, 24, 22, .18); }
 }
 @media (prefers-reduced-motion: reduce) { .sheet-mask, .sheet, .sheet-mask.leaving, .sheet-mask.leaving .sheet { animation: none; } }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px; border-bottom: 1px solid var(--line); }
-.sheet-head .t { font-size: .88rem; color: var(--ink-3); }
+.sheet-head .t { font-size: .9rem; color: var(--ink-3); }
 .sheet-btn { min-width: 64px; min-height: 44px; border: 0; background: none; font: inherit; font-size: .95rem; color: var(--ink-3); cursor: pointer; }
-.sheet-btn.ok { color: var(--copper); font-weight: 700; }
+.sheet-btn.ok { color: var(--copper); font-weight: 600; }
 .sheet-btn.back { color: var(--ink); font-weight: 600; }
 /* 一段一段排，段与段之间才能换行。点跟在前一段后面，换行不会以点开头。
    正文那套自动分词、标点悬挂会让这一行时好时坏，这里关掉。地名可以再折，日期和钟点不从中间断开。 */
@@ -62,7 +62,7 @@
 .wheel:focus { outline: none; }
 .wheel:focus-visible { outline: 2px solid var(--copper); outline-offset: -2px; }
 .wheel.dragging, .wheel.dragging .wheel-item { cursor: grabbing; }
-.wheel-hl { position: absolute; z-index: 0; left: 2px; right: 2px; top: 50%; height: 40px; margin-top: -20px; border-radius: 8px;
+.wheel-hl { position: absolute; z-index: 0; left: 2px; right: 2px; top: 50%; height: 40px; margin-top: -20px; border-radius: 10px;
   background: color-mix(in srgb, var(--ink) 8%, transparent); pointer-events: none; }
 .wheel-stage { position: absolute; inset: 0; z-index: 1; transform-style: preserve-3d; pointer-events: none; }
 .wheel-item { position: absolute; left: 0; right: 0; top: 50%; height: 40px; margin-top: -20px; line-height: 40px; text-align: center;
@@ -78,14 +78,14 @@
 .hit:hover, .hit:focus-visible { background: var(--copper-soft); outline: none; }
 .sheet-note { font-size: .8rem; color: var(--ink-3); margin-top: 10px; line-height: 1.6; }
 .custom-grid { display: grid; gap: 12px; padding-top: 4px; }
-.custom-grid label { display: grid; gap: 4px; font-size: .86rem; color: var(--ink-2); }
+.custom-grid label { display: grid; gap: 4px; font-size: .9rem; color: var(--ink-2); }
 
 /* 海外出生：勾上后展开的时区、夏令时，用左侧细线和上面的字段区分 */
 .abroad { border-left: 2px solid var(--copper-soft); padding-left: 14px; margin-bottom: 4px; }
 
 /* 示例提示：浅底细边，和“看依据”同一个语气，不做成警告色块 */
 .sample-note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 4px 0 18px; padding: 12px 14px;
-  background: var(--surface); border: 1px dashed var(--copper); border: 1px dashed color-mix(in srgb, var(--copper) 45%, transparent); border-radius: 4px; font-size: .9rem; color: var(--ink-2); }
+  background: var(--surface); border: 1px dashed var(--copper); border: 1px dashed color-mix(in srgb, var(--copper) 45%, transparent); border-radius: 6px; font-size: .9rem; color: var(--ink-2); }
 .sample-note p { flex: 1 1 16rem; }
 /* 电脑上表单就在左边，不需要“填我的生日”这个跳转 */
 @media (min-width: 1024px) { .sample-go { display: none; } }
@@ -93,7 +93,7 @@
 /* 一句话总结：纸面上的一张笺，右上角压一个很淡的日主大字 */
 .summary { position: relative; overflow: hidden; margin: 0 0 22px; padding: 22px 22px 20px;
   background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
-.sum-seal { position: absolute; right: -6px; top: -26px; font-family: var(--serif); font-weight: 900; font-size: 9.5rem;
+.sum-seal { position: absolute; right: -6px; top: -26px; font-family: var(--serif); font-weight: 500; font-size: 9.5rem;
   line-height: 1; color: var(--copper); opacity: .3; pointer-events: none; user-select: none; } /* 朱：山水是灰墨，字靠颜色分开，不用去动山水 */
 /* 卡片背景的山水：和解锁块那幅不同，靠右下，左边淡出；压得很淡，字都在它上面 */
 .sum-ss { position: absolute; right: 0; bottom: 0; width: 74%; height: 100%; background: var(--ink-2); opacity: .2; pointer-events: none; }
@@ -103,13 +103,13 @@
   .sum-seal { font-size: 6rem; top: -10px; right: -8px; opacity: .14; }
   .sum-title { margin-bottom: 10px; }
 }
-.sum-me { position: relative; font-size: .92rem; color: var(--ink-2); letter-spacing: .04em; }
-.sum-me b { font-family: var(--serif); font-weight: 900; font-size: 1.15rem; margin: 0 2px; }
-.sum-title { position: relative; font-family: var(--serif); font-weight: 900; color: var(--ink);
+.sum-me { position: relative; font-size: .9rem; color: var(--ink-2); letter-spacing: .04em; }
+.sum-me b { font-family: var(--serif); font-weight: 500; font-size: 1.15rem; margin: 0 2px; }
+.sum-title { position: relative; font-family: var(--serif); font-weight: 500; color: var(--ink);
   font-size: clamp(1.35rem, 4.6vw, 1.75rem); line-height: 1.35; margin: 6px 0 16px; scroll-margin-top: calc(var(--bar-h) + 16px); }
 .sum-row { position: relative; display: flex; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; }
-.sum-k { font-size: .84rem; color: var(--ink-3); letter-spacing: .12em; flex: none; }
-.sum-geju { font-family: var(--serif); font-weight: 700; font-size: 1.1rem; color: var(--copper); letter-spacing: .04em; }
+.sum-k { font-size: .9rem; color: var(--ink-3); letter-spacing: .12em; flex: none; }
+.sum-geju { font-family: var(--serif); font-weight: 500; font-size: 1.1rem; color: var(--copper); letter-spacing: .04em; }
 .sum-geju i { font-style: normal; margin: 0 6px; opacity: .6; }
 .sum-day { position: relative; margin-bottom: 14px; color: var(--ink); line-height: 1.85; }
 .sum-text { position: relative; margin-top: 8px; color: var(--ink-2); line-height: 1.85; }
@@ -118,6 +118,6 @@
 .sum-outer { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); align-items: center; }
 .sum-tags { display: flex; flex-wrap: wrap; gap: 8px; }
 .term.tag { border: 1px solid var(--line); border: 1px solid color-mix(in srgb, var(--copper) 35%, var(--line)); border-radius: 999px;
-  padding: 3px 14px; font-size: .88rem; color: var(--copper); font-family: var(--serif); font-weight: 600; letter-spacing: .06em; }
+  padding: 3px 14px; font-size: .9rem; color: var(--copper); font-family: var(--serif); font-weight: 500; letter-spacing: .06em; }
 .term.tag:hover, .term.tag:focus-visible, .term.tag.ant-popover-open { background: var(--copper-soft); }
 
