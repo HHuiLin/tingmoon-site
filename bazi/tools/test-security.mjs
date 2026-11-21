@@ -23,11 +23,11 @@ globalThis.fetch = async (url, init) => {
   return realFetch(url, init);
 };
 console.error = () => {};
-const env = { DB, ACCOUNT_OPEN: "1", LEGACY_PACKS: "1", RESEND_API_KEY: "test-key", MAIL_FROM: "白话命书 <noreply@mail.tingmoon.com>", ADMIN_TOKEN: "test-admin-token", NOTIFY_EMAIL: "owner@example.test", ALIPAY_QR: "share/alipay-qr.png", DAILY_MAIL_MAX: "100000" };
+const env = { DB, ACCOUNT_OPEN: "1", LEGACY_PACKS: "1", RESEND_API_KEY: "test-key", MAIL_FROM: "白话命书 <noreply@mail.linyii.xin>", ADMIN_TOKEN: "test-admin-token", NOTIFY_EMAIL: "owner@example.test", ALIPAY_QR: "share/alipay-qr.png", DAILY_MAIL_MAX: "100000" };
 
-const BASE = "https://bazi.tingmoon.com";
+const BASE = "https://bazi.linyii.xin";
 const send = (fn, path, params, { body, cookie, ip, origin, auth, type = "application/json", raw, e = env } = {}) => {
-  const headers = { ...(type ? { "content-type": type } : {}), ...(cookie ? { cookie } : {}), ...(ip ? { "eo-connecting-ip": ip } : {}), ...(origin ? { origin } : {}), ...(auth ? { authorization: `Bearer ${auth}` } : {}) };
+  const headers = { ...(type ? { "content-type": type } : {}), ...(cookie ? { cookie } : {}), ...(ip ? { "x-tm-client-ip": ip } : {}), ...(origin ? { origin } : {}), ...(auth ? { authorization: `Bearer ${auth}` } : {}) };
   const init = body === undefined && raw === undefined ? { headers } : { method: "POST", headers, body: raw ?? JSON.stringify(body) };
   return fn({ request: new Request(`${BASE}${path}`, init), env: e, params });
 };
@@ -138,31 +138,31 @@ ok("邮箱里带引号被拒", (await hit("send-code", { email: "a'--@x.test", p
 ok("登录时 SQL 注入无效", (await hit("login", { email: "' OR 1=1 --@x.test", password: "' OR '1'='1" }, { ip: ipOf() })).status !== 200);
 ok("订单号 SQL 注入无效，表还在", (await hit("admin-order", { orderId: "TM' OR 1=1 --" }, { auth: env.ADMIN_TOKEN })).json.order === null && !!(await DB.prepare("SELECT COUNT(*) AS n FROM orders").first()));
 ok("别的网站的页面发请求被拒", (await hit("login", { email: "buyer@example.test", password: "good-password-1" }, { origin: "https://evil.example", ip: ipOf() })).status === 403);
-ok("别的网站不能替人下单", (await hit("order", { pack: "one" }, { cookie: back.cookie, origin: "https://tingmoon.com.evil.example" })).status === 403);
+ok("别的网站不能替人下单", (await hit("order", { pack: "one" }, { cookie: back.cookie, origin: "https://linyii.xin.evil.example" })).status === 403);
 ok("自己网站的页面正常", (await hit("order", { pack: "one" }, { cookie: back.cookie, origin: BASE })).status === 200);
 ok("不是 JSON 的提交被拒（挡表单跨站）", (await send(onRequest, "/api/account/login", { action: "login" }, { type: "application/x-www-form-urlencoded", raw: "email=a" })).status === 415);
 ok("超长内容被拒", (await send(onRequest, "/api/account/login", { action: "login" }, { raw: JSON.stringify({ email: "a".repeat(5000) }) })).status === 413);
 ok("坏 JSON 不会崩", (await send(onRequest, "/api/account/login", { action: "login" }, { raw: "{bad" })).status === 400);
 ok("伪造的登录 cookie 无效", (await hit("me", undefined, { cookie: "tm_session=" + "a".repeat(64) })).json.user === null);
-// ---- 全站统一登录：凭证全站通用、只放行 tingmoon.com 的跨站调用 ----
+// ---- 全站统一登录：凭证全站通用、只放行 linyii.xin 的跨站调用 ----
 {
-  const e2 = { ...env, COOKIE_DOMAIN: ".tingmoon.com" };
+  const e2 = { ...env, COOKIE_DOMAIN: ".linyii.xin" };
   const em = `tong${Date.now()}@example.com`;
   const sc0 = await send(onRequest, "/api/account/send-code", { action: "send-code" }, { body: { email: em, purpose: "register" }, ip: "9.9.9.1", e: e2 });
   const row = await DB.prepare("SELECT 1 FROM email_codes WHERE email = ?").bind(em).first();
   ok("全站凭证：发码成功，有记录", sc0.status === 200 && !!row);
-  const rs = await send(onRequest, "/api/account/logout", { action: "logout" }, { body: {}, ip: "9.9.9.2", e: e2, origin: "https://tingmoon.com" });
+  const rs = await send(onRequest, "/api/account/logout", { action: "logout" }, { body: {}, ip: "9.9.9.2", e: e2, origin: "https://linyii.xin" });
   const sc = rs.headers.get("set-cookie") || "";
-  ok("凭证叫 tm_session、Path=/、Domain=.tingmoon.com、HttpOnly、Secure、SameSite=Lax", /^tm_session=/.test(sc) && sc.includes("Path=/;") && sc.includes("Domain=.tingmoon.com") && sc.includes("HttpOnly") && sc.includes("Secure") && sc.includes("SameSite=Lax"));
-  ok("主站页面跨站调用：回 Allow-Origin 为它本身并允许带凭证", rs.headers.get("access-control-allow-origin") === "https://tingmoon.com" && rs.headers.get("access-control-allow-credentials") === "true" && /Origin/.test(rs.headers.get("vary") || ""));
-  const rb = await send(onRequest, "/api/account/me", { action: "me" }, { ip: "9.9.9.3", e: e2, origin: "https://bazi.tingmoon.com" });
-  ok("八字站页面也放行", rb.headers.get("access-control-allow-origin") === "https://bazi.tingmoon.com");
-  for (const bad of ["https://evil.example", "https://tingmoon.com.evil.example", "http://tingmoon.com", "https://eviltingmoon.com", "http://localhost:8793", "null"]) {
+  ok("凭证叫 tm_session、Path=/、Domain=.linyii.xin、HttpOnly、Secure、SameSite=Lax", /^tm_session=/.test(sc) && sc.includes("Path=/;") && sc.includes("Domain=.linyii.xin") && sc.includes("HttpOnly") && sc.includes("Secure") && sc.includes("SameSite=Lax"));
+  ok("主站页面跨站调用：回 Allow-Origin 为它本身并允许带凭证", rs.headers.get("access-control-allow-origin") === "https://linyii.xin" && rs.headers.get("access-control-allow-credentials") === "true" && /Origin/.test(rs.headers.get("vary") || ""));
+  const rb = await send(onRequest, "/api/account/me", { action: "me" }, { ip: "9.9.9.3", e: e2, origin: "https://bazi.linyii.xin" });
+  ok("八字站页面也放行", rb.headers.get("access-control-allow-origin") === "https://bazi.linyii.xin");
+  for (const bad of ["https://evil.example", "https://linyii.xin.evil.example", "http://linyii.xin", "https://evillinyii.xin", "http://localhost:8793", "null"]) {
     const rx = await send(onRequest, "/api/account/me", { action: "me" }, { ip: "9.9.9.4", e: e2, origin: bad });
     ok(`别的来源不给跨站头：${bad}`, !rx.headers.get("access-control-allow-origin"));
   }
-  const pre = await onRequest({ request: new Request(`${BASE}/api/account/login`, { method: "OPTIONS", headers: { origin: "https://tingmoon.com", "access-control-request-method": "POST" } }), env: e2, params: { action: "login" } });
-  ok("预检：tingmoon.com 通过", pre.status === 204 && pre.headers.get("access-control-allow-origin") === "https://tingmoon.com");
+  const pre = await onRequest({ request: new Request(`${BASE}/api/account/login`, { method: "OPTIONS", headers: { origin: "https://linyii.xin", "access-control-request-method": "POST" } }), env: e2, params: { action: "login" } });
+  ok("预检：linyii.xin 通过", pre.status === 204 && pre.headers.get("access-control-allow-origin") === "https://linyii.xin");
   const pre2 = await onRequest({ request: new Request(`${BASE}/api/account/login`, { method: "OPTIONS", headers: { origin: "https://evil.example" } }), env: e2, params: { action: "login" } });
   ok("预检：别的来源被拒", pre2.status === 403 && !pre2.headers.get("access-control-allow-origin"));
   const loc = await send(onRequest, "/api/account/me", { action: "me" }, { ip: "9.9.9.5", e: { ...e2, MAIL_DEV: "1" }, origin: "http://localhost:8793" });
@@ -206,7 +206,7 @@ await signup("x@gmail.com", farmCode); await signup("x+1@gmail.com", farmCode); 
 ok("同一邮箱变着花样刷邀请，只算 1 位", (await hit("me", undefined, { cookie: farm.cookie })).json.user.invite.total === 1);
 ok("邀请不够不能换额度", (await hit("invite-redeem", {}, { cookie: farm.cookie })).status === 409);
 
-log("\n== 七、绕过 EdgeOne 直连 ==");
+log("\n== 七、绕过 ESA 直连 ==");
 const secretEnv = { ...env, ORIGIN_SECRET: "edge-secret-for-test" };
 const gate = async (headers = {}, e = secretEnv) => {
   let passed = false;
@@ -215,14 +215,15 @@ const gate = async (headers = {}, e = secretEnv) => {
 };
 const direct = await gate();
 ok("直连 pages.dev 不带秘密：被拒，碰不到数据库", !direct.passed && direct.status === 403 && direct.nocache === "no-store");
-ok("伪造 IP 头直连：被拒", !(await gate({ "eo-connecting-ip": "8.8.8.8", "x-tm-client-ip": "8.8.8.8" })).passed);
+ok("伪造 IP 头直连：被拒", !(await gate({ "x-tm-client-ip": "8.8.8.8" })).passed);
 for (const v of ["", "x", "edge-secret-for-tes", "edge-secret-for-testx", "EDGE-SECRET-FOR-TEST", "undefined", "null"]) {
   if ((await gate({ "x-tm-origin-secret": v })).passed) ok(`假秘密“${v}”居然通过`, false);
 }
 ok("各种假秘密都被拒", true);
-ok("EdgeOne 转来的（带对的秘密）放行", (await gate({ "x-tm-origin-secret": "edge-secret-for-test" })).passed);
+ok("ESA 转来的（带对的秘密）放行", (await gate({ "x-tm-origin-secret": "edge-secret-for-test" })).passed);
 ok("没配 ORIGIN_SECRET 时放行（本机、配好之前）", (await gate({}, env)).passed);
-ok("真实 IP 优先用 EdgeOne 设置的头", (() => { const h = new Request(BASE, { headers: { "x-tm-client-ip": "1.2.3.4", "eo-connecting-ip": "5.6.7.8", "cf-connecting-ip": "9.9.9.9" } }); return clientIp(h) === "1.2.3.4"; })());
+ok("真实 IP 优先用 ESA 写入的头", (() => { const h = new Request(BASE, { headers: { "x-tm-client-ip": "1.2.3.4", "cf-connecting-ip": "9.9.9.9" } }); return clientIp(h) === "1.2.3.4"; })());
+ok("不再认 EdgeOne 的 eo-connecting-ip（访客能自己带）", (() => { const h = new Request(BASE, { headers: { "eo-connecting-ip": "5.6.7.8", "cf-connecting-ip": "9.9.9.9" } }); return clientIp(h) === "9.9.9.9"; })());
 
 log("\n== 八、线上打包内容有没有泄密 ==");
 // 一起跑时 run-tests.mjs 已经先生成过 dist/（生成会重写 try.html，不能和读它的测试同时做）；单独跑这个文件时自己生成

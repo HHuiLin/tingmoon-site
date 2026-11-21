@@ -1,4 +1,4 @@
-# 白话命书（bazi.tingmoon.com）
+# 白话命书（bazi.linyii.xin）
 
 Cloudflare Pages：静态试算页 + `functions/` 服务端接口 + D1 数据库。这是 `tingmoon-site` 仓库里的 `bazi/` 目录，主站在上一级。动手前先读上一级的 `README.md`。
 

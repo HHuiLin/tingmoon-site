@@ -10,15 +10,15 @@
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="description" content="白话命书：填好出生信息，看你的命盘、五行和每 10 年的大运。用白话讲给你听。">
-<link rel="canonical" href="https://bazi.tingmoon.com/">
+<link rel="canonical" href="https://bazi.linyii.xin/">
 <!-- 分享卡片：链接发到微信、Telegram、微博、X 等地方时显示的标题、一句话和大图 -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="临听月">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:url" content="https://bazi.tingmoon.com/">
+<meta property="og:url" content="https://bazi.linyii.xin/">
 <meta property="og:title" content="白话命书 · 八字测算 · 临听月">
 <meta property="og:description" content="白话命书：填好出生信息，看你的命盘、五行和每 10 年的大运。用白话讲给你听。">
-<meta property="og:image" content="https://tingmoon.com/assets/share.jpg">
+<meta property="og:image" content="https://linyii.xin/assets/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="临听月：一滴墨在宣纸上洇开，旁边是“听”字和几圈涟漪">
@@ -26,7 +26,7 @@
 <!-- 微信抓链接时会把图裁成小方块，所以单独给一张方形图 -->
 <meta itemprop="name" content="白话命书 · 八字测算 · 临听月">
 <meta itemprop="description" content="白话命书：填好出生信息，看你的命盘、五行和每 10 年的大运。用白话讲给你听。">
-<meta itemprop="image" content="https://tingmoon.com/icon-512.png">
+<meta itemprop="image" content="https://linyii.xin/icon-512.png">
 <!-- 大脚本一进页面就开始下载（不用等解析到底部），Ant Design 最大、放最前 -->
 <link rel="preload" href="vendor/react-18.3.1.min.js" as="script">
 <link rel="preload" href="vendor/react-dom-18.3.1.min.js" as="script">
@@ -1635,8 +1635,8 @@ html:has(.page:not([hidden]) > .lb) .bar { background: var(--paper); }
 })();
 // 致谢不放在页面上，留给打开开发者工具的人看。MIT 版权声明和许可全文在 engine/tyme4ts.js 和 engine/bazi-core.js 开头（也打包在本页底部）
 console.info("白话命书 · 日历、节气、农历、干支、起运用开源项目 6tail/tyme4ts（MIT 协议），十神藏干等沿用 jinchenma94/bazi-skill（MIT 协议），另外补上了真太阳时和 1986–1991 年夏令时。界面动效照 beUI（starc007/ui-components，MIT 协议，Copyright (c) 2026 Saurabh Chauhan）。\n协议全文：/engine/tyme4ts.js 和 /engine/bazi-core.js 开头。");
-// 有人直接打开 Cloudflare 自带的 *.pages.dev 网址时，跳到正式网址（EdgeOne 从 pages.dev 回源，但浏览器里的网址不是它，不受影响）
-if (location.hostname.endsWith(".pages.dev")) location.replace("https://bazi.tingmoon.com" + location.pathname + location.search + location.hash);
+// 有人直接打开 Cloudflare 自带的 *.pages.dev 网址时，跳到正式网址（阿里云 ESA 从 pages.dev 回源，但浏览器里的网址不是它，不受影响）
+if (location.hostname.endsWith(".pages.dev")) location.replace("https://bazi.linyii.xin" + location.pathname + location.search + location.hash);
 // 兜底：15 秒还没画出页面（网络连不上组件库，或脚本出错），占位框停止呼吸，“正在加载”换成能看懂的提示
 setTimeout(function () {
   var p = document.querySelector("#root .loading");
@@ -2109,7 +2109,7 @@ const YQ_KEY = "bazi-invite";
   history.replaceState(null, "", u.pathname + u.search + u.hash);
 })();
 let myYq = null; // 登录后自己的邀请码，所有发出去的链接都带上它
-const siteLink = (hash = "") => "https://bazi.tingmoon.com/" + (myYq ? `?yq=${myYq}` : "") + hash;
+const siteLink = (hash = "") => "https://bazi.linyii.xin/" + (myYq ? `?yq=${myYq}` : "") + hash;
 const accountApi = async (action, body) => {
   // 断网时 fetch 抛出的是英文的 “Failed to fetch”，换成一句人话
   const res = await fetch("/api/account/" + action, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body || {}) })
@@ -2175,8 +2175,8 @@ async function chartKeyInBrowser(chart) {
 }
 
 // 顶部栏右边：没登录是“登录”，登录后是剩余额度，点开看额度和退出
-// 回主站：主站（tingmoon.com）和本站不同源，浏览器的换页动画用不了，所以和主站“往外走”的做法一样：先把这页淡成一张纸，再走
-const HOME = "https://tingmoon.com/";
+// 回主站：主站（linyii.xin）和本站不同源，浏览器的换页动画用不了，所以和主站“往外走”的做法一样：先把这页淡成一张纸，再走
+const HOME = "https://linyii.xin/";
 // 按浏览器“后退”回到这页时，把淡掉的样子恢复
 addEventListener("pageshow", (ev) => { if (ev.persisted) document.documentElement.classList.remove("lz-likai"); });
 function BackHome() {
@@ -5113,7 +5113,7 @@ function TodayText({ t }) {
     <p className="today-head"><b>今天</b><span>${t.date} · <${Gz} s=${t.gz} />日</span>${t.weather && html`<span className=${"wx wx-" + t.hits}>${t.weather}</span>`}</p>
     <p className="today-say">${t.note}</p>
     ${t.ask && html`<p className="sum-ask">${t.ask}</p>`}
-    <p className="today-links"><a className="back-link" href="https://tingmoon.com/yiyang.html#dangling-qu">颐养 · ${t.term}</a><a className="back-link" href=${"https://tingmoon.com/shufang.html#" + t.book.id}>书房 · ${t.book.name}</a></p>
+    <p className="today-links"><a className="back-link" href="https://linyii.xin/yiyang.html#dangling-qu">颐养 · ${t.term}</a><a className="back-link" href=${"https://linyii.xin/shufang.html#" + t.book.id}>书房 · ${t.book.name}</a></p>
   </section>`;
 }
 // only="text"：前 7 天的正文，放在性格卡后面。only="buy"：过了试用才出现的购买卡，放在今年旁边，不挡在四柱和五行中间。
@@ -5897,7 +5897,7 @@ const STEM_LINE = {
   甲: "站得直，也替人挡风", 乙: "看着柔软，其实很韧", 丙: "心热，照着身边的人", 丁: "不声不响，一直亮着", 戊: "话不多，靠得住",
   己: "把身边的人，照顾好", 庚: "说到做到，讲义气", 辛: "讲究，也经得起打磨", 壬: "心宽，走得远", 癸: "细心，懂人不说破",
 };
-const stemCards = () => [...GAN].map((gan) => ({ key: gan, label: `日主-${gan}`, gan, me: ganEl(gan), title: STEM_LINE[gan], url: "https://bazi.tingmoon.com/" }));
+const stemCards = () => [...GAN].map((gan) => ({ key: gan, label: `日主-${gan}`, gan, me: ganEl(gan), title: STEM_LINE[gan], url: "https://bazi.linyii.xin/" }));
 
 // 按字折行；标点不放到行首，挤在上一行末尾
 function wrapText(ctx, text, maxW) {

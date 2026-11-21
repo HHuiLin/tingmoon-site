@@ -10,7 +10,7 @@
     <ol class="ka-hou" title="一个节气十五天左右，古人再分成三候，每候五天，各记一种天地间的变化">${JIEQI[ji][2].split("|").map((h, k) =>
       `<li${k === hou ? ' class="xian" aria-current="true"' : ""}><em>${["初候", "二候", "三候"][k]}</em>${h}</li>`).join("")}</ol>
     <p class="ka-xia">第 ${di} 天 · 今天是${ganzhi}日 · 离<b>${JIEQI[xiaJi][0]}</b>还有 ${shengYu} 天<span class="bu">（${xiaRi.getMonth() + 1} 月 ${xiaRi.getDate()} 日）</span></p>
-    <a class="ka-qu" href="https://bazi.tingmoon.com">${ganzhi}日对你是什么样的一天？去测八字看看 <i>→</i></a>
+    <a class="ka-qu" href="https://bazi.linyii.xin">${ganzhi}日对你是什么样的一天？去测八字看看 <i>→</i></a>
     <a class="ka-qu ka-rili" href="${riLi.href}" data-lz="zhi" title="每个节气当天早上 8 点，日历提醒一次">把节气加进日历 <i>→</i></a>
   </div>`;
   let zhanKai = false;

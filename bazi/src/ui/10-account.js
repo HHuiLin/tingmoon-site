@@ -54,7 +54,7 @@ const YQ_KEY = "bazi-invite";
   history.replaceState(null, "", u.pathname + u.search + u.hash);
 })();
 let myYq = null; // 登录后自己的邀请码，所有发出去的链接都带上它
-const siteLink = (hash = "") => "https://bazi.tingmoon.com/" + (myYq ? `?yq=${myYq}` : "") + hash;
+const siteLink = (hash = "") => "https://bazi.linyii.xin/" + (myYq ? `?yq=${myYq}` : "") + hash;
 const accountApi = async (action, body) => {
   // 断网时 fetch 抛出的是英文的 “Failed to fetch”，换成一句人话
   const res = await fetch("/api/account/" + action, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body || {}) })
@@ -120,8 +120,8 @@ async function chartKeyInBrowser(chart) {
 }
 
 // 顶部栏右边：没登录是“登录”，登录后是剩余额度，点开看额度和退出
-// 回主站：主站（tingmoon.com）和本站不同源，浏览器的换页动画用不了，所以和主站“往外走”的做法一样：先把这页淡成一张纸，再走
-const HOME = "https://tingmoon.com/";
+// 回主站：主站（linyii.xin）和本站不同源，浏览器的换页动画用不了，所以和主站“往外走”的做法一样：先把这页淡成一张纸，再走
+const HOME = "https://linyii.xin/";
 // 按浏览器“后退”回到这页时，把淡掉的样子恢复
 addEventListener("pageshow", (ev) => { if (ev.persisted) document.documentElement.classList.remove("lz-likai"); });
 function BackHome() {

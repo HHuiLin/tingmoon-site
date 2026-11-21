@@ -1,7 +1,7 @@
 /* 首页“白话命书”卡片右下的记号：四柱。
    - 第一次来、还没排过自己的命盘：显示一张示例命盘（丙子 乙未 戊午 辛酉）
    - 排过自己的命盘：每次打开显示自己的四柱（日主用朱色圈出）
-   自己的命盘存在八字站（bazi.tingmoon.com）那台设备的浏览器里，这里藏一个小框架去它的 /mark.html 要，
+   自己的命盘存在八字站（bazi.linyii.xin）那台设备的浏览器里，这里藏一个小框架去它的 /mark.html 要，
    那一页只把四柱、十神和起运岁数用 postMessage 递过来，不经过任何服务器，也不会放进网址或 cookie。
    滑到时一柱一柱浮出来，日主最后圈上朱框，大运的刻度从左往右写过去。减少动画：直接画好 */
 (() => {
@@ -63,7 +63,7 @@
 
   // 去八字站要自己的四柱记号。本机看（localhost）就连本机的八字站
   const local = ["localhost", "127.0.0.1"].includes(location.hostname);
-  const src = local ? "http://localhost:8794/mark" : "https://bazi.tingmoon.com/mark";
+  const src = local ? "http://localhost:8794/mark" : "https://bazi.linyii.xin/mark";
   const origin = new URL(src).origin;
   const valid = (m) => m && Array.isArray(m.cols) && m.cols.length === 4 && typeof m.day === "string" && Number.isFinite(m.start) && Number.isFinite(m.birthYear)
     && m.cols.every((c) => c && typeof c.l === "string" && (c.g === null || (typeof c.g === "string" && typeof c.z === "string" && typeof c.gs === "string" && typeof c.zs === "string")));

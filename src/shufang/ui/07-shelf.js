@@ -3,7 +3,7 @@
      讨论（xz-liao）：回复只一层。
      都走全站账号（TmId）；服务器在八字站的 /api/shelf（见 bazi/functions/api/shelf）。读不用登录，写要登录。 */
   const SHE_BASE = () => (window.TmId && window.TmId.base != null) ? window.TmId.base
-    : /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? `http://${location.hostname}:8794` : "https://id.tingmoon.com";
+    : /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? `http://${location.hostname}:8794` : "https://id.linyii.xin";
   const sheCall = async (path, body) => {
     const res = await fetch(SHE_BASE() + "/api/shelf/" + path, {
       credentials: "include",

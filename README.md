@@ -1,4 +1,4 @@
-# 临听月（tingmoon.com 主站 + bazi.tingmoon.com 八字站）
+# 临听月（linyii.xin 主站 + bazi.linyii.xin 八字站）
 
 一个仓库，两个网站，各自独立部署：
 
@@ -100,7 +100,7 @@
 ## 改主站前先看
 
 - **页面里的样式和脚本是生成的，不要手改。** 样式改 `src/<页>/styles/`，脚本改 `src/<页>/ui/`，然后运行 `node tools/build-ui.mjs` 拼回页面。页面文字（标题、段落）直接改 `.html`。
-- 为什么不分开加载：脚本、样式文件名不带版本号，浏览器会缓存，新页面配旧文件曾让八字站整页空白。所以拼进页面，不要改成外链。改了 `assets/` 里单独引用的脚本或样式，要在页面里的引用地址后加版本号（如 `yue.js?v=3`），否则腾讯云 EdgeOne 会继续给访客旧文件。
+- 为什么不分开加载：脚本、样式文件名不带版本号，浏览器会缓存，新页面配旧文件曾让八字站整页空白。所以拼进页面，不要改成外链。改了 `assets/` 里单独引用的脚本或样式，要在页面里的引用地址后加版本号（如 `yue.js?v=3`），否则浏览器会继续用旧文件。
 - `refs/` 和 `preview-*.html`、`_phone-preview.html` 只是本机参考页，已在 `.gitignore` 里，不上线。
 
 ## 怎么跑、怎么测
@@ -120,7 +120,23 @@ npm run test:all                # 两边都测
 
 - 主站：手动组装“该上线的文件”文件夹（根目录页面、`_headers`、图标、`jieqi.ics`、整个 `assets/`；不要 `src/`、`tools/`、`refs/`、`bazi/`、`.md`），用 `wrangler pages deploy` 发到 `tingmoon-site`。
 - 八字站：在 `bazi/` 里 `node tools/build-site.mjs`，再 `wrangler pages deploy dist --project-name bazi-cece`。
-- 收款码 `bazi/share/alipay-qr.png` 不推 GitHub（已在 `bazi/.gitignore`）。部署后在 EdgeOne 点“清除缓存”。
+- 收款码 `bazi/share/alipay-qr.png` 不推 GitHub（已在 `bazi/.gitignore`）。
+- 部署后到阿里云 ESA（站点 linyii.xin → 缓存 → 清除缓存）清一次，不清的话访客最多 10 分钟内看到的还是旧页面。
+
+## 域名和加速（2026-11-21 起）
+
+原来的 tingmoon.com 被注册商 Spaceship 停用（clientHold），申诉没成，已经弃用：接口不再放行它，节气日历的身份号也换了。改用阿里云注册的 linyii.xin，前面挂阿里云 ESA 免费版（NS 接入，区域“全球（不包含中国内地）”，没有备案）。
+
+| 网址 | 回源到 |
+|---|---|
+| linyii.xin、www.linyii.xin | 主站 `tingmoon-site.pages.dev` |
+| bazi.linyii.xin、id.linyii.xin | 八字站 `bazi-cece.pages.dev` |
+
+- 回源 Host 都设成“跟随源站域名”，Cloudflare 才认。
+- 规则：托管转换里把访客真实 IP 写进 `X-Tm-Client-IP`；“修改请求头 → ESA 到源站”写入 `X-Tm-Origin-Secret`（值等于八字站的加密变量 `ORIGIN_SECRET`，两边要一起换）；缓存规则 `/api/` 不缓存，其余在节点缓存 10 分钟（不管源站的缓存头）。
+- HTTPS：Let's Encrypt 免费证书（`linyii.xin` 和 `*.linyii.xin`），平台自动续期；只开 TLS 1.2、1.3，开了强制 HTTPS。
+- 发信：Resend 上验证的 `mail.linyii.xin`（东京），DKIM、发信 CNAME、DMARC 记录在 ESA 里，设成“仅 DNS”。
+- 换域名后，访客浏览器里存的设备凭证（`bazi-pay-holder`）跟着旧网址留在了旧域名下，新网址上看不到原来的购买，要用订单号或兑换码在“兑换或找回”里找回；登录的人要重新登录一次。
 - 旧的 `HHuiLin/bazi-cece` 仓库已停用，只作存档，别再往里推。
 
 ## 字体

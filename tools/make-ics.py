@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 NIAN = range(2026, 2032)
-DIZHI = "https://tingmoon.com/yiyang"
+DIZHI = "https://linyii.xin/yiyang"
 
 # 名字、这几天听什么（和首页 index.html 里的 JIEQI 一致）、颐养那一层·抽屉、颐养题目
 JIEQI = [
@@ -62,8 +62,8 @@ def zhe(line):
     return b"\r\n ".join(out).decode("utf-8")
 
 hang = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//tingmoon.com//jieqi//ZH", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
-    "X-WR-CALNAME:临听月 · 二十四节气", "X-WR-CALDESC:" + wen("每个节气，提醒你听一听。临听月 tingmoon.com"),
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//linyii.xin//jieqi//ZH", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "X-WR-CALNAME:临听月 · 二十四节气", "X-WR-CALDESC:" + wen("每个节气，提醒你听一听。临听月 linyii.xin"),
     "X-WR-TIMEZONE:Asia/Shanghai", "REFRESH-INTERVAL;VALUE=DURATION:P7D", "X-PUBLISHED-TTL:P7D",
 ]
 for nian in NIAN:
@@ -71,7 +71,7 @@ for nian in NIAN:
         d = riqi(nian, i)
         hang += [
             "BEGIN:VEVENT",
-            f"UID:jieqi-{nian}-{i:02d}@tingmoon.com",
+            f"UID:jieqi-{nian}-{i:02d}@linyii.xin",
             "DTSTAMP:20261029T000000Z",
             f"DTSTART;VALUE=DATE:{d:%Y%m%d}",
             f"DTEND;VALUE=DATE:{d + timedelta(days=1):%Y%m%d}",

@@ -54,8 +54,8 @@ const csp = [
   "form-action 'self'",
 ].join("; ");
 
-// 主站首页的卡片要把 /mark.html 嵌进去（只用来递一小份四柱记号），所以这一页允许 tingmoon.com 嵌入，其他页仍然谁都不许嵌
-const markCsp = csp.replace("frame-ancestors 'none'", "frame-ancestors https://tingmoon.com https://www.tingmoon.com");
+// 主站首页的卡片要把 /mark.html 嵌进去（只用来递一小份四柱记号），所以这一页允许 linyii.xin 嵌入，其他页仍然谁都不许嵌
+const markCsp = csp.replace("frame-ancestors 'none'", "frame-ancestors https://linyii.xin https://www.linyii.xin");
 writeFileSync(join(dist, "_headers"), `/*
   Content-Security-Policy: ${csp}
   X-Content-Type-Options: nosniff

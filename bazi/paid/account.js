@@ -41,7 +41,7 @@ const CODE_TTL = 10 * 60000, CODE_GAP = 60000, CODE_TRIES = 5;
 const LOCK_FAILS = 5, LOCK_TIME = 15 * 60000;
 const PASS_ITERS = 100000; // Cloudflare Workers 的 PBKDF2 最多 10 万次
 const DAILY_MAIL_MAX = 100; // Resend 免费版每天 100 封
-// 全站账号：登录凭证叫 tm_session，环境变量 COOKIE_DOMAIN（线上是 .tingmoon.com）让主站、八字、书房、颐养都认同一个登录。本机不设就只认当前地址
+// 全站账号：登录凭证叫 tm_session，环境变量 COOKIE_DOMAIN（线上是 .linyii.xin）让主站、八字、书房、颐养都认同一个登录。本机不设就只认当前地址
 const COOKIE = "tm_session";
 
 const iso = (t = Date.now()) => new Date(t).toISOString();
@@ -56,12 +56,13 @@ export const normEmail = (s) => {
 
 // ---- 防刷 ----
 // 按来源计次，超了返回 true。IP 只在这里用来算摘要（带当天的盐，算不回原文），不存原文。
-// 真实 IP：优先用 EdgeOne 以“设置”方式写入的 x-tm-client-ip（访客自带的同名头会被覆盖），其次是它默认的 eo-connecting-ip，再次是 cf-connecting-ip。
-// 配了 ORIGIN_SECRET 后，不经过 EdgeOne 的请求到不了这里（functions/api/_middleware.js），所以这些头不能被伪造
+// 真实 IP：优先用阿里云 ESA 写入的 x-tm-client-ip（托管转换“添加真实客户端 IP 标头”），没有时用 cf-connecting-ip。
+// 原来还认 EdgeOne 的 eo-connecting-ip，换 ESA 后去掉了：ESA 不会改写这个头，访客可以自己带。
+// 配了 ORIGIN_SECRET 后，不经过 ESA 的请求到不了这里（functions/api/_middleware.js），所以这些头不能被伪造
 const HOUR = 3600000;
 // 摘要里加的盐。RATE_SALT 没设时沿用 ADMIN_TOKEN（以前的做法），设了以后两样就分开：换开通口令不会清掉限流计数，反过来也一样
 const saltOf = (env) => env.RATE_SALT || env.ADMIN_TOKEN || "";
-export const clientIp = (request) => request.headers.get("x-tm-client-ip") || request.headers.get("eo-connecting-ip") || request.headers.get("cf-connecting-ip") || null;
+export const clientIp = (request) => request.headers.get("x-tm-client-ip") || request.headers.get("cf-connecting-ip") || null;
 export async function overLimit(env, action, subject, max, windowMs = HOUR) {
   if (!subject) return false; // 本机测试没有 IP；线上 Cloudflare 一定会带
   const now = Date.now();
@@ -152,7 +153,7 @@ async function sendMail(env, email, code, purpose) {
     body: JSON.stringify({ from: env.MAIL_FROM, to: email, subject: `白话命书验证码：${code}`,
       text: `你好，
 
-你正在${what}（bazi.tingmoon.com），验证码是：${code}
+你正在${what}（bazi.linyii.xin），验证码是：${code}
 10 分钟内有效，只能用一次。
 
 不是你本人操作的话，不用理会这封邮件，你的账号不会有任何变化。

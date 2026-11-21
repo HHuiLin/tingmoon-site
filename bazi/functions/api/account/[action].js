@@ -179,7 +179,7 @@ const ACTIONS = {
   },
 };
 
-// 所有回复都带上跨站头；主站页面（tingmoon.com）靠它调账号接口
+// 所有回复都带上跨站头；主站页面（linyii.xin）靠它调账号接口
 export async function onRequest(ctx) {
   const { request, env } = ctx;
   const cors = corsHeaders(request, env);
