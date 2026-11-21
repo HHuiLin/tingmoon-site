@@ -34,10 +34,9 @@ mkdirSync(join(dist, "share"));
 for (const f of readdirSync(join(root, "share"))) {
   copyFileSync(join(root, "share", f), join(dist, "share", f));
 }
-// 组件库（React、Ant Design 等）也放自己网站上，国内访客只用连这一个网站
+// 用到的库（React、dayjs 等）也放自己网站上，国内访客只用连这一个网站
 mkdirSync(join(dist, "vendor"));
-// antd-5.24.9.min.js 是整包原版（1.5MB），页面改用精简版 antd-slim（tools/slim/build.mjs 生成），整包不发布
-for (const f of readdirSync(join(root, "vendor")).filter((f) => f !== "antd-5.24.9.min.js")) {
+for (const f of readdirSync(join(root, "vendor"))) {
   copyFileSync(join(root, "vendor", f), join(dist, "vendor", f));
 }
 
@@ -55,8 +54,8 @@ const csp = [
   "form-action 'self'",
 ].join("; ");
 
-// 主站首页的卡片要把 /mark.html 嵌进去（只用来递一小份四柱记号），所以这一页允许 tingmoon.com 嵌入，其他页仍然谁都不许嵌
-const markCsp = csp.replace("frame-ancestors 'none'", "frame-ancestors https://tingmoon.com https://www.tingmoon.com");
+// 主站首页的卡片要把 /mark.html 嵌进去（只用来递一小份四柱记号），所以这一页允许 linyii.xin 嵌入，其他页仍然谁都不许嵌
+const markCsp = csp.replace("frame-ancestors 'none'", "frame-ancestors https://linyii.xin https://www.linyii.xin");
 writeFileSync(join(dist, "_headers"), `/*
   Content-Security-Policy: ${csp}
   X-Content-Type-Options: nosniff

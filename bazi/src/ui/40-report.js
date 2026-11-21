@@ -88,20 +88,20 @@ function Feedback({ data, part, question, onShare }) {
   const toggle = (x) => setReasons((rs) => rs.includes(x) ? rs.filter((y) => y !== x) : [...rs, x]);
 
   if (rec) return html`<div className="fb">
-    <p className="fb-done">已记下，谢谢<${Button} type="link" size="small" onClick=${() => { setRec(null); setAnswer(null); }}>改选<//>
-      ${onShare && rec.answer === "yes" && html`<span className="fb-share">说中了？<${Button} type="link" size="small" onClick=${onShare}>发给朋友看看<//></span>`}</p>
+    <p className="fb-done">已记下，谢谢<${Bu} variant="link" size="xs" onClick=${() => { setRec(null); setAnswer(null); }}>改选<//>
+      ${onShare && rec.answer === "yes" && html`<span className="fb-share">说中了？<${Bu} variant="link" size="xs" onClick=${onShare}>发给朋友看看<//></span>`}</p>
     ${rec.reasons.includes("出生时间可能不准") && html`<p className="fb-tip">出生时间差十几分钟，时柱就可能变，性格和运势都会跟着变。可以改选“只知道时辰”，再排一次对比看看。</p>`}
   </div>`;
   return html`<div className="fb" role="group" aria-label=${question}>
     <div className="fb-opts">
-      ${FB_ANSWERS.map((x) => html`<${Button} key=${x.v} size="small" color=${answer === x.v ? "primary" : "default"} variant=${answer === x.v ? "filled" : "outlined"} aria-pressed=${answer === x.v} onClick=${() => pick(x.v)}>${x.t}<//>`)}
+      ${FB_ANSWERS.map((x) => html`<${Bu} key=${x.v} size="xs" variant=${answer === x.v ? "soft" : "secondary"} aria-pressed=${answer === x.v} onClick=${() => pick(x.v)}>${x.t}<//>`)}
     </div>
     ${answer && html`<div className="fb-why">
       <p className="fb-q">哪里对不上？可以多选</p>
       <div className="fb-opts">
-        ${FB_REASONS.map((x) => html`<${Button} key=${x} size="small" color=${reasons.includes(x) ? "primary" : "default"} variant=${reasons.includes(x) ? "filled" : "outlined"} aria-pressed=${reasons.includes(x)} onClick=${() => toggle(x)}>${x}<//>`)}
+        ${FB_REASONS.map((x) => html`<${Bu} key=${x} size="xs" variant=${reasons.includes(x) ? "soft" : "secondary"} aria-pressed=${reasons.includes(x)} onClick=${() => toggle(x)}>${x}<//>`)}
       </div>
-      <${Button} style=${{ marginTop: 10 }} color="primary" variant="filled" disabled=${!reasons.length} onClick=${() => save(answer, reasons)}>记下反馈<//>
+      <${Bu} style=${{ marginTop: 10 }} variant="soft" disabled=${!reasons.length} onClick=${() => save(answer, reasons)}>记下反馈<//>
     </div>`}
   </div>`;
 }
@@ -170,7 +170,7 @@ function Cover({ data, rep, onShare }) {
   <section id="cover">
     ${data.sample && html`<div className="sample-note">
       <p>示例</p>
-      <${Button} className="sample-go" onClick=${() => {
+      <${Bu} className="sample-go" onClick=${() => {
         document.querySelector(".side")?.scrollIntoView({ behavior: "smooth" });
         document.querySelector(".pick-row")?.focus({ preventScroll: true });
       }}>填我的出生信息<//>
@@ -199,7 +199,7 @@ function Cover({ data, rep, onShare }) {
       </div>
       <p style=${{ marginTop: 8 }}>年柱、月柱按真实出生时刻看节气（节气全国同一时刻）；日柱、时柱按当地太阳时间。</p>
     <//>`}
-    ${notes.length > 0 && html`<div className="notes">${notes.map((n, i) => html`<${Alert} key=${i} type="info" showIcon message=${n} />`)}</div>`}
+    ${notes.length > 0 && html`<div className="notes">${notes.map((n, i) => html`<${Note} key=${i} type="info">${n}<//>`)}</div>`}
   </section>`;
 }
 
@@ -508,7 +508,7 @@ function DyStep({ rep, d, paid, stage }) {
   useFold(panel, on);
   const f = fortune(rep, d.gz, d.shishen);
   const label = `${d.ages.replace("-", " 到 ")}，${d.gz}${d.isNow ? "，现在" : ""}，${d.shishen}`;
-  const head = html`<span className="age">${d.ages.replace("-", "–").replace("岁", " 岁")}</span><span className="gzs"><${Gz} s=${d.gz} /></span>${d.isNow && html`<${Tag} color="gold" bordered=${false}>现在<//>`}<span className="pro">${d.shishen}</span>`;
+  const head = html`<span className="age">${d.ages.replace("-", "–").replace("岁", " 岁")}</span><span className="gzs"><${Gz} s=${d.gz} /></span>${d.isNow && html`<${Mark}>现在<//>`}<span className="pro">${d.shishen}</span>`;
   return html`<${React.Fragment}>
     ${stage
       ? html`<h3><button type="button" className="dy-head" aria-label=${label} aria-expanded=${on} aria-controls=${id} onClick=${() => setOn(!on)}>${head}<svg className="sa-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button></h3>`
@@ -652,7 +652,7 @@ function YearBookPage({ data, rep, go }) {
   const ages = CATALOG.yearBook.ages.includes(ageBand(data.result.solarDate.year, data.result.currentYear));
   const sale = ages && !data.sample && bookOnSale();
   if (!on) {
-    if (!sale) return html`<section><h2>2027 丁未</h2><${Button} block onClick=${() => go("main")}>回到命盘<//></section>`;
+    if (!sale) return html`<section><h2>2027 丁未</h2><${Bu} block onClick=${() => go("main")}>回到命盘<//></section>`;
     return html`<section><h2>2027 丁未</h2><${YbSpan} /><${BuyRow} id="yearBook" extra=${{ onPaid: async () => { if (key) grantOwn("yearBook", key); } }} /></section>`;
   }
   if (err) return html`<section><p className="cap">${err}</p></section>`;
@@ -672,7 +672,7 @@ function YearBookPage({ data, rep, go }) {
       ${i === 5 && html`<section><h2>年中</h2><${Card}><${Paras} text=${book.middle} /><//></section>`}
     <//>`)}
     <section><h2>年底</h2><${Card}><${Paras} text=${book.end} /><p className="ft-deep">${book.ask}</p><//></section>
-    <div className="no-print"><${Button} block size="large" onClick=${printBook}>导出 PDF<//></div>
+    <div className="no-print"><${Bu} block size="large" onClick=${printBook}>导出 PDF<//></div>
   </div>`;
 }
 

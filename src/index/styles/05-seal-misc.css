@@ -1,13 +1,13 @@
   /* 右下角朱印落款：朱文（红字、细框），边缘用滤镜做一点磨损 */
   .zhuyin {
     display: inline-flex; flex-direction: column; align-items: center; padding: 6px 5px;
-    border: 1.4px solid rgba(168, 69, 58, .9); border-radius: 2px; transform: rotate(-2deg);
+    border: 1.4px solid rgba(168, 69, 58, .9); border-radius: var(--r-xs); transform: rotate(-2deg);
     font: 400 15px/1.12 "临听月楷", var(--serif); color: rgba(168, 69, 58, .92);
     filter: url(#mohen); position: relative; cursor: default;
   }
   /* 印章盖下去：鼠标放上去（手机上按住），印往下一按，印泥在四周轻轻晕开一圈 */
   .zhuyin::after {
-    content: ""; position: absolute; inset: -3px; border-radius: 3px; pointer-events: none;
+    content: ""; position: absolute; inset: -3px; border-radius: var(--r-xs); pointer-events: none;
     box-shadow: 0 0 0 1px rgba(168, 69, 58, .28), 0 0 6px rgba(168, 69, 58, .18); opacity: 0;
   }
   .zhuyin:hover, .zhuyin:active { animation: gai .55s var(--e-chu); }

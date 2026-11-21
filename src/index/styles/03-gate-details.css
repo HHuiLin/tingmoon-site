@@ -26,7 +26,7 @@
   /* 看一眼就知道能点：句末收成一枚小药丸“●●● 三候 ⌄”，细线圈、淡底，鼠标放上去底色加深、箭头往下点一下，点开后箭头翻上去；
      手感照 BoardUI 的 Button（按下缩到 .98，按下 .15 秒、松开 .42 秒回弹），颜色仍是本页的墨和朱 */
   .chip {
-    display: inline-flex; align-items: center; gap: 8px; margin-left: 6px; padding: 3px 10px 3px 11px; border-radius: 999px; font-style: normal;
+    display: inline-flex; align-items: center; gap: 8px; margin-left: 6px; padding: 3px 10px 3px 11px; border-radius: var(--r-full); font-style: normal;
     border: 1px solid rgba(var(--ink-rgb), .26); background: rgba(var(--card-rgb), .55);
     transition: background .2s, border-color .2s, transform .42s cubic-bezier(.4, 0, .2, 1);
   }
@@ -118,7 +118,7 @@
   .btn {
     display: inline-flex; align-items: center; gap: 10px; text-decoration: none;
     background: transparent; color: var(--ink-soft); border: 1px solid rgba(var(--ink-rgb), .42);
-    padding: 12px 26px; border-radius: 2px; font-size: 15px; letter-spacing: .08em;
+    padding: 12px 26px; border-radius: var(--r-xs); font-size: 15px; letter-spacing: .08em;
     transition: background .2s, border-color .2s;
   }
   .btn:hover { background: rgba(var(--ink-rgb), .05); border-color: var(--ink-soft); }

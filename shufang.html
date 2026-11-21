@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>书房 · 临听月</title>
 <meta name="description" content="读过、觉得值得的书，配一些个人感悟。">
-<link rel="canonical" href="https://tingmoon.com/shufang">
+<link rel="canonical" href="https://linyii.xin/shufang">
 <meta name="theme-color" content="#EFEAE0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14120F" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
@@ -18,10 +18,10 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="临听月">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:url" content="https://tingmoon.com/shufang">
+<meta property="og:url" content="https://linyii.xin/shufang">
 <meta property="og:title" content="书房 · 临听月">
 <meta property="og:description" content="读过、觉得值得的书，配一些个人感悟。">
-<meta property="og:image" content="https://tingmoon.com/assets/share.jpg">
+<meta property="og:image" content="https://linyii.xin/assets/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="临听月：一滴墨在宣纸上洇开，旁边是“听”字和几圈涟漪">
@@ -29,7 +29,7 @@
 <!-- 微信抓链接时会把图裁成小方块，所以单独给一张方形图 -->
 <meta itemprop="name" content="书房 · 临听月">
 <meta itemprop="description" content="读过、觉得值得的书，配一些个人感悟。">
-<meta itemprop="image" content="https://tingmoon.com/icon-512.png">
+<meta itemprop="image" content="https://linyii.xin/icon-512.png">
 <!-- 书单早一点开始取，不用等页面画完 -->
 <link rel="preload" href="assets/shufang.json" as="fetch" crossorigin>
 <script>
@@ -42,16 +42,52 @@
     if (q === "1" || (q !== "0" && (h >= 19 || h < 6))) document.documentElement.classList.add("dengxia");
   })();
 </script>
-<link rel="stylesheet" href="assets/liuzhuan.css?v=1">
+<link rel="stylesheet" href="assets/liuzhuan.css?v=2">
 <link rel="stylesheet" href="assets/gundong.css">
 <link rel="stylesheet" href="assets/moyi.css">
 <link rel="stylesheet" href="assets/zhanghao.css?v=3">
-<link rel="stylesheet" href="assets/lianxi.css?v=3">
+<link rel="stylesheet" href="assets/lianxi.css?v=4">
 <style>
 /* 样式打包：开始（由 tools/build-ui.mjs 生成，不要手改；样式在 src/shufang/styles/ 里改） */
-/* 临听月的纸、墨、朱和字体。主站、八字站都从这一份读。
+/* 临听月的纸、墨、朱、字体、字号和圆角。主站、八字站都从这一份读。
    改颜色只改这里，然后在仓库根目录跑一次 node tools/build-ui.mjs。八字站会一起拼好。
-   旧名字照样能用：--surface、--ink-2、--ink-3、--copper、--zhaojian 都指向上面的颜色。 */
+   旧名字照样能用：--surface、--ink-2、--ink-3、--copper、--zhaojian 都指向上面的颜色。
+   深色写两遍（跟随系统、手动选深色），两遍要一样，tools/check-shared.mjs 在检查。 */
+
+/* 字号和圆角（2026-11-20）。八字站的样式只用这几级，bazi/tools/test-ui-build.mjs 在检查；
+   原来写过约 40 种字号、十来种圆角，相近的并到最近的一级。
+   字号：xs 表格和小标签，sm 注释，md 按钮和次要文字，base 黑体正文，read 宋体读的正文，
+   lg 节标题和强调数字，xl 页标题，2xl 章标题和大金额，3xl 封面大字。
+   圆角：xs 细条和小记号，sm 输入框、小块，md 卡片、按钮，lg 从底部升起的面板和弹窗外框，full 胶囊。圆形写 50%。 */
+:root {
+  --fs-xs: .72rem;
+  --fs-sm: .8rem;
+  --fs-md: .9rem;
+  --fs-base: 1rem;
+  --fs-read: 1.05rem;
+  --fs-lg: 1.2rem;
+  --fs-xl: 1.35rem;
+  --fs-2xl: 1.6rem;
+  --fs-3xl: 1.9rem;
+  --r-xs: 2px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --r-full: 999px;
+  /* 动效（2026-11-21）。曲线和时长照 beUI（beui.dev）的 lib/ease.ts，换掉 Ant Design 的组件只用这几个。
+     out：出场、展开（beUI EASE_OUT），起步快、收得慢；move：悬停变色这类小过渡，一点就走、快到才减速。
+     drawer：从底部升起的面板（beUI EASE_DRAWER，.5 秒）；unfold：电脑上居中弹窗从中间展开（beUI 居中弹窗，.43 秒）。
+     fast 是悬停、变色、勾出现；base 是背后那层淡入。
+     按下、选择器滑块、标签下划线是弹簧，在八字站 src/ui/35-motion.js 算好写成 --spring-press、--spring-tabs。 */
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-move: cubic-bezier(.2, 0, 0, 1);
+  --ease-drawer: cubic-bezier(.32, .72, 0, 1);
+  --ease-unfold: cubic-bezier(.2, 0, .2, 1);
+  --dur-fast: .16s;
+  --dur-base: .28s;
+  --dur-unfold: .43s;
+  --dur-drawer: .5s;
+}
 
 :root {
   --paper: #EFEAE0;
@@ -220,7 +256,7 @@ nav .tm-qie { margin-left: 2px; }
   .mark b { font: 500 18px/1 var(--serif); letter-spacing: .2em; }
   .seal {
     display: inline-grid; place-items: center; width: 22px; height: 22px;
-    border: 1.5px solid var(--zhaojian); border-radius: 3px; transform: rotate(-3deg);
+    border: 1.5px solid var(--zhaojian); border-radius: var(--r-xs); transform: rotate(-3deg);
     color: var(--zhaojian); font: 400 14px/1 "临听月楷", var(--serif);
   }
   nav { display: flex; align-items: center; gap: 36px; font-size: 12.5px; letter-spacing: .18em; }
@@ -279,7 +315,7 @@ nav .tm-qie { margin-left: 2px; }
 
   /* 一本书是一个长方体：正面是书脊，右侧面是封面。整本向左转 90 度，封面就对着你 */
   .tape { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; will-change: transform; cursor: pointer; }
-  .sp, .cv { position: absolute; top: calc(var(--H) / -2); height: var(--H); backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 2px; }
+  .sp, .cv { position: absolute; top: calc(var(--H) / -2); height: var(--H); backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: var(--r-xs); }
   .sp { width: var(--ws); left: calc(var(--ws) / -2); transform: translateZ(calc(var(--D) / 2)); }
   .cv { width: var(--D); left: calc(var(--D) / -2); transform: rotateY(90deg) translateZ(calc(var(--ws) / 2)); box-shadow: 0 30px 60px -28px rgba(20, 16, 10, calc(var(--o, 0) * .55)); }
   /* 光：书转过来时，书脊暗下去，封面亮起来，像光从侧面照过 */
@@ -292,7 +328,7 @@ nav .tm-qie { margin-left: 2px; }
   /* 书脊：圆背，左边受光、右边背光（颜色、装帧沿用原来书架上的画法，字号跟着书高放大） */
   .jm {
     position: absolute; inset: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center;
-    background-color: var(--se); color: var(--zi); border-radius: 2px;
+    background-color: var(--se); color: var(--zi); border-radius: var(--r-xs);
     transform: scale(var(--qian, 1)); transform-origin: 50% 100%;
     box-shadow: inset 0 0 0 999px rgba(36, 34, 31, var(--an, 0)), inset 0 1px 0 rgba(255, 255, 255, .16), inset -1px 0 0 rgba(0, 0, 0, .2), 3px 0 5px -2px rgba(36, 34, 31, .3);
   }
@@ -473,7 +509,7 @@ nav .tm-qie { margin-left: 2px; }
   .ying-hang { position: absolute; left: 0; right: 0; top: 96px; height: var(--H); display: flex; align-items: flex-end; justify-content: center; gap: 4px; pointer-events: none; }
   .ying-hang:empty { display: none; }
   .shu-ying {
-    flex: none; width: calc(var(--w) * var(--k, 2) * .5px); height: calc(var(--h) / 196 * var(--H)); border: 1px dashed rgba(var(--ink-rgb), .22); border-radius: 1px;
+    flex: none; width: calc(var(--w) * var(--k, 2) * .5px); height: calc(var(--h) / 196 * var(--H)); border: 1px dashed rgba(var(--ink-rgb), .22); border-radius: var(--r-xs);
     background: linear-gradient(90deg, rgba(var(--ink-rgb), .05), rgba(var(--ink-rgb), .02));
     animation: deng 1.8s ease-in-out calc(var(--i) * 140ms) infinite alternate;
   }
@@ -489,7 +525,7 @@ nav .tm-qie { margin-left: 2px; }
   .btn {
     display: inline-flex; align-items: center; gap: 10px; text-decoration: none; cursor: pointer;
     background: transparent; color: var(--ink-soft); border: 1px solid rgba(var(--ink-rgb), .42);
-    padding: 11px 24px; border-radius: 2px; font: 400 15px/1.4 var(--sans); letter-spacing: .08em;
+    padding: 11px 24px; border-radius: var(--r-xs); font: 400 15px/1.4 var(--sans); letter-spacing: .08em;
     transition: background .2s, border-color .2s;
   }
   .btn:hover { background: rgba(var(--ink-rgb), .05); border-color: var(--ink-soft); }
@@ -535,17 +571,17 @@ nav .tm-qie { margin-left: 2px; }
   .she-m button.sure { color: var(--zhaojian); }
   .she-m button:disabled { cursor: default; opacity: .6; }
   .she-m button:focus-visible, .she-link:focus-visible, .she-sort button:focus-visible, .she-go:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 3px; }
-  .zhang { font-style: normal; margin-left: 8px; padding: 0 5px; border: 1px solid var(--zhaojian); border-radius: 2px; font-size: 11px; color: var(--zhaojian); letter-spacing: .08em; }
+  .zhang { font-style: normal; margin-left: 8px; padding: 0 5px; border: 1px solid var(--zhaojian); border-radius: var(--r-xs); font-size: 11px; color: var(--zhaojian); letter-spacing: .08em; }
   .she-hint { margin: 4px 0 10px; font: 400 13.5px/1.9 var(--serif); letter-spacing: .08em; color: var(--ink-mute); }
   .she-link { font-size: 13.5px; color: var(--ink-soft); border-bottom-color: rgba(var(--ink-rgb), .3); }
   .she-hint-ok { color: var(--ink-soft); }
   .she-ed { margin: 8px 0 12px; padding: 2px; }
-  .she-ed textarea { display: block; width: 100%; resize: vertical; min-height: 4.6em; max-height: 14em; padding: 10px 12px; border: 1px solid rgba(var(--ink-rgb), .3); border-radius: 2px; background: transparent; color: var(--ink); font: 400 15px/1.8 var(--serif); letter-spacing: .04em; }
+  .she-ed textarea { display: block; width: 100%; resize: vertical; min-height: 4.6em; max-height: 14em; padding: 10px 12px; border: 1px solid rgba(var(--ink-rgb), .3); border-radius: var(--r-xs); background: transparent; color: var(--ink); font: 400 15px/1.8 var(--serif); letter-spacing: .04em; }
   .she-ed textarea::placeholder { color: var(--ink-mute); }
   .she-ed textarea:focus { outline: none; border-color: var(--ink-soft); }
   .she-ed-r { display: flex; align-items: center; justify-content: flex-end; gap: 14px; margin-top: 6px; font: 400 12.5px/1.6 var(--serif); letter-spacing: .08em; color: var(--ink-mute); }
   .she-err { margin-right: auto; color: var(--zhaojian); }
-  .she-go { padding: 5px 20px; border: 1px solid rgba(var(--ink-rgb), .42); border-radius: 2px; background: transparent; color: var(--ink-soft); cursor: pointer; font: 400 13.5px/1.4 var(--serif); letter-spacing: .2em; transition: background .2s, border-color .2s; }
+  .she-go { padding: 5px 20px; border: 1px solid rgba(var(--ink-rgb), .42); border-radius: var(--r-xs); background: transparent; color: var(--ink-soft); cursor: pointer; font: 400 13.5px/1.4 var(--serif); letter-spacing: .2em; transition: background .2s, border-color .2s; }
   .she-go:hover { background: rgba(var(--ink-rgb), .05); border-color: var(--ink-soft); }
   .she-go:disabled { opacity: .5; cursor: progress; }
   .she-sort { display: flex; gap: 18px; margin: 4px 0 8px; font: 400 12.5px/1.6 var(--serif); letter-spacing: .14em; }
@@ -571,7 +607,7 @@ nav .tm-qie { margin-left: 2px; }
   footer .luokuan { display: flex; align-items: center; gap: 16px; }
   .zhuyin {
     display: inline-flex; flex-direction: column; align-items: center; padding: 6px 5px;
-    border: 1.4px solid rgba(168, 69, 58, .9); border-radius: 2px; transform: rotate(-2deg);
+    border: 1.4px solid rgba(168, 69, 58, .9); border-radius: var(--r-xs); transform: rotate(-2deg);
     font: 400 15px/1.12 "临听月楷", var(--serif); color: rgba(168, 69, 58, .92); filter: url(#mohen);
   }
 
@@ -664,7 +700,7 @@ nav .tm-qie { margin-left: 2px; }
   /* 纸纹：很淡的一层颗粒，让纸不是一块平的色；在字的下面 */
   .ye::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35; mix-blend-mode: multiply; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .25 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url%28%23n%29'/%3E%3C/svg%3E"); }
   /* 书的厚度和封面：纸页两侧露出一叠纸边，下面垫着一块比纸大一圈的封面板；都在纸的外面，不挡字 */
-  .xz-book::before { content: ""; position: absolute; inset: -7px -10px -10px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 22%, var(--card)); box-shadow: inset 0 0 0 1px rgba(var(--ink-rgb), .2), 0 34px 56px -26px rgba(0, 0, 0, .5); pointer-events: none; }
+  .xz-book::before { content: ""; position: absolute; inset: -7px -10px -10px; border-radius: var(--r-xs); background: color-mix(in srgb, var(--ink) 22%, var(--card)); box-shadow: inset 0 0 0 1px rgba(var(--ink-rgb), .2), 0 34px 56px -26px rgba(0, 0, 0, .5); pointer-events: none; }
   .xz-book::after { content: ""; position: absolute; inset: 2px -6px -3px; pointer-events: none; z-index: 1; background-repeat: no-repeat; background-size: 6px 100%, 6px 100%; background-position: left, right;
     background-image: repeating-linear-gradient(90deg, rgba(var(--ink-rgb), .34) 0 1px, color-mix(in srgb, var(--card) 88%, var(--ink)) 1px 2px), repeating-linear-gradient(270deg, rgba(var(--ink-rgb), .34) 0 1px, color-mix(in srgb, var(--card) 88%, var(--ink)) 1px 2px); }
   .xz-book.dan::before { inset: -6px -8px -9px -8px; }
@@ -807,7 +843,7 @@ nav .tm-qie { margin-left: 2px; }
 
 <footer>
   <div class="wrap">
-    <span>临听月 · tingmoon.com · <a href="/legal">隐私说明</a></span>
+    <span>临听月 · linyii.xin · <a href="/legal">隐私说明</a></span>
     <span class="luokuan"><span class="zhuyin" aria-label="临听月">临<br>听<br>月</span></span>
   </div>
 </footer>
@@ -1166,7 +1202,7 @@ nav .tm-qie { margin-left: 2px; }
      讨论（xz-liao）：回复只一层。
      都走全站账号（TmId）；服务器在八字站的 /api/shelf（见 bazi/functions/api/shelf）。读不用登录，写要登录。 */
   const SHE_BASE = () => (window.TmId && window.TmId.base != null) ? window.TmId.base
-    : /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? `http://${location.hostname}:8794` : "https://id.tingmoon.com";
+    : /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? `http://${location.hostname}:8794` : "https://id.linyii.xin";
   const sheCall = async (path, body) => {
     const res = await fetch(SHE_BASE() + "/api/shelf/" + path, {
       credentials: "include",

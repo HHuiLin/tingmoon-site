@@ -59,7 +59,7 @@ function LifeShop({ data, rep, go, chartKey }) {
     <section className="lb-top">
       <${LifeCover} rep=${rep} />
       ${data.sample
-        ? html`<${Button} block size="large" onClick=${() => go("main")}>回到命盘<//>`
+        ? html`<${Bu} block size="large" onClick=${() => go("main")}>回到命盘<//>`
         : html`<${BuyRow} id="life" extra=${{ onPaid: async () => { if (chartKey) grantOwn("life", chartKey); } }} />`}
     </section>
     ${peek?.toc?.length > 0 && html`<section>
@@ -149,7 +149,7 @@ function LifeReader({ data, rep, chartKey, tick }) {
       </article>`)}
       <${BasisAll} parts=${c.sections.flatMap((s) => s.blocks.filter((b) => b.basis).map((b) => [s.title, b.basis]))} />
     </section>`)}
-    <div className="no-print lb-end"><${Button} block size="large" onClick=${printBook}>导出 PDF<//></div>
+    <div className="no-print lb-end"><${Bu} block size="large" onClick=${printBook}>导出 PDF<//></div>
     <${SpringSheet} open=${toc} label="目录" onClose=${() => setToc(false)} onGone=${() => { if (pending.current) { jumpTo(pending.current); pending.current = null; } }}>
       ${book.chapters.map((c) => html`<div className="sh-ch" key=${c.id}>
         <h3>${c.title}</h3>

@@ -10,8 +10,8 @@
      .onBuy            函数。设了以后，“买额度”按钮调它；没设就跳去八字站的买额度
    window 上会发 “tm-id” 事件：detail.type 是 ready / login / logout / update
 
-   服务器在哪：八字站（bazi.tingmoon.com）就是同源；本机主站去连本机 8794 的 bazi-account；其余都连 id.tingmoon.com。
-   登录凭证是 tingmoon.com 通用的 HttpOnly cookie，脚本读不到，也就偷不走。 */
+   服务器在哪：八字站（bazi.linyii.xin）就是同源；本机主站去连本机 8794 的 bazi-account；其余都连 id.linyii.xin。
+   登录凭证是 linyii.xin 通用的 HttpOnly cookie，脚本读不到，也就偷不走。 */
 (() => {
   if (window.TmId) return;
   const me = document.currentScript;
@@ -22,8 +22,8 @@
   const BASE = window.TM_ID_BASE != null ? window.TM_ID_BASE
     : /(^|\.)bazi(-cn)?\.tingmoon\.com$/.test(host) ? ""
     : /^(localhost|127\.0\.0\.1)$/.test(host) ? (location.port === LOCAL_PORT ? "" : `http://${host}:${LOCAL_PORT}`)
-    : "https://id.tingmoon.com";
-  const BAZI = /^(localhost|127\.0\.0\.1)$/.test(host) ? `http://${host}:${LOCAL_PORT}` : "https://bazi.tingmoon.com";
+    : "https://id.linyii.xin";
+  const BAZI = /^(localhost|127\.0\.0\.1)$/.test(host) ? `http://${host}:${LOCAL_PORT}` : "https://bazi.linyii.xin";
   const LEGAL = BAZI + "/legal"; // 不带 .html：Pages 会把 .html 跳转到干净网址，直接用干净的少一次跳转
 
   const el = (tag, attrs, ...kids) => {
@@ -69,7 +69,7 @@
   };
   // 点消息要去的主站书房：八字站（含本机的账号服务）上要写全网址，主站自己用相对地址
   const onBazi = /(^|\.)bazi(-cn)?\.tingmoon\.com$/.test(host) || (/^(localhost|127\.0\.0\.1)$/.test(host) && location.port === LOCAL_PORT);
-  const MAIN = onBazi ? (/^(localhost|127\.0\.0\.1)$/.test(host) ? `http://${host}:8793` : "https://tingmoon.com") : "";
+  const MAIN = onBazi ? (/^(localhost|127\.0\.0\.1)$/.test(host) ? `http://${host}:8793` : "https://linyii.xin") : "";
 
   // 上次读到的登录状态记在这台设备上（"1" 登录了、"0" 没登录），下次打开先按它显示按钮，不等服务器；读回来后再校正。
   // 这只是显示用的提示，真正的登录凭证是 HttpOnly cookie，由服务器判断

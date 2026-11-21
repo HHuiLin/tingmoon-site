@@ -53,7 +53,7 @@ const tzFull = (z) => `[${tzLabel(z).replace("区", "")}] ${TZ_HINT[z] || ""}`.t
 
 const INITIAL = {
   calendar: "solar", date: { year: 1996, month: 7, day: 20 }, leap: false,
-  timeMode: "shichen", clock: dayjs("17:30", "HH:mm"), shichen: "酉", sex: "女", city: defaultPlace(), abroad: false, tz: 8, dst: null,
+  timeMode: "shichen", clock: clockOf(17, 30), shichen: "酉", sex: "女", city: defaultPlace(), abroad: false, tz: 8, dst: null,
 };
 
 function toInput(v) {
@@ -321,7 +321,7 @@ function TimeField({ value, onChange }) {
   const show = () => { setT(value ? { h: value.hour(), m: value.minute() } : { h: 12, m: 0 }); setOpen(true); };
   return html`<${React.Fragment}>
     <${PickRow} display=${value && value.format("HH:mm")} placeholder="选择几点几分" onClick=${show} label="出生时间" />
-    ${open && html`<${Sheet} title="出生时间" onCancel=${() => setOpen(false)} onDone=${() => { onChange(dayjs(`${pad2(t.h)}:${pad2(t.m)}:00`, "HH:mm:ss")); setOpen(false); }}>
+    ${open && html`<${Sheet} title="出生时间" onCancel=${() => setOpen(false)} onDone=${() => { onChange(clockOf(t.h, t.m)); setOpen(false); }}>
       <div className="wheels">
         <${Wheel} loop label="时" items=${Array.from({ length: 24 }, (_, i) => pad2(i) + " 时")} index=${t.h} onChange=${(i) => setT((p) => ({ ...p, h: i }))} />
         <${Wheel} loop label="分" items=${Array.from({ length: 60 }, (_, i) => pad2(i) + " 分")} index=${t.m} onChange=${(i) => setT((p) => ({ ...p, m: i }))} />
@@ -351,7 +351,7 @@ function ShichenField({ value, onChange }) {
 // 夏令时：用户没点过（value 为空）就显示建议值
 function DstField({ value, onChange, suggest }) {
   const on = value === null || value === undefined ? suggest : Boolean(value);
-  return html`<${Segmented} block value=${on ? "yes" : "no"} onChange=${(v) => onChange(v === "yes")}
+  return html`<${Seg} block aria-label="出生时是不是夏令时" value=${on ? "yes" : "no"} onChange=${(v) => onChange(v === "yes")}
     options=${[{ label: "没有拨快", value: "no" }, { label: "拨快了 1 小时", value: "yes" }]} />`;
 }
 
@@ -409,8 +409,8 @@ function PlaceField({ value, onChange }) {
     ${open && html`<${Sheet} title="出生地" onCancel=${() => setOpen(false)} onDone=${done} doneDisabled=${mode === "custom" ? !customOk : q.trim() !== "" }>
       ${mode === "wheel" ? html`<${React.Fragment}>
         <div className="sheet-tools">
-          <${Input} allowClear prefix="🔍" placeholder="搜索地名，如 西湖区、番禺、乌鲁木齐" value=${q} onChange=${(e) => setQ(e.target.value)} aria-label="搜索出生地" />
-          <${Button} onClick=${() => setMode("custom")}>手动填经度<//>
+          <${Field} allowClear prefix="🔍" placeholder="搜索地名，如 西湖区、番禺、乌鲁木齐" value=${q} onChange=${(e) => setQ(e.target.value)} aria-label="搜索出生地" />
+          <${Bu} onClick=${() => setMode("custom")}>手动填经度<//>
         </div>
         ${q.trim() ? html`
           <div className="hit-list">
@@ -425,9 +425,9 @@ function PlaceField({ value, onChange }) {
         <//>`}
       <//>` : html`<${React.Fragment}>
         <div className="custom-grid">
-          <label>地点名称<${Input} placeholder="如 纽约" value=${custom.name} onChange=${(e) => setCustom({ ...custom, name: e.target.value })} /></label>
-          <label>经度（东经填正数，西经填负数）<${InputNumber} style=${{ width: "100%" }} min=${-180} max=${180} step=${0.1} placeholder="如 -74" value=${custom.lon} onChange=${(n) => setCustom({ ...custom, lon: n })} /></label>
-          <${Button} type="link" style=${{ justifySelf: "start", padding: 0 }} onClick=${() => setMode("wheel")}>← 回到列表<//>
+          <label>地点名称<${Field} placeholder="如 纽约" value=${custom.name} onChange=${(e) => setCustom({ ...custom, name: e.target.value })} /></label>
+          <label>经度（东经填正数，西经填负数）<${NumberField} style=${{ width: "100%" }} min=${-180} max=${180} step=${0.1} placeholder="如 -74" value=${custom.lon} onChange=${(n) => setCustom({ ...custom, lon: n })} /></label>
+          <${Bu} variant="link" style=${{ justifySelf: "start", padding: 0 }} onClick=${() => setMode("wheel")}>← 回到列表<//>
         </div>
       <//>`}
     <//>`}
@@ -445,17 +445,16 @@ const SexField = (props) => html`<${ChipPick} ...${props} label="性别" options
 // 时间默认「不知道」：若默认停在午时，没改这一项就会按中午排盘。
 const TA_INITIAL = { calendar: "solar", leap: false, timeMode: "none", abroad: false, tz: 8, dst: null };
 // 表单里几个会联动的值（日期、历法、时间方式、闰月、海外、时区）；没选时用默认值，只改取值的地方
-function useBirthWatch(form) {
-  const abroad = Boolean(Form.useWatch("abroad", form));
-  const tzPicked = Form.useWatch("tz", form) ?? 8;
+function useBirthWatch(v) {
+  const abroad = Boolean(v.abroad);
   return {
-    calendar: Form.useWatch("calendar", form) || INITIAL.calendar,
-    timeMode: Form.useWatch("timeMode", form) || "none",
-    date: Form.useWatch("date", form) || INITIAL.date,
-    clock: Form.useWatch("clock", form),
-    leap: Form.useWatch("leap", form),
+    calendar: v.calendar || INITIAL.calendar,
+    timeMode: v.timeMode || "none",
+    date: v.date || INITIAL.date,
+    clock: v.clock,
+    leap: v.leap,
     abroad,
-    tz: abroad ? tzPicked : 8,
+    tz: abroad ? v.tz ?? 8 : 8,
   };
 }
 
@@ -475,16 +474,16 @@ function useDstHint({ calendar, date, leap, clock, tz }) {
 // 某一项改了，要跟着改的别的项
 function syncDependents(form, ch) {
   // 选了中国的城市，时区自动设成东 8 区
-  if (ch.city && ch.city.province !== "自定义") form.setFieldValue("tz", 8);
+  if (ch.city && ch.city.province !== "自定义") form.set({ tz: 8 });
   // 自定义地点的经度在中国以外（约东经 73°–135°），说明是海外出生，自动勾上，免得被当成北京时间。
   // 时区先按经度每 15° 一区给一个接近的，用户在时区那一行再改；不这样的话时区还停在东 8 区，页面上没有别的提示
-  if (ch.city && ch.city.province === "自定义" && (ch.city.lon < 73 || ch.city.lon > 135.5) && !form.getFieldValue("abroad")) {
-    form.setFieldsValue({ abroad: true, tz: Math.max(-12, Math.min(14, Math.round(ch.city.lon / 15))) });
+  if (ch.city && ch.city.province === "自定义" && (ch.city.lon < 73 || ch.city.lon > 135.5) && !form.get("abroad")) {
+    form.set({ abroad: true, tz: Math.max(-12, Math.min(14, Math.round(ch.city.lon / 15))) });
   }
   // 取消“海外出生”时，时区和夏令时回到北京时间的自动判断
-  if (ch.abroad === false) form.setFieldsValue({ tz: 8, dst: null });
+  if (ch.abroad === false) form.set({ tz: 8, dst: null });
   // 国内出生改了日期或钟点，夏令时重新按中国的表判断，不沿用上一次的选择
-  if (!form.getFieldValue("abroad") && (ch.date || ch.clock)) form.setFieldValue("dst", null);
+  if (!form.get("abroad") && (ch.date || ch.clock)) form.set({ dst: null });
 }
 
 // 排盘前检查：缺的一次说完（填的是别人时，措辞里带“TA 的”）
@@ -526,40 +525,40 @@ function restoredChart() {
 }
 
 const DstItem = ({ hint, suggest }) => html`
-  <${Form.Item} label="夏令时" extra=${hint || undefined}>
-    <${Form.Item} name="dst" noStyle><${DstField} suggest=${suggest} /><//>
+  <${Item} label="夏令时" extra=${hint || undefined}>
+    <${Item} name="dst" noStyle><${DstField} suggest=${suggest} /><//>
   <//>`;
 
 function DateBlock({ ta, calendar }) {
   return html`<${React.Fragment}>
     <div className="fl-row">
       <span className="fl">${ta ? "TA 的出生日期" : "出生日期"}</span>
-      <${Form.Item} name="calendar" noStyle>
+      <${Item} name="calendar" noStyle>
         <${ChipPick} options=${[{ label: "公历", value: "solar" }, { label: "农历", value: "lunar" }]} />
       <//>
     </div>
-    <${Form.Item} style=${{ marginBottom: 18 }}>
-      <${Form.Item} name="date" noStyle><${DateField} lunar=${calendar === "lunar"} /><//>
+    <${Item} style=${{ marginBottom: 18 }}>
+      <${Item} name="date" noStyle><${DateField} lunar=${calendar === "lunar"} /><//>
       ${calendar === "lunar" && html`
-        <${Form.Item} name="leap" valuePropName="checked" noStyle><${Checkbox} style=${{ marginTop: 8 }}>闰月<//><//>`}
+        <${Item} name="leap" valuePropName="checked" noStyle><${Check} style=${{ marginTop: 8 }}>闰月<//><//>`}
     <//>
   <//>`;
 }
 
 function TimeBlock({ ta, timeMode }) {
   return html`<${React.Fragment}>
-    <${Form.Item} label=${ta ? "TA 的出生时间" : "出生时间"} style=${{ marginBottom: 6 }}>
-      <${Form.Item} name="timeMode" noStyle>
-        <${Segmented} block options=${[
+    <${Item} label=${ta ? "TA 的出生时间" : "出生时间"} style=${{ marginBottom: 6 }}>
+      <${Item} name="timeMode" noStyle>
+        <${Seg} block aria-label=${ta ? "TA 的出生时间" : "出生时间"} options=${[
           { label: "知道几点", value: "clock" }, { label: "只知道时辰", value: "shichen" }, { label: "不知道", value: "none" }]} />
       <//>
     <//>
     ${timeMode === "clock" && html`
-      <${Form.Item} name="clock">
+      <${Item} name="clock">
         <${TimeField} />
       <//>`}
     ${timeMode === "shichen" && html`
-      <${Form.Item} name="shichen">
+      <${Item} name="shichen">
         <${ShichenField} />
       <//>`}
   <//>`;
@@ -567,14 +566,14 @@ function TimeBlock({ ta, timeMode }) {
 
 function PlaceBlock({ ta, abroad, timeMode, dst }) {
   return html`<${React.Fragment}>
-    <${Form.Item} name="city" label=${ta ? "TA 的出生地" : "出生地"}>
+    <${Item} name="city" label=${ta ? "TA 的出生地" : "出生地"}>
       <${PlaceField} />
     <//>
-    <${Form.Item} name="abroad" valuePropName="checked" style=${{ marginTop: -8 }}>
-      <${Checkbox}>海外出生<//>
+    <${Item} name="abroad" valuePropName="checked" style=${{ marginTop: -8 }}>
+      <${Check}>海外出生<//>
     <//>
     ${abroad && html`<div className="abroad">
-      <${Form.Item} name="tz" label="出生地时区">
+      <${Item} name="tz" label="出生地时区">
         <${TzField} />
       <//>
       ${timeMode === "clock" && html`<${DstItem} ...${dst} />`}
@@ -584,10 +583,9 @@ function PlaceBlock({ ta, abroad, timeMode, dst }) {
 }
 
 const BirthForm = React.memo(function BirthForm({ onResult, ta = false, onCancel, submit }) {
-  const [form] = Form.useForm();
   const [error, setError] = useState(null);
-  const [initial] = useState(() => (ta ? TA_INITIAL : mineLoad() || TA_INITIAL));
-  const watched = useBirthWatch(form);
+  const [form, values] = useForm(() => (ta ? TA_INITIAL : mineLoad() || TA_INITIAL));
+  const watched = useBirthWatch(values);
   const dst = useDstHint(watched);
 
   const run = (v, sample = false, restored = false) => {
@@ -602,25 +600,25 @@ const BirthForm = React.memo(function BirthForm({ onResult, ta = false, onCancel
   };
   return html`
   <${Card} className="form-card">
-    <${Form} form=${form} layout="vertical" initialValues=${initial} onFinish=${(v) => run(v)} onValuesChange=${(ch) => syncDependents(form, ch)} requiredMark=${false}>
-      ${ta && html`<${Form.Item} name="name" label="TA 的称呼（可不填）">
-        <${Input} maxLength=${10} placeholder="比如 小林，结果里会用这个称呼" />
+    <${Form} form=${form} values=${values} onFinish=${(v) => run(v)} onChange=${(ch) => syncDependents(form, ch)}>
+      ${ta && html`<${Item} name="name" label="TA 的称呼（可不填）">
+        <${Field} maxLength=${10} placeholder="比如 小林，结果里会用这个称呼" />
       <//>`}
       <${DateBlock} ta=${ta} calendar=${watched.calendar} />
       <${TimeBlock} ta=${ta} timeMode=${watched.timeMode} />
 
       <div className="fl-row" style=${{ marginTop: 4, marginBottom: 20 }}>
         <span className="fl">${ta ? "TA 的性别" : "性别"}</span>
-        <${Form.Item} name="sex" noStyle><${SexField} /><//>
+        <${Item} name="sex" noStyle><${SexField} /><//>
       </div>
 
       ${watched.timeMode === "clock" && html`<${PlaceBlock} ta=${ta} abroad=${watched.abroad} timeMode=${watched.timeMode} dst=${dst} />`}
 
       <div className="submit-row">
-        <${Button} color="primary" variant="filled" htmlType="submit" size="large" block=${!ta} aria-label=${submit || (ta ? "看我们的合盘" : "排出我的命盘")}>${submit || (ta ? "看我们的合盘" : "排出我的命盘")}<//>
-        ${ta && onCancel && html`<${Button} size="large" onClick=${onCancel}>取消<//>`}
+        <${Bu} variant="soft" type="submit" size="large" block=${!ta} aria-label=${submit || (ta ? "看我们的合盘" : "排出我的命盘")}>${submit || (ta ? "看我们的合盘" : "排出我的命盘")}<//>
+        ${ta && onCancel && html`<${Bu} size="large" onClick=${onCancel}>取消<//>`}
       </div>
-      ${error && html`<${Alert} type="error" message=${error} showIcon style=${{ marginTop: 16 }} />`}
+      ${error && html`<${Note} type="error" style=${{ marginTop: 16 }}>${error}<//>`}
     <//>
   <//>`;
 });

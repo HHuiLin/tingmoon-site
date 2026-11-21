@@ -36,7 +36,7 @@ export function check(b) {
 }
 
 export async function onRequestPost({ request, env }) {
-  // 原来这里拒收 *.pages.dev 来的请求（防刷规则只挂在 tingmoon.com 上）。接 EdgeOne 后它是从 pages.dev 回源的，
+  // 原来这里拒收 *.pages.dev 来的请求（防刷规则只挂在 linyii.xin 上）。接 ESA（原来是 EdgeOne）后它是从 pages.dev 回源的，
   // 不能再拒；Cloudflare 上按人限流的规则也看不到真实用户了，防刷只剩下面的每日上限
   if (!(request.headers.get("content-type") || "").startsWith("application/json")) return reply(415, "只收 JSON");
   // 别的网站的页面不能往这里提交

@@ -25,7 +25,7 @@ export const ERROR_PREFIXES = [
   ["口令不对", "bad_token"],
   ["先勾选同意", "agreement_required"],
   ["来源不对", "bad_origin"],
-  ["请从 bazi.tingmoon.com", "direct_access"],
+  ["请从 bazi.linyii.xin", "direct_access"],
   ["不支持这种请求", "unsupported_request"],
   ["请求方式不对", "bad_method"],
   ["只收 JSON", "json_only"],

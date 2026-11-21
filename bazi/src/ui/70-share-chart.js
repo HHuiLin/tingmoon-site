@@ -30,7 +30,7 @@ const STEM_LINE = {
   甲: "站得直，也替人挡风", 乙: "看着柔软，其实很韧", 丙: "心热，照着身边的人", 丁: "不声不响，一直亮着", 戊: "话不多，靠得住",
   己: "把身边的人，照顾好", 庚: "说到做到，讲义气", 辛: "讲究，也经得起打磨", 壬: "心宽，走得远", 癸: "细心，懂人不说破",
 };
-const stemCards = () => [...GAN].map((gan) => ({ key: gan, label: `日主-${gan}`, gan, me: ganEl(gan), title: STEM_LINE[gan], url: "https://bazi.tingmoon.com/" }));
+const stemCards = () => [...GAN].map((gan) => ({ key: gan, label: `日主-${gan}`, gan, me: ganEl(gan), title: STEM_LINE[gan], url: "https://bazi.linyii.xin/" }));
 
 // 按字折行；标点不放到行首，挤在上一行末尾
 function wrapText(ctx, text, maxW) {
@@ -185,11 +185,11 @@ function ShareSheet({ cards, start, onClose }) {
     ${cards.length > 1 && html`<div className="cf-chips share-pick" role="group" aria-label="选一张">
       ${cards.map((c, j) => html`<button type="button" key=${c.key} className="cf-chip" aria-pressed=${i === j} onClick=${() => setI(j)}>${c.label}</button>`)}
     </div>`}
-    <div className="share-img">${img ? html`<img src=${img.url} alt=${card.title} />` : html`<${Skeleton.Image} active />`}</div>
+    <div className="share-img">${img ? html`<img src=${img.url} alt=${card.title} />` : html`<span className="wait share-wait" aria-hidden="true"></span>`}</div>
     ${IN_WECHAT && html`<p className="share-tip">长按图片，保存或发给朋友</p>`}
     <div className="share-go">
-      ${!IN_WECHAT && html`<${Button} color="primary" variant="filled" size="large" block disabled=${!img} onClick=${send}>${canShareFiles ? "发给朋友" : "保存图片"}<//>`}
-      <${Button} size="large" block onClick=${copy}>复制链接<//>
+      ${!IN_WECHAT && html`<${Bu} variant="soft" size="large" block disabled=${!img} onClick=${send}>${canShareFiles ? "发给朋友" : "保存图片"}<//>`}
+      <${Bu} size="large" block onClick=${copy}>复制链接<//>
     </div>
     <p className="sheet-note">${note || "图上有二维码，朋友扫一下就能打开，不用输网址。图上没有你的生日和出生地。"}</p>
   <//>`;
@@ -211,8 +211,8 @@ function InviteSheet({ text, url, onClose }) {
   return html`<${Sheet} title="发给 TA" cancelText="返回" onCancel=${onClose}>
     <p className="invite-text">${text}<span className="invite-url">${url}</span></p>
     <div className="share-go">
-      <${Button} color="primary" variant="filled" size="large" block onClick=${copy}>复制邀请<//>
-      ${!IN_WECHAT && navigator.share && html`<${Button} size="large" block onClick=${other}>用其他方式发送<//>`}
+      <${Bu} variant="soft" size="large" block onClick=${copy}>复制邀请<//>
+      ${!IN_WECHAT && navigator.share && html`<${Bu} size="large" block onClick=${other}>用其他方式发送<//>`}
     </div>
     <p className="sheet-note">${note || "对方打开链接，填好自己的出生信息，点“加入”。链接里没有生日。"}</p>
   <//>`;
@@ -260,11 +260,7 @@ function ChartWords({ data, rep }) {
 }
 
 function ChartPage({ data, rep }) {
-  const cols = [{ title: "", dataIndex: "row", key: "row", className: "rowhead", width: 80 }];
   const NAME = { year: "年柱", month: "月柱", day: "日柱", hour: "时柱" };
-  for (const t of rep.table) {
-    cols.push({ title: NAME[t.key], dataIndex: t.key, key: t.key, className: t.key === "day" ? "me-col" : "" });
-  }
   const cell = (fn) => Object.fromEntries(rep.table.map((t) => [t.key, fn(t)]));
   const hidden = (t) => t.unknown ? "—" : html`<div className="cell-stack">${t.canggan.map((g, i) => html`<span key=${i} className="cg-line"><b className=${"e-" + ganEl(g)}>${g}</b><i>${t.cangShishen[i]}</i></span>`)}</div>`;
   const marks = (t) => {
@@ -284,7 +280,14 @@ function ChartPage({ data, rep }) {
   <section id="chart">
     <h2>完整命盘</h2>
     <${Who} data=${data} />
-    <${Table} className="chart" size="small" bordered columns=${cols} dataSource=${rows} pagination=${false} tableLayout="fixed" />
+    <table className="tb chart">
+      <colgroup><col className="rowhead-col" />${rep.table.map((t) => html`<col key=${t.key} />`)}</colgroup>
+      <thead><tr><th><span className="sr-only">项目</span></th>${rep.table.map((t) => html`<th key=${t.key} scope="col">${NAME[t.key]}</th>`)}</tr></thead>
+      <tbody>${rows.map((r) => html`<tr key=${r.key}>
+        <th scope="row" className="rowhead">${r.row}</th>
+        ${rep.table.map((t) => html`<td key=${t.key} className=${t.key === "day" ? "me-col" : undefined}>${r[t.key]}</td>`)}
+      </tr>`)}</tbody>
+    </table>
   </section>`;
 }
 

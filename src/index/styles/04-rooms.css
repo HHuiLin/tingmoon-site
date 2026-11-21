@@ -19,7 +19,7 @@
   /* 当前主推：浅色卡，靠留白、细线和右下的卦爻区分 */
   .feature {
     position: relative; overflow: hidden; color: var(--ink); text-decoration: none;
-    background: var(--paper); border: 1px solid rgba(var(--ink-rgb), .14); border-radius: 4px;
+    background: var(--paper); border: 1px solid rgba(var(--ink-rgb), .14); border-radius: var(--r-xs);
     padding: 40px 40px 36px; min-height: 340px;
     display: flex; flex-direction: column; justify-content: space-between;
     transition: border-color .2s, box-shadow .2s;
@@ -28,7 +28,7 @@
      排过自己的命盘显示自己的，没排过显示示例。--u 是整体缩放，窄屏收小 */
   .feature .yao { --u: .8; position: absolute; z-index: 0; right: 36px; bottom: 30px; width: calc(232px * var(--u)); pointer-events: none; }
   .sz-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(6px * var(--u)); }
-  .sz-col { display: grid; justify-items: center; padding: calc(8px * var(--u)) 0 calc(7px * var(--u)); border: 1px solid rgba(var(--ink-rgb), .24); border-radius: 3px; line-height: 1.35;
+  .sz-col { display: grid; justify-items: center; padding: calc(8px * var(--u)) 0 calc(7px * var(--u)); border: 1px solid rgba(var(--ink-rgb), .24); border-radius: var(--r-xs); line-height: 1.35;
     opacity: 0; transform: translateY(8px); filter: blur(3px);
     transition: opacity .6s var(--e-chu), transform .6s var(--e-chu), filter .6s var(--e-chu), border-color .6s var(--e-chu);
     transition-delay: calc(var(--i) * 90ms); }
@@ -73,7 +73,7 @@
   .feature:hover .go, .feature:focus-visible .go { color: var(--zhaojian); }
 
   .card {
-    background: rgba(var(--card-rgb), .55); border: 1px solid var(--line-soft); border-radius: 4px;
+    background: rgba(var(--card-rgb), .55); border: 1px solid var(--line-soft); border-radius: var(--r-xs);
     padding: 32px; display: flex; flex-direction: column; justify-content: space-between; min-height: 200px;
   }
   .card h3 { margin: 0 0 10px; font: 500 21px/1.4 var(--serif); letter-spacing: .08em; }
@@ -86,7 +86,7 @@
     --c: var(--ink-soft);
     position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
     min-height: 300px; padding: 34px 34px 30px; text-decoration: none; color: var(--ink);
-    background: var(--paper); border: 1px solid rgba(var(--ink-rgb), .14); border-radius: 4px;
+    background: var(--paper); border: 1px solid rgba(var(--ink-rgb), .14); border-radius: var(--r-xs);
     transition: border-color .2s, box-shadow .2s;
   }
   .men::after { content: ""; position: absolute; left: 34px; top: 0; width: 30px; height: 2px; background: var(--c); }
@@ -108,7 +108,7 @@
   .men-shu { --c: var(--shufang); }
   .men-ji { position: absolute; right: 30px; bottom: 34px; display: flex; align-items: flex-end; gap: 2px; padding-bottom: 1px;
     border-bottom: 1px solid rgba(var(--ink-rgb), .28); pointer-events: none; }
-  .men-ji i { width: var(--w); height: var(--h); background: var(--s); border-radius: 1px 1px 0 0;
+  .men-ji i { width: var(--w); height: var(--h); background: var(--s); border-radius: var(--r-xs) var(--r-xs) 0 0;
     box-shadow: inset 1px 0 0 rgba(255, 255, 255, .18), inset -1px 0 0 rgba(0, 0, 0, .14);
     transition: transform .4s var(--e-chu); }
   .men-shu:hover .men-ji i:nth-child(6), .men-shu:focus-visible .men-ji i:nth-child(6) { transform: translateY(-12px); }

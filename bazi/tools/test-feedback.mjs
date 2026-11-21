@@ -72,17 +72,18 @@ test("不合规的内容一律拒绝，一条都不进库", async () => {
   assert.deepEqual(await rows(), []);
 });
 
-test("经 EdgeOne 转发：服务器看到的是 pages.dev，按浏览器带的 Origin 判断", async () => {
+test("经 ESA 转发：服务器看到的是 pages.dev，按浏览器带的 Origin 判断", async () => {
   const body = JSON.stringify({ id: ID, part: "summary", answer: "no", reasons: ["没看懂", "说得太笼统"] });
   const viaEdge = (origin) => onRequestPost({
     request: new Request("https://bazi-cece.pages.dev/api/feedback", { method: "POST", headers: { "content-type": "application/json", origin }, body }),
     env: { DB },
   });
-  assert.equal((await viaEdge("https://tingmoon.com.evil.test")).status, 403);
-  assert.equal((await viaEdge("http://bazi.tingmoon.com")).status, 403);
+  assert.equal((await viaEdge("https://linyii.xin.evil.test")).status, 403);
+  assert.equal((await viaEdge("http://bazi.linyii.xin")).status, 403);
+  assert.equal((await viaEdge("https://bazi.tingmoon.com")).status, 403, "旧域名已弃用");
   assert.deepEqual(await rows(), [], "别的来源一条都没进库");
-  assert.equal((await viaEdge("https://bazi.tingmoon.com")).status, 204);
-  assert.equal((await viaEdge("https://bazi-cn.tingmoon.com")).status, 204);
+  assert.equal((await viaEdge("https://bazi.linyii.xin")).status, 204);
+  assert.equal((await viaEdge("https://www.linyii.xin")).status, 204);
   assert.equal((await rows()).length, 1);
 });
 

@@ -188,7 +188,7 @@ function TodayText({ t }) {
     <p className="today-head"><b>今天</b><span>${t.date} · <${Gz} s=${t.gz} />日</span>${t.weather && html`<span className=${"wx wx-" + t.hits}>${t.weather}</span>`}</p>
     <p className="today-say">${t.note}</p>
     ${t.ask && html`<p className="sum-ask">${t.ask}</p>`}
-    <p className="today-links"><a className="back-link" href="https://tingmoon.com/yiyang.html#dangling-qu">颐养 · ${t.term}</a><a className="back-link" href=${"https://tingmoon.com/shufang.html#" + t.book.id}>书房 · ${t.book.name}</a></p>
+    <p className="today-links"><a className="back-link" href="https://linyii.xin/yiyang.html#dangling-qu">颐养 · ${t.term}</a><a className="back-link" href=${"https://linyii.xin/shufang.html#" + t.book.id}>书房 · ${t.book.name}</a></p>
   </section>`;
 }
 // only="text"：前 7 天的正文，放在性格卡后面。only="buy"：过了试用才出现的购买卡，放在今年旁边，不挡在四柱和五行中间。

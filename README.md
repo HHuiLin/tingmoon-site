@@ -1,4 +1,4 @@
-# 临听月（tingmoon.com 主站 + bazi.tingmoon.com 八字站）
+# 临听月（linyii.xin 主站 + bazi.linyii.xin 八字站）
 
 一个仓库，两个网站，各自独立部署：
 
@@ -39,9 +39,9 @@
 | 用户 | 少读一句话也能选对、付对；手机上主要按钮不用滑动就能看到 |
 | 开发者 | 价格、名称、包含关系只改一处；一条命令能在本机跑完测试；为什么这样做写在代码旁边 |
 | 代理（AI） | 按钮有可读的名字，页面没有占位文字，接口错误有固定代码；约定写进这份 README 或 `bazi/AGENTS.md`，并写测试检查 |
-| 不破坏 | 已买的内容不变；测试通过；框架、字体、颜色不动 |
+| 不破坏 | 已买的内容不变；测试通过；框架（React）、字体、颜色不动，不加组件库 |
 
-风格统一：慢、安静，像纸上的书。颜色和字体只用 `assets/sheji.css`，新功能先用现有的卡片、列表和弹窗，不为一个页面造新样式。完整方案在 `Claude 工作/临听月-定价与内容方案-v2.md` 的“设计和文案规则”。
+风格统一：慢、安静，像纸上的书。颜色、字体、字号（`--fs-*`）和圆角（`--r-*`）只用 `assets/sheji.css`。圆角分两种：主站是纸面，用方角（`--r-xs`，胶囊 `--r-full`，圆形 50%）；八字站是能点的控件，用 `--r-sm`、`--r-md`，底部面板和弹窗外框用 `--r-lg`。八字站样式里写了清单以外的字号或圆角，`npm run test:bazi` 会列出来。动效只用 `sheji.css` 的 `--ease-*`、`--dur-*` 和 `bazi/src/ui/35-motion.js` 的弹簧。八字站的按钮、输入框、选择器、标签、弹窗、提示条、卡片、表单都在 `bazi/src/ui/03-controls.js`（样式 `00-controls.css`），2026-11-21 起不用 Ant Design；新功能先用这些和现有的列表，不为一个页面造新样式。完整方案在 `Claude 工作/临听月-定价与内容方案-v2.md` 的“设计和文案规则”。
 
 ### 补充：写作和设计细则（来自合盘方案，主站和八字站动手前都先读）
 
@@ -63,7 +63,7 @@
 
 **设计**
 
-1. 框架、字体、颜色不许动；样式只用 `assets/sheji.css`。
+1. 框架（React）、字体、颜色不许动，不再加组件库；样式只用 `assets/sheji.css`，八字站的组件只用 `bazi/src/ui/03-controls.js`。
 2. 出生信息只在“八字测算”页。完整命盘、大运流年、合盘、近期关系的上方和下方都不放“改一下”框。
 3. 生成的文件不手改：`try.html` 的样式在 `bazi/src/styles/`、脚本在 `bazi/src/ui/` 改，然后 `node tools/build-ui.mjs`；`dist/` 由 `node tools/build-site.mjs` 生成。
 4. 每批上线前：对照规则逐屏检查，跑完测试，用手机宽度看主要按钮，再用读屏文字确认页面能被读懂。
@@ -89,7 +89,7 @@
 
 ## 两边共用的东西（只在一处改）
 
-- 颜色和字体：只改 `assets/sheji.css`。改完在仓库根目录跑一次 `node tools/build-ui.mjs`，主站和八字站一起拼好。
+- 颜色、字体、字号和圆角：只改 `assets/sheji.css`。改完在仓库根目录跑一次 `node tools/build-ui.mjs`，主站和八字站一起拼好。
 - 账号组件：改 `assets/zhanghao.{js,css}`，再在 `bazi/` 里跑 `node tools/sync-zhanghao.mjs`。
 - 微信号：`assets/lianxi.js` 的 `WEIXIN` 和 `bazi/wrangler.jsonc` 的 `SUPPORT_WECHAT` 要一样。
 - 书房书单：改 `assets/shufang.json` 后，在 `bazi/` 里跑 `node tools/sync-shelf-books.mjs`，再部署八字站。
@@ -100,7 +100,7 @@
 ## 改主站前先看
 
 - **页面里的样式和脚本是生成的，不要手改。** 样式改 `src/<页>/styles/`，脚本改 `src/<页>/ui/`，然后运行 `node tools/build-ui.mjs` 拼回页面。页面文字（标题、段落）直接改 `.html`。
-- 为什么不分开加载：脚本、样式文件名不带版本号，浏览器会缓存，新页面配旧文件曾让八字站整页空白。所以拼进页面，不要改成外链。改了 `assets/` 里单独引用的脚本或样式，要在页面里的引用地址后加版本号（如 `yue.js?v=3`），否则腾讯云 EdgeOne 会继续给访客旧文件。
+- 为什么不分开加载：脚本、样式文件名不带版本号，浏览器会缓存，新页面配旧文件曾让八字站整页空白。所以拼进页面，不要改成外链。改了 `assets/` 里单独引用的脚本或样式，要在页面里的引用地址后加版本号（如 `yue.js?v=3`），否则浏览器会继续用旧文件。
 - `refs/` 和 `preview-*.html`、`_phone-preview.html` 只是本机参考页，已在 `.gitignore` 里，不上线。
 
 ## 怎么跑、怎么测
@@ -108,7 +108,7 @@
 ```bash
 python3 tools/serve.py 8793     # 主站本机预览，规则和线上一致
 npm test                        # 主站检查 + 两边共用文件是否一致 + 慢字体检查（要用电脑上的 Edge/Chrome），约 20 秒
-npm run test:bazi               # 八字站全部测试，约 15 秒
+npm run test:bazi               # 八字站全部测试，约 15 秒；其中 page 一项用电脑上的 Chrome/Edge 真打开页面点一遍
 npm run test:all                # 两边都测
 ```
 
@@ -120,7 +120,23 @@ npm run test:all                # 两边都测
 
 - 主站：手动组装“该上线的文件”文件夹（根目录页面、`_headers`、图标、`jieqi.ics`、整个 `assets/`；不要 `src/`、`tools/`、`refs/`、`bazi/`、`.md`），用 `wrangler pages deploy` 发到 `tingmoon-site`。
 - 八字站：在 `bazi/` 里 `node tools/build-site.mjs`，再 `wrangler pages deploy dist --project-name bazi-cece`。
-- 收款码 `bazi/share/alipay-qr.png` 不推 GitHub（已在 `bazi/.gitignore`）。部署后在 EdgeOne 点“清除缓存”。
+- 收款码 `bazi/share/alipay-qr.png` 不推 GitHub（已在 `bazi/.gitignore`）。
+- 部署后到阿里云 ESA（站点 linyii.xin → 缓存 → 清除缓存）清一次，不清的话访客最多 10 分钟内看到的还是旧页面。
+
+## 域名和加速（2026-11-21 起）
+
+原来的 tingmoon.com 被注册商 Spaceship 停用（clientHold），申诉没成，已经弃用：接口不再放行它，节气日历的身份号也换了。改用阿里云注册的 linyii.xin，前面挂阿里云 ESA 免费版（NS 接入，区域“全球（不包含中国内地）”，没有备案）。
+
+| 网址 | 回源到 |
+|---|---|
+| linyii.xin、www.linyii.xin | 主站 `tingmoon-site.pages.dev` |
+| bazi.linyii.xin、id.linyii.xin | 八字站 `bazi-cece.pages.dev` |
+
+- 回源 Host 都设成“跟随源站域名”，Cloudflare 才认。
+- 规则：托管转换里把访客真实 IP 写进 `X-Tm-Client-IP`；“修改请求头 → ESA 到源站”写入 `X-Tm-Origin-Secret`（值等于八字站的加密变量 `ORIGIN_SECRET`，两边要一起换）；缓存规则 `/api/` 不缓存，其余在节点缓存 10 分钟（不管源站的缓存头）。
+- HTTPS：Let's Encrypt 免费证书（`linyii.xin` 和 `*.linyii.xin`），平台自动续期；只开 TLS 1.2、1.3，开了强制 HTTPS。
+- 发信：Resend 上验证的 `mail.linyii.xin`（东京），DKIM、发信 CNAME、DMARC 记录在 ESA 里，设成“仅 DNS”。
+- 换域名后，访客浏览器里存的设备凭证（`bazi-pay-holder`）跟着旧网址留在了旧域名下，新网址上看不到原来的购买，要用订单号或兑换码在“兑换或找回”里找回；登录的人要重新登录一次。
 - 旧的 `HHuiLin/bazi-cece` 仓库已停用，只作存档，别再往里推。
 
 ## 字体

@@ -8,7 +8,7 @@
   --hz-soft: var(--ink-soft, #3F3B36);
   --hz-mute: var(--ink-mute, #6B655C);
 }
-.hz-yin { border: 1px solid var(--hz-zhu); border-radius: 2px; color: var(--hz-zhu); font: 12px/1 var(--sans, sans-serif); letter-spacing: .2em; }
+.hz-yin { border: 1px solid var(--hz-zhu); border-radius: var(--r-xs); color: var(--hz-zhu); font: 12px/1 var(--sans, sans-serif); letter-spacing: .2em; }
 .hz-qian.hz-kong { display: none; }
 .hz-ji.hz-kong { opacity: .45; }
 #shufang:hover .hz-ji.hz-kong, .hz-ji.hz-kong:hover { opacity: 1; }
@@ -43,13 +43,13 @@
 /* 书脊：书房卡片里，放在右下那排小书的左边，底线对齐 */
 #shufang { position: relative; }
 .hz-ji { position: absolute; z-index: 2; right: 167px; bottom: 34px; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 32px; height: 112px; padding: 7px 0 0;
-  background: var(--hz-card); border: 1px solid var(--hz-line); border-bottom: 0; border-radius: 2px 2px 0 0; color: inherit; text-decoration: none; transition: transform .3s, opacity .3s; }
+  background: var(--hz-card); border: 1px solid var(--hz-line); border-bottom: 0; border-radius: var(--r-xs) var(--r-xs) 0 0; color: inherit; text-decoration: none; transition: transform .3s, opacity .3s; }
 .hz-ji::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--hz-gold); }
 .hz-ji .hz-yin { width: 22px; padding: 4px 0; display: grid; place-items: center; font-size: 10px; letter-spacing: .1em; writing-mode: vertical-rl; }
 .hz-ji .hz-ming { writing-mode: vertical-rl; font: 500 13px/1 var(--serif, serif); letter-spacing: .15em; }
 a.hz-ji:hover, a.hz-ji:focus-visible { transform: translateY(-10px); outline: none; }
 .hz-pop { position: absolute; left: 50%; bottom: calc(100% + 10px); width: 210px; padding: 12px 14px; transform: translateX(-50%); opacity: 0; pointer-events: none; transition: opacity .2s;
-  background: var(--hz-card); border: 1px solid var(--hz-line); border-radius: 4px; font: 13px/1.6 var(--sans, sans-serif); color: var(--hz-soft); text-align: left; }
+  background: var(--hz-card); border: 1px solid var(--hz-line); border-radius: var(--r-xs); font: 13px/1.6 var(--sans, sans-serif); color: var(--hz-soft); text-align: left; }
 .hz-pop i { display: block; font: normal 12px var(--sans, sans-serif); letter-spacing: .12em; color: var(--hz-mute); }
 .hz-pop em { display: block; margin-top: 4px; font-style: normal; font-size: 12px; letter-spacing: .12em; color: var(--hz-mute); }
 .hz-pop b { display: block; font: 500 15px/1.5 var(--serif, serif); color: var(--ink, #24221F); }

@@ -13,7 +13,7 @@
   .btn {
     display: inline-flex; align-items: center; gap: 10px; text-decoration: none; cursor: pointer;
     background: transparent; color: var(--ink-soft); border: 1px solid rgba(var(--ink-rgb), .42);
-    padding: 11px 24px; border-radius: 2px; font: 400 15px/1.4 var(--sans); letter-spacing: .08em;
+    padding: 11px 24px; border-radius: var(--r-xs); font: 400 15px/1.4 var(--sans); letter-spacing: .08em;
     transition: background .2s, border-color .2s;
   }
   .btn:hover { background: rgba(var(--ink-rgb), .05); border-color: var(--ink-soft); }
@@ -24,7 +24,7 @@
   footer .luokuan { display: flex; align-items: center; gap: 16px; }
   .zhuyin {
     display: inline-flex; flex-direction: column; align-items: center; padding: 6px 5px;
-    border: 1.4px solid rgba(168, 69, 58, .9); border-radius: 2px; transform: rotate(-2deg);
+    border: 1.4px solid rgba(168, 69, 58, .9); border-radius: var(--r-xs); transform: rotate(-2deg);
     font: 400 15px/1.12 "临听月楷", var(--serif); color: rgba(168, 69, 58, .92); filter: url(#mohen);
   }
 

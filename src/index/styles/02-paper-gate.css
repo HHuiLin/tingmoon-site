@@ -22,7 +22,7 @@
   .mark b { font: 500 18px/1 var(--serif); letter-spacing: .2em; }
   .seal {
     display: inline-grid; place-items: center; width: 22px; height: 22px;
-    border: 1.5px solid var(--zhaojian); border-radius: 3px; transform: rotate(-3deg);
+    border: 1.5px solid var(--zhaojian); border-radius: var(--r-xs); transform: rotate(-3deg);
     color: var(--zhaojian); font: 400 14px/1 "临听月楷", var(--serif);
   }
   /* 导航退到背景里：小字、淡色、字距开 */
@@ -65,7 +65,7 @@
   /* 调月相的小面板：贴着月亮下方，没有框，只有一层很薄的纸色 */
   .yue-ban {
     position: absolute; left: 70%; top: calc(34% + var(--kuan) * .0768 + 14px); width: 276px; margin-left: -138px; padding: 10px 14px 12px;
-    pointer-events: auto; border-radius: 2px; background: rgba(var(--paper-rgb), .78);
+    pointer-events: auto; border-radius: var(--r-xs); background: rgba(var(--paper-rgb), .78);
     backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); text-align: center; font-family: var(--serif); color: var(--ink-soft);
   }
   .yue-ban[hidden] { display: none; }

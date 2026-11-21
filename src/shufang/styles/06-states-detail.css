@@ -2,7 +2,7 @@
   .ying-hang { position: absolute; left: 0; right: 0; top: 96px; height: var(--H); display: flex; align-items: flex-end; justify-content: center; gap: 4px; pointer-events: none; }
   .ying-hang:empty { display: none; }
   .shu-ying {
-    flex: none; width: calc(var(--w) * var(--k, 2) * .5px); height: calc(var(--h) / 196 * var(--H)); border: 1px dashed rgba(var(--ink-rgb), .22); border-radius: 1px;
+    flex: none; width: calc(var(--w) * var(--k, 2) * .5px); height: calc(var(--h) / 196 * var(--H)); border: 1px dashed rgba(var(--ink-rgb), .22); border-radius: var(--r-xs);
     background: linear-gradient(90deg, rgba(var(--ink-rgb), .05), rgba(var(--ink-rgb), .02));
     animation: deng 1.8s ease-in-out calc(var(--i) * 140ms) infinite alternate;
   }
@@ -18,7 +18,7 @@
   .btn {
     display: inline-flex; align-items: center; gap: 10px; text-decoration: none; cursor: pointer;
     background: transparent; color: var(--ink-soft); border: 1px solid rgba(var(--ink-rgb), .42);
-    padding: 11px 24px; border-radius: 2px; font: 400 15px/1.4 var(--sans); letter-spacing: .08em;
+    padding: 11px 24px; border-radius: var(--r-xs); font: 400 15px/1.4 var(--sans); letter-spacing: .08em;
     transition: background .2s, border-color .2s;
   }
   .btn:hover { background: rgba(var(--ink-rgb), .05); border-color: var(--ink-soft); }
@@ -64,17 +64,17 @@
   .she-m button.sure { color: var(--zhaojian); }
   .she-m button:disabled { cursor: default; opacity: .6; }
   .she-m button:focus-visible, .she-link:focus-visible, .she-sort button:focus-visible, .she-go:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 3px; }
-  .zhang { font-style: normal; margin-left: 8px; padding: 0 5px; border: 1px solid var(--zhaojian); border-radius: 2px; font-size: 11px; color: var(--zhaojian); letter-spacing: .08em; }
+  .zhang { font-style: normal; margin-left: 8px; padding: 0 5px; border: 1px solid var(--zhaojian); border-radius: var(--r-xs); font-size: 11px; color: var(--zhaojian); letter-spacing: .08em; }
   .she-hint { margin: 4px 0 10px; font: 400 13.5px/1.9 var(--serif); letter-spacing: .08em; color: var(--ink-mute); }
   .she-link { font-size: 13.5px; color: var(--ink-soft); border-bottom-color: rgba(var(--ink-rgb), .3); }
   .she-hint-ok { color: var(--ink-soft); }
   .she-ed { margin: 8px 0 12px; padding: 2px; }
-  .she-ed textarea { display: block; width: 100%; resize: vertical; min-height: 4.6em; max-height: 14em; padding: 10px 12px; border: 1px solid rgba(var(--ink-rgb), .3); border-radius: 2px; background: transparent; color: var(--ink); font: 400 15px/1.8 var(--serif); letter-spacing: .04em; }
+  .she-ed textarea { display: block; width: 100%; resize: vertical; min-height: 4.6em; max-height: 14em; padding: 10px 12px; border: 1px solid rgba(var(--ink-rgb), .3); border-radius: var(--r-xs); background: transparent; color: var(--ink); font: 400 15px/1.8 var(--serif); letter-spacing: .04em; }
   .she-ed textarea::placeholder { color: var(--ink-mute); }
   .she-ed textarea:focus { outline: none; border-color: var(--ink-soft); }
   .she-ed-r { display: flex; align-items: center; justify-content: flex-end; gap: 14px; margin-top: 6px; font: 400 12.5px/1.6 var(--serif); letter-spacing: .08em; color: var(--ink-mute); }
   .she-err { margin-right: auto; color: var(--zhaojian); }
-  .she-go { padding: 5px 20px; border: 1px solid rgba(var(--ink-rgb), .42); border-radius: 2px; background: transparent; color: var(--ink-soft); cursor: pointer; font: 400 13.5px/1.4 var(--serif); letter-spacing: .2em; transition: background .2s, border-color .2s; }
+  .she-go { padding: 5px 20px; border: 1px solid rgba(var(--ink-rgb), .42); border-radius: var(--r-xs); background: transparent; color: var(--ink-soft); cursor: pointer; font: 400 13.5px/1.4 var(--serif); letter-spacing: .2em; transition: background .2s, border-color .2s; }
   .she-go:hover { background: rgba(var(--ink-rgb), .05); border-color: var(--ink-soft); }
   .she-go:disabled { opacity: .5; cursor: progress; }
   .she-sort { display: flex; gap: 18px; margin: 4px 0 8px; font: 400 12.5px/1.6 var(--serif); letter-spacing: .14em; }
@@ -100,7 +100,7 @@
   footer .luokuan { display: flex; align-items: center; gap: 16px; }
   .zhuyin {
     display: inline-flex; flex-direction: column; align-items: center; padding: 6px 5px;
-    border: 1.4px solid rgba(168, 69, 58, .9); border-radius: 2px; transform: rotate(-2deg);
+    border: 1.4px solid rgba(168, 69, 58, .9); border-radius: var(--r-xs); transform: rotate(-2deg);
     font: 400 15px/1.12 "临听月楷", var(--serif); color: rgba(168, 69, 58, .92); filter: url(#mohen);
   }
 

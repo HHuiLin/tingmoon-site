@@ -29,7 +29,7 @@
 .lz-ming { margin: 0 0 22px; font: 400 14px/1.7 "临听月宋", "Noto Serif SC", "Songti SC", serif; letter-spacing: .3em; color: var(--ink-mute, #6B655C); }
 .lz-gu { display: grid; gap: 12px; }
 .lz-gu b {
-  display: block; height: 9px; border-radius: 5px; width: 100%;
+  display: block; height: 9px; border-radius: var(--r-full); width: 100%;
   background: linear-gradient(90deg, rgba(var(--ink-rgb), .07) 25%, rgba(var(--ink-rgb), .16) 50%, rgba(var(--ink-rgb), .07) 75%);
   background-size: 240% 100%; animation: lz-gu 1.6s ease-in-out infinite;
 }
@@ -50,7 +50,7 @@
 .lz-ti {
   position: fixed; left: 50%; bottom: 28px; z-index: 101; max-width: calc(100vw - 32px);
   display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 6px 18px;
-  padding: 11px 20px; border: 1px solid rgba(var(--ink-rgb), .16); border-radius: 3px;
+  padding: 11px 20px; border: 1px solid rgba(var(--ink-rgb), .16); border-radius: var(--r-xs);
   background: rgba(var(--card-rgb), .96); box-shadow: 0 14px 34px -22px rgba(36, 34, 31, .45);
   font: 400 13.5px/1.7 "临听月宋", "Noto Serif SC", "Songti SC", serif; letter-spacing: .06em; color: var(--ink-soft, #3F3B36);
   opacity: 0; visibility: hidden; transform: translate(-50%, 10px);

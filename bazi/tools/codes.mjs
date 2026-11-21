@@ -9,7 +9,7 @@
 // 运行后会问口令（ADMIN_TOKEN），输入时不显示。不要把口令写在命令里：会留在终端的历史记录里。
 // 也可以先设环境变量 ADMIN_TOKEN，脚本就不再问。日常用 Telegram 机器人私聊里的 /make、/code、/codes 更方便。
 //
-// 默认连线上 https://bazi.tingmoon.com；本机测试加 --site http://localhost:8797（launch.json 的 bazi-pay，口令 local-pay-test）。
+// 默认连线上 https://bazi.linyii.xin；本机测试加 --site http://localhost:8797（launch.json 的 bazi-pay，口令 local-pay-test）。
 // make 可以加 --price 200 改平台售价（元），不加就用 engine/catalog.js 里的 shop。
 // 码的原文只在生成这一次给出：写成两个文件，<批次>.codes.txt 一行一个（上传到平台的自动发货），<批次>.codes.csv 带商品和售价（自己留底）。
 // 两个文件都在 .gitignore 里，不要提交，也不要发到聊天里。
@@ -20,7 +20,7 @@ import { CODE_SKUS, CATALOG } from "../engine/catalog.js";
 
 const argv = process.argv.slice(2);
 const flag = (name) => { const i = argv.indexOf(name); if (i < 0) return null; const v = argv[i + 1]; argv.splice(i, 2); return v; };
-const site = (flag("--site") || "https://bazi.tingmoon.com").replace(/\/$/, "");
+const site = (flag("--site") || "https://bazi.linyii.xin").replace(/\/$/, "");
 const price = flag("--price");
 const [cmd, ...rest] = argv;
 // 口令只发到 https 的地址，本机测试例外：写错成 http 时不让口令在网上明文传
