@@ -30,8 +30,10 @@ if (a !== b) bad.push("书房书单和八字站服务器上的书号对不上：
 const sheji = read("assets/sheji.css").replace(/^\.dengxia \{[^}]*\}\n/m, "");
 const papers = [...sheji.matchAll(/--paper:\s*(#[0-9A-Fa-f]{6})/g)].map((m) => m[1]);
 const zhu = [...sheji.matchAll(/--zhu:\s*(#[0-9A-Fa-f]{6})/g)].map((m) => m[1]);
-if (papers.length !== 3 || papers[1] !== papers[2] || zhu.length !== 3 || zhu[1] !== zhu[2]) {
-  bad.push("assets/sheji.css 的深色要写两遍（跟随系统、手动选深色），并且两遍一样");
+// 两遍深色逐个变量比，不只比纸色和朱色：改了一遍漏了另一遍，跟随系统和手动选深色会是两种颜色
+const darkBlocks = [...sheji.matchAll(/color-scheme: dark;([^}]*)\}/g)].map((m) => m[1].replace(/\s+/g, " ").trim());
+if (papers.length !== 3 || zhu.length !== 3 || darkBlocks.length !== 2 || darkBlocks[0] !== darkBlocks[1]) {
+  bad.push("assets/sheji.css 的深色要写两遍（跟随系统、手动选深色），并且每个变量都一样");
 }
 for (const page of ["index.html", "shufang.html", "yiyang.html", "404.html", "legal.html"]) {
   const t = read(page);

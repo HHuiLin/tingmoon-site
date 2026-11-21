@@ -212,7 +212,7 @@ function PairOpen({ me, ta, tn }) {
 function PairLocked({ full, onBuy }) {
   return html`<div className="pm-sec">
     <${BuyRow} id="pair" extra=${{ onPaid: onBuy }} />
-    ${typeof full.state === "string" && full.state !== "idle" && full.state !== "loading" && html`<${Alert} type="error" message=${full.state} showIcon style=${{ marginTop: 14 }} />`}
+    ${typeof full.state === "string" && full.state !== "idle" && full.state !== "loading" && html`<${Note} type="error" style=${{ marginTop: 14 }}>${full.state}<//>`}
   </div>`;
 }
 
@@ -419,7 +419,7 @@ function NearBody({ charts, relation, tn = "TA", reset = "" }) {
     return () => { stop = true; };
   }, [on, relation, reset, tn]);
   if (!on) return html`<${BuyRow} id="month" />`;
-  if (err) return html`<${Alert} type="error" message=${err} showIcon />`;
+  if (err) return html`<${Note} type="error">${err}<//>`;
   if (!weeks) return html`<${Wait} />`;
   return html`<${NearWeeks} weeks=${weeks} nm=${pairNamer(tn)} />`;
 }
@@ -497,16 +497,16 @@ function InviteCreate({ data, rep, relation, open }) {
   return html`<div className="pm-invite">
     ${!made ? html`<${React.Fragment}>
       <label className="pm-label">你的称呼（对方会看到，可不填）
-        <${Input} maxLength=${10} placeholder="比如 小林" value=${name} onChange=${(e) => setName(e.target.value)} />
+        <${Field} maxLength=${10} placeholder="比如 小林" value=${name} onChange=${(e) => setName(e.target.value)} />
       </label>
       <p className="cap" style=${{ margin: "10px 0 14px" }}>对方看不到你的生日。</p>
-      <${Button} color="primary" variant="filled" size="large" loading=${busy} onClick=${create}>生成邀请链接<//>
-      ${err && html`<${Alert} type="error" message=${err} showIcon style=${{ marginTop: 14 }} />`}
+      <${Bu} variant="soft" size="large" loading=${busy} onClick=${create}>生成邀请链接<//>
+      ${err && html`<${Note} type="error" style=${{ marginTop: 14 }}>${err}<//>`}
     <//>` : html`<${React.Fragment}>
       <p className="invite-text">${text}<span className="invite-url">${url}</span></p>
       <div className="share-go">
-        <${Button} color="primary" variant="filled" size="large" block onClick=${() => setSheet(true)}>复制邀请，发给 TA<//>
-        <${Button} size="large" block onClick=${() => open(made)}>看邀请的状态<//>
+        <${Bu} variant="soft" size="large" block onClick=${() => setSheet(true)}>复制邀请，发给 TA<//>
+        <${Bu} size="large" block onClick=${() => open(made)}>看邀请的状态<//>
       </div>
       ${sheet && html`<${InviteSheet} text=${text} url=${url} onClose=${() => setSheet(false)} />`}
     <//>`}
@@ -555,22 +555,22 @@ function PairInvite({ id, data, rep, open, go }) {
   const fillMine = () => go("main");
 
   if (st.phase === "loading") return html`<p className="cap" style=${{ marginTop: 16 }}>正在打开邀请…</p>`;
-  if (st.phase === "error") return note(html`<p>${st.msg}</p><${Button} onClick=${load}>再试一次<//>`);
-  if (st.phase === "missing") return note(html`<p>这个邀请不存在，或已经过期（邀请只保留 30 天）。</p><${Button} onClick=${() => open(null)}>自己发起一个合盘<//>`);
-  if (st.phase === "taken") return note(html`<p>这个邀请已经有人填过了，一个邀请只能一个人加入。</p><${Button} onClick=${() => open(null)}>自己发起一个合盘<//>`);
+  if (st.phase === "error") return note(html`<p>${st.msg}</p><${Bu} onClick=${load}>再试一次<//>`);
+  if (st.phase === "missing") return note(html`<p>这个邀请不存在，或已经过期（邀请只保留 30 天）。</p><${Bu} onClick=${() => open(null)}>自己发起一个合盘<//>`);
+  if (st.phase === "taken") return note(html`<p>这个邀请已经有人填过了，一个邀请只能一个人加入。</p><${Bu} onClick=${() => open(null)}>自己发起一个合盘<//>`);
 
   if (st.phase === "joinable") {
     const j = st.j;
     return html`<div className="pm-invite">
       <p className="pm-name">${j.name}邀请你看合盘</p>
       <p className="pm-line">${PAIR_REL_LABEL[j.relation]}</p>
-      ${data.sample ? html`<${Button} color="primary" variant="filled" size="large" onClick=${fillMine}>填我的出生信息<//>`
+      ${data.sample ? html`<${Bu} variant="soft" size="large" onClick=${fillMine}>填我的出生信息<//>`
         : html`<label className="pm-label">你的称呼（对方会看到，可不填）
-            <${Input} maxLength=${10} placeholder="比如 阿霖" value=${name} onChange=${(e) => setName(e.target.value)} />
+            <${Field} maxLength=${10} placeholder="比如 阿霖" value=${name} onChange=${(e) => setName(e.target.value)} />
           </label>
-          <div style=${{ marginTop: 14 }}><${Button} color="primary" variant="filled" size="large" loading=${busy} onClick=${join}>加入，看合盘<//></div>
+          <div style=${{ marginTop: 14 }}><${Bu} variant="soft" size="large" loading=${busy} onClick=${join}>加入，看合盘<//></div>
           <p className="cap" style=${{ marginTop: 8 }}>用的是你现在排好的命盘。不对的话，先改好再加入。</p>`}
-      ${err && html`<${Alert} type="error" message=${err} showIcon style=${{ marginTop: 14 }} />`}
+      ${err && html`<${Note} type="error" style=${{ marginTop: 14 }}>${err}<//>`}
     </div>`;
   }
 
@@ -581,9 +581,9 @@ function PairInvite({ id, data, rep, open, go }) {
       <p className="pm-line">关系：${PAIR_REL_LABEL[st.j.relation]}。对方打开链接、填好并点“加入”，这里就会出现合盘。</p>
       <p className="invite-text">${text}<span className="invite-url">${url}</span></p>
       <div className="share-go">
-        <${Button} color="primary" variant="filled" size="large" block onClick=${() => setSheet(true)}>复制邀请，发给 TA<//>
-        <${Button} size="large" block onClick=${load}>对方填好了，刷新看看<//>
-        <${Button} size="large" block danger onClick=${remove}>删除这个邀请<//>
+        <${Bu} variant="soft" size="large" block onClick=${() => setSheet(true)}>复制邀请，发给 TA<//>
+        <${Bu} size="large" block onClick=${load}>对方填好了，刷新看看<//>
+        <${Bu} size="large" block variant="danger" onClick=${remove}>删除这个邀请<//>
       </div>
       <p className="cap" style=${{ marginTop: 10 }}>邀请保留到 ${st.j.expiresAt.slice(0, 10)}。${err || ""}</p>
       ${sheet && html`<${InviteSheet} text=${text} url=${url} onClose=${() => setSheet(false)} />`}
@@ -600,14 +600,14 @@ function PairInvite({ id, data, rep, open, go }) {
       req=${(spend, rel, peek) => pairApi(`/${id}/full`, { token: st.rec.token, relation: rel, spend, ...(peek ? { peek: true } : {}) })}
       keyOf=${async () => [await pairKey(mineSide.chart, other.chart), await sha256Hex("pair|invite|" + id), await chartKeyInBrowser(mineSide.chart), await chartKeyInBrowser(other.chart)]}
       top=${html`<${React.Fragment}>    <label className="pm-label" style=${{ margin: "0 0 14px" }}>给 TA 起个称呼（只存在这台设备上）
-      <${Input} maxLength=${10} placeholder=${other.name} defaultValue=${alias} onBlur=${(e) => e.target.value.trim() !== alias && saveAlias(e.target.value)} onPressEnter=${(e) => e.target.blur()} />
+      <${Field} maxLength=${10} placeholder=${other.name} defaultValue=${alias} onBlur=${(e) => e.target.value.trim() !== alias && saveAlias(e.target.value)} onPressEnter=${(e) => e.target.blur()} />
     </label><//>`} feedbackInput=${{ invite: id, who: j.who }}>
     <p className="cap" style=${{ marginTop: 14 }}>这份合盘保存到 ${j.expiresAt.slice(0, 10)}，在这台设备上随时能打开。两个人看到的是同一份。</p>
     <div className="pm-actions">
-      <${Button} onClick=${() => open(null)}>再看一个人<//>
-      ${j.who === "a" && html`<${Button} danger onClick=${remove}>删除这份合盘<//>`}
+      <${Bu} onClick=${() => open(null)}>再看一个人<//>
+      ${j.who === "a" && html`<${Bu} variant="danger" onClick=${remove}>删除这份合盘<//>`}
     </div>
-    ${err && html`<${Alert} type="error" message=${err} showIcon style=${{ marginTop: 14 }} />`}
+    ${err && html`<${Note} type="error" style=${{ marginTop: 14 }}>${err}<//>`}
   <//><//>`;
 }
 
@@ -623,7 +623,7 @@ function PairHere({ data, rep, open, go }) {
   const listed = mine.length > 0 && html`<${PairList} list=${mine} open=${open} openTa=${openTa} removeTa=${removeTa} meNow=${data.input} />`;
   if (data.sample) return html`<div className="sample-note" style=${{ marginTop: 16 }}>
     <p>先排出你自己的命盘。</p>
-    <${Button} onClick=${() => go("main")}>填我的出生信息<//>
+    <${Bu} onClick=${() => go("main")}>填我的出生信息<//>
     ${listed}
   </div>`;
   if (ta) {
@@ -639,8 +639,8 @@ function PairHere({ data, rep, open, go }) {
         keyOf=${async () => [await pairKey(chartA, chartB), await chartKeyInBrowser(chartA), await chartKeyInBrowser(chartB)]}
         feedbackInput=${{ me: me.data.input, ta: ta.input, relation }}>
       <div className="pm-actions">
-        <${Button} onClick=${() => { saveTa(null); scrollTo({ top: 0, behavior: "smooth" }); }}>再看一个人<//>
-        <${Button} onClick=${() => { saveTa(null); setMode("link"); scrollTo({ top: 0, behavior: "smooth" }); }}>改用链接发给对方<//>
+        <${Bu} onClick=${() => { saveTa(null); scrollTo({ top: 0, behavior: "smooth" }); }}>再看一个人<//>
+        <${Bu} onClick=${() => { saveTa(null); setMode("link"); scrollTo({ top: 0, behavior: "smooth" }); }}>改用链接发给对方<//>
       </div>
       <//>
     <//>`;

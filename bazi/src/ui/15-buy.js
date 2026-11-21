@@ -780,7 +780,7 @@ function BuyDialog() {
     <div className=${"bu-panel bu-" + dir} key=${find ? "find" : step}>
       ${find ? html`<div className="pay-find">
         ${o.out && !found && html`<p className="cap" role="status">这台设备已经退出：同时最多 ${DEVICES} 台设备能看。可以用订单号或兑换码找回。</p>`}
-        <${Input} autoFocus value=${q} placeholder="兑换码或订单号" aria-label="兑换码或订单号" autoComplete="off" autoCapitalize="characters" spellCheck=${false} maxLength=${32} disabled=${!!ask || found?.status === "paid"} onChange=${(e) => { setQ(e.target.value); setAsk(null); }} onPressEnter=${() => { if (!busy && !ask) look(); }} />
+        <${Field} autoFocus invalid=${!!err} value=${q} placeholder="兑换码或订单号" aria-label="兑换码或订单号" autoComplete="off" autoCapitalize="characters" spellCheck=${false} maxLength=${32} disabled=${!!ask || found?.status === "paid"} onChange=${(e) => { setQ(e.target.value); setAsk(null); }} onPressEnter=${() => { if (!busy && !ask) look(); }} />
         ${ask && html`<div className="bu-sum" role="status">
           <span><b>${ask.name}</b>${ask.chart && html`<span className="cap">${chartLine(paidReg?.chart)}</span>`}</span>
         </div>`}
@@ -793,7 +793,7 @@ function BuyDialog() {
         ${found?.status === "paid" && html`<p className="cap" role=${found.kicked ? "status" : undefined}>${found.kicked ? "最早打开的那台设备已经退出。" : ""}换设备时，用${found.byCode ? "兑换码" : "订单号"}找回。同时最多 ${DEVICES} 台设备能看。</p>`}
       </div>` : step === 1 ? html`<${React.Fragment}>
         ${cancelled && html`<p className="cap" role="status">${cancelled}</p>`}
-        <${Segmented} block value=${tab} onChange=${switchTab} options=${[{ label: "会员", value: "member" }, { label: "单次", value: "once" }]} />
+        <${Seg} block aria-label="会员或单次" value=${tab} onChange=${switchTab} options=${[{ label: "会员", value: "member" }, { label: "单次", value: "once" }]} />
         <div className="bu-fade" key=${tab}>
           ${tab === "member" ? html`<${MemberCompare} pick=${pick} setPick=${setPick} />` : html`<div className="acct-packs" role="radiogroup" aria-label="单次">
             <div className="pack-ladder">
@@ -831,11 +831,11 @@ function BuyDialog() {
           ${slip?.ask && html`<a href=${slip.ask} target="_blank" rel="noopener">Telegram</a>`}
         </p>`}
         ${(waiting || done) && html`<div className="pay-mail">
-          <${Input} type="email" inputMode="email" autoComplete="email" maxLength=${120} placeholder="邮箱" aria-label="邮箱" value=${mail} disabled=${mailOk} onChange=${(e) => setMail(e.target.value)} onPressEnter=${saveMail} />
+          <${Field} type="email" inputMode="email" autoComplete="email" maxLength=${120} placeholder="邮箱" aria-label="邮箱" value=${mail} disabled=${mailOk} onChange=${(e) => setMail(e.target.value)} onPressEnter=${saveMail} />
           <${Bu} variant="ghost" size="small" disabled=${mailOk || !mail.trim()} onClick=${saveMail}>${mailOk ? "已记下" : waiting ? "开通后告诉我" : sku.days ? "到期提醒我" : "换大运时提醒我"}<//>
         </div>`}
       <//>`}
-      ${err && html`<${Alert} type="error" message=${err} showIcon />`}
+      ${err && html`<${Note} type="error">${err}<//>`}
       <div className="bu-bar">
         ${find
           ? html`<${Bu} variant="ghost" disabled=${busy} onClick=${() => { if (ask) { setAsk(null); setErr(null); } else { setFind(false); setErr(null); } }}>返回<//>`

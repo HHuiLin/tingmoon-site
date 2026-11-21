@@ -21,18 +21,13 @@ const {
 } = await loadEngine();
 
 const { useState, useEffect, useLayoutEffect, useMemo, useRef, useContext, useCallback } = React;
-const {
-  ConfigProvider, theme, Form, Segmented, InputNumber, Checkbox, Select, Input,
-  Button, Card, Tag, Alert, Collapse, Popover, Timeline, Table, Space, Tabs, Skeleton,
-  Modal,
-} = antd;
 const html = htm.bind(React.createElement);
 // 在哪儿打开的：微信里的网页调不起系统分享；手机浏览器里能直接跳微信（分享邀请、联系微信都用）
 const IN_WECHAT = /MicroMessenger/i.test(navigator.userAgent);
 const IS_PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 // ---------------------------------------------------------------------------
-// 主题：颜色从 assets/sheji.css 读，不在这里再写一遍。按钮用浅底朱字，不用大块深色
+// 主题：颜色和圆角从 assets/sheji.css 读，不在这里再写一遍。按钮用浅底朱字，不用大块深色
 // ---------------------------------------------------------------------------
 function cssColor(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -48,32 +43,8 @@ function useMedia(query) {
   }, [query]);
   return hit;
 }
-const useDark = () => useMedia("(prefers-color-scheme: dark)");
-
-function themeFor(dark) {
-  const copper = cssColor("--zhu"), ink = cssColor("--ink"), paper = cssColor("--paper");
-  const surface = cssColor("--card"), line = cssColor("--line"), ink3 = cssColor("--ink-mute");
-  return {
-    algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
-    token: {
-      colorPrimary: copper, colorInfo: copper, colorLink: copper,
-      colorText: ink, colorBgLayout: paper, colorBgContainer: surface, colorBorder: line,
-      colorBorderSecondary: line, borderRadius: 4,
-      fontFamily: cssColor("--sans"),
-      fontSize: 15,
-    },
-    components: {
-      Card: { headerFontSize: 16 },
-      // 选择器的滑块默认滑 0.3 秒、慢起步，滑完新选项才变白，点下去像卡了一下：缩短，并改成一点就走、快到才减速
-      Segmented: { itemSelectedColor: ink, motionDurationSlow: "0.16s", motionEaseInOut: "cubic-bezier(0.2, 0, 0, 1)" },
-      Table: { headerBg: "transparent", headerColor: ink3, cellPaddingBlockSM: 8 },
-      // 标签下的横线和选择器滑块同一个节奏：0.2 秒，一点就走
-      Tabs: { motionDurationSlow: "0.2s", motionEaseInOut: "cubic-bezier(0.2, 0, 0, 1)", inkBarColor: copper, itemColor: ink3, itemHoverColor: copper, itemSelectedColor: ink, itemActiveColor: copper, titleFontSize: 15 },
-      Timeline: { dotBg: "transparent", tailColor: line },
-      Modal: { contentBg: surface, headerBg: surface },
-    },
-  };
-}
+// 出生时间存成 dayjs，只用到几点几分。不用 dayjs 的“按格式读字符串”（那要另装插件，原来是 Ant Design 顺带装的）
+const clockOf = (h, m, s = 0) => dayjs().hour(h).minute(m).second(s).millisecond(0);
 
 // ---------------------------------------------------------------------------
 // 山水：share/shanshui.webp 是 LingDong- 的 {Shan, Shui}*（github.com/LingDong-/shan-shui-inf，MIT，Copyright (c) 2018 Lingdong Huang）

@@ -43,17 +43,53 @@
     if (q === "1" || (q !== "0" && (h >= 19 || h < 6))) document.documentElement.classList.add("dengxia");
   })();
 </script>
-<link rel="stylesheet" href="assets/liuzhuan.css?v=1">
+<link rel="stylesheet" href="assets/liuzhuan.css?v=2">
 <link rel="stylesheet" href="assets/gundong.css">
 <link rel="stylesheet" href="assets/moyi.css">
 <link rel="stylesheet" href="assets/zhanghao.css?v=3">
-<link rel="stylesheet" href="assets/lianxi.css?v=3">
-<link rel="stylesheet" href="assets/hezuo.css?v=3">
+<link rel="stylesheet" href="assets/lianxi.css?v=4">
+<link rel="stylesheet" href="assets/hezuo.css?v=4">
 <style>
 /* 样式打包：开始（由 tools/build-ui.mjs 生成，不要手改；样式在 src/index/styles/ 里改） */
-/* 临听月的纸、墨、朱和字体。主站、八字站都从这一份读。
+/* 临听月的纸、墨、朱、字体、字号和圆角。主站、八字站都从这一份读。
    改颜色只改这里，然后在仓库根目录跑一次 node tools/build-ui.mjs。八字站会一起拼好。
-   旧名字照样能用：--surface、--ink-2、--ink-3、--copper、--zhaojian 都指向上面的颜色。 */
+   旧名字照样能用：--surface、--ink-2、--ink-3、--copper、--zhaojian 都指向上面的颜色。
+   深色写两遍（跟随系统、手动选深色），两遍要一样，tools/check-shared.mjs 在检查。 */
+
+/* 字号和圆角（2026-11-20）。八字站的样式只用这几级，bazi/tools/test-ui-build.mjs 在检查；
+   原来写过约 40 种字号、十来种圆角，相近的并到最近的一级。
+   字号：xs 表格和小标签，sm 注释，md 按钮和次要文字，base 黑体正文，read 宋体读的正文，
+   lg 节标题和强调数字，xl 页标题，2xl 章标题和大金额，3xl 封面大字。
+   圆角：xs 细条和小记号，sm 输入框、小块，md 卡片、按钮，lg 从底部升起的面板和弹窗外框，full 胶囊。圆形写 50%。 */
+:root {
+  --fs-xs: .72rem;
+  --fs-sm: .8rem;
+  --fs-md: .9rem;
+  --fs-base: 1rem;
+  --fs-read: 1.05rem;
+  --fs-lg: 1.2rem;
+  --fs-xl: 1.35rem;
+  --fs-2xl: 1.6rem;
+  --fs-3xl: 1.9rem;
+  --r-xs: 2px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --r-full: 999px;
+  /* 动效（2026-11-21）。曲线和时长照 beUI（beui.dev）的 lib/ease.ts，换掉 Ant Design 的组件只用这几个。
+     out：出场、展开（beUI EASE_OUT），起步快、收得慢；move：悬停变色这类小过渡，一点就走、快到才减速。
+     drawer：从底部升起的面板（beUI EASE_DRAWER，.5 秒）；unfold：电脑上居中弹窗从中间展开（beUI 居中弹窗，.43 秒）。
+     fast 是悬停、变色、勾出现；base 是背后那层淡入。
+     按下、选择器滑块、标签下划线是弹簧，在八字站 src/ui/35-motion.js 算好写成 --spring-press、--spring-tabs。 */
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-move: cubic-bezier(.2, 0, 0, 1);
+  --ease-drawer: cubic-bezier(.32, .72, 0, 1);
+  --ease-unfold: cubic-bezier(.2, 0, .2, 1);
+  --dur-fast: .16s;
+  --dur-base: .28s;
+  --dur-unfold: .43s;
+  --dur-drawer: .5s;
+}
 
 :root {
   --paper: #EFEAE0;
@@ -235,7 +271,7 @@ nav .tm-qie { margin-left: 2px; }
   .mark b { font: 500 18px/1 var(--serif); letter-spacing: .2em; }
   .seal {
     display: inline-grid; place-items: center; width: 22px; height: 22px;
-    border: 1.5px solid var(--zhaojian); border-radius: 3px; transform: rotate(-3deg);
+    border: 1.5px solid var(--zhaojian); border-radius: var(--r-xs); transform: rotate(-3deg);
     color: var(--zhaojian); font: 400 14px/1 "临听月楷", var(--serif);
   }
   /* 导航退到背景里：小字、淡色、字距开 */
@@ -278,7 +314,7 @@ nav .tm-qie { margin-left: 2px; }
   /* 调月相的小面板：贴着月亮下方，没有框，只有一层很薄的纸色 */
   .yue-ban {
     position: absolute; left: 70%; top: calc(34% + var(--kuan) * .0768 + 14px); width: 276px; margin-left: -138px; padding: 10px 14px 12px;
-    pointer-events: auto; border-radius: 2px; background: rgba(var(--paper-rgb), .78);
+    pointer-events: auto; border-radius: var(--r-xs); background: rgba(var(--paper-rgb), .78);
     backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); text-align: center; font-family: var(--serif); color: var(--ink-soft);
   }
   .yue-ban[hidden] { display: none; }
@@ -324,7 +360,7 @@ nav .tm-qie { margin-left: 2px; }
   /* 看一眼就知道能点：句末收成一枚小药丸“●●● 三候 ⌄”，细线圈、淡底，鼠标放上去底色加深、箭头往下点一下，点开后箭头翻上去；
      手感照 BoardUI 的 Button（按下缩到 .98，按下 .15 秒、松开 .42 秒回弹），颜色仍是本页的墨和朱 */
   .chip {
-    display: inline-flex; align-items: center; gap: 8px; margin-left: 6px; padding: 3px 10px 3px 11px; border-radius: 999px; font-style: normal;
+    display: inline-flex; align-items: center; gap: 8px; margin-left: 6px; padding: 3px 10px 3px 11px; border-radius: var(--r-full); font-style: normal;
     border: 1px solid rgba(var(--ink-rgb), .26); background: rgba(var(--card-rgb), .55);
     transition: background .2s, border-color .2s, transform .42s cubic-bezier(.4, 0, .2, 1);
   }
@@ -416,7 +452,7 @@ nav .tm-qie { margin-left: 2px; }
   .btn {
     display: inline-flex; align-items: center; gap: 10px; text-decoration: none;
     background: transparent; color: var(--ink-soft); border: 1px solid rgba(var(--ink-rgb), .42);
-    padding: 12px 26px; border-radius: 2px; font-size: 15px; letter-spacing: .08em;
+    padding: 12px 26px; border-radius: var(--r-xs); font-size: 15px; letter-spacing: .08em;
     transition: background .2s, border-color .2s;
   }
   .btn:hover { background: rgba(var(--ink-rgb), .05); border-color: var(--ink-soft); }
@@ -452,7 +488,7 @@ nav .tm-qie { margin-left: 2px; }
   /* 当前主推：浅色卡，靠留白、细线和右下的卦爻区分 */
   .feature {
     position: relative; overflow: hidden; color: var(--ink); text-decoration: none;
-    background: var(--paper); border: 1px solid rgba(var(--ink-rgb), .14); border-radius: 4px;
+    background: var(--paper); border: 1px solid rgba(var(--ink-rgb), .14); border-radius: var(--r-xs);
     padding: 40px 40px 36px; min-height: 340px;
     display: flex; flex-direction: column; justify-content: space-between;
     transition: border-color .2s, box-shadow .2s;
@@ -461,7 +497,7 @@ nav .tm-qie { margin-left: 2px; }
      排过自己的命盘显示自己的，没排过显示示例。--u 是整体缩放，窄屏收小 */
   .feature .yao { --u: .8; position: absolute; z-index: 0; right: 36px; bottom: 30px; width: calc(232px * var(--u)); pointer-events: none; }
   .sz-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(6px * var(--u)); }
-  .sz-col { display: grid; justify-items: center; padding: calc(8px * var(--u)) 0 calc(7px * var(--u)); border: 1px solid rgba(var(--ink-rgb), .24); border-radius: 3px; line-height: 1.35;
+  .sz-col { display: grid; justify-items: center; padding: calc(8px * var(--u)) 0 calc(7px * var(--u)); border: 1px solid rgba(var(--ink-rgb), .24); border-radius: var(--r-xs); line-height: 1.35;
     opacity: 0; transform: translateY(8px); filter: blur(3px);
     transition: opacity .6s var(--e-chu), transform .6s var(--e-chu), filter .6s var(--e-chu), border-color .6s var(--e-chu);
     transition-delay: calc(var(--i) * 90ms); }
@@ -506,7 +542,7 @@ nav .tm-qie { margin-left: 2px; }
   .feature:hover .go, .feature:focus-visible .go { color: var(--zhaojian); }
 
   .card {
-    background: rgba(var(--card-rgb), .55); border: 1px solid var(--line-soft); border-radius: 4px;
+    background: rgba(var(--card-rgb), .55); border: 1px solid var(--line-soft); border-radius: var(--r-xs);
     padding: 32px; display: flex; flex-direction: column; justify-content: space-between; min-height: 200px;
   }
   .card h3 { margin: 0 0 10px; font: 500 21px/1.4 var(--serif); letter-spacing: .08em; }
@@ -519,7 +555,7 @@ nav .tm-qie { margin-left: 2px; }
     --c: var(--ink-soft);
     position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
     min-height: 300px; padding: 34px 34px 30px; text-decoration: none; color: var(--ink);
-    background: var(--paper); border: 1px solid rgba(var(--ink-rgb), .14); border-radius: 4px;
+    background: var(--paper); border: 1px solid rgba(var(--ink-rgb), .14); border-radius: var(--r-xs);
     transition: border-color .2s, box-shadow .2s;
   }
   .men::after { content: ""; position: absolute; left: 34px; top: 0; width: 30px; height: 2px; background: var(--c); }
@@ -541,7 +577,7 @@ nav .tm-qie { margin-left: 2px; }
   .men-shu { --c: var(--shufang); }
   .men-ji { position: absolute; right: 30px; bottom: 34px; display: flex; align-items: flex-end; gap: 2px; padding-bottom: 1px;
     border-bottom: 1px solid rgba(var(--ink-rgb), .28); pointer-events: none; }
-  .men-ji i { width: var(--w); height: var(--h); background: var(--s); border-radius: 1px 1px 0 0;
+  .men-ji i { width: var(--w); height: var(--h); background: var(--s); border-radius: var(--r-xs) var(--r-xs) 0 0;
     box-shadow: inset 1px 0 0 rgba(255, 255, 255, .18), inset -1px 0 0 rgba(0, 0, 0, .14);
     transition: transform .4s var(--e-chu); }
   .men-shu:hover .men-ji i:nth-child(6), .men-shu:focus-visible .men-ji i:nth-child(6) { transform: translateY(-12px); }
@@ -574,13 +610,13 @@ nav .tm-qie { margin-left: 2px; }
   /* 右下角朱印落款：朱文（红字、细框），边缘用滤镜做一点磨损 */
   .zhuyin {
     display: inline-flex; flex-direction: column; align-items: center; padding: 6px 5px;
-    border: 1.4px solid rgba(168, 69, 58, .9); border-radius: 2px; transform: rotate(-2deg);
+    border: 1.4px solid rgba(168, 69, 58, .9); border-radius: var(--r-xs); transform: rotate(-2deg);
     font: 400 15px/1.12 "临听月楷", var(--serif); color: rgba(168, 69, 58, .92);
     filter: url(#mohen); position: relative; cursor: default;
   }
   /* 印章盖下去：鼠标放上去（手机上按住），印往下一按，印泥在四周轻轻晕开一圈 */
   .zhuyin::after {
-    content: ""; position: absolute; inset: -3px; border-radius: 3px; pointer-events: none;
+    content: ""; position: absolute; inset: -3px; border-radius: var(--r-xs); pointer-events: none;
     box-shadow: 0 0 0 1px rgba(168, 69, 58, .28), 0 0 6px rgba(168, 69, 58, .18); opacity: 0;
   }
   .zhuyin:hover, .zhuyin:active { animation: gai .55s var(--e-chu); }

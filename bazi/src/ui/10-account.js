@@ -21,7 +21,7 @@ const mineLoad = () => {
     const j = JSON.parse(localStorage.getItem(MINE_KEY));
     if (!j || j.v !== 1 || !j.raw) return null;
     const r = j.raw;
-    return { ...r, clock: r.clock ? dayjs(`${r.clock.h}:${r.clock.m}:${r.clock.s || 0}`, "H:m:s") : undefined };
+    return { ...r, clock: r.clock ? clockOf(r.clock.h, r.clock.m, r.clock.s || 0) : undefined };
   } catch { return null; }
 };
 const mineSave = (d) => {
@@ -143,47 +143,17 @@ function AccountChip() {
   return null;
 }
 
-// 弹窗的外壳：一直挂着、只切换 open，关闭时才播得了反向动画；关掉后里面的内容销毁，下次打开是干净的
-// label：读屏和代理读到的弹窗名字。弹窗里没有用 antd 的标题栏，不给名字就只读到“对话框”
-function AcctDialog({ open, width, onClose, label, children }) {
-  // 打开后光标直接进第一个输入框，能接着打字（手机上不抢焦点，免得键盘一下弹起来挡住面板）
-  // 没有输入框时焦点落在弹窗本身，键盘和读屏从弹窗里开始，不会还停在背后的页面上
-  const focusFirst = (shown) => {
-    if (!shown) return;
-    // antd 有的版本把 role 放在带 acct-modal 的那一层上，有的放在里面一层，两种都找
-    const box = document.querySelector(".acct-modal[role=dialog]") || document.querySelector(".acct-modal [role=dialog]") || document.querySelector(".acct-wrap [role=dialog]");
-    if (box && label) box.setAttribute("aria-label", label);
-    const first = matchMedia("(hover: hover)").matches && document.querySelector(".acct-modal [data-first]");
-    if (first) first.focus();
-    else if (box && !box.contains(document.activeElement)) { box.tabIndex = -1; box.focus({ preventScroll: true }); }
-  };
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e) => { if (e.key === "Escape") onClose(); };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-  return html`<${Modal} open=${open} centered width=${width} footer=${null} title=${null} onCancel=${onClose} destroyOnClose=${true} afterOpenChange=${focusFirst}
-    keyboard=${true} closable=${{ closeIcon: "关闭", "aria-label": "关闭" }}
-    className="acct-modal" wrapClassName="acct-wrap" transitionName="acct-dlg" maskTransitionName="ant-fade">${children}<//>`;
-}
 
-// 付款弹窗里用的按钮和图标。尺寸、圆角、按压动效照 BoardUI 的 Button（h36 r10 / h32 r8 / h24 r4，按下缩到 .98），颜色仍用本页的朱
-const Ico = ({ d }) => html`<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d=${d} /></svg>`;
-const ICON = { left: "M12 4l-6 6 6 6M6 10h10", right: "M8 4l6 6-6 6M14 10H4", check: "M4 10.5l4 4 8-9", refresh: "M16 10a6 6 0 1 1-2-4.5M16 3v4h-4" };
-function Bu({ variant = "secondary", size = "medium", icon, after, loading, children, className = "", ...rest }) {
-  const name = [children].flat().filter((c) => typeof c === "string").join("").trim();
-  return html`<button type="button" aria-label=${name || undefined} className=${`bu-btn bu-${variant} bu-${size} ${className}`} aria-busy=${loading || undefined} disabled=${loading || rest.disabled} ...${rest}>
-    ${loading ? html`<i className="bu-spin" aria-hidden="true"></i>` : icon && html`<${Ico} d=${ICON[icon]} />`}
-    <span className="bu-label">${children}</span>
-    ${after && !loading && html`<${Ico} d=${ICON[after]} />`}
-  </button>`;
-}
-
+// 关的时候 offer 已经清掉，定价弹窗里面会变成空的；收起的动画要看得见内容收回去，所以收起期间还给它上一次的 offer
 function AccountLayer() {
   const acct = useContext(AcctCtx);
+  const last = useRef(acct.offer);
+  if (acct.offer) last.current = acct.offer;
+  const held = useMemo(() => ({ ...acct, offer: acct.offer || last.current }), [acct]);
   return html`<${React.Fragment}>
-    <${AcctDialog} open=${!!acct.offer} width=${460} onClose=${acct.closeBuy} label="定价和付款"><${BuyDialog} /><//>
+    <${AcctDialog} open=${!!acct.offer} width=${460} onClose=${acct.closeBuy} label="定价和付款">
+      <${AcctCtx.Provider} value=${held}><${BuyDialog} /><//>
+    <//>
   <//>`;
 }
 

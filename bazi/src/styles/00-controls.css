@@ -1,0 +1,156 @@
+/* 输入框、数字框、勾选框、按钮、卡片、提示条（src/ui/03-controls.js）。各页的文件只调间距和位置。
+   输入框、数字框、勾选框。2026-11-21 换掉 Ant Design 的。
+   高 44px，手指好点；字号 16px，iPhone 上点进去不放大。圆角 sm，和选择器、小块一样。
+   聚焦时边框变朱色、外面一圈浅朱，不用浏览器默认的蓝框。 */
+.fd { display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 4px 0 12px;
+  border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card); color: var(--ink); cursor: text;
+  transition: border-color var(--dur-fast) var(--ease-move), box-shadow var(--dur-fast) var(--ease-move); }
+.fd:hover { border-color: color-mix(in srgb, var(--zhu) 40%, var(--line)); }
+.fd:focus-within { border-color: var(--zhu); box-shadow: 0 0 0 3px color-mix(in srgb, var(--zhu) 14%, transparent); }
+/* 出错时（beUI Input）：边框朱色加一圈浅朱，框左右晃一下（晃在 03-controls.js 里做） */
+.fd.is-bad { border-color: var(--zhu); box-shadow: 0 0 0 3px color-mix(in srgb, var(--zhu) 20%, transparent); }
+.fd.is-off { background: var(--paper); color: var(--ink-mute); cursor: default; }
+.fd.is-off:hover { border-color: var(--line); }
+.fd-in { flex: 1; min-width: 0; height: 42px; margin: 0; padding: 0 8px 0 0; border: 0; outline: 0; background: none; color: inherit;
+  font-family: var(--sans); font-size: var(--fs-base); letter-spacing: inherit; }
+.fd-in::placeholder { color: var(--ink-mute); opacity: .75; }
+.fd-pre { flex: none; color: var(--ink-mute); font-size: var(--fs-md); line-height: 1; }
+.fd-x { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--ink-mute); cursor: pointer; transition: color var(--dur-fast) var(--ease-move), background-color var(--dur-fast) var(--ease-move); }
+.fd-x:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.fd-x:focus-visible { outline: 2px solid var(--zhu); outline-offset: -2px; }
+.fd-x svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+
+/* 勾选框：方框跟输入框同一种边线；勾上时方框填朱色，勾一笔画出来 */
+.ck { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ink); font-size: var(--fs-md); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ck.is-off { color: var(--ink-mute); cursor: default; }
+.ck-in { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+/* 动作照 beUI components/motion/checkbox.tsx：方框按下缩到 .92（按下的弹簧）；勾上时勾从 .5 放大、淡入（.16 秒），
+   同时一笔画出来（.3 秒，晚 .04 秒起笔）；取消时勾缩小、糊掉、淡出 */
+.ck-box { flex: none; display: grid; place-items: center; width: 18px; height: 18px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-xs);
+  background: var(--card); transition: background-color .2s var(--ease-move), border-color .2s var(--ease-move), transform var(--spring-press-dur, .3s) var(--spring-press, var(--ease-out)); }
+.ck:active:not(.is-off) .ck-box { transform: scale(.92); }
+.ck:hover .ck-box { border-color: color-mix(in srgb, var(--zhu) 50%, var(--line)); }
+.ck-box svg { width: 14px; height: 14px; fill: none; stroke: var(--card); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 16; stroke-dashoffset: 16; opacity: 0; transform: scale(.5); filter: blur(4px);
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-out), stroke-dashoffset 0s var(--dur-fast); }
+.ck-in:checked + .ck-box { background: var(--zhu); border-color: var(--zhu); }
+.ck-in:checked + .ck-box svg { stroke-dashoffset: 0; opacity: 1; transform: none; filter: none;
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), filter 0s, stroke-dashoffset .3s var(--ease-out) .04s; }
+.ck-in:focus-visible + .ck-box { outline: 2px solid var(--zhu); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .fd, .fd-x, .ck-box, .ck-box svg { transition: none; } .ck:active .ck-box { transform: none; } }
+
+/* 按钮（src/ui/03-controls.js 的 Bu）。全站一种，黑体 600。动作照 beUI components/motion/button/base.tsx：
+   按下缩到 .93、鼠标移上去放大到 1.02，都走按下的弹簧（--spring-press）；占满一行的按钮按下只缩到 .97，免得整行猛地一收。
+   soft 是主要动作（浅底朱字），primary 实心朱底只在付款那一步用。 */
+.bu-btn { display: inline-flex; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; max-width: 100%; white-space: nowrap; overflow: hidden;
+  font: inherit; font-family: var(--sans); font-size: var(--fs-md); font-weight: 600; line-height: 1.2; text-decoration: none;
+  cursor: pointer; user-select: none; border: 1px solid transparent; -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease, box-shadow var(--dur-fast) ease, transform var(--spring-press-dur, .3s) var(--spring-press, var(--ease-out)); }
+@media (hover: hover) { .bu-btn:hover:not(:disabled):not(.bu-link) { transform: scale(1.02); } }
+.bu-btn:active:not(:disabled) { transform: scale(.93); }
+.bu-block:active:not(:disabled) { transform: scale(.97); }
+.bu-btn:focus-visible { outline: 2px solid var(--zhu); outline-offset: 2px; }
+.bu-btn:disabled { cursor: not-allowed; transform: none; }
+.bu-label { padding-inline: 4px; overflow: hidden; text-overflow: ellipsis; }
+.bu-large { height: 44px; padding: 8px 16px; border-radius: var(--r-md); font-size: var(--fs-base); }
+.bu-medium { height: 36px; padding: 8px 10px; border-radius: var(--r-md); }
+.bu-small { height: 32px; padding: 6px 8px; border-radius: var(--r-md); }
+.bu-xs { height: 24px; padding-inline: 8px; border-radius: var(--r-sm); font-size: var(--fs-sm); }
+.bu-xs .bu-label { padding-inline: 2px; }
+.bu-block { display: flex; width: 100%; }
+.bu-btn svg { flex: none; } .bu-xs svg { width: 14px; height: 14px; }
+.bu-soft { color: var(--zhu); background: var(--copper-soft); border-color: color-mix(in srgb, var(--zhu) 35%, transparent); }
+.bu-soft:hover:not(:disabled) { background: color-mix(in srgb, var(--copper-soft) 70%, var(--zhu) 18%); }
+.bu-primary { color: var(--card); background: var(--zhu); box-shadow: 0 1px 2px rgba(20, 24, 22, .12); }
+.bu-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--zhu) 88%, var(--ink)); }
+.bu-primary:disabled, .bu-soft:disabled { color: var(--zhu); background: var(--copper-soft); border-color: color-mix(in srgb, var(--zhu) 35%, var(--line)); box-shadow: none; opacity: .5; }
+.bu-secondary, .bu-danger { color: var(--ink); background: var(--card); border-color: var(--line); box-shadow: 0 1px 2px rgba(20, 24, 22, .06); }
+.bu-secondary:hover:not(:disabled) { border-color: var(--zhu); background: var(--copper-soft); }
+.bu-danger { color: var(--zhu); }
+.bu-danger:hover:not(:disabled) { border-color: var(--zhu); }
+.bu-secondary:disabled, .bu-danger:disabled, .bu-ghost:disabled, .bu-link:disabled { color: var(--ink-mute); opacity: .5; box-shadow: none; }
+.bu-ghost { color: var(--zhu); background: transparent; }
+.bu-ghost:hover:not(:disabled) { background: var(--copper-soft); }
+/* 像文字链接：没有底和边，高度跟着字走 */
+.bu-link.bu-btn { height: auto; padding: 0; border: 0; border-radius: var(--r-xs); color: var(--zhu); background: none; font-weight: 500; }
+.bu-link .bu-label { padding-inline: 0; }
+.bu-link:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
+.bu-spin { width: 14px; height: 14px; margin-inline: 4px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: bu-rot .7s linear infinite; }
+@keyframes bu-rot { to { transform: rotate(360deg); } }
+
+/* 卡片 */
+.cd { box-sizing: border-box; padding: 24px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card); color: var(--ink); }
+
+/* 提示条：出错用浅朱底，说明用卡片底；图标是一个圈加一笔。
+   出来的动作照 beUI components/motion/alert.tsx：从上面 6 像素落下、淡入（.2 秒）；图标从下面 4 像素、.9 倍放大到位（.18 秒） */
+.nt { display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card);
+  color: var(--ink); font-size: var(--fs-md); line-height: 1.6; }
+.nt { animation: nt-in .2s var(--ease-out); }
+.nt-ico { animation: nt-ico .18s var(--ease-out); }
+@keyframes nt-in { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes nt-ico { from { opacity: 0; transform: translateY(4px) scale(.9); } }
+@media (prefers-reduced-motion: reduce) { .nt, .nt-ico { animation: none; } }
+.nt-error { background: var(--copper-soft); border-color: color-mix(in srgb, var(--zhu) 35%, transparent); }
+.nt-ico { flex: none; width: 16px; height: 16px; margin-top: 3px; fill: none; stroke: var(--zhu); stroke-width: 1.6; stroke-linecap: round; }
+
+/* 小标记 */
+.mk { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: var(--r-xs); background: color-mix(in srgb, var(--metal) 14%, transparent);
+  color: var(--metal); font-family: var(--sans); font-size: var(--fs-xs); font-weight: 500; line-height: 1; vertical-align: middle; }
+
+@media (prefers-reduced-motion: reduce) { .bu-btn { transition: none; transform: none !important; } }
+
+/* 选择器（Seg）：槽是纸色，滑块是卡片色，选中的字是墨色、其余浅墨。
+   圆角套在一起：滑块的圆角 = 槽的圆角 − 槽里留的空。付款弹窗里是胶囊形，见 07-account.css */
+.sg { --seg-h: 44px; --seg-pad: 2px; position: relative; display: inline-flex; box-sizing: border-box; height: var(--seg-h); padding: var(--seg-pad);
+  border-radius: var(--r-sm); background: var(--paper); }
+.sg-block { display: flex; width: 100%; }
+.sg-item { position: relative; z-index: 1; flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 12px; border: 0; border-radius: calc(var(--r-sm) - var(--seg-pad));
+  background: none; color: var(--ink-mute); font: inherit; font-family: var(--sans); font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color var(--dur-fast) var(--ease-move); }
+.sg-block .sg-item { flex: 1 1 0; }
+.sg-item:hover, .sg-item.is-on { color: var(--ink); }
+.sg-item:focus-visible { outline: 2px solid var(--zhu); outline-offset: -2px; }
+.sg-thumb { position: absolute; top: var(--seg-pad); bottom: var(--seg-pad); left: 0; border-radius: calc(var(--r-sm) - var(--seg-pad));
+  background: var(--card); box-shadow: 0 1px 2px rgba(20, 24, 22, .08); }
+/* 滑块照 beUI components/motion/tabs.tsx 的 segment：走指示条的弹簧（--spring-tabs），不回弹 */
+.sg.is-ready .sg-thumb { transition: transform var(--spring-tabs-dur, .6s) var(--spring-tabs, var(--ease-out)), width var(--spring-tabs-dur, .6s) var(--spring-tabs, var(--ease-out)); }
+
+/* 页面标签（TabBar）：每格一样宽，选中的字墨色，下面一条朱色细线 */
+.page-tabs { position: relative; display: flex; }
+.pt-tab { flex: 1 1 0; min-width: 0; height: 44px; padding: 0; border: 0; background: none; color: var(--ink-mute); font: inherit; font-family: var(--sans);
+  font-size: var(--fs-md); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color var(--dur-fast) var(--ease-move); }
+.pt-tab:hover { color: var(--zhu); }
+.pt-tab.is-on { color: var(--ink); font-weight: 500; }
+.pt-tab:focus-visible { outline: 2px solid var(--zhu); outline-offset: -4px; border-radius: var(--r-sm); }
+.pt-ink { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--zhu); pointer-events: none; }
+/* 下划线照 beUI tabs.tsx 的 underline：同一条弹簧 */
+.page-tabs.is-ready .pt-ink { transition: transform var(--spring-tabs-dur, .6s) var(--spring-tabs, var(--ease-out)), width var(--spring-tabs-dur, .6s) var(--spring-tabs, var(--ease-out)); }
+@media (max-width: 599px) { .pt-tab { height: 36px; font-size: var(--fs-sm); } }
+@media (prefers-reduced-motion: reduce) { .sg-thumb, .sg-item, .pt-tab, .pt-ink { transition: none !important; } }
+
+/* 时间线：圈 10px、线 2px，正文离左边 26px，每项之间 14px；正文往上提一点，让第一行和圈对齐 */
+.tl { margin: 0; padding: 0; list-style: none; }
+.tl-item { position: relative; padding: 0 0 14px 26px; }
+.tl-item::before { content: ""; position: absolute; left: 4px; top: 10px; bottom: 0; border-left: 2px solid var(--line); }
+.tl-item:last-child { padding-bottom: 0; }
+.tl-item:last-child::before { display: none; }
+.tl-dot { position: absolute; left: 0; top: 0; box-sizing: border-box; width: 10px; height: 10px; border: 3px solid var(--ink-mute); border-radius: 50%; }
+.tl-body { position: relative; top: -7px; }
+
+/* 只给读屏看的字（表格左上角那一格的名字这类） */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* 表格（命盘表）：细线围起来，每格之间也有线；表头黑体浅墨色，格子里的字上下左右居中 */
+.tb { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; border-top: 1px solid var(--line); border-left: 1px solid var(--line);
+  border-radius: var(--r-md) var(--r-md) 0 0; background: var(--card); font-family: var(--sans); font-size: var(--fs-md); line-height: 1.5; }
+.tb th, .tb td { padding: 8px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: center; vertical-align: middle; overflow-wrap: anywhere; }
+.tb th { color: var(--ink-mute); font-weight: 600; }
+.tb thead th:first-child { border-top-left-radius: var(--r-md); }
+.tb thead th:last-child { border-top-right-radius: var(--r-md); }
+
+/* 表单：每一项下面空 18px，标签和“出生日期”“性别”那一行同一种（黑体 600 墨色，.fl 在 06-chart-share.css），标签和控件之间 8px */
+.fm { font-size: var(--fs-md); }
+.fm-item { margin-bottom: 18px; }
+.fm-l { display: block; margin-bottom: 8px; line-height: 1.5; }
+.fm-extra { margin-top: 4px; color: var(--ink-mute); font-size: var(--fs-sm); line-height: 1.6; }

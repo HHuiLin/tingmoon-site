@@ -89,13 +89,11 @@ class Guard extends React.Component {
 // 两页是并列的，用标签页切换（不用面包屑：面包屑表示上下级）
 function PageTabs({ page, go, yearBook }) {
   return html`<div className="page-tabs-in">
-    <${Tabs} className="page-tabs" activeKey=${page} onTabClick=${go} items=${PAGES.filter((p) => (p.key !== "life" || lifeOnSale()) && (p.key !== "book" || yearBook)).map((p) => ({ key: p.key, label: p.title }))} />
+    <${TabBar} label="页面" active=${page} onPick=${go} items=${PAGES.filter((p) => (p.key !== "life" || lifeOnSale()) && (p.key !== "book" || yearBook)).map((p) => ({ key: p.key, label: p.title }))} />
   </div>`;
 }
 
 function App() {
-  const dark = useDark();
-  const uiTheme = useMemo(() => themeFor(dark), [dark]);
   const [data, setData] = useState(restoredChart);
   const [page, setPage] = useState(pageOfUrl);
   useEffect(() => {
@@ -196,7 +194,6 @@ function App() {
     return () => { clearTimeout(t); removeEventListener("pagehide", shot); removeEventListener("resize", later); };
   }, [data, page, editing]);
   return html`
-  <${ConfigProvider} theme=${uiTheme}>
   <${AcctCtx.Provider} value=${acct}>
     <${AccountLayer} />
     <header className="bar">
@@ -223,7 +220,6 @@ function App() {
         <p>命理只能陪你想一想，代替不了身边的人。心里难受、一个人扛不住时，找信任的人说说，或拨打心理援助热线 <a href="tel:12356">12356</a>。</p>
       </div>
     </main></div></div>
-  <//>
   <//>`;
 }
 

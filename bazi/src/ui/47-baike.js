@@ -106,7 +106,7 @@ function Seven({ rep, sample, go }) {
     <${Accordion} items=${items} first=${today} />
     ${sample && html`<div className="d7-own">
       <p>排出自己的命盘，每天的例子就换成你的。</p>
-      <${Button} onClick=${() => go("main")}>填我的出生信息<//>
+      <${Bu} onClick=${() => go("main")}>填我的出生信息<//>
     </div>`}
   <//>`;
 }

@@ -33,7 +33,7 @@ ok("合盘和近期关系的遮挡用自己的开头", /id === "pair"/.test(buy)
 ok("换一对人时不先把开头清成假横线", !/publishPeek\("pair", null\)/.test(pair) && !/publishPeek\("month", null\)/.test(pair));
 const ui = readdirSync(join(root, "src/ui")).filter((f) => f.endsWith(".js")).map((f) => readFileSync(join(root, "src/ui", f), "utf8")).join("\n");
 ok("开通记录没变时不通知，不重复取正文", /if \(text === ownLast\) return;/.test(buy));
-ok("弹窗有名字", /label="定价和付款"/.test(shan) && /setAttribute\("aria-label", label\)/.test(shan));
+ok("弹窗有名字", /label="定价和付款"/.test(shan) && /<dialog [^>]*aria-label=\$\{label\}/.test(readFileSync(join(root, "src/ui/03-controls.js"), "utf8")));
 ok("顶栏的站名是一级标题", /className="brand" role="heading" aria-level="1"/.test(app));
 ok("大运每段的标题读得出年龄、干支和十神，能点开时也一样", /const label = `\$\{d\.ages/.test(summary) && (summary.slice(summary.indexOf("function DyStep("), summary.indexOf("function Stages(")).match(/aria-label=\$\{label\}/g) || []).length === 2);
 const themesUi = readFileSync(join(root, "src/ui/50-themes-paid.js"), "utf8");
@@ -69,4 +69,27 @@ ok("颜色方位数字行业收在折叠里", /label="看颜色、方位、数�
 ok("年书是单独标签，跟在一生后面", /title: "一生" \}, \{ key: "book", title: "年书" \}/.test(app) && /p\.key !== "book" \|\| yearBook/.test(app) && !/年书/.test(app.slice(app.indexOf("<header"), app.indexOf("</header>"))));
 ok("今天的购买卡不挡在四柱前面", /only="text"/.test(app) && /only="buy"/.test(app));
 ok("年书价格写在名字下面", /function earlyNote\(/.test(buy) && /原价 \$\{yuan\(sku\.fen\)\}，到 \$\{m\} 月 \$\{d\} 日/.test(buy) && !/（原价/.test(buy));
+// 2026-11-20：字号、圆角只用 assets/sheji.css 里的几级（--fs-*、--r-*）。对不上时会列出是哪一条；
+// 换成最近的一级，确实要新的一级就加进 sheji.css，不在页面文件里写数字。
+// 例外：十二地支环（.cycle）是 SVG 画布单位；性格卡的大印字（.sum-seal）是装饰；body 定基准 16px；
+// 随屏宽变的标题用 clamp()；圆形写 50%；圆角套在一起时（付款弹窗、选择器）用 --r-*、--shell、--r-inner、--seg-* 算，不另写像素（最低 4px、减边线 1px 除外）。
+const outOfScale = [];
+// 00-base.css 是打底（浏览器默认样式抹平），字号是百分比这类相对写法，不算
+const scaled = readdirSync(join(root, "src/styles")).filter((f) => f.endsWith(".css") && f !== "00-base.css").map((f) => readFileSync(join(root, "src/styles", f), "utf8")).join("\n");
+for (const m of scaled.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+  const sel = m[1].trim();
+  for (const d of m[2].matchAll(/(?<![-\w])(font-size|border-radius):\s*([^;]+?)\s*(?:!important)?\s*(?:;|$)/g)) {
+    const [, prop, v] = d;
+    const fine = prop === "font-size"
+      ? /^var\(--fs-[a-z0-9]+\)$/.test(v) || /^clamp\(/.test(v) || /\.cycle\b|\.sum-seal\b/.test(sel) || (sel === "body" && v === "16px")
+      : (/^(calc|max)\(/.test(v) && /var\(--(seg-|r-)/.test(v) && !/\b(?!4px)\d+px/.test(v.replace(/\b1px\b/g, ""))) || v.split(/\s+/).every((p) => /^(0|50%|var\(--r-[a-z]+\)|var\(--r-inner\)|var\(--shell\))$/.test(p));
+    if (!fine) outOfScale.push(`${sel.split("\n").pop()} { ${prop}: ${v} }`);
+  }
+}
+if (outOfScale.length) console.log("  清单以外的值：\n  " + outOfScale.join("\n  "));
+ok("字号、圆角只用 sheji.css 里的几级", outOfScale.length === 0);
+// 2026-11-21：Ant Design 换成了 src/ui/03-controls.js 里自己的组件。页面不再加载它，vendor/ 里也没有它的文件
+const pageSrc = readFileSync(join(root, "try.html"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/<!--[\s\S]*?-->/g, "").replace(/\/\/[^\n]*/g, "");
+ok("页面不再加载 Ant Design", !/antd/i.test(pageSrc) && !readdirSync(join(root, "vendor")).some((f) => /antd/.test(f)));
+ok("付款弹窗里不再拿 --card 当圆角（--card 是卡片底色）", !/--card:\s*(max|calc|\d)/.test(css) && !/border-radius:[^;]*var\(--card\)/.test(css));
 process.exit(failed ? 1 : 0);

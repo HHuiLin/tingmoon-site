@@ -1,17 +1,17 @@
 // ---------------------------------------------------------------------------
 // 术语词典 + 术语按钮
 // ---------------------------------------------------------------------------
-// 注意：模板里一律写 className，不写 class。Popover 这类组件开关时会改子元素的 className，
+// 注意：模板里一律写 className，不写 class。Pop（03-controls.js）开关时会改按钮的 className，
 // 写成 class 会在关闭后被清空，按钮退回浏览器默认样式
 function Term({ t, children, className }) {
-  return html`<${Popover} trigger="click" arrow=${false} rootClassName="term-popover" title=${t} content=${html`<div className="term-pop">${TERMS[t]}</div>`}>
+  return html`<${Pop} title=${t} content=${html`<div className="term-pop">${TERMS[t]}</div>`}>
     <button type="button" className=${"term" + (className ? " " + className : "")}>${children || t}</button>
   <//>`;
 }
 
 // 对比表里的小标记：点开看这一对具体是什么关系，再加一句这种关系的通用解释
 function Tip({ title, text, children, className }) {
-  return html`<${Popover} trigger="click" arrow=${false} rootClassName="term-popover" title=${title} content=${html`<div className="term-pop">${text}</div>`}>
+  return html`<${Pop} title=${title} content=${html`<div className="term-pop">${text}</div>`}>
     <button type="button" className=${className}>${children}</button>
   <//>`;
 }

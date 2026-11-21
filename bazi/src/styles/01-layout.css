@@ -1,4 +1,4 @@
-/* 版式沿用《白话八字样张》：单栏阅读，首屏四柱当封面，往下由浅入深。组件用 Ant Design。
+/* 版式沿用《白话八字样张》：单栏阅读，首屏四柱当封面，往下由浅入深。组件在 src/ui/03-controls.js（样式 00-controls.css），不用组件库。
    纸、墨、朱在仓库根目录 assets/sheji.css，打包时拼在最前面。五行色（--wood 等）也在那里。 */
 html, body { background: var(--paper); }
 body { color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.85; -webkit-font-smoothing: antialiased;
@@ -12,7 +12,7 @@ p { margin: 0; }
   display: flex; align-items: center; gap: 12px; }
 .bar-acts { margin-left: auto; display: flex; align-items: center; gap: 4px; }
 /* 回主站、进站、离站：节奏和主站一致（出场缓动 .16,1,.3,1；进来 .6s 从下面浮上来带 3px 模糊；离开 .28s 淡成一张纸） */
-.bar-back { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 10px 0 6px; margin-left: -6px; border-radius: 10px; color: var(--copper); text-decoration: none; font-size: .9rem; font-weight: 600; white-space: nowrap;
+.bar-back { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 10px 0 6px; margin-left: -6px; border-radius: var(--r-md); color: var(--copper); text-decoration: none; font-size: var(--fs-md); font-weight: 600; white-space: nowrap;
   transition: background-color .15s ease, transform .42s cubic-bezier(.4, 0, .2, 1); }
 .bar-back svg { transition: transform .3s cubic-bezier(.16, 1, .3, 1); }
 .bar-back:hover { background: var(--copper-soft); }
@@ -23,16 +23,11 @@ p { margin: 0; }
 @media (prefers-reduced-motion: no-preference) { #root { animation: lz-lai .6s cubic-bezier(.16, 1, .3, 1) both; } }
 .lz-likai #root { opacity: 0; filter: blur(3px); transition: opacity .28s ease, filter .28s ease; }
 @media (max-width: 420px) { .bar-back span { display: none; } .bar-back { padding: 0 6px; } }
-.brand { font-family: var(--serif); font-weight: 500; font-size: 1.05rem; letter-spacing: .08em; }
+.brand { font-family: var(--serif); font-weight: 500; font-size: var(--fs-read); letter-spacing: .08em; }
 /* 标题栏下面一排标签页。每一页的宽度和起点都相同，不然切换时下划线会对不上。
    顶部栏（两行）的高度记在 --bar-h，滚动定位按它算 */
 :root { --bar-h: 97px; }
 .page-tabs-in { max-width: var(--page); margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
-.page-tabs.ant-tabs > .ant-tabs-nav { margin: 0; }
-.page-tabs.ant-tabs > .ant-tabs-nav::before { display: none; }
-.page-tabs .ant-tabs-nav-list { width: 100%; }
-.page-tabs .ant-tabs-tab { flex: 1; justify-content: center; margin: 0 !important; padding: 11px 0; }
-.page-tabs .ant-tabs-content-holder { display: none; }
 
 /* 版心：所有宽度都是居中的单栏，出生信息在性格卡上面 */
 :root { --page: calc(40rem + 32px); }
@@ -46,35 +41,31 @@ section { padding-top: 56px; scroll-margin-top: calc(var(--bar-h) - 24px); }
 }
 @media (max-width: 599px) {
   .wrap { padding-top: 20px; }
-  .form-card .ant-card-body { padding: 16px; }
-  .ant-segmented .ant-segmented-item-label { padding-inline: 4px; }
+  .form-card { padding: 16px; }
+  .sg-item { padding-inline: 4px; }
   section { padding-top: 36px; }
-  .page-tabs.ant-tabs > .ant-tabs-nav .ant-tabs-nav-operations { display: none; }
-  .page-tabs .ant-tabs-nav-wrap { flex: 1; }
-  .page-tabs .ant-tabs-tab { padding: 8px 0; min-width: 0; }
-  .page-tabs .ant-tabs-tab-btn { font-size: 13px; white-space: nowrap; }
-  .side h1 { font-size: 1.35rem; }
+  .side h1 { font-size: var(--fs-xl); }
 }
 @media (max-width: 359px) {
-  .ant-segmented .ant-segmented-item-label { font-size: 13px; }
-  h2 { font-size: 1.4rem; }
+  .sg-item { font-size: var(--fs-sm); }
+  h2 { font-size: var(--fs-xl); }
 }
-.eyebrow { font-size: .76rem; letter-spacing: .16em; color: var(--copper); margin-bottom: 8px; }
+.eyebrow { font-size: var(--fs-xs); letter-spacing: .16em; color: var(--copper); margin-bottom: 8px; }
 h1 { font-size: clamp(1.6rem, 5vw, 2.1rem); }
-h2 { font-size: 1.6rem; margin-bottom: 18px; }
-h3 { font-size: 1.1rem; }
+h2 { font-size: var(--fs-2xl); margin-bottom: 18px; }
+h3 { font-size: var(--fs-lg); }
 /* 标题层级（2026-11-19，全站读的内容共用，改字号、颜色只改这里；各页的文件里只留间距）。
    原来每一页各定一套：小标题有的和正文同字号同墨色只靠加粗，宋体又常常没有真粗体，读的时候分不出来。
    节标题：下面还有小标题的那一级，宋体 1.2rem 墨色。
    小标题：紧挨着正文的那一级，宋体和正文同字号，用朱色加字距来认，不靠加粗。离上一节远、离自己的正文近（间距在各页）。 */
 .lb-sec h3, .pm-sec > h3, .full-theme h3, .gz-title {
-  font-family: var(--serif); font-size: 1.2rem; font-weight: 500; color: var(--ink); letter-spacing: .06em; }
+  font-family: var(--serif); font-size: var(--fs-lg); font-weight: 500; color: var(--ink); letter-spacing: .06em; }
 .lb-sec h4, .pm-block h4, .pay-toc h4, .full-theme h4, .cb h4, .lk-sub-h, .cf-block h3, .pm-rel h3, .th-card h3 {
-  font-family: var(--serif); font-size: 1rem; font-weight: 500; color: var(--copper); letter-spacing: .08em; line-height: 1.5; }
+  font-family: var(--serif); font-size: var(--fs-base); font-weight: 500; color: var(--copper); letter-spacing: .08em; line-height: 1.5; }
 /* 读的正文（2026-11-20，全站一种：宋体 1.05rem、行高 1.9、浅墨；改这里就全站跟着改，各页的文件里只留间距）。
    原来命书 1.06rem/2.05、大运流年 1.02rem/1.8、合盘和主题卡黑体 .92rem/1.7，各页一套。 */
 .lb-sec p, .lk-say, .yr-say, .today-say, .pm-block p, .th-card p, .cb p, .cf-block p, .pm-rel p, .full-theme p {
-  font-family: var(--serif); font-size: 1.05rem; line-height: 1.9; color: var(--ink-soft); }
+  font-family: var(--serif); font-size: var(--fs-read); line-height: 1.9; color: var(--ink-soft); }
 .lead { color: var(--ink-2); }
-.cap { font-size: .8rem; color: var(--ink-3); }
+.cap { font-size: var(--fs-sm); color: var(--ink-3); }
 
