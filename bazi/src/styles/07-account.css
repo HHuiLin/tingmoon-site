@@ -64,13 +64,13 @@ html:has(.acct-modal[open]) { overflow: hidden; }
 /* 定价弹窗跟阅读页同一套：纸色底、浅色笺、浅朱字。不用实心色块，山水只淡淡压在角上。
    圆角套在一起：内圆角 = 外圆角 − 留白 − 边线，最低 4px。胶囊用高度的一半。焦点环向外加。 */
 .acct-modal:has(.buy-dlg) {
-  --shell: var(--r-lg); --inset: 16px; --edge: 0px;
-  background: var(--paper); border-radius: var(--shell); padding: var(--inset);
+  --shell: var(--r-lg); --inset: 16px; --edge: 0px; --pad-b: var(--inset);
+  background: var(--paper); border-radius: var(--shell); padding: var(--inset); padding-bottom: var(--pad-b);
 }
 @media (max-width: 767px) {
   .acct-modal:has(.buy-dlg) {
+    --pad-b: calc(var(--inset) + env(safe-area-inset-bottom, 0px));
     border-radius: var(--shell) var(--shell) 0 0;
-    padding-bottom: calc(var(--inset) + env(safe-area-inset-bottom, 0px));
   }
 }
 .buy-dlg { --r-inner: max(4px, calc(var(--shell) - var(--inset) - var(--edge))); position: relative; }
@@ -125,7 +125,9 @@ html:has(.acct-modal[open]) { overflow: hidden; }
   .buy-dlg .bu-sum { transition: none; }
   .buy-fleck { display: none; }
 }
-.buy-dlg .bu-bar { margin-top: 0; padding: 16px 0 4px; gap: 8px; background: var(--paper); }
+/* 底栏贴在弹窗最底下：sticky 只贴到弹窗的内边距上沿，下面那条内边距会露出滚动的档位（2026-11-22 修）。
+   所以往下伸过内边距（--pad-b），用自己的底色盖住，按钮位置不变 */
+.buy-dlg .bu-bar { margin-top: 0; padding: 16px 0 calc(4px + var(--pad-b)); margin-bottom: calc(-1 * var(--pad-b)); bottom: calc(-1 * var(--pad-b)); gap: 8px; background: var(--paper); }
 .buy-dlg .acct-title { padding-right: 3.5em; }
 .acct-x { position: absolute; top: 12px; right: 12px; z-index: 2; padding: 6px 8px; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); font: inherit; font-family: var(--sans); font-size: var(--fs-md); font-weight: 600; line-height: 1.4; cursor: pointer; }
 .acct-x:focus-visible { outline: 2px solid var(--zhu); outline-offset: 2px; }
