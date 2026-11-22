@@ -175,6 +175,9 @@ for (const [label, metrics] of [
   await run(`[...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "定价")?.click(), true`);
   const dialog = await until(`[...document.querySelectorAll("dialog[open], [role=dialog]")].some((d) => d.checkVisibility() && d.innerText.includes("完整命盘") && d.innerText.includes("确认"))`);
   ok(`${label}：定价弹窗能打开，列出完整命盘，有确认按钮`, dialog);
+  // 底栏贴到弹窗最底下，滚动的档位不会从底栏下面那条内边距里露出来（2026-11-22 出过）
+  const barGap = await run(`(() => { try { const d = document.querySelector("dialog[open]"); d.scrollTop = d.scrollHeight; const b = d.querySelector(".bu-bar"); return b ? Math.abs(d.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom) : "没有底栏"; } catch (e) { return e.message; } })()`);
+  ok(`${label}：定价弹窗的底栏贴到弹窗底边`, typeof barGap === "number" && barGap < 1, `差 ${barGap}px`);
   ok(`${label}：定价弹窗读得出名字“定价和付款”`, await run(`document.querySelector("dialog[open]")?.getAttribute("aria-label") === "定价和付款"`));
   ok(`${label}：定价弹窗里“会员 / 单次”的滑块对准选中的那一格`, await until(SLID(".buy-dlg [role=radiogroup]", "[aria-checked=true]", ".sg-thumb"), 3000));
   const unnamedInDialog = await run(UNNAMED);
