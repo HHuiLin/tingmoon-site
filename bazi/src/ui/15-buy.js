@@ -141,15 +141,19 @@ const priceLabel = (id) => {
   if (sku.early) return yuan(priceOf(id, { second: bookSecond() }));
   return yuan(sku.fen);
 };
-// 预售价还在时，原价和截止日期写在名字下面。右边只留现在的价格，名字才不会被长句子挤换行。
-function earlyNote(id) {
+// 名字下面一行小字，只写价格：年书写预售截止日期和第二本的价格，家人包写每张盘合多少。
+// 年书比原价便宜时（预售、第二本），原价划线放在现价前面（wasFen），不用字说“原价”。
+function packNote(id) {
   const sku = SKUS[id];
+  if (sku?.slots) return `家人包 · 每张 ${yuan(Math.round(sku.fen / sku.slots))}`;
   if (!sku?.early) return "";
-  const fen = priceOf(id, { second: bookSecond() });
-  if (fen !== sku.early.fen) return "";
+  if (bookSecond()) return "第二本";
+  const next = `第二本起 ${yuan(sku.second)}`;
+  if (priceOf(id) !== sku.early.fen) return next;
   const [, m, d] = sku.early.until.split("-").map(Number);
-  return `原价 ${yuan(sku.fen)}，到 ${m} 月 ${d} 日`;
+  return `预售到 ${m} 月 ${d} 日 · ${next}`;
 }
+const wasFen = (id) => { const sku = SKUS[id]; return sku?.early && priceOf(id, { second: bookSecond() }) < sku.fen ? sku.fen : 0; };
 const bookSecond = () => Object.values(ownRead().charts || {}).some((c) => c.yearBook);
 const bookOnSale = () => ["localhost", "127.0.0.1"].includes(location.hostname) || saleOpen("yearBook");
 const lifeOnSale = () => ["localhost", "127.0.0.1"].includes(location.hostname) || saleOpen("life");
@@ -173,11 +177,11 @@ const FLECK = [
 
 function SkuPack({ id, on, pick, have, within, apart }) {
   const sku = SKUS[id];
-  const note = have ? "" : earlyNote(id);
-  return html`<button type="button" role="radio" aria-checked=${have ? false : on} aria-label=${`${sku.name} ${have ? "已有" : priceLabel(id)}${note ? `，${note}` : ""}${sku.has ? `，含${sku.has}` : ""}`} className=${"acct-pack" + (apart ? " pack-apart" : "") + (within ? " pack-within" : "")} disabled=${have || undefined} onClick=${() => { if (!have) pick(id); }}>
+  const note = have ? "" : packNote(id), was = have ? 0 : wasFen(id);
+  return html`<button type="button" role="radio" aria-checked=${have ? false : on} aria-label=${`${sku.name} ${have ? "已有" : priceLabel(id)}${was ? `，原价 ${yuan(was)}` : ""}${note ? `，${note}` : ""}${sku.has ? `，含${sku.has}` : ""}`} className=${"acct-pack" + (apart ? " pack-apart" : "") + (within ? " pack-within" : "")} disabled=${have || undefined} onClick=${() => { if (!have) pick(id); }}>
     <i aria-hidden="true"></i>
     <span><b>${sku.name}</b>${note && html`<span className="cap">${note}</span>`}</span>
-    <em>${have ? "已有" : priceLabel(id)}</em>
+    <em>${was > 0 && html`<s>${yuan(was)}</s>`}${have ? "已有" : priceLabel(id)}</em>
   </button>`;
 }
 
