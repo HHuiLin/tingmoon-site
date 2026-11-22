@@ -39,7 +39,7 @@ test("改选：同一个 id 覆盖，不多出一条", async () => {
   assert.deepEqual(JSON.parse(r[0].reasons), ["没看懂", "说得太笼统"]);
 });
 
-test("同一个 id 撞到别的段落：不改原来那条", async () => {
+test("同一个 id 和别的段落重复：不改原来那条", async () => {
   await seed({ id: ID, part: "summary", answer: "yes", reasons: [] });
   assert.equal((await post({ id: ID, part: "year", answer: "yes", reasons: [] })).status, 204);
   assert.deepEqual(await rows(), [{ id: ID, part: "summary", answer: "yes", reasons: "[]" }]);

@@ -298,12 +298,12 @@ import { dayRelation } from "../engine/pair.js";
 test("合盘素材：每个天干搭配、每柱每个十神、每个关系每个搭配都有文字", () => {
   const ids = new Set(Object.values(LAYERS).flatMap((l) => l.entries.map((e) => e.id)));
   let n = 0;
-  for (let i = 0; i < 10; i++) for (let j = i; j < 10; j++) { assert.ok(ids.has(`pair.rizhu.${GAN[i]}${GAN[j]}`), `${GAN[i]}${GAN[j]}`); n++; }
+  for (let i = 0; i < 10; i++) for (let j = i; j < 10; j++) { assert.ok(ids.has(`pair.rizhu2.${GAN[i]}${GAN[j]}`), `${GAN[i]}${GAN[j]}`); n++; }
   assert.equal(n, 55);
   for (const p of ["年柱", "月柱", "时柱"]) for (const g of ["比肩", "劫财", "食神", "伤官", "正财", "偏财", "正官", "七杀", "正印", "偏印"]) assert.ok(ids.has(`pair.zhu.${p}.${g}`), `${p}${g}`);
   for (const r of ["lover", "friend", "family", "work"]) for (const t of Object.keys(PAIR_TYPES)) for (const k of [1, 2]) assert.ok(ids.has(`pair.scene.${r}.${t}.${k}`), `${r}.${t}.${k}`);
   // 同一天干只有两个人都是它才会用到：没有 {X}，开头写“你们”；其余都带 {X}{Y}，不写“你们”
-  for (const e of LAYERS.pairRizhu.entries) {
+  for (const e of LAYERS.pairReason.entries.filter((x) => x.id.startsWith("pair.rizhu2."))) {
     const same = e.id.slice(-2)[0] === e.id.slice(-1);
     assert.equal(e.body.includes("{X}"), !same, e.id);
     assert.equal(e.body.startsWith("你们"), same, e.id);
@@ -355,7 +355,7 @@ test("合盘素材：多照顾、多拿主意的场景里，{X} 是做得更多�
 });
 
 // ---------------------------------------------------------------------------
-// 第二期合盘素材：日支 48、分工和五行 29、大运和流年 60、相处场景的后两个 48（paid/content/pair-zhi、pair-care、pair-luck、pair-scene2）
+// 第二期合盘素材：日支 48、谁拿主意 12、大运和流年 60、相处场景的后两个 48（paid/content/pair-zhi、pair-care、pair-luck、pair-scene2）
 // 没审定的线上取不到，合盘用原来的文字；这里用 preview 打开新文字检查。审定后线上和预览一样。
 // ---------------------------------------------------------------------------
 const TEN = ["比肩", "劫财", "食神", "伤官", "正财", "偏财", "正官", "七杀", "正印", "偏印"];
@@ -367,12 +367,11 @@ test("第二期素材：日支、日支关系、分工、五行、大运、流�
   const need = [];
   for (const z of ZHI12) need.push(`pair.zhi.${z}`);
   for (const k of ["合", "冲", "半合", "刑", "害", "破", "同", "生", "管"]) for (const r of RELS4) need.push(`pair.zhirel.${k}.${r}`);
-  for (const r of RELS4) for (const s of ["strong", "light", "both"]) need.push(`pair.care.${r}.${s}`, `pair.lead.${r}.${s}`);
-  for (const e of ["木", "火", "土", "金", "水"]) need.push(`pair.wx.${e}`);
+  for (const r of RELS4) for (const s of ["strong", "light", "both"]) need.push(`pair.lead.${r}.${s}`);
   for (const g of TEN) for (const r of RELS4) need.push(`pair.step.${g}.${r}`);
   for (const t of ["he2", "dong2", "mix", "oneHe", "oneDong"]) for (const r of RELS4) need.push(`pair.year.${t}.${r}`);
   for (const r of RELS4) for (const t of Object.keys(PAIR_TYPES)) for (const k of [3, 4]) need.push(`pair.scene.${r}.${t}.${k}`);
-  assert.equal(need.length, 12 + 36 + 24 + 5 + 40 + 20 + 48);
+  assert.equal(need.length, 12 + 36 + 12 + 40 + 20 + 48);
   for (const id of need) assert.ok(ids.has(id), id);
 });
 
@@ -488,8 +487,8 @@ test("第三期：谁照顾谁按真实原因写，五行按喜用写，场景�
     assert.doesNotMatch(care, /可能|[{}]|undefined/, care);
     // 方向：照顾得多的一方写在第一句里
     const first = care.split("。")[0];
-    if (d.roles.care.who.startsWith("a") && !/日支/.test(first)) assert.match(care, /由你来做|你的命盘根基|TA 的命盘喜|你照应 TA/, care);
-    if (["b", "b?"].includes(d.roles.care.who) && !/日支/.test(first)) assert.match(care, /由 TA 来做|TA 的命盘根基|你的命盘喜|TA 照应你/, care);
+    if (d.roles.care.who.startsWith("a") && !/日支/.test(first)) assert.match(care, /由你来做|由你来给|你的命盘根基|TA 的命盘喜|你照应 TA/, care);
+    if (["b", "b?"].includes(d.roles.care.who) && !/日支/.test(first)) assert.match(care, /由 TA 来做|由 TA 来给|TA 的命盘根基|你的命盘喜|TA 照应你/, care);
     if (d.roles.care.who === "both") assert.match(care, /互相照应|没有固定的方向/, care);
     // 五行：说 TA 有你喜的，那一行一定在你的喜用里；说你不喜的，一定不在
     const mine = yongJi(people[i]);

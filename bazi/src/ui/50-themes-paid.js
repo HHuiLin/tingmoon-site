@@ -16,16 +16,10 @@ function chartOf(data, rep) {
 
 // bare：标题由外面的手风琴给，这里不再写一遍
 function FullTheme({ title, t, bare }) {
-  const list = (label, items) => Array.isArray(items) && items.length > 0 && html`<${React.Fragment}><h4>${label}</h4><ul>${items.map((x, i) => html`<li key=${i}>${x}。</li>`)}</ul><//>`;
   if (!t) return null;
   return html`<div className="full-theme">
     ${!bare && html`<h3>${title}</h3>`}
     ${(t.deep || []).map((x, i) => html`<p key=${i} className="ft-deep">${x}</p>`)}
-    ${list("缓一缓", t.hard)}
-    ${list("你的优势", t.strengths)}
-    ${list("可以留意的地方", t.cautions)}
-    ${list("建议", t.advice)}
-    ${t.year && html`<${React.Fragment}><h4>今年</h4><p>${t.year}</p><//>`}
   </div>`;
 }
 
@@ -187,7 +181,6 @@ function TodayText({ t }) {
   return html`<section id="today" className="today">
     <p className="today-head"><b>今天</b><span>${t.date} · <${Gz} s=${t.gz} />日</span>${t.weather && html`<span className=${"wx wx-" + t.hits}>${t.weather}</span>`}</p>
     <p className="today-say">${t.note}</p>
-    ${t.ask && html`<p className="sum-ask">${t.ask}</p>`}
     <p className="today-links"><a className="back-link" href="https://linyii.xin/yiyang.html#dangling-qu">颐养 · ${t.term}</a><a className="back-link" href=${"https://linyii.xin/shufang.html#" + t.book.id}>书房 · ${t.book.name}</a></p>
   </section>`;
 }
@@ -233,7 +226,7 @@ function Comfort({ data, rep }) {
           <dd><ul>${r.list.map((x) => html`<li key=${x}>${x}</li>`)}</ul></dd>
         </div>`)}</dl>
       </div>
-      <p className="cf-help">心里难受、一个人扛不住时，找信任的人说说，或拨打心理援助热线 <a href="tel:12356">12356</a>。</p>
+      <p className="cf-help">心里难受、一个人承受不住时，找信任的人说说，或拨打心理援助热线 <a href="tel:12356">12356</a>。</p>
     </div>
   </section>`;
 }

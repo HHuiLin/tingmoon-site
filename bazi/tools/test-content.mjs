@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { checkContent, makeCharts } from "./check-content.mjs";
 import { CATALOG, LEGACY, OPEN_BY, opensWith } from "../engine/catalog.js";
-import { themesFor, themesFull, todayOf, dayOfYear } from "../paid/themes-full.js";
+import { themesFor, themesFull, todayOf } from "../paid/themes-full.js";
 import { Phenology } from "../engine/tyme4ts.js";
 import { BOOKS } from "../server/shelf-books.js";
 import { gzGods } from "../engine/themes.js";
@@ -203,7 +203,8 @@ const bookFull = await post("yearBook", { holder: B1, dayun: fullDayun });
 const bf = bookFull.json.content;
 ok("买过能读整本", bookFull.status === 200 && bf.ready === true && bf.months.length === 12 && bf.months.every((m) => m.blocks.length === 4) && bf.months.filter((m) => m.node?.text).length >= 2 && bf.months.filter((m) => m.node).length <= 4 && !bf.nodes && bf.overview.length === 2 && bf.step.length === 1 && bf.gods?.length >= 1 && !/丁(对你是|和你相同)/.test(bf.overview[0]) && !bf.start && !bf.ask && bf.months.every((m) => m.blocks.every((b) => !b.do && !b.skip)), JSON.stringify(bookFull.json).slice(0, 300));
 // 2026-11-22 起不读年初年中年底和“可以做、先别做”，不为凑字数补写，成年版每本约 7000 字
-ok("整本约 7000 字", bf.size.yearBook >= 6000 && bf.size.yearBook < 20000, String(bf.size.yearBook));
+// 2026-11-22 流月、关键节点去掉建议、按自然长度改写，用户定不为凑字数补写，成年版每本约 4800 字（差 5% 以内算够）
+ok("整本约 4800 字", bf.size.yearBook >= Math.round(4800 * 0.95) && bf.size.yearBook < 20000, String(bf.size.yearBook));
 const bookPeek = await post("yearBook", { holder: undefined, peek: true });
 ok("没买只有开头和字数", bookPeek.status === 200 && bookPeek.json.content.lines.length > 0 && bookPeek.json.content.lines.every((l) => l.length <= 48) && !bookPeek.json.content.months && bookPeek.json.content.size.yearBook > 0);
 ok("没买不给全文", (await post("yearBook", { holder: undefined })).json.need === "sku");
@@ -274,7 +275,7 @@ const lifeSample = (n) => {
 const lifeSizes = lifeSample(500);
 // 字数只要“约多少字”，不写死（2026-11-20 定）：比目标少 5% 以内都算够。删讲名词这类改动会少几百字，不为凑数补空话。
 const about = (n) => Math.round(n * 0.95);
-// 长者版年书：60 岁以上的盘都能出书；还在某步大运里的盘每本约 1 万字。
+// 长者版年书：60 岁以上的盘都能出书。2026-11-22 长者版流月去掉建议、按自然长度改写，每本约 4600 字。
 // 年纪超出已排出的大运时没有“这十年”和“这一年在这步大运里”两段，少 300 多字，单独看。
 const elderBooks = (n) => {
   let seed = 20271101;
@@ -294,8 +295,8 @@ const elderBooks = (n) => {
 const elderSet = elderBooks(1000);
 ok("1000 张 60 岁以上的盘都能出长者版年书", elderSet.every((b) => b.ready && b.elder));
 const elderStep = elderSet.filter((b) => b.step).map((b) => b.size);
-ok("还在大运里的长者版每本约 7000 字", Math.min(...elderStep) >= about(7000), String(Math.min(...elderStep)));
-ok("超出已排大运的长者版也约 7000 字", Math.min(...elderSet.map((b) => b.size)) >= about(7000), String(Math.min(...elderSet.map((b) => b.size))));
+ok("还在大运里的长者版每本约 4600 字", Math.min(...elderStep) >= about(4600), String(Math.min(...elderStep)));
+ok("超出已排大运的长者版约 4400 字", Math.min(...elderSet.map((b) => b.size)) >= about(4400), String(Math.min(...elderSet.map((b) => b.size))));
 // 一本年书 12 个月，每一块（一句话、事业、财富、感情、健康）的开头前 3 个字，同一个最多出现 3 次。
 // 页面上每个月已有月份标题和日期，正文不用“这个月”开头；10 个日干、成年版和长者版各排一遍 2027 年。
 const openRepeats = [];
@@ -325,20 +326,22 @@ ok("年书正文没有过渡说明和“不是……是……”", fillers.lengt
 // 正文验收（tools/check-voice.mjs）：每一句都要从命盘来，不留建议，不猜，不回看，不拿天气、吃饭、睡觉、聚会凑情形。
 ok("验收规则认得出无厘头的话", ["吃饭、聚会多，胃口也好。", "六月到八月最热，那段时间你在家待得久。", "拿不准的事，先和一两个信得过的人说一说，再定。", "你的命盘里自身的力量偏少。"].every((x) => voiceProblems(x).length > 0) && voiceProblems("同行、同学、和你情况差不多的朋友，来往比往年密。").length === 0);
 // 已经按这套规则改写完的素材，一句都不能报。改完一层就把 id 前缀加进来。
-const VOICE_DONE = ["yb.year.", "yb.strength.", "yb.pair.", "elder.yb.year.", "elder.yb.strength.", "elder.yb.pair."]; // 年书“这一年”，2026-11-22 改写
-const voiceDone = Object.values(LAYERS).flatMap((l) => l.entries).filter((e) => VOICE_DONE.some((p) => e.id.startsWith(p))).flatMap((e) => voiceProblems(e.body).map((x) => `${e.id}｜${x.rule}｜${x.sentence}`));
+const VOICE_DONE = ["yb.year.", "yb.strength.", "yb.pair.", "elder.yb.year.", "elder.yb.strength.", "elder.yb.pair.", "today.hou.", "zonglun.", "life.", "dayun.", "shishen.", "yueling.", "rizhu.", "pair.", "month.", "elder.month.", "yb.node.", "yb.jq."]; // 年书各层、七十二候、一生命书各层和合盘，2026-11-22 改写
+const voiceDone = Object.values(LAYERS).flatMap((l) => l.entries).filter((e) => VOICE_DONE.some((p) => e.id.startsWith(p))).flatMap((e) => voiceProblems(e.body, e.id).map((x) => `${e.id}｜${x.rule}｜${x.sentence}`));
 ok("改写完的素材通过正文验收", voiceDone.length === 0, voiceDone.slice(0, 5).join("\n"));
-// 还没改写的素材：不过关的条数只能变少（2026-11-22 全部付费素材 2192 条里有 1441 条不过关，改完“这一年”剩 1361 条）。改完一批就把这个数调低
-const VOICE_LEFT = 1361;
-const voiceLeft = Object.values(LAYERS).flatMap((l) => l.entries).filter((e) => voiceProblems(e.body).length).length;
+// 还没改写的素材：不过关的条数只能变少（2026-11-22 全部付费素材 2192 条里有 1441 条不过关，改完“这一年”剩 1361 条，删掉合盘不显示的旧版日主、照顾、五行剩 1293 条，七十二候改写、每天一问删掉剩 1201 条，一生命书六层全部改写剩 802 条，合盘改完剩 682 条）。改完一批就把这个数调低
+const VOICE_LEFT = 39; // 只剩“今天”的干神配支神
+const voiceLeft = Object.values(LAYERS).flatMap((l) => l.entries).filter((e) => voiceProblems(e.body, e.id).length).length;
 ok("不过正文验收的素材只减不增", voiceLeft <= VOICE_LEFT, `现在 ${voiceLeft} 条，上限 ${VOICE_LEFT}`);
 // 年书素材里不再有“可以做”“先别做”，也不再有年初年中年底、年底一问和整步大运那一层（2026-11-22 删掉）
 const leftover = [...LAYERS.month.entries, ...LAYERS.elderMonth.entries, ...LAYERS.yearbook.entries, ...LAYERS.elderBook.entries].filter((e) => e.do || e.skip || /^(elder\.)?yb\.(page|ask|decade)\./.test(e.id)).map((e) => e.id);
 ok("年书素材里没有不显示的条目和字段", leftover.length === 0, leftover.slice(0, 5).join(" "));
 const thisMonthHeads = [...LAYERS.month.entries, ...LAYERS.elderMonth.entries].filter((e) => /^(你?这个月|你?本月)/.test(e.body)).map((e) => e.id);
 ok("每月内容不用“这个月”开头", thisMonthHeads.length === 0, thisMonthHeads.slice(0, 5).join(" "));
-// 2026-11-22 起一生的路不重复事业感情、少年和长者的大运不再放成年人的正文，不为凑字数补写，所以按 1.4 万算
-ok("500 张知道时辰的盘每本约 1.4 万字", Math.min(...lifeSizes) >= about(14000), String(Math.min(...lifeSizes)));
+// 2026-11-22 起一生的路不重复事业感情、少年和长者的大运不再放成年人的正文，不为凑字数补写，所以按 1.4 万算；
+// 同一天事业、财富、人际改成一段正文，书里不再放感情，最少的一本约 1.31 万字，用户定按约 1.3 万算；
+// 同一天一生命书六层去掉建议、按自然长度改写，用户定不为凑字数补写，最少的一本约 8800 字，按约 9000 算
+ok("500 张知道时辰的盘每本约 9000 字", Math.min(...lifeSizes) >= about(9000), String(Math.min(...lifeSizes)));
 ok("一生命书能打开低档内容", ["plate", "year", "themes", "decade", "book"].every((id) => opensWith(new Set(["life"]), id)) && !opensWith(new Set(["book"]), "life"));
 const member = await bookOrder(B3, "yearMember"); await grantSkuOrder(env, member.order.id);
 ok("年会员可以领一本", (await skuMine(env, { holder: B3 })).mine.bookGift === true);
@@ -376,7 +379,7 @@ ok("可以只审定一部分", approve([{ id: "a.1", ok: false }, { id: "b.1", o
 
 // 完整命盘搬到服务器
 const page =readFileSync(join(root, "try.html"), "utf8");
-ok("页面里搜不到完整命盘的解释", ["这一块里同辈多", "遇到难处别一个人扛", "两个天干互相吸引", "牵到日柱", "年干看小时候"].every((w) => !page.includes(w)));
+ok("页面里搜不到完整命盘的解释", ["这一块里同辈多", "遇到难处别一个人担着", "两个天干互相吸引", "牵到日柱", "年干看小时候"].every((w) => !page.includes(w)));
 const platePeekRes = await post("plate", { peek: true, holder: undefined });
 ok("完整命盘没开通只有首句和字数", platePeekRes.status === 200 && platePeekRes.json.peek === true && platePeekRes.json.content.lines.length > 0
   && platePeekRes.json.content.lines.every((l) => l.length <= 48 && !/[。；！？]./.test(l)) && !platePeekRes.json.content.cards && platePeekRes.json.content.size.plate > 0, JSON.stringify(platePeekRes.json).slice(0, 300));
@@ -401,16 +404,13 @@ ok("全部大运的字数已含完整命盘", bookSize.book > 0 && bookSize.book
 
 // 今天
 {
-  const ids = (p) => [...LAYERS.todayHou.entries, ...LAYERS.todayGod.entries, ...LAYERS.todayAsk.entries].filter((e) => e.id.startsWith(p));
-  const asks = ids("today.ask.").map((e) => e.body);
+  const ids = (p) => [...LAYERS.todayHou.entries, ...LAYERS.todayGod.entries].filter((e) => e.id.startsWith(p));
   ok("七十二候和排盘引擎的名字一一对应", Phenology.NAMES.every((n) => contentEntry(`today.hou.${n}`, { preview: true })) && ids("today.hou.").length === 72);
-  ok("干神配支神 100 组，一年 366 问，问题不重复", ids("today.god.").length === 100 && asks.length === 366 && new Set(asks).size === 366);
+  ok("干神配支神 100 组，每天一问已删掉", ids("today.god.").length === 100 && !Object.values(LAYERS).some((l) => l.entries.some((e) => e.id.startsWith("today.ask."))));
   const { rep } = makeCharts(1)[0];
   const year = Array.from({ length: 365 }, (_, i) => todayOf(rep, { preview: true, now: Date.UTC(2027, 0, 1, 4) + i * 86400000 }));
-  ok("一年内每天的正文加问题都不重样", new Set(year.map((t) => t.note + t.ask)).size === 365 && new Set(year.map((t) => t.ask)).size === 365);
+  ok("一年内每天的正文都不重样，没有问题那一句", new Set(year.map((t) => t.note)).size === 365 && year.every((t) => !("ask" in t)));
   ok("每天都有节气，书都在书单里", year.every((t) => t.term && BOOKS[t.book.id] === t.book.name));
-  const now = Date.UTC(2027, 2, 1, 4), live = todayOf(rep, { now });
-  ok("没审定的问题不上线", live.ask === contentEntry(`today.ask.${String(dayOfYear(2027, 3, 1)).padStart(3, "0")}`)?.body);
   ok("前 7 天用的开放模块已登记，不走付费", MODULES.todayOpen.open && MODULES.todayOpen.free && MODULES.todayOpen.trial && !MODULES.todayOpen.forSkus);
 }
 

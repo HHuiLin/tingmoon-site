@@ -8,18 +8,15 @@ import { gzGods } from "../engine/themes.js";
 
 const JIE = { 寅: "立春", 卯: "惊蛰", 辰: "清明", 巳: "立夏", 午: "芒种", 未: "小暑", 申: "立秋", 酉: "白露", 戌: "寒露", 亥: "立冬", 子: "大雪", 丑: "小寒" };
 const TOPICS = ["童年和家庭", "学业", "父母", "伴侣", "子女", "朋友", "学校和老师", "心事", "身心节律", "晚年"];
-const DOMAINS = [["career", "事业"], ["wealth", "财富"], ["love", "感情"], ["people", "人际"]];
+// 感情不在书里讲：配偶宫在“伴侣”里讲过。人际不讲同辈，同辈在“朋友”里讲过。
+const DOMAINS = [["career", "事业"], ["wealth", "财富"], ["people", "人际"]];
 
 const han = (s) => (String(s || "").match(/[一-鿿]/g) || []).length;
-const hanAll = (v) => (Array.isArray(v) ? v.reduce((n, x) => n + hanAll(x), 0) : han(v));
-const lists = (t, pairs) => pairs.filter(([k]) => t[k]?.length).map(([k, h]) => ({ h, list: t[k] }));
-
+// 一段正文加一行灰字依据，正文和主题页同一份
 function domainBlocks(t) {
   return [
-    ...(t.deep || []).map((text) => ({ text })),
-    ...lists(t, [["hard", "缓一缓"], ["strengths", "你的优势"], ["cautions", "可以留意的地方"], ["advice", "建议"]]),
-    ...(t.year ? [{ h: "今年", text: t.year }] : []),
-    ...(t.basis ? [{ basis: t.basis }] : []),
+    ...(t.book || t.deep || []).map((text) => ({ text })),
+    { basis: t.bookBasis || t.basis },
   ];
 }
 
@@ -98,7 +95,7 @@ export function lifeFull(rep, sex, chart, { preview = false } = {}) {
   return { ready: true, chapters, toc, lines, topics: topicsOut, elsewhere };
 }
 
-const blockChars = (b) => han(b.h) + han(b.text) + hanAll(b.list || []) + han(b.basis);
+const blockChars = (b) => han(b.h) + han(b.text) + han(b.basis);
 export function lifeSize(full) {
   if (!full?.ready) return { life: 0 };
   const body = full.chapters.flatMap((c) => c.sections.flatMap((s) => s.blocks)).reduce((n, b) => n + blockChars(b), 0);

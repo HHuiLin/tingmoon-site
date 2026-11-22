@@ -8,7 +8,9 @@ import { LAYERS } from "../paid/content/index.js";
 export const OVERLAP_MAX = 0.4;
 const CHARTS = 500;
 const BANNED = ["立即", "限时", "最划算", "早鸟", "开运", "化解", "一定会", "必然"];
-const BODY_VERBS = ["盯", "啃", "喂", "喷", "吐", "筛", "撞", "憋", "绷", "吃"];
+const BODY_VERBS = ["盯", "啃", "喂", "喷", "吐", "筛", "撞", "憋", "绷", "吃", "扛", "砸", "拽", "咬", "揪", "掐", "捅"];
+// 对立的说法：“争”这一类一律不写（2026-11-22 定），写成“对手多”“好胜心强”“想要”“有分歧”
+const CONFLICT = ["争", "抢", "吵", "较劲", "顶回去", "斗气", "斗嘴"];
 const LABELS = ["读书的料", "不好管", "没出息", "你不够踏实", "一事无成"]; // 给读者贴负面标签的说法，一律写轻
 const SEASONS = ["春天", "夏天", "秋天", "冬天", "早春", "盛夏", "深秋", "寒冬", "立春", "雨水", "惊蛰", "春分", "清明", "谷雨", "立夏", "小满", "芒种", "夏至", "小暑", "大暑", "立秋", "处暑", "白露", "秋分", "寒露", "霜降", "立冬", "小雪", "大雪", "冬至", "小寒", "大寒"];
 
@@ -46,6 +48,7 @@ export function checkContent(layers = LAYERS, charts = makeCharts()) {
       const plain = body.replace(/筛选/g, ""); // 方案规定过程用“筛选”
       for (const w of BODY_VERBS) if (plain.includes(w) && !allow.includes(w)) push("身体感动词", `${e.id}：${w}`);
       for (const w of LABELS) if (body.includes(w)) push("负面标签", `${e.id}：${w}`);
+      for (const w of CONFLICT) if (body.includes(w)) push("对立的说法", `${e.id}：${w}`);
       if (layer.noSeason) for (const w of SEASONS) if (body.includes(w)) push("季节词", `${e.id}：${w}`);
     }
   }

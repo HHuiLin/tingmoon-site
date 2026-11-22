@@ -58,7 +58,7 @@ export async function onRequestPost({ request, env }) {
   ).bind(now.slice(0, 10), b.id).first();
   if (!known && today >= (Number(env.DAILY_MAX) || DAILY_MAX)) return reply(429, "今天收到的反馈太多了，明天再试");
 
-  // 同一个 id 改选时覆盖；id 撞到别的段落就不动它
+  // 同一个 id 改选时覆盖；id 和别的段落重复就不动它
   await env.DB.prepare(
     `INSERT INTO feedback (id, part, answer, reasons, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5)
      ON CONFLICT (id) DO UPDATE SET answer = excluded.answer, reasons = excluded.reasons, updated_at = excluded.updated_at

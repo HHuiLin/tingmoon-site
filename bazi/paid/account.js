@@ -327,7 +327,7 @@ export async function grantOrder(env, orderId) {
   const now = iso();
   const order = await env.DB.prepare("SELECT pack FROM orders WHERE id = ?").bind(orderId).first();
   const kind = PACKS[order?.pack]?.kind || "bazi";
-  // 第一句抢到“待开通 → 已开通”的才往下走（changes() = 1），所以同一张单只会加一次
+  // 第一句先完成“待开通 → 已开通”的才往下走（changes() = 1），所以同一张单只会加一次
   const take = env.DB.prepare("UPDATE orders SET status = 'paid', paid_at = ? WHERE id = ? AND status = 'pending'").bind(now, orderId);
   const give = kind === "pair"
     ? env.DB.prepare("INSERT INTO extra_credits (user_id, kind, credits) SELECT user_id, 'pair', credits FROM orders WHERE id = ? AND changes() = 1 ON CONFLICT (user_id, kind) DO UPDATE SET credits = credits + excluded.credits").bind(orderId)

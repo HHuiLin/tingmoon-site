@@ -15,12 +15,16 @@ export const VOICE_RULES = [
   ["交代分析过程", /盘里|命盘放在一起|依据/],
 ];
 
+// 不查的层：七十二候按日期取、年书节气按月支取，写的就是物候本身，不查“和命盘无关的生活细节”（2026-11-22 定）
+export const VOICE_SKIP = { "today.hou.": ["和命盘无关的生活细节"], "yb.jq.": ["和命盘无关的生活细节"] };
+
 const sentencesOf = (text) => String(text || "").replace(/\n+/g, "").split(/(?<=[。！？])/).map((s) => s.trim()).filter(Boolean);
 
-// 返回不过关的句子：[{ rule, sentence }]
-export function voiceProblems(text) {
+// 返回不过关的句子：[{ rule, sentence }]。id 是素材的 id，用来跳过 VOICE_SKIP 里的规则
+export function voiceProblems(text, id = "") {
+  const skip = Object.entries(VOICE_SKIP).filter(([p]) => id.startsWith(p)).flatMap(([, rules]) => rules);
   const out = [];
-  for (const sentence of sentencesOf(text)) for (const [rule, re] of VOICE_RULES) if (re.test(sentence)) out.push({ rule, sentence });
+  for (const sentence of sentencesOf(text)) for (const [rule, re] of VOICE_RULES) if (!skip.includes(rule) && re.test(sentence)) out.push({ rule, sentence });
   return out;
 }
 

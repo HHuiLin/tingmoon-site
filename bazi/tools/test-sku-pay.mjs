@@ -65,7 +65,7 @@ await DB.prepare("INSERT INTO orders (id, user_id, pack, credits, amount_fen, st
 let drawN = 0;
 const queue = [stuck, "TM" + "C".repeat(12), "TM" + "B".repeat(12)];
 const freshId = await allocOrderId({ DB }, () => queue[drawN++]);
-ok("和已有订单撞号就换一个", freshId === "TM" + "B".repeat(12));
+ok("和已有订单重号就换一个", freshId === "TM" + "B".repeat(12));
 
 const closed = await hit("sku-order", { sku: "themes", holder, chartKey: chart }, { e: { DB } });
 ok("没开登录也能下单", closed.status === 200 && closed.json.order?.fen === 1990 && ORDER_RE.test(closed.json.order.id));
@@ -113,7 +113,7 @@ const mine = await chartKeyOf(CHART);
 ok("没登录不给完整版", (await read({})).json.need === "login");
 const peeked = await read({ peek: true });
 const peekBody = peeked.json.content || {};
-ok("没付款只给遮挡开头", peeked.status === 200 && peeked.json.peek === true && !peekBody.career?.advice && peekBody.today?.note && !peekBody.today.date && !peekBody.today.gz && !peekBody.today.weather && peekBody.today.note.split("。").filter(Boolean).length <= 3 && !peekBody.comfort && !peekBody.combos && (peekBody.months?.list || []).length <= 5 && (peekBody.career?.deep?.length || peekBody.months?.list?.length));
+ok("没付款只给遮挡开头", peeked.status === 200 && peeked.json.peek === true && !peekBody.career?.basis && peekBody.today?.note && !peekBody.today.date && !peekBody.today.gz && !peekBody.today.weather && peekBody.today.note.split("。").filter(Boolean).length <= 3 && !peekBody.comfort && !peekBody.combos && (peekBody.months?.list || []).length <= 5 && (peekBody.career?.deep?.length || peekBody.months?.list?.length));
 const tooLong = (s) => /[。；！？]./.test(String(s || ""));
 ok("没付款时每段只发第一句", !tooLong(peekBody.today?.note) && !(peekBody.stages || []).some((s) => tooLong(s.career) || tooLong(s.love) || tooLong(s.mind)) && !(peekBody.months?.list || []).some((m) => tooLong(m.note)) && !tooLong(peekBody.career?.deep?.[0]) && !peekBody.career?.year && (peekBody.stages || []).length <= 3 && (peekBody.months?.list || []).length <= 3);
 ok("字数是整数，整本比这一段多，回复里没有长文", Number.isInteger(peekBody.size?.decade) && peekBody.size.decade > 0 && Number.isInteger(peekBody.size.book) && peekBody.size.book > peekBody.size.decade && Number.isInteger(peekBody.size.month) && !peekBody.comfort);
@@ -121,11 +121,11 @@ ok("字数四舍五入取整", roundChars(1.5) === 2 && roundChars(1.4) === 1 &&
 const yearId = (await hit("sku-order", { sku: "year", holder, chartKey: mine }, { e: { DB } })).json.order.id;
 ok("买了今年每个月能看每个月", (await hit("grant", { orderId: yearId }, { auth: env.ADMIN_TOKEN })).json.granted === true);
 const yearView = (await read({ holder })).json.content;
-ok("买了今年每个月看不到建议，今天只留短句", yearView.months.list.length > 5 && !yearView.career?.advice && yearView.today?.note && !yearView.today.date && !yearView.today.gz && yearView.today.note.split("。").filter(Boolean).length <= 3);
+ok("买了今年每个月看不到四主题全文，今天只留短句", yearView.months.list.length > 5 && !yearView.career?.basis && yearView.today?.note && !yearView.today.date && !yearView.today.gz && yearView.today.note.split("。").filter(Boolean).length <= 3);
 const themeId = (await hit("sku-order", { sku: "themes", holder, chartKey: mine }, { e: { DB } })).json.order.id;
 await hit("grant", { orderId: themeId }, { auth: env.ADMIN_TOKEN });
 const themeView = (await read({ holder })).json.content;
-ok("买了四主题能看建议，看不到长信", !!themeView.career?.advice && !themeView.comfort);
+ok("买了四主题能看全文，看不到长信", !!themeView.career?.basis && !themeView.comfort);
 ok("买过的项目认得出，没买的认不出", await holderHasPaid({ DB }, holder, ["themes"], [mine]) && !(await holderHasPaid({ DB }, holder, ["pair"], [mine])) && !(await holderHasPaid({ DB }, other, ["themes"], [mine])));
 ok("别人的凭证拿不到正文", (await read({ holder: other })).json.need === "login");
 const phone = "12".repeat(16);
@@ -135,8 +135,8 @@ ok("订单号不对", (await hit("sku-lookup", { id: "不是订单", holder: pho
 ok("没有这张订单", (await hit("sku-lookup", { id: "TM" + "Z".repeat(12), holder: phone })).status === 404);
 const looked = await hit("sku-lookup", { id: themeId, holder: other });
 ok("用订单号能查到已开通", looked.status === 200 && looked.json.order?.status === "paid" && looked.json.order?.name === "事业、财运、感情、人际");
-ok("查出之后这台设备能看正文", !!(await read({ holder: other })).json.content?.career?.advice);
-ok("原来的设备还看得到", !!(await read({ holder })).json.content?.career?.advice);
+ok("查出之后这台设备能看正文", !!(await read({ holder: other })).json.content?.career?.basis);
+ok("原来的设备还看得到", !!(await read({ holder })).json.content?.career?.basis);
 const decadeId = (await hit("sku-order", { sku: "decade", holder: other, chartKey: mine }, { e: { DB } })).json.order.id;
 ok("换设备之后新买的，原来的设备也能认", (await hit("grant", { orderId: decadeId }, { auth: env.ADMIN_TOKEN })).json.granted === true && await holderHasPaid({ DB }, holder, ["decade"], [mine]));
 const bookId = (await hit("sku-order", { sku: "book", holder: phone, chartKey: mine }, { e: { DB } })).json.order.id;
@@ -182,13 +182,13 @@ ok("通知机器人时写明补差价、第二本和预售价", priceNote("life"
 const paidAt = Date.parse((await DB.prepare("SELECT paid_at FROM sku_orders WHERE id = ?").bind(live.id).first()).paid_at);
 ok("月会员从开通那天算 30 天", (await hit("sku-mine", { holder: expH })).json.mine?.memberUntil === paidAt + 30 * 86400000 && (await hit("sku-mine", { holder: expH })).json.mine?.tier === "month");
 const monthSeen = (await read({ holder: expH })).json.content;
-ok("月会员 ¥24.9，只含今天和近期关系", live.fen === 2490 && !!monthSeen.today?.date && !monthSeen.career?.advice && !(monthSeen.months?.list?.length > 5) && await holderHasPaid({ DB }, expH, ["month"]));
+ok("月会员 ¥24.9，只含今天和近期关系", live.fen === 2490 && !!monthSeen.today?.date && !monthSeen.career?.basis && !(monthSeen.months?.list?.length > 5) && await holderHasPaid({ DB }, expH, ["month"]));
 const sha256 = async (text) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 const oldMonthH = "4c".repeat(16);
 const oldMonthAt = new Date(Date.now() - 5 * 86400000).toISOString();
 await DB.prepare("INSERT INTO sku_orders (id, holder_hash, sku, amount_fen, status, created_at, paid_at) VALUES (?, ?, 'month', 3990, 'paid', ?, ?)").bind("TM" + "M".repeat(12), await sha256(oldMonthH), oldMonthAt, oldMonthAt).run();
 const oldMonthSeen = (await read({ holder: oldMonthH })).json.content;
-ok("已经按 ¥39.9 开通的月会员，到期前照旧能看今天、现在这段和四主题", (await hit("sku-mine", { holder: oldMonthH })).json.mine?.tier === "monthOld" && !!oldMonthSeen.today?.date && oldMonthSeen.months.list.length > 5 && !!oldMonthSeen.career?.advice && !oldMonthSeen.comfort && await holderHasPaid({ DB }, oldMonthH, ["month"]));
+ok("已经按 ¥39.9 开通的月会员，到期前照旧能看今天、现在这段和四主题", (await hit("sku-mine", { holder: oldMonthH })).json.mine?.tier === "monthOld" && !!oldMonthSeen.today?.date && oldMonthSeen.months.list.length > 5 && !!oldMonthSeen.career?.basis && !oldMonthSeen.comfort && await holderHasPaid({ DB }, oldMonthH, ["month"]));
 ok("月会员看不了合盘", !(await holderHasPaid({ DB }, expH, ["pair"], [mine])));
 const famH = "56".repeat(16);
 const fam = (await hit("sku-order", { sku: "family3", holder: famH, chartKey: mine }, { e: { DB } })).json.order;
@@ -229,7 +229,7 @@ const yearNow = new Date().toISOString();
 await DB.prepare("INSERT INTO sku_orders (id, holder_hash, sku, amount_fen, status, created_at, paid_at) VALUES (?, ?, 'yearMember', 39900, 'paid', ?, ?)").bind(oldYearId, await sha256(yearH), yearNow, yearNow).run();
 const yearMine = (await hit("sku-mine", { holder: yearH })).json.mine;
 const yearSeen = (await read({ holder: yearH })).json.content;
-ok("已经买过的年会员按原来的范围，到明年", yearMine?.tier === "year" && yearMine.memberUntil === Date.parse(yearNow) + 365 * 86400000 && yearSeen.months.list.length > 5 && !!yearSeen.today?.date && !yearSeen.career?.advice);
+ok("已经买过的年会员按原来的范围，到明年", yearMine?.tier === "year" && yearMine.memberUntil === Date.parse(yearNow) + 365 * 86400000 && yearSeen.months.list.length > 5 && !!yearSeen.today?.date && !yearSeen.career?.basis);
 const stackH = "78".repeat(16);
 const stackMonth = (await hit("sku-order", { sku: "month", holder: stackH }, { e: { DB } })).json.order;
 await hit("grant", { orderId: stackMonth.id }, { auth: env.ADMIN_TOKEN });
@@ -272,7 +272,7 @@ ok("撤回的单查得到，但认领不了别的购买", seen.json.order?.statu
   await hit("sku-email", { holder: mh, email: "" });
 }
 const preview = await read({}, { DB, PAID_PREVIEW: "1" });
-ok("本机预览仍给完整版", preview.status === 200 && !!preview.json.content?.today && !!preview.json.content?.career?.advice);
+ok("本机预览仍给完整版", preview.status === 200 && !!preview.json.content?.today && !!preview.json.content?.career?.basis);
 
 // 新用户前 7 天的“今天”：第一次来的日期记在服务器上
 const todayRead = async (holder, nowMs, ip) => {

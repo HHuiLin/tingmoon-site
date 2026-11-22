@@ -14,7 +14,7 @@ const moSe = () => (window.tmDark ? window.tmDark() : matchMedia("(prefers-color
   const CHU = [.16, 1, .3, 1]; // 和 --e-chu 同一条缓动
 
   /* —— 云：看得见才播；省流量模式和减少动画就停在第一帧 ——
-     页面全部加载完才开始取视频，不跟字体、图片抢网。从别的页“后退”回来时浏览器会把视频停住且不再自己播，
+     页面全部加载完才开始取视频，不和字体、图片同时占用网络。从别的页“后退”回来时浏览器会把视频停住且不再自己播，
      所以回来时、第一次碰屏幕时、被系统停住时，都再催它播一次（省电模式下手机会拒绝自动播放） */
   const yun = document.querySelector(".yun-tai video");
   if (yun) {

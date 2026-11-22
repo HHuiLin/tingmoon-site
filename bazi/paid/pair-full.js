@@ -498,12 +498,11 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
     both: "谁都能拿主意，没有固定的带头人。遇到大一点的事，可以各说一个办法，再一起选。",
   }[leadWho];
 
-  // 第二期：谁照顾谁、谁拿主意按“关系 × 强弱”各写一段，{X} 是做得更多的那一方；没审定就用上面原来的话
+  // 第二期：谁拿主意按“关系 × 强弱”取一段，{X} 是拿主意更多的那一方；没审定就用上面原来的话。谁照顾谁用第三期 careNew
   const who2 = (w) => (w.startsWith("a") ? ["你", "TA"] : ["TA", "你"]);
-  const careE = pairEntry(`pair.care.${rk}.${careWho === "both" ? "both" : careWho.endsWith("?") ? "light" : "strong"}`, meta);
   const leadE = pairEntry(`pair.lead.${rk}.${leadWho === "both" ? "both" : Math.abs(leadA - leadB) >= 2 ? "strong" : "light"}`, meta);
   const roles = {
-    care: { who: careWho, text: careNew || (careE ? pairWords(careE.body, ...who2(careWho)) : careText), why: careWhy },
+    care: { who: careWho, text: careNew || careText, why: careWhy },
     lead: { who: leadWho, text: leadE ? pairWords(leadE.body, ...who2(leadWho)) : leadText, why: leadWhy },
     feel: [`TA 是你的${tGod}：在 TA 身边，你容易${GOD_FEEL[tGod]}。`, `你是 TA 的${iGod}：在你身边，TA 容易${GOD_FEEL[iGod]}。`],
     daily: [`日常里，TA 的日支对你来说是${tZhiGod}：和 TA 过日子，你容易${GOD_FEEL[tZhiGod]}。`, `日常里，你的日支对 TA 来说是${iZhiGod}：和你过日子，TA 容易${GOD_FEEL[iZhiGod]}。`],
@@ -556,10 +555,8 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
   const wuxingNotes = wxNew || [];
   if (!wxNew) for (const w of me.wuxing) {
     const o = ta.wuxing.find((x) => x.element === w.element);
-    // 第二期：每种五行一段，{A} 是少的一方，{B} 是多的一方；没审定就用原来的一句
-    const wxE = pairEntry(`pair.wx.${w.element}`, meta);
-    if (w.share < 0.14 && o.share >= 0.21) wuxingNotes.push(wxE ? pairWords(wxE.body, "你", "TA") : `你的${w.element}少，TA 的${w.element}多：TA 在这一块能补上你。`);
-    if (o.share < 0.14 && w.share >= 0.21) wuxingNotes.push(wxE ? pairWords(wxE.body, "TA", "你") : `TA 的${w.element}少，你的${w.element}多：你在这一块能补上 TA。`);
+    if (w.share < 0.14 && o.share >= 0.21) wuxingNotes.push(`你的${w.element}少，TA 的${w.element}多：TA 在这一块能补上你。`);
+    if (o.share < 0.14 && w.share >= 0.21) wuxingNotes.push(`TA 的${w.element}少，你的${w.element}多：你在这一块能补上 TA。`);
   }
   const vA = godVoices(me), vB = godVoices(ta);
   const gA = Object.fromEntries(vA.map((v) => [v.god, v.score])), gB = Object.fromEntries(vB.map((v) => [v.god, v.score]));
@@ -570,9 +567,9 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
   const sections = [];
   // 第一章：两个日主放在一起写一段。天干按甲到癸排，排前面的是 {X}；同一个天干时 {X} 是你。
   const meFirst = GAN.indexOf(dm.gan) <= GAN.indexOf(dt.gan);
-  // 第三期新版（pair.rizhu2）只写两个人的样子和在一起的情形，难处交给最后一句 mainPoint；审定前退回原来的 pair.rizhu
+  // 第三期新版（pair.rizhu2）只写两个人的样子和在一起的情形，难处交给最后一句 mainPoint；没审定时用下面按日主写的两句
   const ganPair = meFirst ? dm.gan + dt.gan : dt.gan + dm.gan;
-  const rizhuE = pairEntry(`pair.rizhu2.${ganPair}`, meta) || pairEntry(`pair.rizhu.${ganPair}`, meta);
+  const rizhuE = pairEntry(`pair.rizhu2.${ganPair}`, meta);
   sections.push({
     key: "look", title: rizhuE ? "你们各是什么样" : "你们怎么看对方",
     paras: rizhuE ? [pairWords(rizhuE.body, meFirst ? "你" : "TA", meFirst ? "TA" : "你"), mainPoint({ dm, dt, me, ta, roles, meta })].filter(Boolean) : [

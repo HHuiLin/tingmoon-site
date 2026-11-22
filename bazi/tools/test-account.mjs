@@ -113,7 +113,7 @@ ok("开通后不能再点已付款", (await hit("order-paid", { orderId: bo.id }
 
 // 订单号：批量下单不重复，每张都查得到，查到的就是这张单。
 // 本机模拟数据库每条语句约 5 毫秒，同时发也一样，所以下单只下 100 张（4 批，每批 25 张同时下），并发和查单的逻辑都走到了；
-// 订单号会不会撞，靠下面直接抽 5000 个号来查，不用写进库。
+// 订单号会不会重复，靠下面直接抽 5000 个号来查，不用写进库。
 const drawn = new Set(Array.from({ length: 5000 }, () => randomOrderId()));
 ok("连抽 5000 个订单号不重复，格式都对", drawn.size === 5000 && [...drawn].every((id) => ORDER_RE.test(id)));
 const LOAD = 100;

@@ -73,7 +73,7 @@
     got = true;
     if (valid(ev.data.mark)) render(ev.data.mark, true); else if (!shown) render(null, false);
   });
-  // 等首页自己的东西都到齐、浏览器空下来再去要：这个小框架其实是整张八字页，抢在前面会拖慢首屏（也拖住“加载完成”）
+  // 等首页自己的东西都到齐、浏览器空下来再去要：这个小框架其实是整张八字页，提前加载会拖慢首屏（也拖住“加载完成”）
   const qu = () => {
     const f = document.createElement("iframe");
     f.src = src; f.title = ""; f.hidden = true; f.setAttribute("aria-hidden", "true"); f.tabIndex = -1; f.referrerPolicy = "no-referrer";
