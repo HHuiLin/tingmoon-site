@@ -4,6 +4,7 @@ import { opensWith } from "../engine/catalog.js";
 import { LAYERS, contentEntry } from "./content/index.js";
 import { firstSay } from "./peek.js";
 import { themesFull } from "./themes-full.js";
+import { gzGods } from "../engine/themes.js";
 
 const JIE = { 寅: "立春", 卯: "惊蛰", 辰: "清明", 巳: "立夏", 午: "芒种", 未: "小暑", 申: "立秋", 酉: "白露", 戌: "寒露", 亥: "立冬", 子: "大雪", 丑: "小寒" };
 const TOPICS = ["童年和家庭", "学业", "父母", "伴侣", "子女", "朋友", "学校和老师", "心事", "身心节律", "晚年"];
@@ -22,10 +23,22 @@ function domainBlocks(t) {
   ];
 }
 
-function stageBlocks(s) {
-  if (!s) return [];
-  const [a, b] = s.labels || ["事业", "感情"];
-  return [s.career && { h: a, text: s.career }, s.love && { h: b, text: s.love }, s.mind && { h: "心态", text: s.mind }].filter(Boolean);
+// 一步大运在书里怎么排。标题上已经有干支和十神，所以素材第一段（报干支、讲十神、“常常要想的是”）
+// 只留“这十年……”的句子；接着是整十年的话，最后是“前几年”“后几年”两段，换成读者自己的年份做小标题，
+// 读者正在的那一半标“现在”。正文是写给成年人的，整段在 18 岁以前、或者 60 岁以后起运的大运，只读少年、长者那一段。
+// 事业、感情、心态的分段（themes-full 的 stages）在大运页上读，书里不再讲第二遍。
+function stepBlocks(d, main, tail, nowYear) {
+  if (d.startAge + 9 < 18 || d.startAge >= 60) return [{ text: tail }];
+  const [lead, ...rest] = main.split(/\n\n+/);
+  const keep = lead.split(/(?<=。)/).filter((s) => s.startsWith("这十年") && !/天干|地支/.test(s)).join("");
+  const y0 = d.startYear;
+  const half = (i) => (y0
+    ? { h: `${y0 + i * 5}–${y0 + i * 5 + 5} 年`, now: nowYear >= y0 + i * 5 && nowYear < y0 + i * 5 + 5 }
+    : { h: `${d.startAge + i * 5}–${d.startAge + i * 5 + 4} 岁` });
+  const which = (p) => (p.startsWith("前几年") ? 0 : p.startsWith("后几年") ? 1 : -1);
+  const whole = rest.filter((p) => which(p) < 0);
+  const halves = rest.filter((p) => which(p) >= 0).map((p) => ({ ...half(which(p)), text: p.replace(/^[前后]几年，?/, "") }));
+  return [...(keep ? [{ text: keep }] : []), ...whole.map((text) => ({ text })), { text: tail }, ...halves];
 }
 
 export function lifeFull(rep, sex, chart, { preview = false } = {}) {
@@ -50,7 +63,6 @@ export function lifeFull(rep, sex, chart, { preview = false } = {}) {
 
   const topics = pick("life");
   const steps = pick("dayun").一生的路;
-  const stageOf = new Map((base.stages || []).map((s) => [s.gz, s]));
 
   const chapters = [
     { id: "you", title: "这是你", sections: [
@@ -64,7 +76,8 @@ export function lifeFull(rep, sex, chart, { preview = false } = {}) {
     ] },
     { id: "road", title: "一生的路", sections: rep.dayun.map((d, i) => ({
       id: `road-${i}`, title: `${d.startAge}–${d.startAge + 9} 岁`, gz: d.gz, now: !!d.isNow,
-      blocks: [{ text: `${text(steps[i * 2])}\n\n${text(steps[i * 2 + 1])}` }, ...stageBlocks(stageOf.get(d.gz))],
+      gods: [...new Set(gzGods(day.gan, d.gz))],
+      blocks: stepBlocks(d, text(steps[i * 2]), text(steps[i * 2 + 1]), chart.currentYear),
     })) },
     { id: "end", title: "总论", sections: [
       { id: "end-one", title: "格局", blocks: [{ text: text(pick("zonglun").一生总论[0]) }] },
@@ -79,7 +92,9 @@ export function lifeFull(rep, sex, chart, { preview = false } = {}) {
   const lines = [pick("rizhu").日柱[0], lingId, topics.童年和家庭[0]].map((id) => firstSay(contentEntry(id, { preview })?.body)).filter(Boolean);
   const toc = chapters.map((c) => ({ id: c.id, title: c.title, items: c.sections.map((s) => ({ title: s.title, gz: s.gz, now: s.now })) }));
   // 开通后别的页也能读到的字：完整命盘和今年每个月。
-  const elsewhere = (base.plateChars || 0) + (base.months?.list || []).reduce((n, r) => n + han(r.note) + han(r.weather), 0);
+  // 每步大运的事业、感情、心态不在书里重复，在大运页上读，同样算进来。
+  const elsewhere = (base.plateChars || 0) + (base.months?.list || []).reduce((n, r) => n + han(r.note) + han(r.weather), 0)
+    + (base.stages || []).reduce((n, s) => n + han(s.career) + han(s.love) + han(s.mind), 0);
   return { ready: true, chapters, toc, lines, topics: topicsOut, elsewhere };
 }
 

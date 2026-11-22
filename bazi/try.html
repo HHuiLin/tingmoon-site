@@ -1532,6 +1532,8 @@ html:has(.page:not([hidden]) > .lb) .bar { background: var(--paper); }
 /* 节标题、小标题的字号和颜色在 01-layout.css 的“标题层级”，这里只管间距 */
 .lb-sec h3 { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
 .lb-sec h3 b { font-weight: 500; letter-spacing: .08em; }
+.lb-sec h3 .lb-gods { font-size: var(--fs-sm); font-weight: 400; color: var(--ink-3); }
+.lb-sec h4 .cap { margin-left: 10px; font-weight: 400; }
 .lb-sec h4 { margin: 28px 0 2px; font-size: var(--fs-read); } /* 小标题和正文同字号；一生命书的正文是 1.06rem */
 .lb-sec p { margin-top: 12px; }
 .lb-sec h4 + p { margin-top: 4px; }
@@ -4692,7 +4694,7 @@ function LifeShop({ data, rep, go, chartKey }) {
 function LifeBlock({ b }) {
   if (b.basis) return null;
   return html`<${React.Fragment}>
-    ${b.h && html`<h4>${b.h}</h4>`}
+    ${b.h && html`<h4>${b.h}${b.now && html`<span className="cap">现在</span>`}</h4>`}
     ${b.text && paras(b.text).map((x, i) => html`<p key=${i}><${Rich} s=${x} /></p>`)}
     ${b.list && html`<ul>${b.list.map((x, i) => html`<li key=${i}><${Rich} s=${x} />。</li>`)}</ul>`}
   <//>`;
@@ -4760,7 +4762,7 @@ function LifeReader({ data, rep, chartKey, tick }) {
     ${book.chapters.map((c) => html`<section key=${c.id} id=${c.id} className="lb-ch">
       <${TextReveal} as="h2" inView=${true} text=${c.title} />
       ${c.sections.map((s) => html`<article key=${s.id} id=${s.id} className=${"lb-sec" + (s.now ? " now" : "")}>
-        <h3>${s.title}${s.gz && html`<b><${Gz} s=${s.gz} /></b>`}${s.now && html`<span className="cap">现在</span>`}</h3>
+        <h3>${s.title}${s.gz && html`<b><${Gz} s=${s.gz} /></b>`}${s.gods && html`<span className="lb-gods"><${Rich} s=${s.gods.join(" ")} /></span>`}${s.now && html`<span className="cap">现在</span>`}</h3>
         ${s.blocks.map((b, i) => html`<${LifeBlock} key=${i} b=${b} />`)}
       </article>`)}
       <${BasisAll} parts=${c.sections.flatMap((s) => s.blocks.filter((b) => b.basis).map((b) => [s.title, b.basis]))} />
