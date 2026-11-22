@@ -1,30 +1,31 @@
 // ---------------------------------------------------------------------------
 // 大运流年（在完整命盘页下面一节）：大运一排 → 点一段，下面出这 10 年的流年 → 点一年，再出 12 个月的流月。
-// 每一层选中的那一格，下面有白话解析，和命盘四柱（以及上一层）的合、冲、刑、害、破也一条条列出来
+// 每一层选中的那一格（不只是今年、这个月），下面有白话解析，和命盘四柱（以及上一层）的合、冲、刑、害、破也一条条列出来
 // ---------------------------------------------------------------------------
 const LK_AREA = {
   year: ["年柱", "家里和长辈"], month: ["月柱", "工作、收入和父母兄弟"], day: ["日柱", "你自己和最亲近的人"], hour: ["时柱", "子女、晚辈和你的打算"],
   dayun: ["这步大运", "这 10 年的大环境"], liunian: ["流年", "这一年的大环境"],
 };
+// 只写情形，不留建议、不猜、不用比喻（2026-11-22 按全局写作规范改）
 const LK_KIND = {
-  合: "牵绊和合作变多，容易有人牵线、帮忙",
-  冲: "这一块变动多，常带来走动、搬动或转机",
-  刑: "说话的方式和分寸可以多留意",
-  害: "有些小处不容易直说，可以早一点说出来",
-  破: "计划可能要调整，多留一条后路",
-  伏吟: "同样的字又来一遍，像旧事重来，这一块容易反复",
-  反吟: "天克地冲，变化来得快、起伏大，先稳住节奏",
+  合: "牵绊和合作变多，有人牵线、帮忙",
+  冲: "这一块变动多，有走动、搬动或调整",
+  刑: "这一块有摩擦和纠缠，同一件事要来回几次",
+  害: "有些小处不摆到明面上，心里在意",
+  破: "计划有小的打乱，要改一改",
+  伏吟: "同样的字又来一遍，这一块的旧事又提起来",
+  反吟: "天克地冲，变化来得快，起伏大",
 };
 // 一条关系的白话：落在哪一块生活，再说这一类关系通常是什么样
 // short：同一页里这一类关系前面已经写过一遍，这次只写落在哪一块（合局的话整句都不再写）
 function lkText(r, short) {
   if (["三合", "半合", "三会"].includes(r.kind)) return short ? "" : `把命盘里的${r.el}聚到一起，这段时间${r.el}的力量更旺${r.kind === "半合" ? "，但比三合弱" : ""}。`;
   const who = r.key === "day" ? (r.part === "干" ? "你自己" : "配偶宫，也就是你最亲近的关系") : LK_AREA[r.key][1];
-  const hua = r.kind === "合" && r.part === "干" ? (r.huaOk ? `有化${r.hua}的条件` : "多半合而不化") : "";
+  const hua = r.kind === "合" && r.part === "干" ? (r.huaOk ? `有化${r.hua}的条件` : "只合不化") : "";
   if (short) return `牵到${who}${hua ? "：" + hua : ""}。`;
   return `牵到${who}：${hua ? hua + "，" : ""}${LK_KIND[r.kind]}。`;
 }
-// 大运、流年、流月三层摆在同一页：同一类关系只在第一次写全句。合局按名字算，同一个合局不重复写
+// 大运、流年、流月三层摆在同一页，选中哪一格就解析哪一格：同一类关系只在第一次写全句。合局按名字算，同一个合局不重复写
 function dedupeRels(...lists) {
   const kinds = new Set(), names = new Set();
   return lists.map((list) => list.map((r) => {
@@ -110,7 +111,7 @@ function LuckPage({ data, rep, paid }) {
   const [mG, mZ] = godsOf(m.gz);
   const mF = fortune(rep, m.gz, `${mG} · ${mZ}`);
   const mRel = luckRelations(m.gz, [...natal, { key: "liunian", gan: lyGz[0], zhi: lyGz[1] }], monthZhi);
-  const [dyRelD, lyRelD, mRelD] = dedupeRels(dyRel, year === nowYear ? lyRel : [], year === nowYear && mi === nowMonth ? mRel : []);
+  const [dyRelD, lyRelD, mRelD] = dedupeRels(dyRel, lyRel, mRel);
 
   return html`
   <section id="luck">
@@ -139,18 +140,18 @@ function LuckPage({ data, rep, paid }) {
     <${LkRead} title=${html`这步大运：<${Gz} s=${d.gz} />运 · ${age(d.startYear)}–${age(d.startYear) + 9} 岁`}
       cap=${`${d.startYear} 年 ${d.startMonth} 月 ${d.startDay} 日起 · 天干${dG}，地支${dZ}`}
       relTitle="和你命盘的关系" rel=${dyRelD} sub=${d.gz + "运"} />
-    ${year === nowYear && html`<${LkRead} title=${html`${year} 年：<${Gz} s=${lyGz} />年 · ${age(year)} 岁`}
+    <${LkRead} title=${html`${year} 年：<${Gz} s=${lyGz} />年 · ${age(year)} 岁`}
       cap=${`天干${lyG}，地支${lyZ}`}
-      f=${lyF} relTitle="和命盘、这步大运的关系" rel=${lyRelD} sub=${lyGz + "年"} />`}
-    ${year === nowYear && mi === nowMonth && html`<${LkRead} title=${html`${m.term}月：<${Gz} s=${m.gz} />月`}
+      f=${lyF} relTitle="和命盘、这步大运的关系" rel=${lyRelD} sub=${lyGz + "年"} />
+    <${LkRead} title=${html`${m.term}月：<${Gz} s=${m.gz} />月`}
       cap=${`${m.month} 月 ${m.day} 日${m.term}起 · 天干${mG}，地支${mZ}`}
-      f=${mF} relTitle="和命盘、这一年的关系" rel=${mRelD} sub=${m.gz + "月"} />`}
+      f=${mF} relTitle="和命盘、这一年的关系" rel=${mRelD} sub=${m.gz + "月"} />
 
     <${Basis} label="怎么看大运、流年、流月">
       大运：${data.input.sex}命，大运${data.result.forward ? "顺着往后排" : "倒着往前排"}，${data.result.qiyun.text}（约 ${data.result.qiyun.age} 岁）起运（${data.result.qiyun.year} 年 ${data.result.qiyun.month} 月 ${data.result.qiyun.day} 日），之后每 10 年换一步。年龄按虚岁，出生那年算 1 岁。流年按立春换年，所以每年 2 月初以前还算上一年。流月按“节”换月（立春、惊蛰、清明……），不按农历初一。
       每一格下面的两个小字，是这组干支的天干、地支，对你的日主“${dayGan}”来说各是哪种十神。
       “${WEATHER.join("、")}”看的是这一格的天干、地支是不是你的喜用神。合、冲、刑、害、破看的是这一格的字，和你出生四柱（流年再加这步大运，流月再加这一年）有没有牵连。
-      这些是传统说法里的“天气”，不是写好的剧本；时间越短参考越轻，月份只当个提醒。
+      这些都是传统的说法。时间越短，分量越轻：流月比流年轻，流年比大运轻。
     <//>
   </section>`;
 }

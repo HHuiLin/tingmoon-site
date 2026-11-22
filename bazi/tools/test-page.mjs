@@ -156,6 +156,18 @@ for (const [label, metrics] of [
   }
   ok(`${label}：页面标签下面的线对准选中的那一格`, await until(SLID("[role=tablist]", "[aria-selected=true]", ".pt-ink"), 3000));
   noErrors(`${label}：切换标签页`);
+
+  // 大运流年：点不是今年的一年、不是这个月的一个月，下面出那一格的解析（2026-11-22 前只有今年、这个月有）
+  await run(`(${tabByName("完整命盘")})?.click(), true`);
+  const pick = (strip) => `(() => { const b = [...document.querySelectorAll('#luck [aria-label=${strip}] .lk-cell')].find((x) => !x.classList.contains("now")); b?.click(); return b?.querySelector(".lk-sub")?.textContent || ""; })()`;
+  await until(`document.querySelectorAll("#luck .lk-cell").length > 0`);
+  const pickedYear = await run(pick("流年"));
+  const yearRead = await until(`[...document.querySelectorAll("#luck .lk-read .gz-title")].some((h) => h.textContent.startsWith(${JSON.stringify(pickedYear)} + " 年"))`, 3000);
+  ok(`${label}：大运流年点 ${pickedYear} 年，下面出这一年的解析`, yearRead);
+  const pickedTerm = await run(pick("流月"));
+  const monthRead = await until(`[...document.querySelectorAll("#luck .lk-read .gz-title")].some((h) => h.textContent.startsWith(${JSON.stringify(pickedTerm)} + "月"))`, 3000);
+  ok(`${label}：大运流年点${pickedTerm}那个月，下面出这个月的解析`, monthRead);
+  noErrors(`${label}：大运流年`);
   await run(`(${tabByName("八字测算")})?.click(), true`);
   await sleep(300);
 
