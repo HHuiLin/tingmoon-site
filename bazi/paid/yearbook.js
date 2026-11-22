@@ -51,30 +51,37 @@ export function yearbookFull(rep, sex, chart, { preview = false } = {}) {
   const after = liuyueOf(BOOK_YEAR + 1)[0];
   const startOf = (i) => (months[i] || after).startUs;
   const pages = months.map((m, i) => monthPage(rep, m, startOf(i + 1), opts, pre));
-  const nodes = bookNodes(rep).map((n) => {
+  if (pages.some((p) => !p)) return { ready: false };
+  // 关键节点不另成一章：放进它开始的那个月，读到那个月就知道这个月和别的月哪里不同。跨两个月的标出起止日期
+  let nodeMissing = false;
+  for (const n of bookNodes(rep)) {
     const a = months.findIndex((m) => m.gz === n.months[0]);
     const b = months.findIndex((m) => m.gz === n.months[n.months.length - 1]);
-    return { text: text(n.id), range: `${md(months[a])} – ${md(dayBefore(startOf(b + 1)))}` };
-  });
-  const overview = 全年总论.map(text);
-  const step = 这一年在这步大运里.map(text);
+    const body = text(n.id);
+    if (!body) nodeMissing = true;
+    pages[a].node = { text: body, range: a === b ? null : `${md(months[a])} – ${md(dayBefore(startOf(b + 1)))}` };
+  }
   const day = rep.table.find((t) => t.key === "day");
+  // 流年的十神放在“这一年”的标题旁（点开看解释），正文里报十神的那一句不再读
+  const gods = [...new Set(gzGods(day.gan, "丁未"))];
+  const overview = 全年总论.map(text).map((x, i) => (i ? x : x.split(/(?<=。)/).filter((s) => !/^丁(对你是|和你相同)/.test(s.trim())).join("")));
+  const step = 这一年在这步大运里.map(text);
   const ask = text(`yb.ask.${day.gan}`);
   const start = text("yb.page.年初"), middle = text(`${pre}yb.page.年中`), end = text(`${pre}yb.page.年底`);
-  if (pages.some((p) => !p) || nodes.some((n) => !n.text) || overview.some((x) => !x) || step.some((x) => !x) || !start || !middle || !end || !ask) return { ready: false };
+  if (nodeMissing || overview.some((x) => !x) || step.some((x) => !x) || !start || !middle || !end || !ask) return { ready: false };
   const lines = [...overview, ...pages.slice(0, 3).map((m) => m.one)].map(firstSay).filter(Boolean);
-  return { ready: true, gz: "丁未", year: BOOK_YEAR, start, overview, step, nodes, months: pages, middle, end, ask, lines };
+  return { ready: true, gz: "丁未", year: BOOK_YEAR, gods, start, overview, step, months: pages, middle, end, ask, lines };
 }
 
 export function yearbookSize(full) {
   if (!full?.ready) return { yearBook: 0 };
-  const bits = [full.start, ...full.overview, ...full.step, ...full.nodes.map((n) => n.text), full.middle, full.end, full.ask];
-  for (const m of full.months) { bits.push(m.one, m.jq?.text); for (const b of m.blocks) bits.push(b.body, ...b.do, ...b.skip); }
+  const bits = [full.start, ...full.overview, ...full.step, full.middle, full.end, full.ask];
+  for (const m of full.months) { bits.push(m.node?.text, m.one, m.jq?.text); for (const b of m.blocks) bits.push(b.body, ...b.do, ...b.skip); }
   return { yearBook: bits.reduce((n, x) => n + han(x), 0) };
 }
 // 没买时的遮挡照买了以后的页面排：第一章露一句试读，其余各章只列章名。章名是固定的几章，不按命盘写，不含付费正文
 const YB_MONTHS = liuyueOf(BOOK_YEAR);
-const YB_TITLES = ["这一年", "关键节点", `${YB_MONTHS[0].gz}月到${YB_MONTHS[YB_MONTHS.length - 1].gz}月`, "年初、年中、年底"];
+const YB_TITLES = ["这一年", `${YB_MONTHS[0].gz}月到${YB_MONTHS[YB_MONTHS.length - 1].gz}月`, "年初、年中、年底"];
 export const yearbookPeek = (full) => ({ lines: full?.lines || [], titles: full?.ready ? YB_TITLES : [] });
 export const yearbookFor = (full, skus) => (opensWith(new Set(skus), "yearBook") ? full : yearbookPeek(full));
 

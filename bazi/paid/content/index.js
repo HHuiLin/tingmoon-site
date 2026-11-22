@@ -177,7 +177,7 @@ function bookCore(rep, pre) {
   const out = { 全年总论: [`${pre}yb.year.${day.gan}`, `${pre}yb.strength.${rep.xiyong.verdict}`] };
   if (rep.nowStep) {
     const stepFam = FAMILY_OF[gzGods(day.gan, rep.nowStep.gz)[1]];
-    out.全年总论.push(`${pre}yb.decade.${stepFam}`);
+    // 这步大运整体怎么样在一生命书和大运页上讲；年书只读“这一年在这步大运里”，不讲第二遍（yb.decade 留在素材库里不读）
     out.这一年在这步大运里 = [`${pre}yb.pair.${stepFam}.${yearFam}`];
   }
   return out;

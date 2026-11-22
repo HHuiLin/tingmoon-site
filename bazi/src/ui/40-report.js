@@ -549,6 +549,7 @@ function MonthBody({ rep, s, fold }) {
   return html`<${React.Fragment}>
     <p className="cap"><${Weather} f=${f} />${s.range}</p>
     <p className="yr-say"><${Rich} s=${s.one} /></p>
+    ${s.node && html`<div className="yb-node">${s.node.range && html`<p className="cap">${s.node.range}</p>`}${paras(s.node.text).map((x, i) => html`<p key=${i}><${Rich} s=${x} /></p>`)}</div>`}
     ${s.jq && html`<p className="jq"><span>${s.jq.terms}　</span>${s.jq.text}</p>`}
     ${fold
       ? html`<${Accordion} key=${s.gz} first=${s.blocks[0]?.key} items=${s.blocks.map((b) => ({ id: b.key, title: b.title, body: html`<div className="full-theme fold">
@@ -661,11 +662,8 @@ function YearBookPage({ data, rep, go }) {
     <section><h2>2027 丁未</h2><${YbSpan} />
       <${Card}><h3>年初</h3><${Paras} text=${book.start} /><//>
     </section>
-    <section><h2>这一年</h2><${Card}>
+    <section><h2>这一年${book.gods && html`<span className="yb-gods"><${Rich} s=${book.gods.join(" ")} /></span>`}</h2><${Card}>
       ${[...book.overview, ...book.step].map((x, i) => html`<${Paras} key=${i} text=${x} />`)}
-    <//></section>
-    <section><h2>关键节点</h2><${Card}>
-      ${book.nodes.map((n, i) => html`<div className="full-theme" key=${i}><p className="cap">${n.range}</p><p className="ft-deep"><${Rich} s=${n.text} /></p></div>`)}
     <//></section>
     ${book.months.map((m, i) => html`<${React.Fragment} key=${m.gz}>
       <section><h2>${m.gz}月</h2><${Card}><${MonthBody} rep=${rep} s=${m} /><//></section>

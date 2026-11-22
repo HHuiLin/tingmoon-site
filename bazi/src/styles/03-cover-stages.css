@@ -130,6 +130,11 @@
 .dy-say { margin-top: 4px; font-size: var(--fs-md); line-height: 1.7; color: var(--ink-3); }
 .dayun .now .dy-say { color: var(--ink); }
 .yr-say { margin-top: 14px; }
+/* 年书：原来“关键节点”一章的文字放进它开始的那个月，紧跟在这个月的一句后面，左边一条铜色细线 */
+.yb-node { margin-top: 12px; padding-left: 12px; border-left: 2px solid var(--copper); }
+.yb-node p { margin-top: 6px; font-family: var(--serif); line-height: 1.9; }
+.yb-node p.cap { margin-top: 0; font-family: inherit; }
+.yb-gods { margin-left: 10px; font-size: var(--fs-sm); font-weight: 400; color: var(--ink-3); letter-spacing: 0; }
 /* 年书每月的节气：前面是两个节气的日期（浅墨色小字，不另起标题），后面一句当季起居 */
 .jq { margin-top: 10px; font-size: var(--fs-md); line-height: 1.75; color: var(--ink-2); }
 .jq span { margin-right: 2px; font-size: var(--fs-sm); color: var(--ink-3); font-variant-numeric: tabular-nums; }

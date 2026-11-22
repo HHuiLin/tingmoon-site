@@ -200,12 +200,12 @@ ok("同一账号第二本 ¥88", secondBook.order?.fen === 8800, JSON.stringify(
 const fullDayun = [["丁卯", 5], ["戊辰", 15], ["己巳", 25], ["庚午", 35], ["辛未", 45]].map(([gz, startAge]) => ({ gz, startAge }));
 const bookFull = await post("yearBook", { holder: B1, dayun: fullDayun });
 const bf = bookFull.json.content;
-ok("买过能读整本", bookFull.status === 200 && bf.ready === true && bf.months.length === 12 && bf.months.every((m) => m.blocks.length === 4) && bf.nodes.length >= 2 && bf.nodes.length <= 4 && bf.overview.length === 3 && bf.step.length === 1 && bf.start && bf.middle && bf.end && bf.ask, JSON.stringify(bookFull.json).slice(0, 300));
+ok("买过能读整本", bookFull.status === 200 && bf.ready === true && bf.months.length === 12 && bf.months.every((m) => m.blocks.length === 4) && bf.months.filter((m) => m.node?.text).length >= 2 && bf.months.filter((m) => m.node).length <= 4 && !bf.nodes && bf.overview.length === 2 && bf.step.length === 1 && bf.gods?.length >= 1 && !/丁(对你是|和你相同)/.test(bf.overview[0]) && bf.start && bf.middle && bf.end && bf.ask, JSON.stringify(bookFull.json).slice(0, 300));
 ok("整本约 1 万字",bf.size.yearBook >= 7000 && bf.size.yearBook < 20000, String(bf.size.yearBook));
 const bookPeek = await post("yearBook", { holder: undefined, peek: true });
 ok("没买只有开头和字数", bookPeek.status === 200 && bookPeek.json.content.lines.length > 0 && bookPeek.json.content.lines.every((l) => l.length <= 48) && !bookPeek.json.content.months && bookPeek.json.content.size.yearBook > 0);
 ok("没买不给全文", (await post("yearBook", { holder: undefined })).json.need === "sku");
-ok("没买的遮挡列出章名，章名里没有正文", bookPeek.json.content.titles?.length === 4 && bookPeek.json.content.titles[2] === "壬寅月到癸丑月" && bookPeek.json.content.titles.every((t) => t.length <= 12), JSON.stringify(bookPeek.json.content.titles));
+ok("没买的遮挡列出章名，章名里没有正文", bookPeek.json.content.titles?.length === 3 && bookPeek.json.content.titles[1] === "壬寅月到癸丑月" && bookPeek.json.content.titles.every((t) => t.length <= 12), JSON.stringify(bookPeek.json.content.titles));
 ok("少年没有这一本", (await post("yearBook", { peek: true, birthYear: 2015, holder: undefined })).json.content.lines.length === 0);
 // 一生命书
 const lifeOpen = env;
