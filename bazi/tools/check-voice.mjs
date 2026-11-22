@@ -15,8 +15,8 @@ export const VOICE_RULES = [
   ["交代分析过程", /盘里|命盘放在一起|依据/],
 ];
 
-// 不查的层：七十二候按日期取，写的就是物候本身，不查“和命盘无关的生活细节”（2026-11-22 定）
-export const VOICE_SKIP = { "today.hou.": ["和命盘无关的生活细节"] };
+// 不查的层：七十二候按日期取、年书节气按月支取，写的就是物候本身，不查“和命盘无关的生活细节”（2026-11-22 定）
+export const VOICE_SKIP = { "today.hou.": ["和命盘无关的生活细节"], "yb.jq.": ["和命盘无关的生活细节"] };
 
 const sentencesOf = (text) => String(text || "").replace(/\n+/g, "").split(/(?<=[。！？])/).map((s) => s.trim()).filter(Boolean);
 

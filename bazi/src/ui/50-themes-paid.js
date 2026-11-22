@@ -226,7 +226,7 @@ function Comfort({ data, rep }) {
           <dd><ul>${r.list.map((x) => html`<li key=${x}>${x}</li>`)}</ul></dd>
         </div>`)}</dl>
       </div>
-      <p className="cf-help">心里难受、一个人扛不住时，找信任的人说说，或拨打心理援助热线 <a href="tel:12356">12356</a>。</p>
+      <p className="cf-help">心里难受、一个人承受不住时，找信任的人说说，或拨打心理援助热线 <a href="tel:12356">12356</a>。</p>
     </div>
   </section>`;
 }

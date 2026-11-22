@@ -65,7 +65,7 @@ await DB.prepare("INSERT INTO orders (id, user_id, pack, credits, amount_fen, st
 let drawN = 0;
 const queue = [stuck, "TM" + "C".repeat(12), "TM" + "B".repeat(12)];
 const freshId = await allocOrderId({ DB }, () => queue[drawN++]);
-ok("和已有订单撞号就换一个", freshId === "TM" + "B".repeat(12));
+ok("和已有订单重号就换一个", freshId === "TM" + "B".repeat(12));
 
 const closed = await hit("sku-order", { sku: "themes", holder, chartKey: chart }, { e: { DB } });
 ok("没开登录也能下单", closed.status === 200 && closed.json.order?.fen === 1990 && ORDER_RE.test(closed.json.order.id));

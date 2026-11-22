@@ -11,7 +11,7 @@ export const normOrderId = (id) => {
 
 export const randomOrderId = () => "TM" + [...crypto.getRandomValues(new Uint8Array(12))].map((b) => ALPH[b % ALPH.length]).join("");
 
-// 两张订单表一起查。撞上了就换一个，不把重复号写进去。
+// 两张订单表一起查。重复了就换一个，不把重复号写进去。
 export async function allocOrderId(env, draw = randomOrderId) {
   for (let i = 0; i < 8; i++) {
     const id = normOrderId(draw());
