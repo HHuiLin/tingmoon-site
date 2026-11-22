@@ -49,19 +49,35 @@ async function find(env, id) {
 const metaOf = (c) => ({ sex: c.sex, birthYear: c.birthYear });
 // preview：本机预览时，还没审定的合盘素材也显示出来；线上没审定的取不到，合盘用原来的文字
 const metaFor = (env, a, b) => ({ a: metaOf(a), b: metaOf(b), preview: env.PAID_PREVIEW === "1" });
-// 检查权限，通过了就生成详细解读。key 是“这一对”的摘要，解锁绑在它上面
+// “这一对”的摘要：两张命盘各算一串、排序后拼起来。解锁和关系都绑在它上面，本机填的和邀请里的同一对人是同一串
+const pairKeyOf = async (a, b) => sha256("pair|" + [await chartKeyOf(a), await chartKeyOf(b)].sort().join("|"));
+// 关系看之前选好：第一次交出详细解读时定下来（pair_locks），之后这一对只按这个关系写，换设备、清浏览器记录、改请求都换不了。
+// 表还没建（迁移没跑）时当作没定，不让合盘整个打不开。
+const lockOf = async (env, key) => {
+  try { return (await env.DB.prepare("SELECT relation FROM pair_locks WHERE pair_key = ?").bind(key).first())?.relation || null; } catch { return null; }
+};
+// 写进去再读一次：两个请求同时来，以先写进去的为准
+const lockIn = async (env, key, relation) => {
+  try { await env.DB.prepare("INSERT OR IGNORE INTO pair_locks (pair_key, relation, created_at) VALUES (?, ?, ?)").bind(key, relation, new Date().toISOString()).run(); } catch { return relation; }
+  return (await lockOf(env, key)) || relation;
+};
+// 交出详细解读，同时把关系定下来。回给页面的 relation 是定下来的那个，页面拿它对齐
+const give = async (env, a, b, key, relation) => {
+  const rel = await lockIn(env, key, relation);
+  return reply(200, { detail: pairDetail(repOfChart(a), repOfChart(b), rel, metaFor(env, a, b)), relation: rel });
+};
+// 检查权限，通过了就生成详细解读。key 是“这一对”的摘要，解锁绑在它上面；relation 已经按定下来的换过
 async function full({ env, request, a, b, relation, key, oldKey, spend, peek }) {
-  const built = () => pairDetail(repOfChart(a), repOfChart(b), relation, metaFor(env, a, b));
-  // 没付款只给遮挡用的开头。这一支不扣额度，也不把长文交出去。
-  if (peek === true) return reply(200, { detail: pairPeek(built()), peek: true });
+  // 没付款只给遮挡用的开头。这一支不扣额度，不把长文交出去，也不定关系。
+  if (peek === true) return reply(200, { detail: pairPeek(pairDetail(repOfChart(a), repOfChart(b), relation, metaFor(env, a, b))), peek: true, relation });
   // 旧版邀请的解锁绑在“邀请编号”上；现在统一绑在“这一对的命盘”上，旧的解锁照样认
   if (oldKey) {
     const user = await currentUser(env, request);
-    if (user && (await hasUnlock(env, user.id, oldKey, "pair"))) return reply(200, { detail: built() });
+    if (user && (await hasUnlock(env, user.id, oldKey, "pair"))) return give(env, a, b, key, relation);
   }
   const ok = await entitled({ env, module: "pair", chartKey: key, request, cost: COSTS.pair.credits, points: COSTS.pair.points, kind: COSTS.pair.kind, spend: spend === true });
   if (!ok.ok) return reply(402, { error: ok.reason, need: ok.need, cost: COSTS.pair.credits, points: COSTS.pair.points });
-  return reply(200, { detail: built() });
+  return give(env, a, b, key, relation);
 }
 
 const ACTIONS = {
@@ -74,9 +90,11 @@ const ACTIONS = {
     if (bad) return reply(400, { error: bad });
     if (await overLimit(env, "pair-full", clientIp(request), 120)) return reply(429, { error: SLOW });
     const keys = [await chartKeyOf(body.a), await chartKeyOf(body.b)].sort();
-    if (body.peek === true) return full({ env, request, a: body.a, b: body.b, relation: body.relation, peek: true });
-    if (await holderHasPaid(env, body.holder, ["pair"], keys)) return reply(200, { detail: pairDetail(repOfChart(body.a), repOfChart(body.b), body.relation, metaFor(env, body.a, body.b)) });
-    return full({ env, request, a: body.a, b: body.b, relation: body.relation, key: await sha256("pair|" + keys.join("|")), spend: body.spend });
+    const key = await pairKeyOf(body.a, body.b);
+    const relation = (await lockOf(env, key)) || body.relation;
+    if (body.peek === true) return full({ env, request, a: body.a, b: body.b, relation, peek: true });
+    if (await holderHasPaid(env, body.holder, ["pair"], keys)) return give(env, body.a, body.b, key, relation);
+    return full({ env, request, a: body.a, b: body.b, relation, key, spend: body.spend });
   },
   // 近期关系：会变，归会员。线上会员还没接上，只有本机预览返回内容；页面上再按会员是否开通决定显示
   async weeksLocal({ env, request }) {
@@ -86,16 +104,17 @@ const ACTIONS = {
     const bad = checkChart(body.a) || checkChart(body.b);
     if (bad) return reply(400, { error: bad });
     if (await overLimit(env, "pair-weeks", clientIp(request), 120)) return reply(429, { error: SLOW });
-    if (body.peek === true) return reply(200, { weeks: weeksPeek(pairWeeks(repOfChart(body.a), repOfChart(body.b), body.relation)), peek: true });
+    // 定过关系的一对，近期关系也按定下来的写
+    const relation = (await lockOf(env, await pairKeyOf(body.a, body.b))) || body.relation;
+    if (body.peek === true) return reply(200, { weeks: weeksPeek(pairWeeks(repOfChart(body.a), repOfChart(body.b), relation)), peek: true, relation });
     if (env.PAID_PREVIEW !== "1" && !(await holderHasPaid(env, body.holder, ["month", "yearMember"]))) return reply(402, { error: "近期关系还没开放", need: "closed" });
-    return reply(200, { weeks: pairWeeks(repOfChart(body.a), repOfChart(body.b), body.relation) });
+    return reply(200, { weeks: pairWeeks(repOfChart(body.a), repOfChart(body.b), relation), relation });
   },
   // 邀请里的两个人：凭各自的凭证
   async fullInvite({ env, request, id }) {
     const { body, err } = await readJson(request);
     if (err) return err;
     if (typeof body.token !== "string" || body.token.length > 64) return reply(400, { error: "格式不对" });
-    if (!RELATIONS.includes(body.relation || "friend")) return reply(400, { error: "关系不对" });
     if (await overLimit(env, "pair-full", clientIp(request), 120)) return reply(429, { error: SLOW });
     const row = await find(env, id), h = await sha256(body.token);
     if (!row || !row.b_chart || (row.a_hash !== h && row.b_hash !== h)) return reply(404, { error: "这个邀请不存在，或已经过期" });
@@ -103,10 +122,12 @@ const ACTIONS = {
     let a = JSON.parse(row.a_chart), b = JSON.parse(row.b_chart);
     if (row.b_hash === h) [a, b] = [b, a];
     const keys = [await chartKeyOf(a), await chartKeyOf(b)].sort();
-    const relation = body.relation || row.relation;
+    const key = await pairKeyOf(a, b);
+    // 邀请的关系是发起时选的，请求里带的不认；这一对定过关系就按定下来的
+    const relation = (await lockOf(env, key)) || row.relation;
     if (body.peek === true) return full({ env, request, a, b, relation, peek: true });
-    if (await holderHasPaid(env, body.holder, ["pair"], keys)) return reply(200, { detail: pairDetail(repOfChart(a), repOfChart(b), relation, metaFor(env, a, b)) });
-    return full({ env, request, a, b, relation, key: await sha256("pair|" + keys.join("|")), oldKey: await sha256("pair|invite|" + id), spend: body.spend });
+    if (await holderHasPaid(env, body.holder, ["pair"], keys)) return give(env, a, b, key, relation);
+    return full({ env, request, a, b, relation, key, oldKey: await sha256("pair|invite|" + id), spend: body.spend });
   },
 
   // A 创建邀请
@@ -162,9 +183,10 @@ const ACTIONS = {
     const who = row && (row.a_hash === h ? "a" : row.b_hash === h ? "b" : null);
     if (!who) return reply(404, { error: "这个邀请不存在，或已经过期" }); // 没有、过期、凭证不对，说法一样，探测不出邀请存不存在
     if (!row.b_chart) return reply(200, { waiting: true, who, relation: row.relation, name: row.a_name, expiresAt: row.expires_at });
+    const a = JSON.parse(row.a_chart), b = JSON.parse(row.b_chart);
     return reply(200, {
-      who, relation: row.relation, expiresAt: row.expires_at,
-      a: { name: row.a_name, chart: JSON.parse(row.a_chart) }, b: { name: row.b_name, chart: JSON.parse(row.b_chart) },
+      who, relation: (await lockOf(env, await pairKeyOf(a, b))) || row.relation, expiresAt: row.expires_at,
+      a: { name: row.a_name, chart: a }, b: { name: row.b_name, chart: b },
     });
   },
 
