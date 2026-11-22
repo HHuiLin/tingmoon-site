@@ -1,54 +1,20 @@
 // 四个生活主题的完整版（付费内容）。只在服务器上运行，不会发到网站上。
-// 每个主题：倾向、展开细讲、缓一缓、优势、可以留意的地方、建议、依据、今年（重点大运和“每 10 年”重复，已去掉）；
+// 每个主题：倾向、一段正文、依据（2026-11-22 起不再有缓一缓、优势、可以留意、建议四个列表和大运、今年两行）；
 // 另给每 10 年的事业、感情和心态，以及“难的时候”的完整版（哪几段要多熬、怎么回血、写给你的话）。
 // 语气规矩同 engine/themes.js：只说倾向和建议，不打包票；不写健康和离婚、灾祸这类判断。
 
 import { GAN, ZHI, solarTermUs, usToBeijing, dayGz, monthGzOf, phenologyOf } from "../engine/bazi-core.js";
 import { BOOKS } from "../server/shelf-books.js";
 import { opensWith } from "../engine/catalog.js";
-import { contentEntry } from "./content/index.js";
+import { contentEntry, themeIds } from "./content/index.js";
 import { plateFull, plateChars } from "./plate-full.js";
-import { signals, themesFree, comfortFree, godVoices, SCENE_ASK, SCENE_KEYS, ageBand, FAMILY_OF, FAMILY_PLAIN, POS_MEAN, PALACE, heWith, chongWith, gzGods, ganEl, zhiEl } from "../engine/themes.js";
+import { signals, themesFree, comfortFree, godVoices, SCENE_ASK, SCENE_KEYS, ageBand, FAMILY_OF, FAMILY_PLAIN, POS_MEAN, heWith, chongWith, gzGods, ganEl, zhiEl } from "../engine/themes.js";
 import { firstSay } from "./peek.js";
 
 // ---------------------------------------------------------------------------
-// 每个主题“缓一缓”：按命盘给的具体办法。很多人是在难的时候来看的，这一块要写得像有人陪着想
+// 事业、财富、感情、人际：每块一段正文，按命盘从素材库 theme 层挑几条接起来（取法在 content/index.js 的 themeIds），
+// 下面一行灰字依据。主题页和一生命书都用这一份；大运和今年在大运页、年书里讲，这里不再讲。
 // ---------------------------------------------------------------------------
-const CAREER_HARD = {
-  正官: ["工作出了错、被批评时，你会比别人更难受。先分清：哪些是你的责任，哪些只是事情本来就难", "觉得被体制卡住时，不必马上辞职，先在里面找一个能多做主的小角落", "想换工作时，优先看规矩清楚、看得见上升路径的地方，那里你最有安全感"],
-  七杀: ["压力大到睡不好时，是身体在提醒你，不是软弱。把手上的事按轻重排一排，最重的那件找人分担", "和上级、对手硬碰硬之前，先想清楚赢了能得到什么", "不顺时也别急着证明自己，你的本事在，换个场子一样能打"],
-  正财: ["收入少了、计划乱了时，先算一笔账：最少要多少能过下去。数清楚了，心就不慌", "别为了快点回本去碰看不懂的机会，你的路是慢慢积累出来的", "可以趁这时候学一项能长期带来收入的技能"],
-  偏财: ["一单没成、一个机会错过时，别反复复盘到失眠。你的长处是机会多，下一个会来", "手头紧时先砍掉不必要的摊子，集中做最有把握的一两件", "多和人见面聊天，你的转机常常是在饭桌上、聊天里冒出来的"],
-  正印: ["找不到方向时，回去找一个你信得过的前辈、老师聊一次", "可以趁这段时间去学习、进修，学历和证书会在下一段替你说话", "别一直等别人帮忙，挑一件小事自己先做起来"],
-  偏印: ["想不明白、越想越乱时，先停止想，去做一件具体的小事", "不被理解时，不用勉强融进去，找到那几个懂你的人就够了", "可以把你研究的东西整理出来，它可能就是下一段的饭碗"],
-  食神: ["做得不开心时，先找回一点工作里的乐趣，哪怕只是换个做法", "别在没意思的地方硬耗，你在喜欢的事里才最出彩", "累的时候允许自己慢下来，休息够了，手艺还在"],
-  伤官: ["和领导、规矩起冲突时，先把情绪和道理分开说", "被否定时，记住否定的是这个方案，不是你这个人", "心里闷得厉害时，给才华找一个不受管的出口：副业、作品、写东西"],
-  比肩: ["一个人撑不住时，学着把一部分事交出去", "被同行比下去时，回头看看你独有、别人拿不走的那一样", "可以考虑和一个互补的人合作，不必什么都自己来"],
-  劫财: ["机会没拿到时，那股劲先别急着使出来，留给下一次准备", "财务紧张时尤其小心借钱、合伙、冲动投资", "找一个比你冷静的朋友，大决定前先听听他们的意见"],
-};
-const WEALTH_HARD = {
-  无: ["财务紧张的时候，先保住吃饭和住的地方，其他都可以慢一点", "你的收入靠本事来，这时候最值得投入的是让本事再长一截", "不必拿自己和收入高的人比，你在乎的东西本来就不一样"],
-  正: ["收入变少时，先算清最低开销，再一项项砍掉不需要的", "别为了快点补回来去碰高风险的东西，那不是你的路", "积累下来的那份底，就是为了现在这种时候用的，用了不丢人"],
-  偏: ["进账少了时，先停下来别急着找下一个大机会，先把开销收紧", "手头紧时最容易冲动出手，大额决定隔一晚再定", "可以先开一条小而稳的收入，让心里有个底"],
-};
-const LOVE_HARD = {
-  比肩: ["吵架时你们常常都觉得自己对。先停一下，问一句“我们要的是同一件事吗”", "分开或冷下来时，给彼此一点空间，别急着逼对方表态"],
-  劫财: ["关系里觉得被管太多时，直接说出你需要的空间，而不是躲开", "难过时容易用忙和朋友来填，记得也照顾一下自己的心"],
-  食神: ["关系变得没意思时，先回到一起吃饭、散步这些小事上", "伤心时允许自己好好难过一阵，吃好睡好，慢慢就缓过来了"],
-  伤官: ["吵架时你说话容易太直，事后先道歉语气，再讲道理", "不被理解时，把想法写下来给对方看，往往比当面说更清楚"],
-  正财: ["关系里没安全感时，先看看实际的日子：一起规划财务、规划生活，心会安一点", "感情有变化、心里乱的时候，先把作息和日常过稳，是最快缓过来的办法"],
-  偏财: ["关系平淡时，别急着往外找新鲜感，先和对方一起做点新鲜事", "伤心时可以多出去走走、见见朋友，但别急着用一段新关系填空"],
-  正官: ["对方让你失望时，先问自己：是对方变了，还是期待没说出口", "关系出状况时，你容易反复想是不是自己做错了。感情是两个人的事"],
-  七杀: ["关系里争强时，轮流退一步，不是谁输谁赢", "难过时你习惯一个人撑着，找一个信得过的朋友说一说，不用一个人消化"],
-  正印: ["没被照顾到时，直接说出你需要什么，对方不一定猜得到", "失落时回到让你安心的人身边，家人和老朋友都是你的依靠"],
-  偏印: ["心事多时容易一个人闷着，挑一件小事先说出口", "不被懂的时候，不代表没人爱你，只是对方用的方式不一样"],
-};
-const PEOPLE_HARD = {
-  比劫: ["和朋友闹僵时，先想清楚这段交情值不值得，值得就先开口", "听到同辈的闲话时，不用逐个解释，做好自己的事就是回答"],
-  印: ["觉得没人能依靠时，回头找找以前帮过你的长辈、老师，他们多半还在", "别因为一次没被帮到，就觉得所有人都不可靠"],
-  食伤: ["说错话得罪人时，早点道个歉，大多数人都会给台阶", "不想见人时，就安静几天，等有力气了再出来，你的好人缘不会跑"],
-  官杀: ["和上级、长辈关系紧张时，先做好分内的事，再找合适的时候沟通", "觉得处处被管时，在同辈和朋友那里找回轻松"],
-};
 // 某一类十神当令的大运里，难的时候多半难在哪、怎么过
 const LOW_BY = {
   比劫: "要多花力气的地方多半在竞争和开销：身边抢资源的人多，财富容易流出去。守住财富、不轻易借贷合伙，专心做好一件事",
@@ -57,198 +23,34 @@ const LOW_BY = {
   官杀: "要多花力气的地方多半在压力和约束：事业上的考核、上面的要求变多。把它当成练本事的时候，累了就找人分担",
   印: "要多花力气的地方多半在想得多、做得少，或太依赖别人的安排。适合学习和沉淀，想好的事每天做一点",
 };
-// 人生阶段：同一种天气，在 20 多岁和 50 多岁该做的事不一样
+// 人生阶段：同一种天气，在 20 多岁和 50 多岁该做的事不一样（难的时候那一节用）
 const LIFE = (start) => start < 28 ? "正在起步，多试几条路，试错的代价最小"
   : start < 43 ? "正是扛事的年纪，把力气花在最要紧的一两件事上"
   : start < 58 ? "经验积累够了，适合把本事沉淀下来、带一带后来的人"
   : "可以慢下来，多陪家人，做自己真正喜欢的事";
 const hitsOf = (fav, gz) => [ganEl(gz[0]), zhiEl(gz[1])].filter((e) => fav.includes(e)).length;
-
-// 大运、流年里出现某一类十神时，各主题多出来的事
-const CAREER_BY = {
-  官杀: "职位和责任有变化，适合争取晋升、承担更大的事",
-  食伤: "适合做作品、换赛道、展示才华",
-  财: "重视业绩和回报，适合做出看得见的成绩",
-  印: "适合进修、考证、找一个好平台",
-  比劫: "适合合作、独立门户、拓展人脉",
-};
-const WEALTH_BY = {
-  财: "进账的机会变多，适合把握，也要管好",
-  食伤: "靠本事和作品带来收入，适合开发副业",
-  官杀: "收入跟着职位和责任走",
-  印: "财富上求稳，适合储蓄、学习、投资自己",
-  比劫: "开销和人情往来多，合伙、借贷要先说清楚",
-};
-const PEOPLE_BY = {
-  比劫: "同辈、朋友往来多，适合结伴做事",
-  印: "容易遇到愿意指点你的长辈、老师",
-  食伤: "人缘好、话题多，适合带团队、带新人",
-  官杀: "和上级、权威打交道多，表现容易被看见",
-  财: "社交和资源往来多，人脉能变成机会",
-};
-function loveBy(fam, s) {
-  if (fam === s.spouse) return "缘分变多：单身容易遇到合适的人，有伴的关系更进一步";
-  if (s.sex === "男" && fam === "比劫") return "陪伴的时间容易被事情和朋友占满，多留时间给另一半";
-  if (s.sex === "女" && fam === "食伤") return "表达欲强，沟通时多照顾对方的感受";
-  if (fam === "印") return "家庭和长辈的意见分量变重";
-  return "感情节奏平稳，按自己的步调来";
-}
-
-const CAREER_STRENGTH = {
-  正官: "守规矩、靠得住，容易被上级托付重要的事", 七杀: "抗压、敢拍板，越难的局面越能镇住",
-  正财: "踏实、算得清账，经营一件事有耐心", 偏财: "眼光活、会抓机会，擅长把人和资源连起来",
-  正印: "学得进、沉得住，专业功底扎实", 偏印: "直觉准、能钻研，常有别人想不到的点子",
-  食神: "手艺好、口碑稳，做喜欢的事时最出彩", 伤官: "有创意、敢表达，能把想法变成作品",
-  比肩: "独立、有主见，不太依赖别人也能做成事", 劫财: "冲劲足、好胜心强，认准的事能拼到底",
-};
-const CAREER_CAUTION = {
-  正官: "太求稳妥时，可能错过需要冒一点险的机会", 七杀: "弦绷得太紧，记得给自己和团队留喘息的余地",
-  正财: "过于求稳时，可能错过新的方向", 偏财: "摊子铺得快，要留意精力和现金跟不跟得上",
-  正印: "等人帮忙的时候多，机会来了要自己先迈步", 偏印: "想得多、做得少时，先把一个想法做出来",
-  食神: "舒服的节奏里待久了，动力会慢下来", 伤官: "和规矩起冲突时，先想清楚值不值得",
-  比肩: "什么都自己扛会累，学会分给别人", 劫财: "冲之前先停一秒，劲会用得更准",
-};
-
-// 眼下这段大运里，这个主题多出来的事
-function nowLine(rep, by) {
-  const d = rep.nowStep;
-  if (!d) return null;
-  const [g, z] = gzGods(rep.table.find((t) => t.key === "day").gan, d.gz).map((x) => FAMILY_OF[x]);
-  return `眼下这段大运（${d.startAge}–${d.startAge + 9} 岁，${d.gz}）：${by(g) === by(z) ? by(g) : `前 5 年${by(g)}；后 5 年${by(z)}`}。`;
-}
-
 const famOf = (god) => FAMILY_OF[god];
 const ages = (d) => `${d.startAge}–${d.startAge + 9} 岁`;
-const POS_CHAR = { 年: "年柱", 月: "月柱", 日: "日柱", 时: "时柱" };
 
-// 从现在这段起，往后找和这个主题有关的大运；最多 4 段
-
-// 今年：流年天干主上半年，地支主下半年（传统说法）
-function yearLine(rep, by) {
-  const [g, z] = gzGods(rep.table.find((t) => t.key === "day").gan, rep.year.gz).map(famOf);
-  return g === z ? `${rep.year.year} 年：${by(g)}。`
-    : `${rep.year.year} 年上半年${by(g)}；下半年${by(z)}。`;
-}
-
-function career(rep, s) {
-  const f = s.fam, god = s.geju.god;
-  const strengths = [CAREER_STRENGTH[god]];
-  const cautions = [CAREER_CAUTION[god]];
-  const advice = [];
-  if (f.食伤.score && f.财.score) strengths.push("食伤和财星都有：手艺和点子能直接变成成绩和收入");
-  if (f.官杀.score && f.印.score) strengths.push("官杀和印都有：压力能被学识托住，适合在专业体系里往上走");
-  if (f.官杀.level === "多" && !f.官杀.fav) cautions.push("约束你的力量多又不是喜用：选工作时看重环境宽不宽松，别把自己放进层层管控里");
-  if (f.比劫.level === "多") cautions.push("同类多：同一个位置竞争的人也多，拿出别人替代不了的本事");
-  for (const [fam, text] of [["官杀", "官杀是你的喜用：承担责任、接受考核，反而让你成长更快"],
-    ["食伤", "食伤是你的喜用：多做、多发表、多展示，作品就是你的名片"],
-    ["印", "印是你的喜用：学历、证书、平台背书对你特别加分"],
-    ["财", "财是你的喜用：选和业绩、回报挂钩的位置，干劲更足"],
-    ["比劫", "比劫是你的喜用：和伙伴一起做，比单打独斗顺"]]) {
-    if (f[fam].fav) advice.push(text);
-  }
-  if (!advice.length) advice.push("先找到一件自己愿意做十年的事，再在里面找位置");
-  const els = [...new Set([f.官杀.el, f[famOf(god)].el])];
-  const free = themesFree(rep, s.sex).career;
-  return {
-    tendency: free.line,
-    deep: [
-      nowLine(rep, (x) => CAREER_BY[x]),
-    ].filter(Boolean),
-    hard: CAREER_HARD[god],
-    strengths, cautions, advice,
-    basis: `格局是${s.geju.name}，事业的底色从它来；再看${FAMILY_PLAIN.官杀}${f.官杀.level}、${FAMILY_PLAIN.食伤}${f.食伤.level}、${FAMILY_PLAIN.印}${f.印.level}，以及它们是不是你的喜用（${rep.xiyong.elements.join("、") || "这张命盘不下结论"}）。`,
-    year: yearLine(rep, (x) => CAREER_BY[x]),
-  };
-}
-
-function wealth(rep, s) {
-  const f = s.fam, c = f.财, v = rep.xiyong.verdict;
-  const strong = v === "身强" || v === "中和偏强";
-  const strengths = [], cautions = [], advice = [];
-  if (c.level === "无") {
-    strengths.push("不被收入牵着走，选事情时更看重意义和兴趣");
-    advice.push(f.食伤.score ? "命盘里有食伤：把手艺和作品做好，收入会跟着来" : "把专业做深，让收入跟着本事走");
-  } else {
-    if (strong) strengths.push(c.level === "多" ? "你担得起财：财星多反而是动力，机会来了接得住" : "你担得起财：机会来了接得住");
-    else if (c.level === "多") cautions.push("财多而你偏弱：机会不少，但要量力而行，适合和可靠的人合作，或先把本事练足");
-    if (c.zheng >= c.pian) { strengths.push("正财为主：收入稳定，积累得住财富"); cautions.push("过于求稳时，可能错过新的机会"); }
-    else { strengths.push("偏财为主：对机会敏感，适合多条收入来源"); cautions.push("来得快也去得快，给自己留一份不动的底"); }
-    if (f.食伤.score) strengths.push("食伤生财：点子和手艺能带来收入");
-  }
-  if (f.比劫.level === "多") cautions.push("同类多：人情、合伙、借贷容易让财富流出去，先把规矩立好");
-  advice.push(c.fav ? "财是你的喜用：可以主动争取加薪、谈合作、开源" : "财不是你的喜用：增加收入先求稳，别为了收入透支自己");
-  const pos = c.where.map((p) => `${p}（${POS_MEAN[p]}）`).join("、");
-  const free = themesFree(rep, s.sex).wealth;
-  return {
-    tendency: free.line,
-    deep: [
-      nowLine(rep, (x) => WEALTH_BY[x]),
-    ].filter(Boolean),
-    hard: WEALTH_HARD[c.level === "无" ? "无" : c.zheng >= c.pian ? "正" : "偏"],
-    strengths, cautions, advice,
-    basis: `财星${c.level}${c.where.length ? `，出现在${pos}` : ""}；正财约 ${c.zheng.toFixed(1)} 份、偏财约 ${c.pian.toFixed(1)} 份。你的日主算${v}，决定担不担得起财。`,
-    year: yearLine(rep, (x) => WEALTH_BY[x]),
-  };
-}
-
-function love(rep, s) {
-  const f = s.fam, st = f[s.spouse], dz = s.palace.zhi;
+function domains(rep, s, say) {
+  const f = s.fam, c = f.财, st = f[s.spouse], v = rep.xiyong.verdict;
+  const ids = themeIds(rep, s.sex);
+  const free = themesFree(rep, s.sex);
+  const para = (list) => [list.map(say).join("")];
   const star = s.spouse === "财" ? "财星" : "官杀";
-  const strengths = [`配偶宫坐${s.palace.god}：${PALACE[s.palace.god]}`];
-  const cautions = [], advice = [];
-  const STAR_LEVEL = {
-    无: `命盘里${star}不明显：感情多靠缘分和用心经营，不必急着用条件筛人`,
-    少: `${star}不多：感情专一，宁缺毋滥`,
-    适中: `${star}适中：感情上不缺缘分`,
-    多: `${star}多：异性缘好、选择多，想清楚自己要什么，比挑更重要`,
-  };
-  (st.level === "多" ? cautions : strengths).push(STAR_LEVEL[st.level]);
-  if (st.zheng && st.pian) cautions.push(`${s.sex === "男" ? "正财、偏财" : "正官、七杀"}都有：容易遇到不同类型的人，先想清楚要的是安稳还是心动`);
-  for (const x of rep.ganzhi.filter((x) => x.part === "支" && x.where.includes("日"))) {
-    const other = [...x.where].filter((c) => c !== "日").map((c) => POS_CHAR[c]).join("、");
-    if (x.kind === "合") strengths.push(`配偶宫和${other}相合：重感情，牵绊深`);
-    if (x.kind === "冲") cautions.push(`配偶宫和${other}相冲：生活节奏多变，相处时多留沟通的时间`);
-  }
-  if (s.romance.includes("桃花")) strengths.push("命带桃花：有魅力、人缘好");
-  if (s.romance.includes("红鸾")) strengths.push("命带红鸾：传统上是婚恋喜事的记号");
-  advice.push(st.fav ? `${star}是你的喜用：伴侣常是你的助力，值得在感情里多投入` : `${star}不是你的喜用：彼此保持一点独立空间，关系会更舒服`);
-  const free = themesFree(rep, s.sex).love;
+  const pos = c.where.map((p) => `${p}（${POS_MEAN[p]}）`).join("、");
+  const elders = `印是长辈老师，官杀是上级，食伤是晚辈下属。你的命盘里：印${f.印.level}、官杀${f.官杀.level}、食伤${f.食伤.level}`;
   return {
-    tendency: free.line,
-    deep: [
-      nowLine(rep, (x) => loveBy(x, s)),
-    ].filter(Boolean),
-    hard: LOVE_HARD[s.palace.god],
-    strengths, cautions, advice,
-    basis: `感情看两处：日支“${dz}”是配偶宫，看伴侣和相处的样子；${s.sex}命传统上看${star}，命盘里${st.level}。这是传统看法，现代关系不必对号入座。`,
-    year: yearLine(rep, (x) => loveBy(x, s)),
-  };
-}
-
-function people(rep, s) {
-  const f = s.fam;
-  const strengths = [], cautions = [], advice = [];
-  if (f.比劫.level === "多") { strengths.push("同辈多：朋友圈热闹，做事有人帮"); cautions.push("同辈多也容易有竞争，合作前先谈好规则"); }
-  else if (f.比劫.level === "无" || f.比劫.level === "少") advice.push("同辈助力不多：主动经营几段关键的关系，很值得");
-  if (f.印.score) strengths.push(f.印.fav ? "印是你的喜用：多请教前辈、导师，常有意外收获" : "长辈、老师缘分不错，遇事有人可问");
-  if (f.官杀.score) strengths.push("和上级、权威打交道时，靠可靠和分寸赢得信任");
-  if (f.食伤.level === "多") strengths.push("食伤多：表达好、话题多，带团队、带新人顺手");
-  if (s.fam.食伤.pian > s.fam.食伤.zheng && f.食伤.score >= 1) cautions.push("伤官明显：说话直，提意见时先肯定再建议，更容易被接受");
-  if (s.helpers.length) strengths.push(`命盘里有${s.helpers.join("、")}：难处常有人帮忙`);
-  const allSha = rep.table.flatMap((t) => t.shensha || []);
-  if (allSha.includes("羊刃") || allSha.includes("魁罡")) cautions.push("性子刚：关键时刻退半步，往往赢得更多");
-  if (!advice.length) advice.push("把最信任的三五个人放在心上，比认识很多人更有用");
-  const free = themesFree(rep, s.sex).people;
-  const top = ["比劫", "印", "食伤", "官杀"].sort((a, b) => f[b].score - f[a].score)[0];
-  return {
-    tendency: free.line,
-    deep: [
-      nowLine(rep, (x) => PEOPLE_BY[x]),
-    ].filter(Boolean),
-    hard: PEOPLE_HARD[top],
-    strengths, cautions, advice,
-    basis: `人际看四类十神：同类（比劫）是朋友同辈，印是长辈老师，官杀是上级，食伤是晚辈下属。你的命盘里：比劫${f.比劫.level}、印${f.印.level}、官杀${f.官杀.level}、食伤${f.食伤.level}。`,
-    year: yearLine(rep, (x) => PEOPLE_BY[x]),
+    career: { tendency: free.career.line, deep: para(ids.career),
+      basis: `格局是${s.geju.name}，事业的底色从它来；再看${FAMILY_PLAIN.官杀}${f.官杀.level}、${FAMILY_PLAIN.食伤}${f.食伤.level}、${FAMILY_PLAIN.印}${f.印.level}，以及它们是不是你的喜用（${rep.xiyong.elements.join("、") || "这张命盘不下结论"}）。` },
+    wealth: { tendency: free.wealth.line, deep: para(ids.wealth),
+      basis: `财星${c.level}${c.where.length ? `，出现在${pos}` : ""}；正财约 ${c.zheng.toFixed(1)} 份、偏财约 ${c.pian.toFixed(1)} 份。你的日主算${v}，决定担不担得起财。` },
+    love: { tendency: free.love.line, deep: para(ids.love),
+      basis: `感情看两处：日支“${s.palace.zhi}”是配偶宫，看伴侣和相处的样子；${s.sex}命传统上看${star}，命盘里${st.level}。这是传统看法，现代关系不必对号入座。` },
+    // 一生命书只读 people（同辈在“朋友”里讲），主题页接上 peer
+    people: { tendency: free.people.line, deep: para([...ids.people, ...ids.peer]), book: para(ids.people),
+      basis: `人际看四类十神：同类（比劫）是朋友同辈，${elders}、比劫${f.比劫.level}。`,
+      bookBasis: `人际看三类十神：${elders}。同辈在“朋友”里讲。` },
   };
 }
 
@@ -642,8 +444,7 @@ const DAY_DO = {
 };
 // 书房按当月支神选一本。书号要在书单里，test-content 会查
 const MONTH_BOOK = { 比肩: "walden", 劫财: "shishuo", 食神: "xianqing", 伤官: "cihua", 正财: "fusheng", 偏财: "menghua", 正官: "laolao", 七杀: "yongqi", 正印: "renzhi", 偏印: "youji" };
-export const dayOfYear = (y, m, d) => Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 86400000) + 1;
-// 新文字审定后才出现（素材在 content/today.json）：这一候、当日干神和支神、一年每天一问。没审定的部分仍用下面 DAY_DO 的旧写法。
+// 新文字审定后才出现（素材在 content/today.json）：这一候、当日干神和支神。没审定的部分仍用下面 DAY_DO 的旧写法。
 export function todayOf(rep, { preview = false, now = Date.now() } = {}) {
   const fav = rep.xiyong.elements;
   const day = rep.table.find((t) => t.key === "day");
@@ -661,17 +462,14 @@ export function todayOf(rep, { preview = false, now = Date.now() } = {}) {
     read(`today.god.${gg}.${zg}`) || (x === y ? x : `${x}。另外，${y}`) + "。",
     chongWith(gz[1], day.zhi) && "今天和你的日支相冲，和亲近的人说话多留余地。",
   ].filter(Boolean).join("");
-  const ask = read(`today.ask.${String(dayOfYear(b.year, b.month, b.day)).padStart(3, "0")}`);
-  return { date: `${b.month} 月 ${b.day} 日`, gz, weather: fav.length ? WEATHER[hits] : null, hits, note, ...(ask ? { ask } : {}), term, book: { id: bookId, name: BOOKS[bookId] } };
+  return { date: `${b.month} 月 ${b.day} 日`, gz, weather: fav.length ? WEATHER[hits] : null, hits, note, term, book: { id: bookId, name: BOOKS[bookId] } };
 }
 
 export function themesFull(rep, sex, chart, { preview = false } = {}) {
   const s = signals(rep, sex);
+  const say = (id) => contentEntry(id, { preview })?.body || "";
   const out = {
-    career: career(rep, s),
-    wealth: wealth(rep, s),
-    love: love(rep, s),
-    people: people(rep, s),
+    ...domains(rep, s, say),
     stages: stages(rep, s),
     comfort: comfort(rep, s),
     today: todayOf(rep, { preview }),
@@ -681,12 +479,6 @@ export function themesFull(rep, sex, chart, { preview = false } = {}) {
     hourUnknown: s.hourUnknown,
   };
   out.plateChars = plateChars(plateFull(rep));
-  // 还没成年：今年这一条换成和年龄相称的说法
-  if (chart.currentYear - chart.birthYear < 18) {
-    out.career.year = "现在以学业为主，先把感兴趣的方向多试一试。";
-    out.wealth.year = "现在还在求学阶段，学会管好零用钱就是最好的理财。";
-    out.love.year = "现在还在求学阶段，感情不急，先把自己过好。";
-  }
   return out;
 }
 
@@ -704,7 +496,7 @@ export function roundChars(n) {
 }
 function themeChars(t) {
   if (!t) return 0;
-  return hanCount(t.deep) + hanCount(t.hard) + hanCount(t.strengths) + hanCount(t.cautions) + hanCount(t.advice) + hanCount(t.basis) + hanCount(t.year);
+  return hanCount(t.deep) + hanCount(t.basis);
 }
 function stageChars(s) {
   return s ? hanCount(s.career) + hanCount(s.love) + hanCount(s.mind) : 0;
@@ -716,7 +508,7 @@ export function paidSize(full) {
   const now = stages.find((s) => s.now) || stages[0];
   const themes = themeChars(full.career) + themeChars(full.wealth) + themeChars(full.love) + themeChars(full.people);
   const months = (full.months?.list || []).reduce((n, row) => n + hanCount(row.note) + hanCount(row.weather), 0);
-  const today = hanCount(full.today?.note) + hanCount(full.today?.ask);
+  const today = hanCount(full.today?.note);
   const bookBody = stages.reduce((n, s) => n + stageChars(s), 0)
     + (full.combos || []).reduce((n, c) => n + hanCount(c.what) + hanCount(c.life), 0)
     + hanCount(full.comfort?.letter);
@@ -731,7 +523,7 @@ export function paidSize(full) {
 }
 
 function peekTheme(t) {
-  return { deep: (t?.deep || []).slice(0, 1).map(firstSay), year: "" };
+  return { deep: (t?.deep || []).slice(0, 1).map(firstSay) };
 }
 function peekStage(s) {
   return { ages: s.ages, gz: s.gz, now: !!s.now, career: firstSay(s.career), love: firstSay(s.love), mind: firstSay(s.mind) };

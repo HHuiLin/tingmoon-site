@@ -78,7 +78,6 @@ function LifeBlock({ b }) {
   return html`<${React.Fragment}>
     ${b.h && html`<h4>${b.h}${b.now && html`<span className="cap">现在</span>`}</h4>`}
     ${b.text && paras(b.text).map((x, i) => html`<p key=${i}><${Rich} s=${x} /></p>`)}
-    ${b.list && html`<ul>${b.list.map((x, i) => html`<li key=${i}><${Rich} s=${x} />。</li>`)}</ul>`}
   <//>`;
 }
 

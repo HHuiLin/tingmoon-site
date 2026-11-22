@@ -4,7 +4,7 @@
 // 加一层素材：在这里登记一项，pick 按命盘返回 { 章节: [id, ...] }。检查规则见 tools/check-content.mjs。
 // release 打开后，这一层用到的每个 id 都要有文字且已审定，否则 npm test 不通过。
 
-import { FAMILY_OF, ageBand as _ageBand, chongWith, familyStrength, gzGods, heWith } from "../../engine/themes.js";
+import { FAMILY_OF, ageBand as _ageBand, chongWith, familyStrength, gzGods, heWith, signals } from "../../engine/themes.js";
 import { KE, ganEl, zhiEl } from "../../engine/report.js";
 import { liuyueOf } from "../../engine/luck.js";
 import { GAN, ZHI, dayGz } from "../../engine/bazi-core.js";
@@ -20,14 +20,14 @@ import elder from "./elder.json" with { type: "json" };
 import dayun from "./dayun.json" with { type: "json" };
 import zonglun from "./zonglun.json" with { type: "json" };
 import today from "./today.json" with { type: "json" };
-// 合盘：pair.rizhu.<天干><天干>（两个日主，天干按甲到癸排，{X} 是排前面那位，{Y} 是排后面那位）；
-// pair.zhu.<年柱|月柱|时柱>.<十神>（{A} 是看的人，{B} 是被看的人）；
+// 事业、财富、感情、人际四块的正文：theme.<块>.<事实>，一句或两句一条，按命盘挑出几条接成一段。主题页和一生命书都读这一层。
+import theme from "./theme.json" with { type: "json" };
+// 合盘：pair.zhu.<年柱|月柱|时柱>.<十神>（{A} 是看的人，{B} 是被看的人）；
 // pair.scene.<关系>.<搭配>.<1|2>（多照顾、多拿主意的搭配里 {X} 是更多做的那一方，{Y} 是另一方）。
-import pairRizhu from "./pair-rizhu.json" with { type: "json" };
 import pairZhu from "./pair-zhu.json" with { type: "json" };
 import pairScene from "./pair-scene.json" with { type: "json" };
 // 第二期：pair.zhi.<日支>（{A} 是这个日支的主人）、pair.zhirel.<关系>.<伴侣|朋友|家人|同事>；
-// pair.care.<关系>.<strong|light|both>、pair.lead.…（{X} 是照顾得更多、拿主意更多的一方）、pair.wx.<五行>（{A} 缺，{B} 补）；
+// pair.lead.<关系>.<strong|light|both>（{X} 是拿主意更多的一方）；
 // pair.step.<十神>.<关系>（{A} 是走这步大运的人，{B} 是另一位）、pair.year.<类型>.<关系>；pair.scene.<关系>.<搭配>.<3|4>。
 import pairZhi from "./pair-zhi.json" with { type: "json" };
 import pairCare from "./pair-care.json" with { type: "json" };
@@ -198,7 +198,7 @@ export function bookIds(rep, ctx) {
   return { pre, ...bookCore(rep, pre) };
 }
 
-// 今天：一候、干神配支神、一年每天一问。全年读的部分不比重合；干神支神另按同一周比。审定后把 TODAY_RELEASE 打开。
+// 今天：一候、干神配支神（每天一问 2026-11-22 删掉）。全年读的部分不比重合；干神支神另按同一周比。审定后把 TODAY_RELEASE 打开。
 const TODAY_RELEASE = true;
 const todayPart = (p) => today.filter((e) => e.id.startsWith(p));
 const allIds = (p) => () => ({ 全年: todayPart(p).map((e) => e.id) });
@@ -216,16 +216,70 @@ function pickTodayGod(rep) {
 const PAIR_RELEASE = true;
 const pairAll = (rows) => () => ({ 全部: rows.map((e) => e.id) });
 
+// 四块各读哪几条，顺序就是接成一段的顺序。sex 不知道时（检查脚本）两种都取，伴侣星男看财、女看官杀。
+// 人际的同辈（peer）只在主题页读，一生命书的同辈在“朋友”里讲。
+export function themeIds(rep, sex) {
+  if (!sex) {
+    const [m, f] = [themeIds(rep, "男"), themeIds(rep, "女")];
+    return { ...m, love: [...new Set([...m.love, ...f.love])] };
+  }
+  const s = signals(rep, sex), f = s.fam, c = f.财, st = f[s.spouse];
+  const strong = rep.xiyong.verdict === "身强" || rep.xiyong.verdict === "中和偏强";
+  const t = (k) => `theme.${k}`;
+  // 只写这张盘突出的地方：某一类“多”，或者“适中”又是喜用，才算突出；人人都有一点的不写
+  const big = (x) => f[x].level === "多" || (f[x].level === "适中" && f[x].fav);
+  const has = (x) => f[x].level === "多" || f[x].level === "适中";
+  const career = [t(`career.god.${s.geju.god}`)];
+  if (has("食伤") && has("财") && (f.食伤.level === "多" || c.level === "多")) career.push(t("career.combo.食财"));
+  if (has("官杀") && has("印") && (f.官杀.level === "多" || f.印.level === "多")) career.push(t("career.combo.官印"));
+  if (f.官杀.level === "多" && !f.官杀.fav) career.push(t("career.many.官杀"));
+  if (f.比劫.level === "多") career.push(t("career.many.比劫"));
+  const favTop = ["官杀", "食伤", "印", "财", "比劫"].filter((x) => f[x].fav).sort((x, y) => f[y].score - f[x].score)[0];
+  if (favTop) career.push(t(`career.fav.${favTop}`));
+  const wealth = [];
+  if (c.level === "无") wealth.push(t(f.食伤.score ? "wealth.none.食伤" : "wealth.none"));
+  else {
+    wealth.push(t(`wealth.kind.${c.zheng >= 1 && c.pian >= 1 ? "两" : c.zheng >= c.pian ? "正" : "偏"}`));
+    // 财星只落在一两处才说在哪；四柱都有，就不说
+    if (c.where.length <= 2) wealth.push(t(`wealth.pos.${c.where.includes("日支") ? "日支" : c.where[0]}`));
+    if (big("食伤")) wealth.push(t("wealth.shishang"));
+    if (strong) wealth.push(t(c.level === "多" ? "wealth.carry.强多" : "wealth.carry.强"));
+    else if (c.level === "多") wealth.push(t("wealth.carry.弱多"));
+    if (c.fav && c.level !== "少") wealth.push(t("wealth.fav.是"));
+  }
+  if (f.比劫.level === "多") wealth.push(t("wealth.bijie"));
+  const dayRel = rep.ganzhi.filter((x) => x.part === "支" && x.where.includes("日")).map((x) => x.kind);
+  const love = [t(`love.palace.${s.palace.god}`)];
+  if (st.level !== "适中") love.push(t(`love.star.${st.level}`));
+  if (st.zheng >= 1 && st.pian >= 1) love.push(t("love.both"));
+  if (dayRel.includes("合")) love.push(t("love.he"));
+  if (dayRel.includes("冲")) love.push(t("love.chong"));
+  if (s.romance.includes("桃花")) love.push(t("love.taohua"));
+  if (s.romance.includes("红鸾")) love.push(t("love.hongluan"));
+  if (st.fav && st.level !== "无") love.push(t("love.fav.是"));
+  else if (!st.fav && st.level === "多") love.push(t("love.fav.否"));
+  const people = [];
+  if (big("印")) people.push(t(f.印.fav ? "people.yin.fav" : "people.yin"));
+  if (big("官杀")) people.push(t("people.guan"));
+  if (f.食伤.level === "多") people.push(t("people.shishang"));
+  if (!people.length) people.push(t("people.none"));
+  if (f.食伤.pian > f.食伤.zheng && f.食伤.score >= 1) people.push(t("people.shangguan"));
+  if (s.helpers.length >= 2) people.push(t("people.helper"));
+  const sha = rep.table.flatMap((x) => x.shensha || []);
+  if (sha.includes("羊刃") || sha.includes("魁罡")) people.push(t("people.gang"));
+  const peer = f.比劫.level === "多" ? [t("people.peer.多")] : f.比劫.level === "少" || f.比劫.level === "无" ? [t("people.peer.少")] : [];
+  return { career, wealth, love, people, peer };
+}
+
 export const LAYERS = {
-  pairRizhu: { title: "合盘 · 日主搭配", entries: pairRizhu, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairRizhu) },
   pairZhu: { title: "合盘 · 三柱十神", entries: pairZhu, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairZhu) },
   pairScene: { title: "合盘 · 相处场景", entries: pairScene, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairScene) },
   // 第二期四层：2026-11-14 审定，185 条 ok 都是 true，release 已打开。以后新加的条目先写 ok: false，再关掉这一层的 release 或补审。
   pairZhi: { title: "合盘 · 日支", entries: pairZhi, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairZhi) },
-  pairCare: { title: "合盘 · 分工和五行", entries: pairCare, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairCare) },
+  pairCare: { title: "合盘 · 谁拿主意", entries: pairCare, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairCare) },
   pairLuck: { title: "合盘 · 大运和流年", entries: pairLuck, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairLuck) },
   pairScene2: { title: "合盘 · 相处场景（后两个）", entries: pairScene2, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairScene2) },
-  // 第三期：2026-11-20 审定，105 条 ok 都是 true，release 已打开。线上用这一层替代 pair.care、pair.wx、pair.rizhu 的对应文字
+  // 第三期：2026-11-20 审定，105 条 ok 都是 true，release 已打开。旧版的照顾、五行、日主（pair.care、pair.wx、pair.rizhu）2026-11-22 删掉
   pairReason: { title: "合盘 · 照顾的原因、喜用五行和日主新版", entries: pairReason, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairReason) },
   rizhu: {
     title: "60 日柱", entries: rizhu, release: true,
@@ -240,6 +294,7 @@ export const LAYERS = {
   },
   shishen: { title: "十神落四柱", entries: shishen, release: true, pick: pickShishen },
   life: { title: "你的一生", entries: life, release: true, pick: pickLife },
+  theme: { title: "事业、财富、感情、人际", entries: theme, release: true, pick: (rep, ctx) => { const x = themeIds(rep, ctx?.sex); return { 事业: x.career, 财富: x.wealth, 感情: x.love, 人际: [...x.people, ...x.peer] }; } },
   dayun: { title: "一生的路", entries: dayun, release: true, pick: pickDayun },
   zonglun: { title: "一生总论", entries: zonglun, release: true, pick: (rep) => ({ 一生总论: [`zonglun.${rep.geju.god}`] }) },
   month: { title: "年书流月", entries: month, release: true, noSeason: true, pick: pickMonths },
@@ -248,7 +303,6 @@ export const LAYERS = {
   elderBook: { title: "年书其余章节 · 长者版", entries: elderPart("elder.yb."), release: true, pick: pickElderBook },
   todayHou: { title: "今天 · 七十二候", entries: todayPart("today.hou."), release: TODAY_RELEASE, fixed: ["全年"], pick: allIds("today.hou.") },
   todayGod: { title: "今天 · 干神配支神", entries: todayPart("today.god."), release: TODAY_RELEASE, noSeason: true, fixed: ["全年"], pick: pickTodayGod },
-  todayAsk: { title: "今天 · 每天一问", entries: todayPart("today.ask."), release: TODAY_RELEASE, fixed: ["全年"], pick: allIds("today.ask.") },
 };
 
 const INDEX = new Map(Object.values(LAYERS).flatMap((l) => l.entries.map((e) => [e.id, e])));

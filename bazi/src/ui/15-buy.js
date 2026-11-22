@@ -445,7 +445,7 @@ function gateBlocks(id, full) {
   if (id === "themes") {
     const bits = ["love", "people", "wealth", "career"].flatMap((k) => {
       const t = full[k] || {};
-      return [...(t.deep || []), t.year].filter(Boolean);
+      return t.deep || [];
     });
     return pack(bits);
   }
