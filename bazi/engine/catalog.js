@@ -16,8 +16,9 @@ export const CATALOG = {
   pair: { name: "合盘", fen: 2990, open: "看合盘", pay: "合盘" },
   month: { name: "月会员", fen: 2490, days: 30, open: "30 天", pay: "30 天", perks: ["today", "near"] },
   yearMember: { name: "年会员", fen: 29800, shop: 30000, days: 365, pay: "1 年", perks: ["today", "near", "months", "book", "early"] },
-  family3: { name: "全部大运 × 3", fen: 12900, shop: 13000, slots: 3, pay: "家人包" },
-  family5: { name: "全部大运 × 5", fen: 19900, shop: 20100, slots: 5, pay: "家人包" },
+  // 家人包：名字写“几张盘”。原来叫“全部大运 × 3”，有客人读成买 3 份送人（2026-11-22 改）
+  family3: { name: "3 张盘的全部大运", fen: 12900, shop: 13000, slots: 3, pay: "家人包" },
+  family5: { name: "5 张盘的全部大运", fen: 19900, shop: 20100, slots: 5, pay: "家人包" },
 };
 // 停售的档位：已经付过钱的照旧能看到到期，不能再下单。
 // monthOld：2026-11-11 以前按 ¥39.9 开通的月会员，比现在的月会员多出完整命盘、今年每个月、四主题和现在这段。

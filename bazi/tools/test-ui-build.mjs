@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildUi } from "./build-ui.mjs";
+import { CATALOG } from "../engine/catalog.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 let failed = 0;
@@ -68,7 +69,9 @@ ok("测算页只在页尾问一次对得上", !/<\$\{Feedback\}/.test(summary) &
 ok("颜色方位数字行业收在折叠里", /label="看颜色、方位、数字、行业"/.test(summary) && /颜色用在衣服、随身物件、家居上/.test(summary) && !/喜用神怎么用/.test(summary));
 ok("年书是单独标签，跟在一生后面", /title: "一生" \}, \{ key: "book", title: "年书" \}/.test(app) && /p\.key !== "book" \|\| yearBook/.test(app) && !/年书/.test(app.slice(app.indexOf("<header"), app.indexOf("</header>"))));
 ok("今天的购买卡不挡在四柱前面", /only="text"/.test(app) && /only="buy"/.test(app));
-ok("年书价格写在名字下面", /function earlyNote\(/.test(buy) && /原价 \$\{yuan\(sku\.fen\)\}，到 \$\{m\} 月 \$\{d\} 日/.test(buy) && !/（原价/.test(buy));
+ok("年书便宜时原价划线放在现价前面，名字下面写预售截止和第二本价", /function packNote\(/.test(buy) && /<s>\$\{yuan\(was\)\}<\/s>/.test(buy) && /预售到 \$\{m\} 月 \$\{d\} 日/.test(buy) && !/原价 \$\{yuan\(sku\.fen\)\}/.test(buy));
+// 年书名字下面也写第二本的价格；家人包名字写“几张盘”，下面写每张合多少，免得读成买几份送人（2026-11-22）
+ok("年书写第二本价，家人包写几张盘、每张多少", /第二本起 \$\{yuan\(sku\.second\)\}/.test(buy) && /每张 \$\{yuan\(/.test(buy) && CATALOG.family3.name.startsWith("3 张盘") && CATALOG.family5.name.startsWith("5 张盘"));
 // 2026-11-20：字号、圆角只用 assets/sheji.css 里的几级（--fs-*、--r-*）。对不上时会列出是哪一条；
 // 换成最近的一级，确实要新的一级就加进 sheji.css，不在页面文件里写数字。
 // 例外：十二地支环（.cycle）是 SVG 画布单位；性格卡的大印字（.sum-seal）是装饰；body 定基准 16px；

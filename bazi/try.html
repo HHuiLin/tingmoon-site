@@ -2362,15 +2362,19 @@ const priceLabel = (id) => {
   if (sku.early) return yuan(priceOf(id, { second: bookSecond() }));
   return yuan(sku.fen);
 };
-// 预售价还在时，原价和截止日期写在名字下面。右边只留现在的价格，名字才不会被长句子挤换行。
-function earlyNote(id) {
+// 名字下面一行小字，只写价格：年书写预售截止日期和第二本的价格，家人包写每张盘合多少。
+// 年书比原价便宜时（预售、第二本），原价划线放在现价前面（wasFen），不用字说“原价”。
+function packNote(id) {
   const sku = SKUS[id];
+  if (sku?.slots) return `家人包 · 每张 ${yuan(Math.round(sku.fen / sku.slots))}`;
   if (!sku?.early) return "";
-  const fen = priceOf(id, { second: bookSecond() });
-  if (fen !== sku.early.fen) return "";
+  if (bookSecond()) return "第二本";
+  const next = `第二本起 ${yuan(sku.second)}`;
+  if (priceOf(id) !== sku.early.fen) return next;
   const [, m, d] = sku.early.until.split("-").map(Number);
-  return `原价 ${yuan(sku.fen)}，到 ${m} 月 ${d} 日`;
+  return `预售到 ${m} 月 ${d} 日 · ${next}`;
 }
+const wasFen = (id) => { const sku = SKUS[id]; return sku?.early && priceOf(id, { second: bookSecond() }) < sku.fen ? sku.fen : 0; };
 const bookSecond = () => Object.values(ownRead().charts || {}).some((c) => c.yearBook);
 const bookOnSale = () => ["localhost", "127.0.0.1"].includes(location.hostname) || saleOpen("yearBook");
 const lifeOnSale = () => ["localhost", "127.0.0.1"].includes(location.hostname) || saleOpen("life");
@@ -2394,11 +2398,11 @@ const FLECK = [
 
 function SkuPack({ id, on, pick, have, within, apart }) {
   const sku = SKUS[id];
-  const note = have ? "" : earlyNote(id);
-  return html`<button type="button" role="radio" aria-checked=${have ? false : on} aria-label=${`${sku.name} ${have ? "已有" : priceLabel(id)}${note ? `，${note}` : ""}${sku.has ? `，含${sku.has}` : ""}`} className=${"acct-pack" + (apart ? " pack-apart" : "") + (within ? " pack-within" : "")} disabled=${have || undefined} onClick=${() => { if (!have) pick(id); }}>
+  const note = have ? "" : packNote(id), was = have ? 0 : wasFen(id);
+  return html`<button type="button" role="radio" aria-checked=${have ? false : on} aria-label=${`${sku.name} ${have ? "已有" : priceLabel(id)}${was ? `，原价 ${yuan(was)}` : ""}${note ? `，${note}` : ""}${sku.has ? `，含${sku.has}` : ""}`} className=${"acct-pack" + (apart ? " pack-apart" : "") + (within ? " pack-within" : "")} disabled=${have || undefined} onClick=${() => { if (!have) pick(id); }}>
     <i aria-hidden="true"></i>
     <span><b>${sku.name}</b>${note && html`<span className="cap">${note}</span>`}</span>
-    <em>${have ? "已有" : priceLabel(id)}</em>
+    <em>${was > 0 && html`<s>${yuan(was)}</s>`}${have ? "已有" : priceLabel(id)}</em>
   </button>`;
 }
 
@@ -6621,8 +6625,9 @@ const CATALOG = {
   pair: { name: "合盘", fen: 2990, open: "看合盘", pay: "合盘" },
   month: { name: "月会员", fen: 2490, days: 30, open: "30 天", pay: "30 天", perks: ["today", "near"] },
   yearMember: { name: "年会员", fen: 29800, shop: 30000, days: 365, pay: "1 年", perks: ["today", "near", "months", "book", "early"] },
-  family3: { name: "全部大运 × 3", fen: 12900, shop: 13000, slots: 3, pay: "家人包" },
-  family5: { name: "全部大运 × 5", fen: 19900, shop: 20100, slots: 5, pay: "家人包" },
+  // 家人包：名字写“几张盘”。原来叫“全部大运 × 3”，有客人读成买 3 份送人（2026-11-22 改）
+  family3: { name: "3 张盘的全部大运", fen: 12900, shop: 13000, slots: 3, pay: "家人包" },
+  family5: { name: "5 张盘的全部大运", fen: 19900, shop: 20100, slots: 5, pay: "家人包" },
 };
 // 停售的档位：已经付过钱的照旧能看到到期，不能再下单。
 // monthOld：2026-11-11 以前按 ¥39.9 开通的月会员，比现在的月会员多出完整命盘、今年每个月、四主题和现在这段。
