@@ -95,4 +95,23 @@ ok("没填称呼用默认", (await hit([(await hit([], { relation: "friend", cha
   ok("没开通也能看到近期关系的开头，看不到每一天", weekPeek.status === 200 && weekPeek.json.peek === true && weekPeek.json.weeks.length === 3 && weekPeek.json.weeks[0].read && !weekPeek.json.weeks[0].days && !weekPeek.json.weeks[0].do);
 }
 
+// 关系看之前选好：第一次交出详细解读时按这一对定下来，之后请求里换关系也不认；只看遮挡开头不定关系
+{
+  const C = chart({ gan: "甲", zhi: "子" }, "男"), D = chart({ gan: "庚", zhi: "午" }, "女");
+  const peekFirst = await hit(["full"], { relation: "work", a: C, b: D, peek: true });
+  ok("只看遮挡开头，不定关系", peekFirst.json.relation === "work");
+  const first = await hit(["full"], { relation: "family", a: C, b: D });
+  ok("第一次看详细解读，按选的关系定下来", first.status === 200 && first.json.relation === "family");
+  const other = await hit(["full"], { relation: "lover", a: C, b: D });
+  ok("定下来以后换关系不认，内容不变", other.json.relation === "family" && JSON.stringify(other.json.detail) === JSON.stringify(first.json.detail));
+  ok("两个人对调过来也是同一对", (await hit(["full"], { relation: "work", a: D, b: C })).json.relation === "family");
+  ok("定下来以后遮挡开头也按这个关系", (await hit(["full"], { relation: "lover", a: C, b: D, peek: true })).json.relation === "family");
+  ok("近期关系也按定下来的关系", (await hit(["weeks"], { relation: "lover", a: C, b: D })).json.relation === "family");
+  // 同一对人走邀请：邀请选的是伴侣，这一对已经定成家人，按家人
+  const inv = await hit([], { relation: "lover", chart: C });
+  const joined = await hit([inv.json.id, "join"], { chart: D });
+  ok("邀请结果里的关系是定下来的", (await hit([inv.json.id, "result"], { token: inv.json.token })).json.relation === "family");
+  ok("邀请里请求带别的关系也不认", (await hit([inv.json.id, "full"], { token: joined.json.token, relation: "work" })).json.relation === "family");
+}
+
 await done(mf);

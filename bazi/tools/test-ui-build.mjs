@@ -54,6 +54,7 @@ ok("切换页面时标签栏宽度不变", !/pair-bar/.test(app) && !/pair-bar|\
 ok("宽屏也是单栏，出生信息不在左边", !/grid-template-columns: 22rem/.test(css));
 ok("排过盘后，出生信息只在八字测算页", /const showSide = intro \|\| page === "main"/.test(app) && /\$\{showSide && html`<aside/.test(app) && !/chart-first|pair-only|sample-first/.test(app + css));
 ok("手机和电脑的区块顺序相同，样式里不调换大块位置", !/\\.(layout|page|report|side)[^{}]*\\{[^{}]*\\border:\\s*\\d/.test(css));
+ok("关系只在合盘首页选，结果页不能换", (pair.match(/<\$\{PairRelation\}/g) || []).length === 1 && !/onRelation/.test(pair) && /onLock=\$\{saveRel\}/.test(pair));
 ok("当面填的合盘进我的合盘，记下当时的命盘", /function useRememberTa/.test(pair) && /useRememberTa\(ta, relation, data\)/.test(pair) && /openTa=\$\{openTa\}/.test(pair));
 ok("退出时清掉当面填的合盘记录", /filter\(\(x\) => !x\.ta\)/.test(readFileSync(join(root, "src/ui/10-account.js"), "utf8")));
 // 2026-11-19：朱色只留给标题。折叠行和术语虚线不用朱色；四个主题、一生命书每章的依据各合成一处
