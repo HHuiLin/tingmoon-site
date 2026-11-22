@@ -76,7 +76,7 @@ function LifeShop({ data, rep, go, chartKey }) {
 function LifeBlock({ b }) {
   if (b.basis) return null;
   return html`<${React.Fragment}>
-    ${b.h && html`<h4>${b.h}</h4>`}
+    ${b.h && html`<h4>${b.h}${b.now && html`<span className="cap">现在</span>`}</h4>`}
     ${b.text && paras(b.text).map((x, i) => html`<p key=${i}><${Rich} s=${x} /></p>`)}
     ${b.list && html`<ul>${b.list.map((x, i) => html`<li key=${i}><${Rich} s=${x} />。</li>`)}</ul>`}
   <//>`;
@@ -144,7 +144,7 @@ function LifeReader({ data, rep, chartKey, tick }) {
     ${book.chapters.map((c) => html`<section key=${c.id} id=${c.id} className="lb-ch">
       <${TextReveal} as="h2" inView=${true} text=${c.title} />
       ${c.sections.map((s) => html`<article key=${s.id} id=${s.id} className=${"lb-sec" + (s.now ? " now" : "")}>
-        <h3>${s.title}${s.gz && html`<b><${Gz} s=${s.gz} /></b>`}${s.now && html`<span className="cap">现在</span>`}</h3>
+        <h3>${s.title}${s.gz && html`<b><${Gz} s=${s.gz} /></b>`}${s.gods && html`<span className="lb-gods"><${Rich} s=${s.gods.join(" ")} /></span>`}${s.now && html`<span className="cap">现在</span>`}</h3>
         ${s.blocks.map((b, i) => html`<${LifeBlock} key=${i} b=${b} />`)}
       </article>`)}
       <${BasisAll} parts=${c.sections.flatMap((s) => s.blocks.filter((b) => b.basis).map((b) => [s.title, b.basis]))} />

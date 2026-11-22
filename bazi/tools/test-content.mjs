@@ -325,7 +325,8 @@ const listRepeats = [...LAYERS.month.entries, ...LAYERS.elderMonth.entries].flat
 ok("可以做、先别做不重复正文", listRepeats.length === 0, listRepeats.slice(0, 5).join("\n"));
 const thisMonthHeads = [...LAYERS.month.entries, ...LAYERS.elderMonth.entries].filter((e) => /^(你?这个月|你?本月)/.test(e.body)).map((e) => e.id);
 ok("每月内容不用“这个月”开头", thisMonthHeads.length === 0, thisMonthHeads.slice(0, 5).join(" "));
-ok("500 张知道时辰的盘每本约 1.5 万字", Math.min(...lifeSizes) >= about(15000), String(Math.min(...lifeSizes)));
+// 2026-11-22 起一生的路不重复事业感情、少年和长者的大运不再放成年人的正文，不为凑字数补写，所以按 1.4 万算
+ok("500 张知道时辰的盘每本约 1.4 万字", Math.min(...lifeSizes) >= about(14000), String(Math.min(...lifeSizes)));
 ok("一生命书能打开低档内容", ["plate", "year", "themes", "decade", "book"].every((id) => opensWith(new Set(["life"]), id)) && !opensWith(new Set(["book"]), "life"));
 const member = await bookOrder(B3, "yearMember"); await grantSkuOrder(env, member.order.id);
 ok("年会员可以领一本", (await skuMine(env, { holder: B3 })).mine.bookGift === true);
