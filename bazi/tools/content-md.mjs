@@ -11,25 +11,14 @@ const OK_MARK = " · 已审定";
 
 export function render(entries) {
   return entries.map((e) => {
-    const lines = [`## ${e.id}${e.ok ? OK_MARK : ""}`, "", e.body];
-    if (e.do) lines.push("", `可以做：${e.do.join("；")}`, `先别做：${e.skip.join("；")}`);
-    return lines.join("\n");
+    return [`## ${e.id}${e.ok ? OK_MARK : ""}`, "", e.body].join("\n");
   }).join("\n\n") + "\n";
 }
 
 export function parse(md) {
   return md.split(/\n(?=## )/).filter((s) => s.startsWith("## ")).map((sec) => {
     const head = sec.match(/^## (\S+)/)[1];
-    let text = sec.replace(/^## .*\n/, "").trim();
-    const out = { id: head };
-    const m = text.match(/\n*可以做：(.*)\n先别做：(.*)$/);
-    if (m) {
-      out.do = m[1].split("；").map((x) => x.trim());
-      out.skip = m[2].split("；").map((x) => x.trim());
-      text = text.slice(0, m.index).trim();
-    }
-    out.body = text;
-    return out;
+    return { id: head, body: sec.replace(/^## .*\n/, "").trim() };
   });
 }
 
@@ -43,10 +32,9 @@ export function merge(entries, edited) {
   const list = entries.map((e) => {
     const x = next.get(e.id);
     if (!x) return e;
-    const same = x.body === e.body && JSON.stringify(x.do) === JSON.stringify(e.do) && JSON.stringify(x.skip) === JSON.stringify(e.skip);
-    if (same) return e;
+    if (x.body === e.body) return e;
     changed.push(e.id);
-    return { ...e, body: x.body, ...(x.do ? { do: x.do, skip: x.skip } : {}), ok: false };
+    return { ...e, body: x.body, ok: false };
   });
   return { list, changed };
 }

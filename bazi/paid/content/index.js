@@ -105,7 +105,7 @@ function pickDayun(rep) {
 }
 
 // 2027 丁未年的 12 个月。成年版（18–59 岁）读 month 和 yearbook 两层，长者版（60 岁及以上）读 elder 的两层，
-// id 前面多一个 elder.，十神的取法和成年版一样。关键节点、年初页和每年一问两版共用。少年没有年书。
+// id 前面多一个 elder.，十神的取法和成年版一样。关键节点两版共用。少年没有年书。
 const BOOK_YEAR = 2027;
 const adult = (ctx) => ctx?.age === undefined || (ctx.age >= 18 && ctx.age < 60);
 const old = (ctx) => ctx?.age >= 60;
@@ -177,7 +177,7 @@ function bookCore(rep, pre) {
   const out = { 全年总论: [`${pre}yb.year.${day.gan}`, `${pre}yb.strength.${rep.xiyong.verdict}`] };
   if (rep.nowStep) {
     const stepFam = FAMILY_OF[gzGods(day.gan, rep.nowStep.gz)[1]];
-    // 这步大运整体怎么样在一生命书和大运页上讲；年书只读“这一年在这步大运里”，不讲第二遍（yb.decade 留在素材库里不读）
+    // 这步大运整体怎么样在一生命书和大运页上讲；年书只读“这一年在这步大运里”，不讲第二遍
     out.这一年在这步大运里 = [`${pre}yb.pair.${stepFam}.${yearFam}`];
   }
   return out;
@@ -185,12 +185,11 @@ function bookCore(rep, pre) {
 const JQ_IDS = [...ZHI].map((z) => `yb.jq.${z}`);
 export function pickBook(rep, ctx) {
   if (!adult(ctx)) return {};
-  const day = cell(rep, "day");
-  return { ...bookCore(rep, ""), 关键节点: pickNodes(rep).map((x) => x.id), 年初年中年底: ["yb.page.年初", "yb.page.年中", "yb.page.年底", `yb.ask.${day.gan}`], 节气: JQ_IDS };
+  return { ...bookCore(rep, ""), 关键节点: pickNodes(rep).map((x) => x.id), 节气: JQ_IDS };
 }
 function pickElderBook(rep, ctx) {
   if (!old(ctx)) return {};
-  return { ...bookCore(rep, "elder."), 年中年底: ["elder.yb.page.年中", "elder.yb.page.年底"] };
+  return bookCore(rep, "elder.");
 }
 // 整本用：这个年龄读哪一版（pre）和两章的 id
 export const bookPrefix = (ctx) => (old(ctx) ? "elder." : "");
@@ -244,9 +243,9 @@ export const LAYERS = {
   dayun: { title: "一生的路", entries: dayun, release: true, pick: pickDayun },
   zonglun: { title: "一生总论", entries: zonglun, release: true, pick: (rep) => ({ 一生总论: [`zonglun.${rep.geju.god}`] }) },
   month: { title: "年书流月", entries: month, release: true, noSeason: true, pick: pickMonths },
-  yearbook: { title: "年书其余章节", entries: yearbook, release: true, fixed: ["年初年中年底", "节气"], pick: pickBook },
+  yearbook: { title: "年书其余章节", entries: yearbook, release: true, fixed: ["节气"], pick: pickBook },
   elderMonth: { title: "年书流月 · 长者版", entries: elderPart("elder.month."), release: true, noSeason: true, pick: pickElderMonths },
-  elderBook: { title: "年书其余章节 · 长者版", entries: elderPart("elder.yb."), release: true, fixed: ["年中年底"], pick: pickElderBook },
+  elderBook: { title: "年书其余章节 · 长者版", entries: elderPart("elder.yb."), release: true, pick: pickElderBook },
   todayHou: { title: "今天 · 七十二候", entries: todayPart("today.hou."), release: TODAY_RELEASE, fixed: ["全年"], pick: allIds("today.hou.") },
   todayGod: { title: "今天 · 干神配支神", entries: todayPart("today.god."), release: TODAY_RELEASE, noSeason: true, fixed: ["全年"], pick: pickTodayGod },
   todayAsk: { title: "今天 · 每天一问", entries: todayPart("today.ask."), release: TODAY_RELEASE, fixed: ["全年"], pick: allIds("today.ask.") },

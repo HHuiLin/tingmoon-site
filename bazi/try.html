@@ -4469,7 +4469,6 @@ function Stages({ data, rep, paid }) {
 function MonthBody({ rep, s, fold }) {
   const day = rep.table.find((t) => t.key === "day");
   const f = fortune(rep, s.gz, gzGods(day.gan, s.gz).join(" · "));
-  const col = (title, items) => html`<div key=${title}><h4>${title}</h4><ul>${items.map((x, i) => html`<li key=${i}>${x}</li>`)}</ul></div>`;
   return html`<${React.Fragment}>
     <p className="cap"><${Weather} f=${f} />${s.range}</p>
     <p className="yr-say"><${Rich} s=${s.one} /></p>
@@ -4478,12 +4477,10 @@ function MonthBody({ rep, s, fold }) {
     ${fold
       ? html`<${Accordion} key=${s.gz} first=${s.blocks[0]?.key} items=${s.blocks.map((b) => ({ id: b.key, title: b.title, body: html`<div className="full-theme fold">
           <p className="ft-deep"><${Rich} s=${b.body} /></p>
-          <div className="near-two">${s.doFirst ? [col("可以做", b.do), col("先别做", b.skip)] : [col("先别做", b.skip), col("可以做", b.do)]}</div>
         </div>` }))} />`
       : s.blocks.map((b) => html`<div className="full-theme" key=${b.key}>
       <h3>${b.title}</h3>
       <p className="ft-deep"><${Rich} s=${b.body} /></p>
-      <div className="near-two">${s.doFirst ? [col("可以做", b.do), col("先别做", b.skip)] : [col("先别做", b.skip), col("可以做", b.do)]}</div>
     </div>`)}
   <//>`;
 }
@@ -4583,17 +4580,10 @@ function YearBookPage({ data, rep, go }) {
   if (err) return html`<section><p className="cap">${err}</p></section>`;
   if (!book?.ready) return null;
   return html`<div className="yb">
-    <section><h2>2027 丁未</h2><${YbSpan} />
-      <${Card}><h3>年初</h3><${Paras} text=${book.start} /><//>
-    </section>
-    <section><h2>这一年${book.gods && html`<span className="yb-gods"><${Rich} s=${book.gods.join(" ")} /></span>`}</h2><${Card}>
+    <section><h2>2027 丁未${book.gods && html`<span className="yb-gods"><${Rich} s=${book.gods.join(" ")} /></span>`}</h2><${YbSpan} /><${Card}>
       ${[...book.overview, ...book.step].map((x, i) => html`<${Paras} key=${i} text=${x} />`)}
     <//></section>
-    ${book.months.map((m, i) => html`<${React.Fragment} key=${m.gz}>
-      <section><h2>${m.gz}月</h2><${Card}><${MonthBody} rep=${rep} s=${m} /><//></section>
-      ${i === 5 && html`<section><h2>年中</h2><${Card}><${Paras} text=${book.middle} /><//></section>`}
-    <//>`)}
-    <section><h2>年底</h2><${Card}><${Paras} text=${book.end} /><p className="ft-deep">${book.ask}</p><//></section>
+    ${book.months.map((m) => html`<section key=${m.gz}><h2>${m.gz}月</h2><${Card}><${MonthBody} rep=${rep} s=${m} /><//></section>`)}
     <div className="no-print"><${Bu} block size="large" onClick=${printBook}>导出 PDF<//></div>
   </div>`;
 }

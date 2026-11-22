@@ -15,7 +15,7 @@ const SEASONS = ["春天", "夏天", "秋天", "冬天", "早春", "盛夏", "�
 const STRIP = /[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]|[甲乙丙丁戊己庚辛壬癸][木火土金水]|\d+|[一二三四五六七八九十]+月[一二三四五六七八九十]*日?/g;
 const sentences = (s) => s.replace(STRIP, "").split(/[。！？\n]+/).map((x) => x.replace(/[，、：；“”\s]/g, "")).filter((x) => x.length >= 4);
 
-const textOf = (e) => [e.body, ...(e.do || []), ...(e.skip || [])].filter(Boolean).join("\n");
+const textOf = (e) => e.body || "";
 
 export function makeCharts(n = CHARTS) {
   let seed = 20261110;

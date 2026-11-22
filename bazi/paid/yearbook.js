@@ -5,7 +5,6 @@ import { liuyueOf } from "../engine/luck.js";
 import { liunianYearOf } from "../engine/bazi.js";
 import { usToBeijing } from "../engine/bazi-core.js";
 import { ageBand, gzGods } from "../engine/themes.js";
-import { ganEl, zhiEl } from "../engine/report.js";
 import { CATALOG, opensWith } from "../engine/catalog.js";
 import { bookIds, bookNodes, bookPrefix, contentEntry, monthOneId } from "./content/index.js";
 import { firstSay } from "./peek.js";
@@ -28,14 +27,12 @@ function monthPage(rep, m, nextStartUs, opts, pre) {
   const one = contentEntry(monthOneId(pre, base), opts);
   const blocks = BLOCKS.map(([key, title]) => {
     const e = contentEntry(`${pre}${base}.${key}`, opts);
-    return e && { key, title, body: e.body, do: e.do, skip: e.skip };
+    return e && { key, title, body: e.body };
   });
   // 节气：这个月的“节”和“气”的日期，加一句当季起居。成年版和长者版共用一条，按月支取
   const jq = contentEntry(`yb.jq.${m.gz[1]}`, opts);
   if (!one || !jq || blocks.some((b) => !b)) return null;
-  const fav = rep.xiyong.elements;
-  const helped = [ganEl(m.gz[0]), zhiEl(m.gz[1])].some((e) => fav.includes(e));
-  return { gz: m.gz, range: `${md(m)} – ${md(dayBefore(nextStartUs))}`, one: one.body, blocks, doFirst: helped,
+  return { gz: m.gz, range: `${md(m)} – ${md(dayBefore(nextStartUs))}`, one: one.body, blocks,
     jq: { terms: `${m.term} ${md(m)} · ${m.qi.term} ${md(m.qi)}`, text: jq.body } };
 }
 
@@ -66,22 +63,20 @@ export function yearbookFull(rep, sex, chart, { preview = false } = {}) {
   const gods = [...new Set(gzGods(day.gan, "丁未"))];
   const overview = 全年总论.map(text).map((x, i) => (i ? x : x.split(/(?<=。)/).filter((s) => !/^丁(对你是|和你相同)/.test(s.trim())).join("")));
   const step = 这一年在这步大运里.map(text);
-  const ask = text(`yb.ask.${day.gan}`);
-  const start = text("yb.page.年初"), middle = text(`${pre}yb.page.年中`), end = text(`${pre}yb.page.年底`);
-  if (nodeMissing || overview.some((x) => !x) || step.some((x) => !x) || !start || !middle || !end || !ask) return { ready: false };
+  if (nodeMissing || overview.some((x) => !x) || step.some((x) => !x)) return { ready: false };
   const lines = [...overview, ...pages.slice(0, 3).map((m) => m.one)].map(firstSay).filter(Boolean);
-  return { ready: true, gz: "丁未", year: BOOK_YEAR, gods, start, overview, step, months: pages, middle, end, ask, lines };
+  return { ready: true, gz: "丁未", year: BOOK_YEAR, gods, overview, step, months: pages, lines };
 }
 
 export function yearbookSize(full) {
   if (!full?.ready) return { yearBook: 0 };
-  const bits = [full.start, ...full.overview, ...full.step, full.middle, full.end, full.ask];
-  for (const m of full.months) { bits.push(m.node?.text, m.one, m.jq?.text); for (const b of m.blocks) bits.push(b.body, ...b.do, ...b.skip); }
+  const bits = [...full.overview, ...full.step];
+  for (const m of full.months) { bits.push(m.node?.text, m.one, m.jq?.text); for (const b of m.blocks) bits.push(b.body); }
   return { yearBook: bits.reduce((n, x) => n + han(x), 0) };
 }
 // 没买时的遮挡照买了以后的页面排：第一章露一句试读，其余各章只列章名。章名是固定的几章，不按命盘写，不含付费正文
 const YB_MONTHS = liuyueOf(BOOK_YEAR);
-const YB_TITLES = ["这一年", `${YB_MONTHS[0].gz}月到${YB_MONTHS[YB_MONTHS.length - 1].gz}月`, "年初、年中、年底"];
+const YB_TITLES = ["这一年", `${YB_MONTHS[0].gz}月到${YB_MONTHS[YB_MONTHS.length - 1].gz}月`];
 export const yearbookPeek = (full) => ({ lines: full?.lines || [], titles: full?.ready ? YB_TITLES : [] });
 export const yearbookFor = (full, skus) => (opensWith(new Set(skus), "yearBook") ? full : yearbookPeek(full));
 
