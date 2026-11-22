@@ -21,7 +21,8 @@ import { approve, merge, parse, render } from "./content-md.mjs";
 import { repOfChart } from "../engine/pair.js";
 import { paiPan } from "../engine/bazi.js";
 import { lifeFull, lifeSize } from "../paid/life-book.js";
-import { voiceProblems } from "./check-voice.mjs";
+import { voiceProblems, READING } from "./check-voice.mjs";
+import { TERMS } from "../engine/terms.js";
 
 
 // 真实素材
@@ -330,6 +331,9 @@ const VOICE_DONE = ["yb.year.", "yb.strength.", "yb.pair.", "elder.yb.year.", "e
 const voiceDone = Object.values(LAYERS).flatMap((l) => l.entries).filter((e) => VOICE_DONE.some((p) => e.id.startsWith(p))).flatMap((e) => voiceProblems(e.body, e.id).map((x) => `${e.id}｜${x.rule}｜${x.sentence}`));
 ok("改写完的素材通过正文验收", voiceDone.length === 0, voiceDone.slice(0, 5).join("\n"));
 // 还没改写的素材：不过关的条数只能变少（2026-11-22 全部付费素材 2192 条里有 1441 条不过关，改完“这一年”剩 1361 条，删掉合盘不显示的旧版日主、照顾、五行剩 1293 条，七十二候改写、每天一问删掉剩 1201 条，一生命书六层全部改写剩 802 条，合盘改完剩 682 条）。改完一批就把这个数调低
+// 词典是解释名词的，“盘里”这类说法照常用；只查不教人怎么看盘、不用“争”这类说法和身体感动词
+const termBad = Object.entries(TERMS).filter(([, v]) => v.split(/(?<=[。！？])/).some((s) => READING.test(s.trim())) || /争|抢|吵|较劲|顶嘴|顶回去|扛|砸|拽|盯|啃|喂|喷|撞/.test(v)).map(([k]) => k);
+ok("词典不教人怎么看盘、不用对立说法和身体感动词", termBad.length === 0, termBad.join("、"));
 const VOICE_LEFT = 39; // 只剩“今天”的干神配支神
 const voiceLeft = Object.values(LAYERS).flatMap((l) => l.entries).filter((e) => voiceProblems(e.body, e.id).length).length;
 ok("不过正文验收的素材只减不增", voiceLeft <= VOICE_LEFT, `现在 ${voiceLeft} 条，上限 ${VOICE_LEFT}`);
