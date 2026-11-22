@@ -4799,7 +4799,7 @@ function learnDay() {
 }
 
 // 每一课：标题、讲哪个词、这张盘上的例子（几句话，词典里的词会变成可以点开的解释）
-const LESSON_HEADS = [["哪个字是你", "日主"], ["五行谁养谁", "五行"], ["别的字对你是什么", "十神"], ["地支里藏着什么", "藏干"], ["十年一段的大运", "大运"], ["今年的天气", "流年"], ["读出自己的一句", "格局"]];
+const LESSON_HEADS = [["哪个字是你", "日主"], ["五行的相生和相克", "五行"], ["别的字对你是什么", "十神"], ["地支里藏着什么", "藏干"], ["十年一段的大运", "大运"], ["今年的干支", "流年"], ["读出自己的一句", "格局"]];
 function learnLessons(rep) {
   if (!rep) return LESSON_HEADS.map(([title, term]) => ({ title, term, lines: [] }));
   const t = Object.fromEntries(rep.table.filter((x) => x && !x.unknown).map((x) => [x.key, x]));
@@ -4818,7 +4818,7 @@ function learnLessons(rep) {
       `你的日柱是${d.gan}${d.zhi}，日主是${d.gan}，属${d.ganEl}。`,
       `后面六天说的，都是别的字和这个${d.gan}的关系。`,
     ] },
-    { title: "五行谁养谁", term: "五行", lines: [
+    { title: "五行的相生和相克", term: "五行", lines: [
       `你是${rep.me}。放到你身上，五种关系是：`,
     ], list: [...rep.relations.map((r) => `${r.label}：${r.element}。${r.picture}。`), `和你同类：${rep.me}。`] },
     { title: "别的字对你是什么", term: "十神", lines: [
@@ -4835,7 +4835,7 @@ function learnLessons(rep) {
     ] : steps.length ? [
       `你的第一步大运从 ${steps[0].startAge} 岁开始，是${steps[0].gz}运。天干对你是${two(steps[0].shishen)[0]}，地支对你是${two(steps[0].shishen)[1]}。`,
     ] : [] },
-    { title: "今年的天气", term: "流年", lines: [
+    { title: "今年的干支", term: "流年", lines: [
       `${y.year} 年是${y.gz}年。天干对你是${yg}，地支对你是${yz}。`,
       y.chong.length ? `今年的${y.gz[1]}和你${y.chong.map((c) => c.pos).join("、")}的${y.chong[0].zhi}相冲，这一年变动会多一些。` : `今年的${y.gz[1]}和你命盘里的地支没有相冲。`,
     ] },
