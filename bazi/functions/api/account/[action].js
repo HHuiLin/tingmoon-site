@@ -56,9 +56,10 @@ const ACTIONS = {
     const user = await env.DB.prepare("SELECT * FROM users WHERE email = ?").bind(email).first();
     const ok = await passOk(user, body.password.slice(0, 72));
     if (!ok) { await noteLoginFail(env, email); return reply(401, { error: "邮箱或密码不对" }); }
+    await clearLoginFails(env, email);
     return reply(200, { ok: true }, await startSession(env, request, user.id, body.remember === true));
   },
-  async reset({ env, request, body }) {
+  async reset({ env, request, body, bg }) {
     const email = normEmail(body.email);
     if (!email) return reply(400, { error: "邮箱格式不对" });
     if (!isCode(body.code)) return reply(400, { error: "验证码是 6 位数字" });
@@ -74,14 +75,15 @@ const ACTIONS = {
       env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id),
     ]);
     await clearLoginFails(env, email);
-    await sendNotice(env, email, "重设了密码");
+    const notice = sendNotice(env, email, "重设了密码");
+    if (bg) bg(notice); else await notice;
     return reply(200, { ok: true }, await startSession(env, request, user.id, true));
   },
   async logout({ env, request }) {
     return reply(200, { ok: true }, await endSession(env, request));
   },
   // ---- 账号设置（登录后）：改密码、改邮箱。都要再输一次现在的密码，免得别人拿着没退出的电脑改掉你的账号 ----
-  async "change-password"({ env, request, body }) {
+  async "change-password"({ env, request, body, bg }) {
     const user = await currentUser(env, request);
     if (!user) return reply(401, { error: "先登录" });
     const bad = passBad(body.password);
@@ -96,7 +98,9 @@ const ACTIONS = {
       env.DB.prepare("UPDATE users SET pass_hash = ?, pass_salt = ?, pass_iters = ? WHERE id = ?").bind(p.pass_hash, p.pass_salt, p.pass_iters, user.id),
       env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id),
     ]);
-    await sendNotice(env, user.email, "修改了密码");
+    await clearLoginFails(env, user.email);
+    const notice = sendNotice(env, user.email, "修改了密码");
+    if (bg) bg(notice); else await notice;
     return reply(200, { ok: true }, await startSession(env, request, user.id, true));
   },
   // 验证码发到“新邮箱”。新邮箱已被注册时不发信、回复一样（和注册验证码同一套规则）
@@ -114,7 +118,7 @@ const ACTIONS = {
     const bad = await sendCode(env, email, "email");
     return bad ? reply(429, { error: bad }) : reply(200, { ok: true });
   },
-  async "change-email"({ env, request, body }) {
+  async "change-email"({ env, request, body, bg }) {
     const user = await currentUser(env, request);
     if (!user) return reply(401, { error: "先登录" });
     const email = normEmail(body.email);
@@ -127,7 +131,8 @@ const ACTIONS = {
     if (!(await useCode(env, email, "email", body.code))) return reply(400, { error: "验证码不对或已过期，重新发一个试试" });
     try { await env.DB.prepare("UPDATE users SET email = ? WHERE id = ?").bind(email, user.id).run(); }
     catch { return reply(409, { error: "这个邮箱已经被注册过了" }); }
-    await sendNotice(env, user.email, `把登录邮箱改成了 ${email.replace(/^(.{2}).*(@.*)$/, "$1***$2")}`);
+    const notice = sendNotice(env, user.email, `把登录邮箱改成了 ${email.replace(/^(.{2}).*(@.*)$/, "$1***$2")}`);
+    if (bg) bg(notice); else await notice;
     return reply(200, { ok: true, email });
   },
   async "logout-others"({ env, request }) {
@@ -198,8 +203,9 @@ async function handle(ctx) {
     // 兑换每次要问两回（先看是什么，再确认）；校验位挡住了打错的码，猜中一个码要试上亿次，30 次足够防猜
     const room = action === "sku-lookup" || action === "sku-redeem" ? 30 : action === "sku-status" ? 600 : action === "sku-mine" ? 120 : 20;
     if (await overLimit(env, action, clientIp(request) || "local", room)) return reply(429, { error: SLOW });
+    const bg = ctx.waitUntil ? (p) => ctx.waitUntil(p) : null;
     const run = action === "sku-order" ? createSkuOrder : action === "sku-paid" ? claimSkuOrder : action === "sku-cancel" ? cancelSkuOrder : action === "sku-lookup" ? lookupSkuOrder : action === "sku-mine" ? skuMine : action === "sku-slot" ? spendSlot : action === "sku-gift" ? spendBookGift : action === "sku-email" ? saveSkuEmail : action === "sku-redeem" ? redeemCode : skuStatus;
-    const r = await run(env, body);
+    const r = await run(env, body, { bg });
     if (r.order?.claimedAt && r.order.status === "pending" && action !== "sku-lookup") r.order.ask = await askLink(env, r.order.id);
     return r.error ? reply(r.status || 400, { error: r.error }) : reply(200, r);
   }
@@ -208,5 +214,6 @@ async function handle(ctx) {
   const run = Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : null;
   if (!run) return reply(404, { error: "没有这项内容" });
   if (await overLimit(env, action, clientIp(request), LIMITS[action] || 30)) return reply(429, { error: SLOW });
-  return run({ env, request, body });
+  const bg = ctx.waitUntil ? (p) => ctx.waitUntil(p) : null;
+  return run({ env, request, body, bg });
 }

@@ -84,7 +84,7 @@ async function list({ env, request, url }) {
       ORDER BY c.created_at ASC LIMIT 400`).bind(book, me),
     env.DB.prepare("SELECT COUNT(*) AS n FROM shelf_reads WHERE book_id = ?").bind(book),
     env.DB.prepare("SELECT 1 AS y FROM shelf_reads WHERE book_id = ? AND user_id = ?").bind(book, me),
-    env.DB.prepare("SELECT target FROM shelf_likes WHERE user_id = ? AND (target LIKE 'n:%' OR target LIKE 'c:%')").bind(me),
+    env.DB.prepare(`SELECT target FROM shelf_likes WHERE user_id = ? AND (target IN (SELECT 'n:' || id FROM shelf_notes WHERE book_id = ?) OR target IN (SELECT 'c:' || id FROM shelf_comments WHERE book_id = ?))`).bind(me, book, book),
   ]);
   const liked = new Set(myLikes.results.map((r) => r.target));
   const view = (r, kind) => ({
@@ -138,7 +138,11 @@ const ACTIONS = {
     if (typeof body.id !== "string") return reply(400, { error: "格式不对" });
     const r = await env.DB.prepare("DELETE FROM shelf_notes WHERE id = ? AND user_id = ?").bind(body.id, user.id).run();
     if (!r.meta.changes) return reply(404, { error: "没有这一条" });
-    await env.DB.batch([env.DB.prepare("DELETE FROM shelf_likes WHERE target = ?").bind("n:" + body.id), env.DB.prepare("DELETE FROM shelf_reports WHERE target = ?").bind("n:" + body.id)]);
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM shelf_likes WHERE target = ?").bind("n:" + body.id),
+      env.DB.prepare("DELETE FROM shelf_reports WHERE target = ?").bind("n:" + body.id),
+      env.DB.prepare("DELETE FROM shelf_notices WHERE target = ?").bind("n:" + body.id),
+    ]);
     return reply(200, { ok: true });
   },
   async comment({ env, user, body }) {
@@ -171,6 +175,7 @@ const ACTIONS = {
       env.DB.prepare("DELETE FROM shelf_comments WHERE id = ?").bind(i),
       env.DB.prepare("DELETE FROM shelf_likes WHERE target = ?").bind("c:" + i),
       env.DB.prepare("DELETE FROM shelf_reports WHERE target = ?").bind("c:" + i),
+      env.DB.prepare("DELETE FROM shelf_notices WHERE target = ?").bind("c:" + i),
     ]));
     return reply(200, { ok: true });
   },
@@ -233,7 +238,25 @@ const ADMIN = {
     if (!targetOk(body.target) || !["ok", "hidden", "gone"].includes(body.status)) return reply(400, { error: "格式不对" });
     const table = body.target[0] === "n" ? "shelf_notes" : "shelf_comments", id = body.target.slice(2);
     if (body.status === "gone") {
-      await env.DB.batch([env.DB.prepare(`DELETE FROM ${table} WHERE id = ?`).bind(id), env.DB.prepare("DELETE FROM shelf_likes WHERE target = ?").bind(body.target), env.DB.prepare("DELETE FROM shelf_reports WHERE target = ?").bind(body.target)]);
+      if (body.target[0] === "c") {
+        // 删顶层讨论时连同底下的回复一起删，免得留下孤立的回复
+        const ids = (await env.DB.prepare("SELECT id FROM shelf_comments WHERE id = ? OR parent_id = ?").bind(id, id).all()).results.map((r) => r.id);
+        if (ids.length) {
+          await env.DB.batch(ids.flatMap((i) => [
+            env.DB.prepare("DELETE FROM shelf_comments WHERE id = ?").bind(i),
+            env.DB.prepare("DELETE FROM shelf_likes WHERE target = ?").bind("c:" + i),
+            env.DB.prepare("DELETE FROM shelf_reports WHERE target = ?").bind("c:" + i),
+            env.DB.prepare("DELETE FROM shelf_notices WHERE target = ?").bind("c:" + i),
+          ]));
+        }
+      } else {
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM shelf_notes WHERE id = ?").bind(id),
+          env.DB.prepare("DELETE FROM shelf_likes WHERE target = ?").bind(body.target),
+          env.DB.prepare("DELETE FROM shelf_reports WHERE target = ?").bind(body.target),
+          env.DB.prepare("DELETE FROM shelf_notices WHERE target = ?").bind(body.target),
+        ]);
+      }
       return reply(200, { ok: true });
     }
     // 通过时顺手清掉举报，不然下一次举报又立刻折叠；原来在“待看”的，通知作者“上架了”

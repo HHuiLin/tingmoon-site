@@ -197,7 +197,7 @@ function App() {
   <${AcctCtx.Provider} value=${acct}>
     <${AccountLayer} />
     <header className="bar">
-      <div className="bar-in"><${BackHome} /><span className="brand" role="heading" aria-level="1">白话命书</span><a className="bar-buy bar-link" href="#baike" aria-current=${page === "baike" ? "page" : undefined}>百科</a><${BarBuys} /><${AccountChip} /></div>
+      <div className="bar-in"><${BackHome} /><span className="brand" role="heading" aria-level="1">白话命书</span><a className="bar-buy bar-link" href="#baike" aria-current=${page === "baike" ? "page" : undefined}>百科</a><${BarBuys} /></div>
       ${data && html`<${PageTabs} page=${page} go=${go} yearBook=${yearBook} />`}
     </header>
     ${intro && html`<div className="intro-ss" aria-hidden="true"><${ShanShui} /></div>`}

@@ -162,6 +162,14 @@ let last;
 for (const [i, bk] of Object.keys(BOOKS).slice(0, 7).entries()) { await post("read", { book: bk }, lim); last = await post("note", { book: bk, body: `这是第${i}本书的读后感，一句话。` }, lim); }
 ok("读后感每天最多 5 条", last.status === 429);
 
+// 后台删除顶层讨论时，底下的回复一并删掉
+{
+  const top = await post("comment", { book: "taoan", body: "这一篇写雪夜看湖，读着很安静。" }, a);
+  const sub = await post("comment", { book: "taoan", body: "我也很喜欢这一段。", parent: top.json.id }, b);
+  ok("后台删顶层讨论连同回复一起清掉", (await post("admin-set", { target: "c:" + top.json.id, status: "gone" }, null, env, ADMIN)).status === 200
+    && !(await DB.prepare("SELECT 1 FROM shelf_comments WHERE id = ?").bind(sub.json.id).first()));
+}
+
 // 没开放账号时不能写
 ok("账号没开放时写不了", (await post("comment", { book: "fusheng", body: "没开放的时候试试看" }, a, { DB })).status === 403);
 

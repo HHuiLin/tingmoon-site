@@ -3,11 +3,11 @@
 // 部署在 Cloudflare Pages 上时自动生效（functions/ 目录就是 Pages Functions）。
 
 // themes 是“四个生活主题”的免费版，表里允许它要先跑 migrations/0003；
-// voices、comfort、combos、council、months 是后加的五节，要先跑 migrations/0004；pair（和一个人比一比）要先跑 0005
-import { clientIp, overLimit, signedIn } from "../../paid/account.js";
+// voices、comfort、combos、council、months 是后加的五节，要先跑 migrations/0004；pair 要先跑 0005；sample、report 要先跑 0026
+import { clientIp, overLimit } from "../../paid/account.js";
 import { reply as send, readJson } from "../../server/http.js";
 
-export const PARTS = ["summary", "stages", "year", "themes", "voices", "comfort", "combos", "council", "months", "pair", "sample"];
+export const PARTS = ["summary", "stages", "year", "themes", "voices", "comfort", "combos", "council", "months", "pair", "sample", "report"];
 export const ANSWERS = ["yes", "half", "no"];
 export const REASONS = ["说得太笼统", "具体内容不对", "没看懂", "出生时间可能不准"];
 const MAX_BODY = 1024;
@@ -39,8 +39,7 @@ export async function onRequestPost({ request, env }) {
   if (err) return err;
   const bad = check(b);
   if (bad) return reply(400, bad);
-  // 反馈会影响以后怎么改内容，灌假数据等于投毒：开放登录后只收登录用户的，同一来源每小时也有上限。库里仍不记是谁
-  if (!(await signedIn(env, request))) return reply(401, "先登录");
+  // 测算和阅读不登录，反馈也不要求登录；只收固定选项，靠来源限流和每日总量防刷，库里不记是谁
   if (await overLimit(env, "feedback", clientIp(request), 60)) return reply(429, "操作太频繁，过一会儿再试");
 
   const now = new Date().toISOString();

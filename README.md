@@ -121,8 +121,8 @@ npm run test:all                # 两边都测
 
 先推 GitHub（`HHuiLin/tingmoon-site`，一个仓库管两个站），再分别部署：
 
-- 主站：手动组装“该上线的文件”文件夹（根目录页面、`_headers`、图标、`jieqi.ics`、整个 `assets/`；不要 `src/`、`tools/`、`refs/`、`bazi/`、`.md`），用 `wrangler pages deploy` 发到 `tingmoon-site`。
-- 八字站：在 `bazi/` 里 `node tools/build-site.mjs`，再 `wrangler pages deploy dist --project-name bazi-cece`。
+- 主站：在仓库根目录 `node tools/build-site.mjs`（自动生成 `dist/`，只包含线上页面、`_headers`、`robots.txt`、`sitemap.xml`、图标、`jieqi.ics` 和线上用到的 `assets/`，跳过 `src/`、`tools/`、`refs/`、`bazi/`、`.md` 和仅本机出图用的素材），再 `wrangler pages deploy dist --project-name tingmoon-site --branch main`。
+- 八字站：在 `bazi/` 里 `node tools/build-site.mjs`（装了 `bazi/tools` 依赖后会自动拆出带指纹的引擎包并压缩），再 `wrangler pages deploy dist --project-name bazi-cece --branch main`。
 - 收款码 `bazi/share/alipay-qr.png` 不推 GitHub（已在 `bazi/.gitignore`）。
 - 部署后到阿里云 ESA（站点 linyii.xin → 缓存 → 清除缓存）清一次，不清的话访客最多 10 分钟内看到的还是旧页面。
 
