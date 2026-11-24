@@ -1,4 +1,3 @@
-import { withCode } from "../../../server/error-codes.js";
 // /api/shelf/<动作>：书房的读后感和讨论区。
 // 读（list）不用登录；写都要登录，账号就是全站那一个。
 // 机器先看一遍（server/shelf-guard.js）：直接上架 / 拿不准进“待看” / 直接退回。
@@ -6,6 +5,7 @@ import { withCode } from "../../../server/error-codes.js";
 
 import { currentUser, accountOpen, overLimit, clientIp, sameSecret } from "../../../paid/account.js";
 import { originOkFor, corsHeaders } from "../../../server/origin.js";
+import { reply, readJson, withCors } from "../../../server/http.js";
 import { screen, bookIdOk, targetOk } from "../../../server/shelf-guard.js";
 import { BOOKS } from "../../../server/shelf-books.js";
 
@@ -13,7 +13,6 @@ const MAX_BODY = 4096;
 const DAY = 86400000, HOUR = 3600000;
 const REPORT_FOLD = 3; // 几个不同的人举报就折叠
 const SLOW = "操作太频繁，过一会儿再试";
-const reply = (status, body) => new Response(JSON.stringify(withCode(status, body)), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const iso = () => new Date().toISOString();
 
 // 每个动作：每个账号每天/每小时最多几次。[次数, 窗口毫秒]
@@ -255,14 +254,7 @@ const ADMIN = {
   },
 };
 
-export async function onRequest(ctx) {
-  const { request, env } = ctx;
-  const cors = corsHeaders(request, env);
-  if (request.method === "OPTIONS") return new Response(null, { status: Object.keys(cors).length ? 204 : 403, headers: { "cache-control": "no-store", ...cors } });
-  const res = await handle(ctx);
-  for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
-  return res;
-}
+export const onRequest = (ctx) => withCors(ctx.request, ctx.env, corsHeaders, () => handle(ctx));
 
 async function handle({ request, env, params }) {
   const action = params.action;
@@ -275,12 +267,8 @@ async function handle({ request, env, params }) {
   if (request.method === "GET" && action === "notice-count") return noticeCount({ env, request });
   if (request.method === "GET" && action === "notices") return noticeList({ env, request });
   if (request.method !== "POST") return reply(405, { error: "请求方式不对" });
-  if (!(request.headers.get("content-type") || "").startsWith("application/json")) return reply(415, { error: "只收 JSON" });
-  const text = await request.text();
-  if (text.length > MAX_BODY) return reply(413, { error: "内容太长" });
-  let body;
-  try { body = JSON.parse(text); } catch { return reply(400, { error: "格式不对" }); }
-  if (!body || typeof body !== "object") return reply(400, { error: "格式不对" });
+  const { body, err } = await readJson(request, { max: MAX_BODY });
+  if (err) return err;
 
   if (Object.hasOwn(ADMIN, action)) {
     const token = (request.headers.get("authorization") || "").replace(/^Bearer /, "");

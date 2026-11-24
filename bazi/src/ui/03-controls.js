@@ -7,13 +7,13 @@
 // ---------------------------------------------------------------------------
 const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
-// invalid：出错时（比如兑换码不对）框变朱色、左右晃一下。晃法照 beUI components/motion/input.tsx：0、-6、6、-4、4、-2、0 像素，.45 秒
+// invalid：出错时（比如兑换码不对）框变朱色、左右晃一下。晃法照 beUI components/motion/input.tsx：0、-6、6、-4、4、-2、0 像素，时长用 --dur-unfold
 function Field({ prefix, allowClear, onPressEnter, onKeyDown, className, style, invalid, ...rest }) {
   const ref = useRef(null);
   const box = useRef(null);
   useEffect(() => {
     if (!invalid || !box.current || reduced()) return;
-    box.current.animate({ transform: [0, -6, 6, -4, 4, -2, 0].map((x) => `translateX(${x}px)`) }, { duration: 450 });
+    box.current.animate({ transform: [0, -6, 6, -4, 4, -2, 0].map((x) => `translateX(${x}px)`) }, { duration: cssMs("--dur-unfold") });
   }, [invalid]);
   // Form.Item 第一次塞进来的 value 可能是 undefined：当成空串，免得 React 报“从非受控变受控”
   if (hasOwn(rest, "value")) rest.value = rest.value ?? "";
@@ -164,7 +164,7 @@ function TabBar({ items, active, onPick, label }) {
 }
 
 // 动效时长从 sheji.css 读（"0.28s" 换成毫秒），JS 里的动画和样式表里的过渡用同一个数
-const cssMs = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) * 1000 || 0;
+const cssMs = (name) => { const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); return (v.endsWith("ms") ? parseFloat(v) : parseFloat(v) * 1000) || 0; };
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // 弹窗（原来是 Ant Design 的 Modal）：用浏览器自带的 dialog，焦点圈在弹窗里、Esc 关闭、背后的页面不能点，都由浏览器管。
@@ -178,7 +178,7 @@ function AcctDialog({ open, width = 460, onClose, label, children }) {
   if (open && !shown) setShown(true);
   useLayoutEffect(() => {
     const d = ref.current;
-    const wide = matchMedia("(min-width: 768px)").matches;
+    const wide = matchMedia(MQ.wide).matches;
     const r = parseFloat(getComputedStyle(d).borderTopLeftRadius) || 0;
     const folded = `inset(48% 48% 48% 48% round ${r}px)`, unfolded = `inset(0% 0% 0% 0% round ${r}px)`;
     const timing = wide
@@ -216,6 +216,81 @@ function AcctDialog({ open, width = 460, onClose, label, children }) {
   </dialog>`;
 }
 const cssEase = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "ease-out";
+
+// 底部面板：手机从底部升起，600 起是屏幕中间的小窗。标题栏左边取消、右边完成。
+// 不传 onDone 时只有一个“关闭”（比如存图片的弹层，没有要确认的东西）
+function Sheet({ title, onCancel, onDone, doneDisabled, cancelText = "取消", children }) {
+  // 关闭时先播放下滑淡出，播完再真正关（取消 / 完成都一样）；系统开了“减少动态效果”就直接关
+  const [leaving, setLeaving] = useState(null);
+  const leave = (fn) => {
+    if (leaving) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return fn();
+    setLeaving(() => fn);
+    setTimeout(fn, cssMs("--dur-base")); // 和下滑动画一样长（.sheet-mask.leaving .sheet 用 --dur-base）
+  };
+  const cancel = () => leave(onCancel);
+  const box = useRef(null);
+  const done = useRef(null);
+  done.current = onDone && !doneDisabled ? () => leave(onDone) : null;
+  useEffect(() => {
+    // Esc 取消；在滚轮上按回车等于点“完成”，不用鼠标也能选完
+    const f = (e) => {
+      if (e.key === "Escape") cancel();
+      else if (e.key === "Enter" && done.current && e.target.closest?.(".wheel")) { e.preventDefault(); done.current(); }
+    };
+    addEventListener("keydown", f);
+    // 弹层打开时锁住后面的页面，手机上滑动遮罩不会把底下的报告带着滚
+    const root = document.documentElement, prev = root.style.overflow;
+    root.style.overflow = "hidden";
+    // 打开时焦点进面板（第一列滚轮或第一个输入框），键盘马上能用；关掉后回到打开它的那个按钮
+    const opener = document.activeElement;
+    const first = box.current?.querySelector(".wheel, input, select, textarea, button:not(.sheet-btn)");
+    first?.focus({ preventScroll: true });
+    return () => {
+      removeEventListener("keydown", f); root.style.overflow = prev;
+      if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
+    };
+  }, []);
+  // Tab 只在面板里转，不跑到后面的页面上
+  const trap = (e) => {
+    if (e.key !== "Tab") return;
+    const all = [...box.current.querySelectorAll("button:not([disabled]), [tabindex='0'], input, select, textarea, a[href]")].filter((x) => x.offsetParent !== null);
+    if (!all.length) return;
+    const i = all.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); all.at(-1).focus(); }
+    else if (!e.shiftKey && i === all.length - 1) { e.preventDefault(); all[0].focus(); }
+  };
+  // 挂到 body 上：侧栏是 sticky，自己会形成一层叠放层，弹窗留在里面会被正文里带定位的元素盖住
+  return ReactDOM.createPortal(html`<div className=${"sheet-mask" + (leaving ? " leaving" : "")} onClick=${(e) => e.target === e.currentTarget && cancel()}>
+    <div className="sheet" role="dialog" aria-modal="true" aria-label=${title} ref=${box} onKeyDown=${trap}>
+      <div className="sheet-head">
+        <button type="button" className=${"sheet-btn" + (cancelText === "返回" ? " back" : "")} onClick=${cancel}>${cancelText}</button>
+        <span className="t">${title}</span>
+        ${onDone ? html`<button type="button" className="sheet-btn ok" onClick=${() => leave(onDone)} disabled=${doneDisabled}>完成</button>`
+          : html`<span className="sheet-btn" aria-hidden="true"></span>`}
+      </div>
+      <div className="sheet-body">${children}</div>
+    </div>
+  </div>`, document.body);
+}
+
+// 折叠，全站只有这一种：点整行展开、收起，箭头跟着转，高度走弹簧（35-motion.js 的 useFold，照 beUI Bouncy Accordion）。
+// 按钮和内容用 aria-controls / aria-labelledby 连起来：读屏和代理点开前就知道它管哪一块，点开后能按名字找到这块内容。
+// className 定样子：acc 是浅墨色小字一行（看依据，整行能点、高 44px），sa-row 是手风琴的一项，dy-fold 是大运的一段。
+// heading 为真时按钮放在 h3 里；label 是读屏读的名字（标题里只有符号时用）；lead 是标题下面一直露着的一句（大运的白话）
+function Fold({ head, label, on, onToggle, heading = false, className = "", lead, children }) {
+  const panel = useRef(null);
+  const id = React.useId();
+  useFold(panel, on);
+  const btn = html`<button type="button" className="fold-head" id=${id + "h"} aria-label=${label} aria-expanded=${on} aria-controls=${id + "p"} onClick=${onToggle}>
+    ${head}<svg className="fold-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg>
+  </button>`;
+  return html`<div className=${["fold", className, on && "on"].filter(Boolean).join(" ")}>
+    ${heading ? html`<h3>${btn}</h3>` : btn}
+    ${lead}
+    <div className="fold-panel" id=${id + "p"} role="region" aria-labelledby=${id + "h"} ref=${panel}><div>${children}</div></div>
+  </div>`;
+}
 
 // 点开的小解释（原来是 Ant Design 的 Popover）：术语、对比表里的小标记用它。
 // 解释框贴在按钮下面（下面放不下就放上面），跟着页面滚；它只是读的，不接鼠标，盖住别的术语时直接点透过去。

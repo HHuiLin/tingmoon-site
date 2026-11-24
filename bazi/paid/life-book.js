@@ -1,4 +1,4 @@
-// 一生命书：¥198。顺序是 这是你 → 你的一生 → 一生的路 → 总论，章节就是目录。
+// 一生命书（价目在 engine/catalog.js）。顺序是 这是你 → 你的一生 → 一生的路 → 总论，章节就是目录。
 // 只取素材库里审定过的文字；有一条缺，整本返回 ready: false，页面不卖也不显示半本。
 import { opensWith } from "../engine/catalog.js";
 import { LAYERS, contentEntry } from "./content/index.js";

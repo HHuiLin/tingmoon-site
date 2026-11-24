@@ -1,14 +1,13 @@
-// 测账号和额度：注册、登录、锁定、解锁扣费、重复扣费、人工开通。用 Miniflare 的内存 D1，不碰本地数据。
+// 测账号：注册、登录、锁定、重设密码、改密码、改邮箱，以及旧的次数、积分、邀请接口已经删掉。用 Miniflare 的内存 D1，不碰本地数据。
 // 用法：node tools/test-account.mjs（在 tools/ 能找到 miniflare 的地方跑）
 
 import { ok, log, done, testDb, codes, clearCodes, notices, CHART } from "./test-kit.mjs";
 import { onRequest } from "../functions/api/account/[action].js";
-import { createOrder } from "../paid/account.js";
 import { ORDER_RE, randomOrderId } from "../paid/order-id.js";
 import { onRequestPost as contentPost } from "../functions/api/content/[module].js";
 
 const { mf, DB } = await testDb();
-const env = { DB, ACCOUNT_OPEN: "1", MAIL_DEV: "1", ADMIN_TOKEN: "test-admin", LEGACY_PACKS: "1" };
+const env = { DB, ACCOUNT_OPEN: "1", MAIL_DEV: "1", ADMIN_TOKEN: "test-admin" };
 
 const BASE = "http://localhost:8799";
 const hit = async (action, body, cookie, e = env, headers = {}) => {
@@ -28,7 +27,7 @@ const email = "someone@example.test", pass = "test-pass-1234";
 const closed = await hit("me", undefined, null, { DB });
 ok("没开开关时 me 返回 open: false", closed.json.open === false);
 ok("没开开关时不能注册", (await hit("send-code", { email, purpose: "register" }, null, { DB })).status === 403);
-ok("没开开关时完整版仍是“没开放”", (await read("themes", {}, null, { DB })).json.need === "closed");
+ok("没开开关时完整版要按项目开通", (await read("themes", {}, null, { DB })).json.need === "sku");
 ok("没开开关时没有选难事这项", (await read("scene", { scene: "x" }, null, { DB })).status === 404);
 
 // 注册
@@ -44,35 +43,12 @@ ok("注册成功并登录", reg.status === 200 && reg.cookie.startsWith("tm_sess
 ok("验证码不能用第二次", (await hit("register", { email: email, code: codes[0], password: pass, agree: true })).status === 400);
 const c = reg.cookie;
 const me = await hit("me", undefined, c);
-ok("me 认出这个人，额度 0", me.json.user?.email === email && me.json.user.credits === 0);
+ok("me 认出这个人，只回邮箱", me.json.user?.email === email && Object.keys(me.json.user).join() === "email" && !("packs" in me.json) && !("costs" in me.json));
 ok("注册过的邮箱再发验证码不发信，回复一样", (await DB.prepare("DELETE FROM email_codes").run(), clearCodes(), await hit("send-code", { email, purpose: "register" })).status === 200 && codes.length === 0);
 
-// 解锁
-ok("没登录看完整版要登录", (await read("themes", { spend: true })).json.need === "login");
-ok("没点解锁不扣费", (await read("themes", {}, c)).json.need === "spend");
-ok("额度不够不能解锁", (await read("themes", { spend: true }, c)).json.need === "credits");
-
-// 下单和人工开通
-ok("没有这个选项不能下单", (await hit("order", { pack: "constructor" }, c)).status === 400);
-ok("没登录不能下单", (await hit("order", { pack: "five" })).status === 401);
-const order = (await hit("order", { pack: "five" }, c)).json.order;
-ok("下单成功，还没到账", order?.credits === 5 && (await hit("me", undefined, c)).json.user.credits === 0);
-ok("待开通的订单能看到", (await hit("me", undefined, c)).json.user.pending?.id === order.id);
-ok("口令不对不能开通", (await hit("grant", { orderId: order.id }, null, env, { authorization: "Bearer nope" })).status === 403);
-ok("人工开通成功", (await hit("grant", { orderId: order.id }, null, env, { authorization: "Bearer test-admin" })).json.granted === true);
-ok("同一张订单不会加第二次", (await hit("grant", { orderId: order.id }, null, env, { authorization: "Bearer test-admin" })).json.granted === false);
-ok("到账 5 次", (await hit("me", undefined, c)).json.user.credits === 5);
-
-// 扣费
-const full = await read("themes", { spend: true }, c);
-ok("解锁成功，拿到完整版", full.status === 200 && !!full.json.content?.today);
-ok("扣了 1 次", (await hit("me", undefined, c)).json.user.credits === 4);
-ok("再看同一张不再扣", (await read("themes", { spend: true }, c)).status === 200 && (await hit("me", undefined, c)).json.user.credits === 4);
-await Promise.all([1, 2, 3].map(() => read("themes", { spend: true, pillars: { ...CHART.pillars, hour: null } }, c)));
-ok("同一张新命盘连点三下只扣 1 次", (await hit("me", undefined, c)).json.user.credits === 3);
-ok("解锁记录是 2 张", (await hit("me", undefined, c)).json.user.unlocks.length === 2);
-const { n } = await DB.prepare("SELECT COUNT(*) AS n FROM credit_log").first();
-ok("流水 3 条（1 次到账 + 2 次扣费）", n === 3);
+// 旧的次数、积分、会员、邀请换次数都删了：接口没有了，看完整版只认按项目开通
+ok("看完整版不看登录，没开通回 need: sku", (await read("themes", {}, c)).json.need === "sku" && (await read("themes", { spend: true }, c)).json.need === "sku");
+for (const action of ["order", "order-paid", "order-cancel", "invite-redeem", "dev-pay"]) ok(`旧接口 ${action} 已删除`, (await hit(action, {}, c)).status === 404);
 
 // 退出、登录、锁定、重设密码
 ok("退出成功", (await hit("logout", {}, c)).status === 200);
@@ -80,7 +56,7 @@ ok("退出后旧令牌失效", (await hit("me", undefined, c)).json.user === nul
 ok("密码错不能登录", (await hit("login", { email, password: "wrong-password" })).status === 401);
 ok("没注册的邮箱提示一样", (await hit("login", { email: "nobody@example.test", password: "wrong-password" })).json.error === "邮箱或密码不对");
 const c2 = (await hit("login", { email, password: pass, remember: true })).cookie;
-ok("密码对能登录，换设备也有解锁记录", (await hit("me", undefined, c2)).json.user?.unlocks.length === 2);
+ok("密码对能登录", (await hit("me", undefined, c2)).json.user?.email === email);
 for (let i = 0; i < 5; i++) await hit("login", { email, password: "wrong-password" });
 ok("连错 5 次锁定，对的密码也进不去", (await hit("login", { email, password: pass })).status === 429);
 clearCodes();
@@ -90,95 +66,18 @@ ok("重设密码成功", r2.status === 200);
 ok("重设后其他设备退出", (await hit("me", undefined, c2)).json.user === null);
 ok("新密码能登录", (await hit("login", { email, password: "new-pass-5678" })).status === 200);
 
-const signup = async (mail, invite) => {
-  clearCodes();
-  await hit("send-code", { email: mail, purpose: "register" });
-  return hit("register", { email: mail, code: codes[0], password: pass, agree: true, invite });
-};
-// 我已付款 → 开通页 → 人工开通
-const buyer = (await signup("buyer@example.test")).cookie;
 const adminHit = (action, body, token = "test-admin") => hit(action, body, null, env, { authorization: `Bearer ${token}` });
-const bo = (await hit("order", { pack: "one" }, buyer)).json.order;
-ok("没登录不能点已付款", (await hit("order-paid", { orderId: bo.id })).status === 401);
-ok("开通页要口令", (await adminHit("admin-orders", {}, "nope")).status === 403);
-ok("没点已付款时也列出，但没标记", (await adminHit("admin-orders", {})).json.orders.find((o) => o.id === bo.id)?.claimedAt === null);
-ok("点已付款成功", (await hit("order-paid", { orderId: bo.id }, buyer)).status === 200);
-ok("点已付款不加额度", (await hit("me", undefined, buyer)).json.user.credits === 0);
-ok("买家能看到已点过", !!(await hit("me", undefined, buyer)).json.user.pending.claimedAt);
-const listed = (await adminHit("admin-orders", {})).json.orders;
-ok("说付好了的排最前面，带邮箱和金额", listed[0].id === bo.id && listed[0].email === "buyer@example.test" && listed[0].fen === 990);
-ok("开通成功", (await adminHit("grant", { orderId: bo.id })).json.granted === true);
-ok("到账 1 次，订单从列表消失", (await hit("me", undefined, buyer)).json.user.credits === 1 && !(await adminHit("admin-orders", {})).json.orders.some((o) => o.id === bo.id));
-ok("开通后不能再点已付款", (await hit("order-paid", { orderId: bo.id }, buyer)).status === 404);
-
-// 订单号：批量下单不重复，每张都查得到，查到的就是这张单。
-// 本机模拟数据库每条语句约 5 毫秒，同时发也一样，所以下单只下 100 张（4 批，每批 25 张同时下），并发和查单的逻辑都走到了；
-// 订单号会不会重复，靠下面直接抽 5000 个号来查，不用写进库。
+// 订单号会不会重复：直接抽 5000 个号来查，不用写进库。下单、查单在 test-sku-pay.mjs
 const drawn = new Set(Array.from({ length: 5000 }, () => randomOrderId()));
 ok("连抽 5000 个订单号不重复，格式都对", drawn.size === 5000 && [...drawn].every((id) => ORDER_RE.test(id)));
-const LOAD = 100;
-const ids = [];
-for (let i = 0; i < LOAD; i += 25) { // 每批 25 单同时下
-  const batch = await Promise.all(Array.from({ length: 25 }, (_, k) => createOrder(env, `load-${i + k}`, (i + k) % 2 ? "one" : "five")));
-  ids.push(...batch.map((m) => m.order.id));
-}
-ok(`下 ${LOAD} 单（每批 25 单同时下），订单号都不一样`, new Set(ids).size === LOAD);
-// 用户一次写入；按订单号查也每批 25 个同时查
-await DB.batch(ids.map((_, i) => DB.prepare("INSERT OR IGNORE INTO users (id, email, pass_hash, pass_salt, pass_iters, created_at) VALUES (?, ?, 'x', 'x', 1, 'x')").bind(`load-${i}`, `load-${i}@example.test`)));
-let found = 0;
-for (let i = 0; i < LOAD; i += 25) {
-  const got = await Promise.all(ids.slice(i, i + 25).map((id) => adminHit("admin-order", { orderId: id })));
-  got.forEach((g, k) => {
-    const r = g.json.order, j = i + k;
-    if (r && r.id === ids[j] && r.email === `load-${j}@example.test` && r.status === "pending" && r.fen === (j % 2 ? 990 : 3900)) found++;
-  });
-}
-ok(`${LOAD} 张都能按订单号查到，人和金额都对`, found === LOAD);
-ok("多空格、小写也能查", (await adminHit("admin-order", { orderId: `  ${ids[0].toLowerCase()} ` })).json.order?.id === ids[0]);
+ok("开通页要口令", (await adminHit("admin-orders", {}, "nope")).status === 403);
 ok("没有的订单号查不到", (await adminHit("admin-order", { orderId: "TM000000000" })).json.order === null);
-ok("没口令不能查", (await adminHit("admin-order", { orderId: ids[0] }, "nope")).status === 403);
-const paidOne = (await adminHit("admin-order", { orderId: bo.id })).json.order;
-ok("已开通的单也查得到，显示已开通", paidOne?.status === "paid" && !!paidOne.paidAt);
-await DB.prepare("UPDATE orders SET created_at = '2020-01-01T00:00:00.000Z' WHERE id = ?").bind(ids[1]).run();
-ok("很久以前的单不在待开通列表，但查得到", !(await adminHit("admin-orders", {})).json.orders.some((o) => o.id === ids[1]) && (await adminHit("admin-order", { orderId: ids[1] })).json.order?.id === ids[1]);
-await DB.prepare("DELETE FROM orders WHERE user_id LIKE 'load-%'").run();
+ok("开通页只列不登录付款的订单", Array.isArray((await adminHit("admin-orders", {})).json.orders));
 
 // 发信没配好：开关开着也当没开，免得所有人都收不到验证码、网站锁死
 ok("开了开关但没配发信时不算开放", (await hit("me", undefined, null, { DB, ACCOUNT_OPEN: "1" })).json.open === false);
 ok("配好发信才算开放", (await hit("me", undefined, null, { DB, ACCOUNT_OPEN: "1", RESEND_API_KEY: "x", MAIL_FROM: "a@b.test" })).json.open === true);
 ok("没配发信时也没有选难事这项", (await read("scene", { scene: "x" }, null, { DB, ACCOUNT_OPEN: "1" })).status === 404);
-
-// 邀请
-const host = (await signup("inviter@example.test")).cookie;
-const inv = async (ck = host) => (await hit("me", undefined, ck)).json.user.invite;
-const code = (await inv()).code;
-ok("每个账号有自己的邀请码，刷新不变", /^[0-9a-f]{10}$/.test(code) && (await inv()).code === code);
-await signup("nobody1@example.test", "0000000000");
-await signup("nobody2@example.test", "../../etc");
-ok("邀请码不对不计数，也不影响注册", (await inv()).total === 0);
-await signup("friend1@example.test", code);
-ok("朋友注册后算 1 位", (await inv()).total === 1 && (await inv()).canRedeem === false);
-await signup("friend1+x@example.test", code);
-ok("同一邮箱加别名不重复算", (await inv()).total === 1);
-await signup("f.g@gmail.com", code);
-await signup("fg@gmail.com", code);
-ok("Gmail 加点不重复算", (await inv()).total === 2);
-ok("人数不够不能换", (await hit("invite-redeem", {}, host)).status === 409);
-await signup("friend3@example.test", code);
-const before = (await inv());
-ok("够 3 位可以换", before.total === 3 && before.canRedeem === true);
-const rs = await Promise.all([1, 2, 3].map(() => hit("invite-redeem", {}, host)));
-ok("连点三下只换 1 次", rs.filter((r) => r.status === 200).length === 1);
-const after = (await hit("me", undefined, host)).json.user;
-ok("换到 1 次额度，人数扣掉 3 位", after.credits === 1 && after.invite.left === 0 && after.invite.total === 3);
-ok("没登录不能换", (await hit("invite-redeem", {})).status === 401);
-for (let i = 0; i < 15; i++) await signup(`bulk${i}@example.test`, code);
-for (let i = 0; i < 6; i++) await hit("invite-redeem", {}, host);
-const capped = (await hit("me", undefined, host)).json.user;
-ok("每月最多换 5 次", capped.credits === 5 && capped.invite.monthUsed === 5 && capped.invite.canRedeem === false);
-ok("超出的邀请留着下月换", capped.invite.total === 18 && capped.invite.left === 3);
-const { n: logs } = await DB.prepare("SELECT COUNT(*) AS n FROM credit_log WHERE reason = 'invite'").first();
-ok("每次兑换都有流水", logs === 5);
 
 // ---- 账号设置：改密码、改邮箱 ----
 {

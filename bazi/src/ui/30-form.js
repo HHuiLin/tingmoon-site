@@ -4,9 +4,21 @@
 const SHICHEN_RANGE = ["23–1 点", "1–3 点", "3–5 点", "5–7 点", "7–9 点", "9–11 点",
   "11–13 点", "13–15 点", "15–17 点", "17–19 点", "19–21 点", "21–23 点"];
 const SHICHEN_OPTIONS = [...ZHI].map((z, i) => ({ value: z, label: `${z}时（${SHICHEN_RANGE[i]}）` }));
-// 出生地数据：省 → 市 → 区县（engine/regions.js）。数据源没有台湾，用原来的城市表补上。
-const GEO = REGIONS.filter((p) => p.cities.length)
+// 出生地数据：省 → 市 → 区县（engine/regions.js，第一次点出生地才下载，见 00-setup.js 的 loadRegions）。数据源没有台湾，用原来的城市表补上。
+let GEO = null;
+const geoOf = (regions) => regions.filter((p) => p.cities.length)
   .concat([{ name: "台湾省", cities: CITIES.filter((c) => c.province === "台湾").map((c) => ({ name: c.name + "市", lon: c.lon, d: [] })) }]);
+// want 为真才去下载；下载好回表，没好回 null，失败回 false
+function useGeo(want) {
+  const [geo, setGeo] = useState(GEO);
+  useEffect(() => {
+    if (geo || !want) return;
+    let stop = false;
+    loadRegions().then((r) => { GEO = GEO || geoOf(r); if (!stop) setGeo(GEO); }).catch(() => { if (!stop) setGeo(false); });
+    return () => { stop = true; };
+  }, [want, geo === false]);
+  return geo;
+}
 const shortProv = (n) => n.replace(/(壮族|回族|维吾尔)?自治区$|特别行政区$|省$|市$/, "");
 // 一个出生地：{ province, city, dist, name, lon }；name 是报告和选择行里显示的名字
 function makePlace(prov, city, dist) {
@@ -19,6 +31,7 @@ function makePlace(prov, city, dist) {
 let placeIndex = null;
 function allPlaces() {
   if (placeIndex) return placeIndex;
+  if (!GEO) return [];
   const seen = new Set();
   const out = [];
   for (const p of GEO) for (const c of p.cities) {
@@ -32,10 +45,8 @@ function allPlaces() {
   placeIndex = out;
   return out;
 }
-const defaultPlace = () => {
-  const p = GEO.find((g) => g.name === "浙江省"), c = p.cities.find((x) => x.name === "杭州市"), d = c.d.find((x) => x[0] === "西湖区");
-  return makePlace(p, c, { name: d[0], lon: d[1] });
-};
+// 默认出生地：杭州西湖区。写死在这里，打开页面不用先下载省市区表（经度和 engine/regions.js 里的一样，test-page 在核对）
+const defaultPlace = () => ({ province: "浙江省", city: "杭州市", dist: "西湖区", name: "杭州市 西湖区", lon: 120.15 });
 const pad2 = (n) => String(n).padStart(2, "0");
 const daysIn = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -78,8 +89,8 @@ const WHEEL_STEP = 22.5; // 看得见 5 行时，每一行转 22.5°，再多行
 const WHEEL_R = ITEM_H / (WHEEL_STEP * Math.PI / 180);
 let wheelSeq = 0;
 const mod = (v, n) => ((v % n) + n) % n;
-const wheelEase = (() => {
-  const x1 = .4, y1 = 0, x2 = .2, y2 = 1;
+// 滚轮停稳用 sheji.css 的 --ease-out（beUI EASE_OUT）：一点就动、慢慢停稳。requestAnimationFrame 里要自己算贝塞尔曲线
+const bezier = (x1, y1, x2, y2) => {
   const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
   const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
   const sx = (t) => ((ax * t + bx) * t + cx) * t;
@@ -94,10 +105,24 @@ const wheelEase = (() => {
     }
     return sy(Math.max(0, Math.min(1, t)));
   };
-})();
+};
+let wheelEaseFn = null;
+const wheelEase = (x) => {
+  if (!wheelEaseFn) {
+    const m = cssEase("--ease-out").match(/cubic-bezier\(([^)]+)\)/);
+    const [a, b, c, d] = m ? m[1].split(",").map(Number) : [.16, 1, .3, 1];
+    wheelEaseFn = bezier(a, b, c, d);
+  }
+  return wheelEaseFn(x);
+};
 
 // 月、日、时、分、时辰传 loop：1 的上面就是最后一项，子时的上面是亥时。
 // 年、时区、省市区不传，滚到头就停。选中的仍是 0 到 n-1，外面的算法不用改。
+// 三种操作都照顾到（2026-11-24）：
+//   手指和鼠标：拖着转，松手按速度再滑一段，停在最近的一项。
+//   触控板（Mac 两指滑）：滚动的距离直接跟手，系统的惯性也照收，停下来约 0.1 秒后再对齐到最近的一项；鼠标滚轮一格走一项。
+//   键盘：上下箭头一项，Page Up / Page Down 五项，Home / End 到头尾，直接打数字跳过去（打 1995 就到 1995 年），
+//         左右箭头换到旁边一列，回车等于点“完成”（在 Sheet 里）。
 function Wheel({ items, index, onChange, label, flex = 1, loop = false }) {
   const el = useRef(null);
   const off = useRef(index);
@@ -112,7 +137,7 @@ function Wheel({ items, index, onChange, label, flex = 1, loop = false }) {
   if (!boxId.current) boxId.current = "lun" + (++wheelSeq);
   const n = items.length;
   const loopOn = loop && n > 1;
-  live.current = { n, onChange, loopOn };
+  live.current = { n, onChange, loopOn, items };
   const logicalOf = (v) => {
     const s = live.current;
     if (!s.n) return 0;
@@ -134,9 +159,11 @@ function Wheel({ items, index, onChange, label, flex = 1, loop = false }) {
     const dist = dest - from;
     const land = () => { off.current = dest; tell(logicalOf(dest)); paint((x) => x + 1); };
     if (Math.abs(dist) < 0.001 || matchMedia("(prefers-reduced-motion: reduce)").matches) return land();
+    // 一项以内的对齐、按一下键：短；拖了一大段再滑：长一点，看得出在减速
+    const ms = Math.abs(dist) <= 1.01 ? cssMs("--dur-base") : cssMs("--dur-unfold");
     const t0 = performance.now();
     const step = (now) => {
-      const t = Math.min(1, (now - t0) / 420);
+      const t = Math.min(1, (now - t0) / ms);
       off.current = from + dist * wheelEase(t);
       tell(logicalOf(off.current));
       paint((x) => x + 1);
@@ -155,20 +182,41 @@ function Wheel({ items, index, onChange, label, flex = 1, loop = false }) {
     }
     go(next);
   };
+  // 跳到第 i 项（0 到 n-1）。循环的列走最近的那一圈
+  const jump = (i) => {
+    const s = live.current;
+    if (!s.n) return;
+    const cur = Math.round(goal.current);
+    if (!s.loopOn) return go(i);
+    let d = mod(i - mod(cur, s.n), s.n);
+    if (d > s.n / 2) d -= s.n;
+    go(cur + d);
+  };
   useEffect(() => {
     const w = el.current;
     if (!w) return;
-    let acc = 0, idle = 0;
+    let idle = 0, typed = "", typedAt = 0;
+    // 滚轮一格（Windows 鼠标、按行滚的浏览器）和触控板分开：一格是整数、一次 100 左右；触控板是一串小数、有惯性
+    const isNotch = (e) => e.deltaMode !== 0 || (Number.isInteger(e.deltaY) && Math.abs(e.deltaY) >= 50 && e.deltaX === 0);
     const onWheel = (e) => {
+      if (e.ctrlKey) return; // 触控板捏合是缩放页面，不拦
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // 横着滑不管
       e.preventDefault();
       clearTimeout(idle);
-      idle = setTimeout(() => { acc = 0; }, 160);
-      const dy = e.deltaMode === 0 ? e.deltaY : Math.sign(e.deltaY) * 60;
-      acc += dy;
-      if (Math.abs(acc) < 40) return;
-      const dir = Math.sign(acc);
-      acc = 0;
-      nudge(dir);
+      const s = live.current;
+      if (isNotch(e)) {
+        nudge(Math.sign(e.deltaY));
+        return;
+      }
+      // 触控板：跟手转，停下来再对齐。和拖动一样，每 40 像素一项
+      cancelAnimationFrame(anim.current);
+      let next = off.current + e.deltaY / ITEM_H;
+      if (!s.loopOn) next = clamp(next, 0, Math.max(0, s.n - 1));
+      off.current = next;
+      goal.current = next;
+      tell(logicalOf(next));
+      paint((x) => x + 1);
+      idle = setTimeout(() => go(Math.round(off.current)), 100); // 0.1 秒没有新的滚动，就算停了（惯性也结束了）
     };
     const onDown = (e) => {
       if (e.button !== 0) return;
@@ -210,9 +258,34 @@ function Wheel({ items, index, onChange, label, flex = 1, loop = false }) {
       go(Number(item.dataset.k));
     };
     const onKey = (e) => {
-      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
-      e.preventDefault();
-      nudge(e.key === "ArrowDown" ? 1 : -1);
+      const s = live.current;
+      if (e.altKey || e.ctrlKey || e.metaKey || !s.n) return;
+      const k = e.key;
+      if (k === "ArrowUp" || k === "ArrowDown") { e.preventDefault(); nudge(k === "ArrowDown" ? 1 : -1); return; }
+      if (k === "PageUp" || k === "PageDown") {
+        e.preventDefault();
+        const cur = Math.round(goal.current) + (k === "PageDown" ? 5 : -5);
+        go(s.loopOn ? cur : clamp(cur, 0, s.n - 1));
+        return;
+      }
+      if (k === "Home" || k === "End") { e.preventDefault(); jump(k === "Home" ? 0 : s.n - 1); return; }
+      // 左右箭头：换到同一个面板里旁边那一列
+      if (k === "ArrowLeft" || k === "ArrowRight") {
+        const all = [...(w.closest(".wheels")?.querySelectorAll(".wheel") || [])];
+        const to = all[all.indexOf(w) + (k === "ArrowRight" ? 1 : -1)];
+        if (to) { e.preventDefault(); to.focus(); }
+        return;
+      }
+      // 直接打字跳到那一项：数字不看前面的 0（打 9 到 09 时），一秒内连着打算一个词
+      if (k.length === 1 && /\S/.test(k)) {
+        const now = performance.now();
+        typed = (now - typedAt < 1000 ? typed : "") + k;
+        typedAt = now;
+        const norm = (t) => String(t).replace(/^0+(?=\d)/, "");
+        const labels = s.items.map(norm);
+        const i = labels.findIndex((t) => t.startsWith(typed));
+        if (i >= 0) { e.preventDefault(); jump(i); }
+      }
     };
     w.addEventListener("wheel", onWheel, { passive: false });
     w.addEventListener("pointerdown", onDown);
@@ -252,41 +325,10 @@ function Wheel({ items, index, onChange, label, flex = 1, loop = false }) {
   </div>`;
 }
 
-// 不传 onDone 时只有一个“关闭”（比如存图片的弹层，没有要确认的东西）
-function Sheet({ title, onCancel, onDone, doneDisabled, cancelText = "取消", children }) {
-  // 关闭时先播放下滑淡出，播完再真正关（取消 / 完成都一样）；系统开了“减少动态效果”就直接关
-  const [leaving, setLeaving] = useState(null);
-  const leave = (fn) => {
-    if (leaving) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return fn();
-    setLeaving(() => fn);
-    setTimeout(fn, 180); // 和下滑动画一样长（.sheet-mask.leaving）
-  };
-  const cancel = () => leave(onCancel);
-  useEffect(() => {
-    const f = (e) => e.key === "Escape" && cancel();
-    addEventListener("keydown", f);
-    // 弹层打开时锁住后面的页面，手机上滑动遮罩不会把底下的报告带着滚
-    const root = document.documentElement, prev = root.style.overflow;
-    root.style.overflow = "hidden";
-    return () => { removeEventListener("keydown", f); root.style.overflow = prev; };
-  }, []);
-  // 挂到 body 上：侧栏是 sticky，自己会形成一层叠放层，弹窗留在里面会被正文里带定位的元素盖住
-  return ReactDOM.createPortal(html`<div className=${"sheet-mask" + (leaving ? " leaving" : "")} onClick=${(e) => e.target === e.currentTarget && cancel()}>
-    <div className="sheet" role="dialog" aria-modal="true" aria-label=${title}>
-      <div className="sheet-head">
-        <button type="button" className=${"sheet-btn" + (cancelText === "返回" ? " back" : "")} onClick=${cancel}>${cancelText}</button>
-        <span className="t">${title}</span>
-        ${onDone ? html`<button type="button" className="sheet-btn ok" onClick=${() => leave(onDone)} disabled=${doneDisabled}>完成</button>`
-          : html`<span className="sheet-btn" aria-hidden="true"></span>`}
-      </div>
-      <div className="sheet-body">${children}</div>
-    </div>
-  </div>`, document.body);
-}
 
-function PickRow({ display, sub, placeholder, onClick, label }) {
-  return html`<button type="button" className="pick-row" onClick=${onClick} aria-label=${label}>
+// onWarm：鼠标移上来、键盘停到这一行时，先把要用的数据下载着（出生地的省市区表）
+function PickRow({ display, sub, placeholder, onClick, label, onWarm }) {
+  return html`<button type="button" className="pick-row" onClick=${onClick} aria-label=${label} onPointerEnter=${onWarm} onFocus=${onWarm}>
     <span>${display ? html`<span>${display}</span>` : html`<span className="ph">${placeholder}</span>`}${sub && html`<span className="pick-sub">${sub}</span>`}</span>
     <span className="chev" aria-hidden="true">›</span>
   </button>`;
@@ -377,48 +419,60 @@ function PlaceField({ value, onChange }) {
   const [ci, setCi] = useState(0);
   const [di, setDi] = useState(0);
   const [custom, setCustom] = useState({ name: "", lon: null });
+  const [want, setWant] = useState(false);
+  const geo = useGeo(want);
+  const placed = useRef(false); // 打开以后，表到了才按现在的出生地摆好三列
   const hits = useMemo(() => {
     const s = q.trim();
-    return s ? allPlaces().filter((x) => x.name.includes(s) || x.province.includes(s)).slice(0, 60) : [];
-  }, [q]);
+    return s && geo ? allPlaces().filter((x) => x.name.includes(s) || x.province.includes(s)).slice(0, 60) : [];
+  }, [q, geo]);
   const isCustom = value && value.province === "自定义";
   const show = () => {
-    let p = 0, c = 0, d = 0;
-    if (value && !isCustom) {
-      p = Math.max(0, GEO.findIndex((g) => g.name === value.province));
-      c = Math.max(0, GEO[p].cities.findIndex((x) => x.name === value.city));
-      d = GEO[p].cities[c].d.findIndex((x) => x[0] === value.dist) + 1; // 第 0 项是“全市”
-      d = Math.max(0, d);
-    }
-    setPi(p); setCi(c); setDi(d);
+    setWant(true);
+    placed.current = false;
     setQ(""); setMode("wheel"); setCustom({ name: isCustom ? value.name : "", lon: isCustom ? value.lon : null });
     setOpen(true);
   };
+  if (open && geo && !placed.current) {
+    placed.current = true;
+    let p = 0, c = 0, d = 0;
+    if (value && !isCustom) {
+      p = Math.max(0, geo.findIndex((g) => g.name === value.province));
+      c = Math.max(0, geo[p].cities.findIndex((x) => x.name === value.city));
+      d = Math.max(0, geo[p].cities[c].d.findIndex((x) => x[0] === value.dist) + 1); // 第 0 项是“全市”
+    }
+    if (p !== pi) setPi(p);
+    if (c !== ci) setCi(c);
+    if (d !== di) setDi(d);
+  }
   const pick = (c) => { onChange(c); setOpen(false); };
-  const prov = GEO[pi], cities = prov.cities, city = cities[Math.min(ci, cities.length - 1)];
-  const distItems = ["全市", ...city.d.map((x) => x[0])];
+  const prov = geo ? geo[pi] : null, cities = prov ? prov.cities : [], city = cities[Math.min(ci, cities.length - 1)];
+  const distItems = city ? ["全市", ...city.d.map((x) => x[0])] : [];
   const customOk = custom.name.trim() && custom.lon !== null && Math.abs(custom.lon) <= 180;
   const done = () => {
     if (mode === "custom") return pick({ province: "自定义", name: custom.name.trim(), lon: custom.lon });
+    if (!city) return;
     const d = di > 0 && city.d[di - 1] ? { name: city.d[di - 1][0], lon: city.d[di - 1][1] } : null;
     pick(makePlace(prov, city, d));
   };
   const sub = value && (isCustom ? `手动填写 · 经度 ${value.lon}°` : `${shortProv(value.province)} · 东经 ${value.lon}°`);
   return html`<${React.Fragment}>
-    <${PickRow} display=${value && value.name} sub=${sub} placeholder="选择出生地" onClick=${show} label="出生地" />
-    ${open && html`<${Sheet} title="出生地" onCancel=${() => setOpen(false)} onDone=${done} doneDisabled=${mode === "custom" ? !customOk : q.trim() !== "" }>
+    <${PickRow} display=${value && value.name} sub=${sub} placeholder="选择出生地" onClick=${show} label="出生地" onWarm=${() => setWant(true)} />
+    ${open && html`<${Sheet} title="出生地" onCancel=${() => setOpen(false)} onDone=${done} doneDisabled=${mode === "custom" ? !customOk : q.trim() !== "" || !geo}>
       ${mode === "wheel" ? html`<${React.Fragment}>
         <div className="sheet-tools">
           <${Field} allowClear prefix="🔍" placeholder="搜索地名，如 西湖区、番禺、乌鲁木齐" value=${q} onChange=${(e) => setQ(e.target.value)} aria-label="搜索出生地" />
           <${Bu} onClick=${() => setMode("custom")}>手动填经度<//>
         </div>
-        ${q.trim() ? html`
+        ${geo === false ? html`<p className="sheet-note" role="alert">省市区列表没有加载出来，网络不太好。<${Bu} variant="link" onClick=${() => { setWant(false); setTimeout(() => setWant(true)); }}>再试一次<//>，或点“手动填经度”。</p>`
+          : !geo ? html`<${Wait} />`
+          : q.trim() ? html`
           <div className="hit-list">
             ${hits.length ? hits.map((c) => html`<button type="button" className="hit" key=${c.province + c.name} onClick=${() => pick(c)}><span>${c.name}</span><small>${shortProv(c.province)}</small></button>`)
               : html`<p className="sheet-note">没有搜到“${q.trim()}”。换个叫法，或点“手动填经度”。</p>`}
           </div>` : html`<${React.Fragment}>
           <div className="wheels">
-            <${Wheel} label="省" flex=${0.9} items=${GEO.map((g) => shortProv(g.name))} index=${pi} onChange=${(i) => { setPi(i); setCi(0); setDi(0); }} />
+            <${Wheel} label="省" flex=${0.9} items=${geo.map((g) => shortProv(g.name))} index=${pi} onChange=${(i) => { setPi(i); setCi(0); setDi(0); }} />
             <${Wheel} key=${"c" + pi} label="市" items=${cities.map((c) => c.name)} index=${ci} onChange=${(i) => { setCi(i); setDi(0); }} />
             <${Wheel} key=${"d" + pi + "-" + ci} label="区县" flex=${1.1} items=${distItems} index=${di} onChange=${setDi} />
           </div>

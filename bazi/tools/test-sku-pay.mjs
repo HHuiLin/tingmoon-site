@@ -61,9 +61,8 @@ for (let i = 0; i < 300; i++) drawn.add(randomOrderId());
 ok("连抽 300 个都不重复，并且机器人认得出", drawn.size === 300 && [...drawn].every((id) => ORDER_RE.test(id) && buttonRe.test("bz:" + id) && buttonRe.test("bk:" + id)));
 const stuck = "TM" + "A".repeat(12);
 await DB.prepare("INSERT INTO sku_orders (id, holder_hash, sku, amount_fen, status, created_at) VALUES (?, 'h', 'themes', 1990, 'pending', ?)").bind(stuck, new Date().toISOString()).run();
-await DB.prepare("INSERT INTO orders (id, user_id, pack, credits, amount_fen, status, created_at) VALUES (?, 'u', 'one', 1, 990, 'pending', ?)").bind("TM" + "C".repeat(12), new Date().toISOString()).run();
 let drawN = 0;
-const queue = [stuck, "TM" + "C".repeat(12), "TM" + "B".repeat(12)];
+const queue = [stuck, "TM" + "B".repeat(12)];
 const freshId = await allocOrderId({ DB }, () => queue[drawN++]);
 ok("和已有订单重号就换一个", freshId === "TM" + "B".repeat(12));
 
@@ -86,20 +85,19 @@ ok("没口令看不到待核对的单", (await hit("admin-orders", {}, { e: { DB
 const list = await hit("admin-orders", {}, { auth: env.ADMIN_TOKEN, e: env });
 ok("开通页看得到这张单", list.status === 200 && list.json.orders.some((o) => o.id === id2 && o.claimedAt && o.fen === 1990));
 // admin.html 用 name 显示买的是什么；单次购买的单没有 title，原来读 title 显示成“undefined”
-ok("开通页的单带着名称", list.json.orders.filter((o) => o.skuOrder).every((o) => typeof o.name === "string" && o.name && !/undefined/.test(o.name)));
-ok("开通页不读单次购买单没有的 title", /o\.skuOrder \? \(o\.name/.test(readFileSync(new URL("../admin.html", import.meta.url), "utf8")));
+ok("开通页的单带着名称", list.json.orders.length > 0 && list.json.orders.every((o) => typeof o.name === "string" && o.name && !/undefined/.test(o.name)));
+ok("开通页只读名称，不读旧单的 title", /o\.name \|\| o\.sku/.test(readFileSync(new URL("../admin.html", import.meta.url), "utf8")) && !/o\.title/.test(readFileSync(new URL("../admin.html", import.meta.url), "utf8")));
 ok("开通后客人查到已开通", (await hit("grant", { orderId: id2 }, { auth: env.ADMIN_TOKEN })).json.granted === true && (await hit("sku-status", { id: id2, holder })).json.order?.status === "paid");
 ok("撤回后客人查到已撤回", (await hit("revoke", { orderId: id2 }, { auth: env.ADMIN_TOKEN })).json.revoked === true && (await hit("sku-status", { id: id2, holder })).json.order?.status === "revoked");
 
 const fresh = (await hit("sku-order", { sku: "month", holder }, { e: { DB } })).json.order;
 ok("没对上可以关掉", (await hit("revoke", { orderId: fresh.id }, { auth: env.ADMIN_TOKEN })).json.closed === true && (await hit("sku-status", { id: fresh.id, holder }, { e: { DB } })).status === 404);
 
-const legacy = "TMLEGACY01";
-await DB.prepare("INSERT INTO users (id, email, pass_hash, pass_salt, pass_iters, created_at) VALUES ('u-legacy', 'legacy@example.com', 'h', 's', 1, ?)").bind(new Date().toISOString()).run();
-await DB.prepare("INSERT INTO orders (id, user_id, pack, credits, amount_fen, status, created_at) VALUES (?, 'u-legacy', 'one', 1, 990, 'pending', ?)").bind(legacy, new Date().toISOString()).run();
-const legacyGrant = await hit("grant", { orderId: legacy }, { auth: env.ADMIN_TOKEN });
-const legacyUser = await DB.prepare("SELECT credits FROM users WHERE id = 'u-legacy'").first();
-ok("旧的额度订单仍按原来的方式开通", legacyGrant.json.granted === true && legacyUser.credits === 1 && !(await DB.prepare("SELECT 1 FROM sku_orders WHERE id = ?").bind(legacy).first()));
+// 旧的次数、积分、邀请那几张表已经删掉（migrations/0025）
+for (const t of ["orders", "credit_log", "unlocks", "extra_credits", "member_periods", "order_claims", "order_revokes", "invites", "invite_codes", "invite_redeems", "welcome_gifts"]) {
+  ok(`旧表 ${t} 已删`, !(await DB.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").bind(t).first()));
+}
+ok("users 表没有次数这一列", !(await DB.prepare("SELECT 1 FROM pragma_table_info('users') WHERE name = 'credits'").first()));
 
 const CHART = { sex: "女", pillars: { year: { gan: "丙", zhi: "子" }, month: { gan: "乙", zhi: "未" }, day: { gan: "戊", zhi: "戌" }, hour: { gan: "辛", zhi: "酉" } }, dayun: [{ gz: "丙申", startAge: 5 }], birthYear: 1996, currentYear: 2026, currentGz: "丙午" };
 const read = async (extra, e = { DB, ACCOUNT_OPEN: "1", MAIL_DEV: "1" }) => {
@@ -110,7 +108,7 @@ const read = async (extra, e = { DB, ACCOUNT_OPEN: "1", MAIL_DEV: "1" }) => {
   return { status: r.status, json: await r.json() };
 };
 const mine = await chartKeyOf(CHART);
-ok("没登录不给完整版", (await read({})).json.need === "login");
+ok("没开通不给完整版", (await read({})).json.need === "sku");
 const peeked = await read({ peek: true });
 const peekBody = peeked.json.content || {};
 ok("没付款只给遮挡开头", peeked.status === 200 && peeked.json.peek === true && !peekBody.career?.basis && peekBody.today?.note && !peekBody.today.date && !peekBody.today.gz && !peekBody.today.weather && peekBody.today.note.split("。").filter(Boolean).length <= 3 && !peekBody.comfort && !peekBody.combos && (peekBody.months?.list || []).length <= 5 && (peekBody.career?.deep?.length || peekBody.months?.list?.length));
@@ -127,7 +125,7 @@ await hit("grant", { orderId: themeId }, { auth: env.ADMIN_TOKEN });
 const themeView = (await read({ holder })).json.content;
 ok("买了四主题能看全文，看不到长信", !!themeView.career?.basis && !themeView.comfort);
 ok("买过的项目认得出，没买的认不出", await holderHasPaid({ DB }, holder, ["themes"], [mine]) && !(await holderHasPaid({ DB }, holder, ["pair"], [mine])) && !(await holderHasPaid({ DB }, other, ["themes"], [mine])));
-ok("别人的凭证拿不到正文", (await read({ holder: other })).json.need === "login");
+ok("别人的凭证拿不到正文", (await read({ holder: other })).json.need === "sku");
 const phone = "12".repeat(16);
 const pend = (await hit("sku-order", { sku: "pair", holder, chartKey: mine }, { e: { DB } })).json.order;
 ok("没开通的单只能看状态，不能在别的设备上取消", (await hit("sku-lookup", { id: pend.id, holder: phone })).json.order?.status === "pending" && (await hit("sku-cancel", { id: pend.id, holder: phone })).status === 404);
@@ -210,8 +208,7 @@ await hit("grant", { orderId: fam5.id }, { auth: env.ADMIN_TOKEN });
 ok("再买 5 张接着用，用过的不变", fam5?.fen === 19900 && (await hit("sku-mine", { holder: famH })).json.mine?.slotsLeft === 5);
 ok("没有家人包不能用额度", (await hit("sku-slot", { holder: "98".repeat(16), chartKey: mine })).status === 402);
 ok("高级月会员不再卖", (await hit("sku-order", { sku: "monthHigh", holder: famH }, { e: { DB } })).status === 400);
-const stopped = await hit("order", { pack: "one" }, { e: { DB, ACCOUNT_OPEN: "1", MAIL_DEV: "1" } });
-ok("旧套餐停售，有固定代码", stopped.status === 410 && stopped.json.need === "catalog");
+ok("旧套餐的下单接口已经删掉", (await hit("order", { pack: "one" }, { e: { DB, ACCOUNT_OPEN: "1", MAIL_DEV: "1" } })).status === 404);
 const newYearH = "9a".repeat(16);
 const newYear = (await hit("sku-order", { sku: "yearMember", holder: newYearH }, { e: { DB } })).json.order;
 await hit("grant", { orderId: newYear.id }, { auth: env.ADMIN_TOKEN });

@@ -65,18 +65,8 @@ const pillarKey = (chart) => ["year", "month", "day", "hour"].map((k) => {
   const p = chart?.pillars?.[k];
   return p ? p.gan + p.zhi : "-";
 }).join("");
-const pairApi = async (path, body) => {
-  // 断网时 fetch 抛出的是英文的 “Failed to fetch”，换成一句人话
-  const payload = body === undefined ? undefined : { ...body, holder: payHolder() };
-  const res = await fetch("/api/pair" + path, payload === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) })
-    .catch(() => { throw new Error("网络不太好，过一会儿再试"); });
-  const j = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(j.error || "网络不太好，过一会儿再试"), { status: res.status, need: j.need });
-  return j;
-};
-const sha256Hex = async (text) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, "0")).join("");
-// 这一对的摘要：和服务器一样，两张命盘各算一串、排序后拼起来。本机填的和邀请里的同一对人，摘要一样，解锁一次两边都认
-const pairKey = async (a, b) => sha256Hex("pair|" + [await chartKeyInBrowser(a), await chartKeyInBrowser(b)].sort().join("|"));
+// 合盘接口：POST 时带上设备凭证，服务器凭它认出买过的合盘
+const pairApi = (path, body) => api("pair" + path, body === undefined ? undefined : { ...body, holder: payHolder() });
 const PAIR_REL_LABEL = Object.fromEntries(PAIR_RELATIONS.map((r) => [r.value, r.label]));
 const personOfData = (data, rep, name) => ({ name, rep, sex: data.input.sex, birthYear: data.result.solarDate.year });
 const personOfChart = (chart, name) => ({ name, rep: repOfChart(chart), sex: chart.sex, birthYear: chart.birthYear });
@@ -133,28 +123,24 @@ function PairBars({ rows, tn }) {
 }
 
 // 合盘的详细解读是付费内容，在服务器上生成（paid/pair-full.js）。页面里直接算的只有：搭配类型、一句话、两个人的命盘。
-// req(spend, relation)：向服务器要详细解读（本机填的两个人发两张命盘；邀请里的两个人发凭证）；keyOf()：这一对的摘要，用来认出解锁过的
+// req(relation, peek)：向服务器要详细解读（本机填的两个人发两张命盘；邀请里的两个人发凭证）；keyOf()：两张命盘的摘要，用来认出买过的
 // 服务器回的 relation 是这一对定下来的关系，和页面上的不一样时用 onLock 对齐（换了设备、清过记录再选别的关系）
 function usePairFull({ req, keyOf, relation, reset, tn, said, onLock }) {
   const sync = (j) => { if (onLock && j?.relation && j.relation !== relation) onLock(j.relation); };
-  const acct = useContext(AcctCtx);
   const [d, setD] = useState(null);
   const [state, setState] = useState("idle");
   const peekGen = useRef(0);
   const ownTick = useOwnTick();
   useEffect(() => { setD(null); setState("idle"); }, [reset]);
-  const load = async (spend = false, rel = relation) => {
+  const load = async (rel = relation) => {
     setState("loading");
     try {
-      const j = await req(spend, rel);
+      const j = await req(rel);
       if (j?.peek) { setState("idle"); return; }
       sync(j);
       setD(j.detail);
       setState("idle");
-      if (spend) acct.refresh();
     } catch (e) {
-      if (e.need === "login") { setState("合盘还没开放"); return; }
-      if (e.need === "credits") { setState("idle"); acct.refresh(); acct.openCredits(); return; }
       setState(e.message || "详细合盘没有加载出来，刷新页面再试一次");
     }
   };
@@ -162,7 +148,7 @@ function usePairFull({ req, keyOf, relation, reset, tn, said, onLock }) {
   useEffect(() => {
     const gen = ++peekGen.current;
     let stop = false;
-    req(false, relation, true).then((j) => {
+    req(relation, true).then((j) => {
       if (stop || gen !== peekGen.current || j?.peek !== true) return;
       sync(j);
       const lines = (j.detail?.lines || []).map(pairNamer(tn || "TA")).filter(Boolean);
@@ -171,20 +157,13 @@ function usePairFull({ req, keyOf, relation, reset, tn, said, onLock }) {
     }).catch(() => {});
     return () => { stop = true; };
   }, [reset, relation, tn]);
-  // 解锁过的：打开就显示（不扣额度）；关系和服务器对齐后重新取一次，也不扣
-  const unlocks = acct.user?.unlocks;
-  useEffect(() => {
-    if (d) { load(false, relation); return; }
-    if (acct.preview || !unlocks?.length || !crypto.subtle) return;
-    let stale = false;
-    keyOf().then((keys) => { if (!stale && unlocks.some((u) => [].concat(keys).includes(u.chartKey) && u.module === "pair")) load(false, relation); });
-    return () => { stale = true; };
-  }, [reset, relation, unlocks?.length]);
+  // 关系和服务器对齐后重新取一次
+  useEffect(() => { if (d) load(relation); }, [relation]);
   useEffect(() => {
     let stale = false;
     keyOf().then((keys) => {
       const ids = [].concat(keys);
-      if (!stale && ids.some((k) => covers(ownRead(), k, "pair"))) load(false, relation);
+      if (!stale && ids.some((k) => covers(ownRead(), k, "pair"))) load(relation);
     }).catch(() => {});
     return () => { stale = true; };
   }, [reset, ownTick]);
@@ -474,7 +453,7 @@ function PairResult({ me, ta, relation, onLock, feedbackInput, req, keyOf, top, 
     ${full.d ? html`<${PairFull} d=${full.d} tn=${tn} nm=${nm} />` : html`<${React.Fragment}><${PairOpen} me=${me} ta=${ta} tn=${tn} /><${PairLocked} full=${full} onBuy=${async () => {
       const keys = [].concat(await keyOf());
       keys.forEach((k) => grantOwn("pair", k));
-      await full.load(false);
+      await full.load();
     }} /><//>`}
     ${feedbackInput && html`<${Feedback} data=${{ input: feedbackInput }} part="pair" question="这份合盘，像你们俩吗？" />`}
     ${children}
@@ -604,8 +583,8 @@ function PairInvite({ id, data, rep, open, go }) {
   const saveAlias = (v) => { const rec = { ...st.rec, alias: v.trim().slice(0, 10) }; pairRemember(rec); setSt({ ...st, rec }); };
   return html`<${React.Fragment}><${NearBlock} charts=${{ a: mineSide.chart, b: other.chart }} relation=${j.relation} tn=${alias || other.name} reset=${id + (alias || other.name)} />
   <${PairResult} me=${personOfChart(mineSide.chart, "你")} ta=${personOfChart(other.chart, alias || other.name)} relation=${j.relation}
-      req=${(spend, rel, peek) => pairApi(`/${id}/full`, { token: st.rec.token, spend, ...(peek ? { peek: true } : {}) })}
-      keyOf=${async () => [await pairKey(mineSide.chart, other.chart), await sha256Hex("pair|invite|" + id), await chartKeyInBrowser(mineSide.chart), await chartKeyInBrowser(other.chart)]}
+      req=${(rel, peek) => pairApi(`/${id}/full`, { token: st.rec.token, ...(peek ? { peek: true } : {}) })}
+      keyOf=${() => Promise.all([chartKeyOf(mineSide.chart), chartKeyOf(other.chart)])}
       top=${html`<${React.Fragment}>    <label className="pm-label" style=${{ margin: "0 0 14px" }}>给 TA 起个称呼（只存在这台设备上）
       <${Field} maxLength=${10} placeholder=${other.name} defaultValue=${alias} onBlur=${(e) => e.target.value.trim() !== alias && saveAlias(e.target.value)} onPressEnter=${(e) => e.target.blur()} />
     </label><//>`} feedbackInput=${{ invite: id, who: j.who }}>
@@ -642,8 +621,8 @@ function PairHere({ data, rep, open, go }) {
         reset=${[relation, pillarKey(chartA), ta.input.year, ta.input.month, ta.input.day, ta.input.sex, ta.input.time && ta.input.time.hour, ta.name].join("|")} />
       <${PairResult} me=${personOfData(me.data, me.rep, "你")} ta=${personOfData(ta, taRep, ta.name?.trim() || "TA")} relation=${relation} onLock=${saveRel}
         top=${me.data !== data && html`<p className="cap">这份用的是 ${birthText(me.data.input)}的命盘</p>`}
-        req=${(spend, rel, peek) => pairApi("/full", { relation: rel, a: chartA, b: chartB, spend, ...(peek ? { peek: true } : {}) })}
-        keyOf=${async () => [await pairKey(chartA, chartB), await chartKeyInBrowser(chartA), await chartKeyInBrowser(chartB)]}
+        req=${(rel, peek) => pairApi("/full", { relation: rel, a: chartA, b: chartB, ...(peek ? { peek: true } : {}) })}
+        keyOf=${() => Promise.all([chartKeyOf(chartA), chartKeyOf(chartB)])}
         feedbackInput=${{ me: me.data.input, ta: ta.input, relation }}>
       <div className="pm-actions">
         <${Bu} onClick=${() => { saveTa(null); scrollTo({ top: 0, behavior: "smooth" }); }}>再看一个人<//>

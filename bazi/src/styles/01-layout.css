@@ -6,53 +6,52 @@ body { color: var(--ink); font-family: var(--sans); font-size: 16px; line-height
 h1, h2, h3 { font-family: var(--serif); margin: 0; line-height: 1.35; color: var(--ink); text-wrap: balance; }
 p { margin: 0; }
 
-.bar { position: sticky; top: 0; z-index: 5; border-bottom: 1px solid var(--line);
+.bar { position: sticky; top: 0; z-index: var(--z-sticky); border-bottom: 1px solid var(--line);
   background: var(--paper); background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(8px); }
-.bar-in { max-width: var(--page); margin: 0 auto; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
-  display: flex; align-items: center; gap: 12px; }
-.bar-acts { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.bar-in { max-width: var(--page); margin: 0 auto; padding: var(--sp-12) max(var(--sp-16), env(safe-area-inset-right, 0px)) var(--sp-12) max(var(--sp-16), env(safe-area-inset-left, 0px));
+  display: flex; align-items: center; gap: var(--sp-12); }
+.bar-acts { margin-left: auto; display: flex; align-items: center; gap: var(--sp-4); }
 /* 回主站、进站、离站：节奏和主站一致（出场缓动 .16,1,.3,1；进来 .6s 从下面浮上来带 3px 模糊；离开 .28s 淡成一张纸） */
-.bar-back { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 10px 0 6px; margin-left: -6px; border-radius: var(--r-md); color: var(--copper); text-decoration: none; font-size: var(--fs-md); font-weight: 600; white-space: nowrap;
-  transition: background-color .15s ease, transform .42s cubic-bezier(.4, 0, .2, 1); }
-.bar-back svg { transition: transform .3s cubic-bezier(.16, 1, .3, 1); }
+.bar-back { display: inline-flex; align-items: center; gap: var(--sp-2); height: 32px; padding: 0 var(--sp-12) 0 var(--sp-6); margin-left: -6px; border-radius: var(--r-md); color: var(--copper); text-decoration: none; font-size: var(--fs-md); font-weight: 600; white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease-move), transform var(--dur-unfold) var(--ease-in-out); }
+.bar-back svg { transition: transform var(--dur-base) var(--ease-out); }
 .bar-back:hover { background: var(--copper-soft); }
 .bar-back:hover svg { transform: translateX(-3px); }
-.bar-back:active { transform: scale(.98); transition-duration: .15s, .22s; }
+.bar-back:active { transform: scale(.98); transition-duration: var(--dur-fast), var(--dur-reveal); }
 .bar-back:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 @keyframes lz-lai { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } }
-@media (prefers-reduced-motion: no-preference) { #root { animation: lz-lai .6s cubic-bezier(.16, 1, .3, 1) both; } }
-.lz-likai #root { opacity: 0; filter: blur(3px); transition: opacity .28s ease, filter .28s ease; }
-@media (max-width: 420px) { .bar-back span { display: none; } .bar-back { padding: 0 6px; } }
+@media (prefers-reduced-motion: no-preference) { #root { animation: lz-lai var(--dur-scene) var(--ease-out) both; } }
+.lz-likai #root { opacity: 0; filter: blur(3px); transition: opacity var(--dur-base) var(--ease-out), filter var(--dur-base) var(--ease-out); }
+@media (max-width: 420px) { .bar-back span { display: none; } .bar-back { padding: 0 var(--sp-6); } }
 .brand { font-family: var(--serif); font-weight: 500; font-size: var(--fs-read); letter-spacing: .08em; }
 /* 标题栏下面一排标签页。每一页的宽度和起点都相同，不然切换时下划线会对不上。
    顶部栏（两行）的高度记在 --bar-h，滚动定位按它算 */
 :root { --bar-h: 97px; }
-.page-tabs-in { max-width: var(--page); margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
+/* 层级：一块里面叠放用 0、1、2；跨块的只用这几层。顶栏 > 顶栏下面贴着的那一排 > 正文；浮在正文上的小框、底部的选择条；从底部升起的面板盖住一切 */
+:root { --z-sticky-sub: 4; --z-sticky: 5; --z-float: 30; --z-sheet: 1000; }
+.page-tabs-in { max-width: var(--page); margin: 0 auto; padding: 0 max(var(--sp-16), env(safe-area-inset-right, 0px)) 0 max(var(--sp-16), env(safe-area-inset-left, 0px)); }
 
 /* 版心：所有宽度都是居中的单栏，出生信息在性格卡上面 */
 :root { --page: calc(40rem + 32px); }
-.wrap { max-width: var(--page); margin: 0 auto; padding: 32px max(16px, env(safe-area-inset-right, 0px)) 96px max(16px, env(safe-area-inset-left, 0px)); }
-section { padding-top: 56px; scroll-margin-top: calc(var(--bar-h) - 24px); }
-#cover { padding-top: 48px; scroll-margin-top: calc(var(--bar-h) + 20px); }
+.wrap { max-width: var(--page); margin: 0 auto; padding: var(--sp-32) max(var(--sp-16), env(safe-area-inset-right, 0px)) var(--sp-96) max(var(--sp-16), env(safe-area-inset-left, 0px)); }
+section { padding-top: var(--sp-64); scroll-margin-top: calc(var(--bar-h) - 24px); }
+#cover { padding-top: var(--sp-48); scroll-margin-top: calc(var(--bar-h) + 20px); }
 .layout { max-width: 40rem; margin: 0 auto; }
 @media (min-width: 1024px) {
   :root { --page: calc(42rem + 32px); }
   .layout { max-width: none; }
 }
 @media (max-width: 599px) {
-  .wrap { padding-top: 20px; }
-  .form-card { padding: 16px; }
-  .sg-item { padding-inline: 4px; }
-  section { padding-top: 36px; }
+  .wrap { padding-top: var(--sp-20); }
+  .form-card { padding: var(--sp-16); }
+  .sg-item { padding-inline: var(--sp-4); }
+  section { padding-top: var(--sp-40); }
   .side h1 { font-size: var(--fs-xl); }
 }
-@media (max-width: 359px) {
-  .sg-item { font-size: var(--fs-sm); }
-  h2 { font-size: var(--fs-xl); }
-}
-.eyebrow { font-size: var(--fs-xs); letter-spacing: .16em; color: var(--copper); margin-bottom: 8px; }
+@media (max-width: 420px) { .sg-item { font-size: var(--fs-sm); } }
+.eyebrow { font-size: var(--fs-xs); letter-spacing: .16em; color: var(--copper); margin-bottom: var(--sp-8); }
 h1 { font-size: clamp(1.6rem, 5vw, 2.1rem); }
-h2 { font-size: var(--fs-2xl); margin-bottom: 18px; }
+h2 { font-size: var(--fs-2xl); margin-bottom: var(--sp-20); }
 h3 { font-size: var(--fs-lg); }
 /* 标题层级（2026-11-19，全站读的内容共用，改字号、颜色只改这里；各页的文件里只留间距）。
    原来每一页各定一套：小标题有的和正文同字号同墨色只靠加粗，宋体又常常没有真粗体，读的时候分不出来。

@@ -226,7 +226,7 @@ function ChartWords({ data, rep }) {
   const [denied, setDenied] = useState(false);
   useEffect(() => {
     let stop = false;
-    chartKeyInBrowser(chartOf(data, rep)).then((k) => { if (!stop) setKey(k); });
+    chartKeyOf(chartOf(data, rep)).then((k) => { if (!stop) setKey(k); });
     return () => { stop = true; };
   }, [rep]);
   const on = !!(key && covers(ownRead(), key, "plate"));

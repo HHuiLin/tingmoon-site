@@ -30,10 +30,10 @@ for (const stmt of readdirSync(join(root, "migrations")).filter((f) => f.endsWit
   await DB.prepare(stmt).run();
 }
 
-// 默认和以前一样：不要登录，完整版可以直接预览。ACCOUNT=1 时走真实的登录和额度流程：验证码打印在这个窗口里，页面上有“模拟付款”
+// 默认和以前一样：不要登录，完整版可以直接预览。ACCOUNT=1 时走真实的登录和付款流程：验证码打印在这个窗口里，付款后用 admin.html 开通
 const ACCOUNT = process.env.ACCOUNT === "1";
 const ENV = ACCOUNT
-  ? { DB, ACCOUNT_OPEN: "1", MAIL_DEV: "1", PAY_DEV: "1", ADMIN_TOKEN: process.env.ADMIN_TOKEN || "", ALIPAY_QR: process.env.ALIPAY_QR || "", SUPPORT_WECHAT: process.env.SUPPORT_WECHAT || "", SUPPORT_EMAIL: process.env.SUPPORT_EMAIL || "" }
+  ? { DB, ACCOUNT_OPEN: "1", MAIL_DEV: "1", ADMIN_TOKEN: process.env.ADMIN_TOKEN || "", ALIPAY_QR: process.env.ALIPAY_QR || "", SUPPORT_WECHAT: process.env.SUPPORT_WECHAT || "", SUPPORT_EMAIL: process.env.SUPPORT_EMAIL || "" }
   : { DB, PAID_PREVIEW: "1", ADMIN_TOKEN: process.env.ADMIN_TOKEN || "local-dev" };
 
 createServer(async (req, res) => {

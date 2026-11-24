@@ -1,4 +1,4 @@
-// 站在攻击者的角度测：刷验证码、猜密码、越权、抓付费内容、灌假反馈、伪造付款。再从头到尾走一遍真实用户的付款流程。
+// 站在攻击者的角度测：刷验证码、猜密码、越权、抓付费内容、灌假反馈、伪造付款。完整的付款流程在 test-sku-pay.mjs。
 // 邮件服务是假的（拦下发往 Resend 的请求），不会真发信。用法：node tools/test-security.mjs
 import { ok, log, done, testDb, root, CHART } from "./test-kit.mjs";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
@@ -23,7 +23,7 @@ globalThis.fetch = async (url, init) => {
   return realFetch(url, init);
 };
 console.error = () => {};
-const env = { DB, ACCOUNT_OPEN: "1", LEGACY_PACKS: "1", RESEND_API_KEY: "test-key", MAIL_FROM: "白话命书 <noreply@mail.linyii.xin>", ADMIN_TOKEN: "test-admin-token", NOTIFY_EMAIL: "owner@example.test", ALIPAY_QR: "share/alipay-qr.png", DAILY_MAIL_MAX: "100000" };
+const env = { DB, ACCOUNT_OPEN: "1", RESEND_API_KEY: "test-key", MAIL_FROM: "白话命书 <noreply@mail.linyii.xin>", ADMIN_TOKEN: "test-admin-token", NOTIFY_EMAIL: "owner@example.test", ALIPAY_QR: "share/alipay-qr.png", DAILY_MAIL_MAX: "100000" };
 
 const BASE = "https://bazi.linyii.xin";
 const send = (fn, path, params, { body, cookie, ip, origin, auth, type = "application/json", raw, e = env } = {}) => {
@@ -43,65 +43,40 @@ const read = async (module, extra, o = {}) => {
 let seq = 0;
 const ipOf = () => `10.0.${Math.floor(++seq / 200)}.${seq % 200}`; // 每次一个新 IP，不让限流影响别的测试
 const codeOf = (mail) => { const m = [...sent].reverse().find((x) => x.to === mail); return m && (m.subject.match(/\d{6}/) || [])[0]; };
-const signup = async (mail, invite) => {
+const signup = async (mail) => {
   const ip = ipOf(); await hit("send-code", { email: mail, purpose: "register" }, { ip });
-  return hit("register", { email: mail, code: codeOf(mail), password: "good-password-1", agree: true, invite }, { ip });
+  return hit("register", { email: mail, code: codeOf(mail), password: "good-password-1", agree: true }, { ip });
 };
 
-log("\n== 一、真实用户从头到尾：邀请 → 注册 → 下单 → 付款 → 开通 → 解锁 ==");
+log("\n== 一、注册，以及旧的次数、积分、邀请接口已经删掉 ==");
 const host = await signup("host@example.test");
 ok("注册成功，登录状态写在 HttpOnly + Secure 的 cookie 里", host.status === 200 && /HttpOnly/.test(host.setCookie) && /Secure/.test(host.setCookie) && /SameSite=Lax/.test(host.setCookie));
 ok("账号接口不许缓存", (await hit("me", undefined, { cookie: host.cookie })).store === "no-store");
-const code = (await hit("me", undefined, { cookie: host.cookie })).json.user.invite.code;
-const buyer = await signup("buyer@example.test", code);
-ok("朋友走邀请链接注册，算 1 位", (await hit("me", undefined, { cookie: host.cookie })).json.user.invite.total === 1);
+const buyer = await signup("buyer@example.test");
 ok("下单页拿得到收款码", (await hit("me", undefined, { cookie: buyer.cookie })).json.payQr === "share/alipay-qr.png");
-ok("没解锁拿不到完整版，回复里没有正文", (await read("themes", { spend: true }, { cookie: buyer.cookie })).json.content === undefined);
-const order = (await hit("order", { pack: "one" }, { cookie: buyer.cookie })).json.order;
-ok("下单得到 ¥9.9 的订单", order?.fen === 990 && /^TM/.test(order.id));
-ok("这时额度还是 0", (await hit("me", undefined, { cookie: buyer.cookie })).json.user.credits === 0);
-sent.length = 0;
-ok("点我已付款成功", (await hit("order-paid", { orderId: order.id }, { cookie: buyer.cookie })).status === 200);
-ok("通知发给了你，带订单号和金额", sent.length === 1 && sent[0].to === "owner@example.test" && sent[0].text.includes(order.id) && sent[0].subject.includes("9.9"));
-await hit("order-paid", { orderId: order.id }, { cookie: buyer.cookie });
-ok("连点不会重复发通知", sent.length === 1);
-ok("点我已付款不会加额度", (await hit("me", undefined, { cookie: buyer.cookie })).json.user.credits === 0);
-ok("开通页按订单号查得到，显示说付好了", !!(await hit("admin-order", { orderId: order.id }, { auth: env.ADMIN_TOKEN })).json.order?.claimedAt);
-ok("开通成功，到账 1 次", (await hit("grant", { orderId: order.id }, { auth: env.ADMIN_TOKEN })).json.granted === true && (await hit("me", undefined, { cookie: buyer.cookie })).json.user.credits === 1);
-const full = await read("themes", { spend: true }, { cookie: buyer.cookie });
-ok("解锁后看到完整版，额度变 0", full.status === 200 && !!full.json.content.today && (await hit("me", undefined, { cookie: buyer.cookie })).json.user.credits === 0);
-ok("再看不扣费", (await read("themes", { spend: true }, { cookie: buyer.cookie })).status === 200);
-ok("退出后看不了", (await hit("logout", {}, { cookie: buyer.cookie })).status === 200 && (await read("themes", {}, { cookie: buyer.cookie })).json.need === "login");
+ok("登录了也拿不到没开通的完整版，回复里没有正文", (await read("themes", { spend: true }, { cookie: buyer.cookie })).json.content === undefined);
+for (const action of ["order", "order-paid", "order-cancel", "invite-redeem", "dev-pay"]) ok(`旧接口 ${action} 已经没有`, (await hit(action, { pack: "one", orderId: "TM000000000" }, { cookie: buyer.cookie })).status === 404);
 const back = await hit("login", { email: "buyer@example.test", password: "good-password-1" }, { ip: ipOf() });
-ok("换设备登录，同一张命盘直接能看", (await read("themes", {}, { cookie: back.cookie })).status === 200);
 
 log("\n== 二、付款作弊 ==");
-const cheat = await signup("cheat@example.test");
-const co = (await hit("order", { pack: "five" }, { cookie: cheat.cookie })).json.order;
-ok("不付钱点我已付款，拿不到额度", (await hit("order-paid", { orderId: co.id }, { cookie: cheat.cookie })).status === 200 && (await hit("me", undefined, { cookie: cheat.cookie })).json.user.credits === 0);
-ok("普通用户调用开通接口被拒", (await hit("grant", { orderId: co.id }, { cookie: cheat.cookie })).status === 403);
+const H = "5c".repeat(16);
+const order = (await hit("sku-order", { sku: "yearMember", holder: H }, { ip: ipOf() })).json.order;
+ok("不登录下单得到订单号", /^TM/.test(order?.id || ""));
+ok("普通用户调用开通接口被拒", (await hit("grant", { orderId: order.id }, { cookie: back.cookie })).status === 403);
 for (const t of ["", "x", "undefined", "null", "test", env.ADMIN_TOKEN + "x", env.ADMIN_TOKEN.slice(0, -1)]) {
-  if ((await hit("grant", { orderId: co.id }, { auth: t })).status !== 403) ok(`假口令“${t}”居然通过`, false);
+  if ((await hit("grant", { orderId: order.id }, { auth: t })).status !== 403) ok(`假口令“${t}”居然通过`, false);
 }
-ok("各种假口令都开通不了", (await hit("me", undefined, { cookie: cheat.cookie })).json.user.credits === 0);
-ok("线上环境模拟付款接口不存在", (await hit("dev-pay", { orderId: co.id }, { cookie: cheat.cookie })).status === 404);
-ok("不能替别人的单点已付款", (await hit("order-paid", { orderId: co.id }, { cookie: back.cookie })).status === 404);
-ok("不能自己写金额：只认套餐", (await hit("order", { pack: "one", fen: 1, credits: 999 }, { cookie: cheat.cookie })).json.order?.credits === 1);
-ok("__proto__ 不算套餐", (await hit("order", { pack: "__proto__" }, { cookie: cheat.cookie })).status === 400);
-ok("没设口令时不能用空口令开通", (await hit("grant", { orderId: co.id }, { auth: "", e: { ...env, ADMIN_TOKEN: "" } })).status === 403);
-await hit("grant", { orderId: co.id }, { auth: env.ADMIN_TOKEN });
-const racers = await Promise.all(Array.from({ length: 8 }, (_, i) => read("themes", { ...chartN(i + 1), spend: true }, { cookie: cheat.cookie })));
-const me5 = (await hit("me", undefined, { cookie: cheat.cookie })).json.user;
-ok("5 次额度同时解锁 8 张，只成功 5 张，额度不会变负", racers.filter((r) => r.status === 200).length === 5 && me5.credits === 0 && me5.unlocks.length === 5);
-const twice = await Promise.all(Array.from({ length: 6 }, () => hit("grant", { orderId: co.id }, { auth: env.ADMIN_TOKEN })));
-ok("同一张单重复开通，一次都不加", twice.every((r) => r.json.granted === false) && (await hit("me", undefined, { cookie: cheat.cookie })).json.user.credits === 0);
+ok("各种假口令都开通不了", !(await hit("sku-mine", { holder: H }, { ip: ipOf() })).json.mine?.memberUntil);
+ok("没设口令时不能用空口令开通", (await hit("grant", { orderId: order.id }, { auth: "", e: { ...env, ADMIN_TOKEN: "" } })).status === 403);
+ok("不能自己写金额：只认价目", (await hit("sku-order", { sku: "yearMember", holder: "5d".repeat(16), fen: 1 }, { ip: ipOf() })).json.order?.fen === 29800);
+ok("__proto__ 不算项目", (await hit("sku-order", { sku: "__proto__", holder: "5e".repeat(16) }, { ip: ipOf() })).status === 400);
 
 log("\n== 三、抓取付费内容 ==");
-ok("没登录抓不到完整版", (await read("themes", {})).json.need === "login");
+ok("没开通抓不到完整版", (await read("themes", {})).json.need === "sku");
 // 没登录只给遮挡开头：test-sku-pay.mjs 的“没付款只给遮挡开头”查得更细，这里不重复
 ok("选难事的接口已经没有", (await read("scene", { scene: "work" })).status === 404);
 const owner = await signup("owner2@example.test");
-ok("别人解锁的命盘，你看不了", (await read("themes", {}, { cookie: owner.cookie })).json.need === "spend");
+ok("别的设备开通的命盘，登录了也看不了", (await read("themes", {}, { cookie: owner.cookie })).json.need === "sku");
 const ipRun = [];
 for (let i = 0; i < 125; i++) ipRun.push((await read("themes", {}, { ip: "9.9.9.9" })).status);
 ok("同一来源猛抓会被限流", ipRun.at(-1) === 429 && ipRun[0] === 402);
@@ -136,10 +111,10 @@ log("\n== 五、注入和跨站 ==");
 ok("邮箱里带 HTML 被拒", (await hit("send-code", { email: "<script>alert(1)</script>@x.test", purpose: "register" }, { ip: ipOf() })).status === 400);
 ok("邮箱里带引号被拒", (await hit("send-code", { email: "a'--@x.test", purpose: "register" }, { ip: ipOf() })).status === 400);
 ok("登录时 SQL 注入无效", (await hit("login", { email: "' OR 1=1 --@x.test", password: "' OR '1'='1" }, { ip: ipOf() })).status !== 200);
-ok("订单号 SQL 注入无效，表还在", (await hit("admin-order", { orderId: "TM' OR 1=1 --" }, { auth: env.ADMIN_TOKEN })).json.order === null && !!(await DB.prepare("SELECT COUNT(*) AS n FROM orders").first()));
+ok("订单号 SQL 注入无效，表还在", (await hit("admin-order", { orderId: "TM' OR 1=1 --" }, { auth: env.ADMIN_TOKEN })).json.order === null && !!(await DB.prepare("SELECT COUNT(*) AS n FROM sku_orders").first()));
 ok("别的网站的页面发请求被拒", (await hit("login", { email: "buyer@example.test", password: "good-password-1" }, { origin: "https://evil.example", ip: ipOf() })).status === 403);
-ok("别的网站不能替人下单", (await hit("order", { pack: "one" }, { cookie: back.cookie, origin: "https://linyii.xin.evil.example" })).status === 403);
-ok("自己网站的页面正常", (await hit("order", { pack: "one" }, { cookie: back.cookie, origin: BASE })).status === 200);
+ok("别的网站不能替人下单", (await hit("sku-order", { sku: "yearMember", holder: "5f".repeat(16) }, { origin: "https://linyii.xin.evil.example", ip: ipOf() })).status === 403);
+ok("自己网站的页面正常", (await hit("sku-order", { sku: "yearMember", holder: "5f".repeat(16) }, { origin: BASE, ip: ipOf() })).status === 200);
 ok("不是 JSON 的提交被拒（挡表单跨站）", (await send(onRequest, "/api/account/login", { action: "login" }, { type: "application/x-www-form-urlencoded", raw: "email=a" })).status === 415);
 ok("超长内容被拒", (await send(onRequest, "/api/account/login", { action: "login" }, { raw: JSON.stringify({ email: "a".repeat(5000) }) })).status === 413);
 ok("坏 JSON 不会崩", (await send(onRequest, "/api/account/login", { action: "login" }, { raw: "{bad" })).status === 400);
@@ -200,11 +175,6 @@ const taken = fbRuns.filter((s) => s === 204).length;
 ok("同一来源猛灌会被限流：收下 60 条，之后都拒", taken === 60 && fbRuns.slice(60).every((s) => s === 429));
 const added = (await DB.prepare("SELECT COUNT(*) AS n FROM feedback").first()).n - before;
 ok("进库的只有合规选项，没有任何自由文本", added === 1 + taken && !JSON.stringify((await DB.prepare("SELECT answer, part, reasons FROM feedback").all()).results).includes("忽略"));
-const farm = await signup("farm@example.test");
-const farmCode = (await hit("me", undefined, { cookie: farm.cookie })).json.user.invite.code;
-await signup("x@gmail.com", farmCode); await signup("x+1@gmail.com", farmCode); await signup("x.@gmail.com", farmCode);
-ok("同一邮箱变着花样刷邀请，只算 1 位", (await hit("me", undefined, { cookie: farm.cookie })).json.user.invite.total === 1);
-ok("邀请不够不能换额度", (await hit("invite-redeem", {}, { cookie: farm.cookie })).status === 409);
 
 log("\n== 七、绕过 ESA 直连 ==");
 const secretEnv = { ...env, ORIGIN_SECRET: "edge-secret-for-test" };

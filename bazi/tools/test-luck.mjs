@@ -101,7 +101,7 @@ test("四柱互相看和大运看命盘，用的是同一份规则（天干合�
 });
 
 // ---- 发给服务器的命盘：真实起运日期要一路带过去，旧版本没带也要能用 ----
-import { checkChart } from "../functions/api/content/[module].js";
+import { checkChart } from "../server/chart-check.js";
 import { resultOfChart, repOfChart } from "../engine/pair.js";
 
 const chartOf = (dayun) => ({

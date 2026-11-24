@@ -43,7 +43,7 @@ sample.ok = sampleOk;
 // 性格卡上的日柱第一句：60 条都能取到，只给第一句，没审定时不给
 const dayLineOf = (gz) => MODULES.dayLine.build(null, "男", { pillars: { day: { gan: gz[0], zhi: gz[1] } } });
 const dayEntries = LAYERS.rizhu.entries;
-ok("日柱第一句免费，不用登录", MODULES.dayLine.open === true && MODULES.dayLine.free === true && !MODULES.dayLine.cost && !MODULES.dayLine.forSkus);
+ok("日柱第一句免费，不用开通", MODULES.dayLine.open === true && !MODULES.dayLine.forSkus);
 ok("60 条日柱都只给第一句", dayEntries.length === 60 && dayEntries.every((e) => {
   const gz = e.id.slice("rizhu.".length);
   const { first } = dayLineOf(gz);
@@ -419,7 +419,7 @@ ok("全部大运的字数已含完整命盘", bookSize.book > 0 && bookSize.book
   const year = Array.from({ length: 365 }, (_, i) => todayOf(rep, { preview: true, now: Date.UTC(2027, 0, 1, 4) + i * 86400000 }));
   ok("一年内每天的正文都不重样，没有问题那一句", new Set(year.map((t) => t.note)).size === 365 && year.every((t) => !("ask" in t)));
   ok("每天都有节气，书都在书单里", year.every((t) => t.term && BOOKS[t.book.id] === t.book.name));
-  ok("前 7 天用的开放模块已登记，不走付费", MODULES.todayOpen.open && MODULES.todayOpen.free && MODULES.todayOpen.trial && !MODULES.todayOpen.forSkus);
+  ok("前 7 天用的开放模块已登记，不走付费", MODULES.todayOpen.open && MODULES.todayOpen.trial && !MODULES.todayOpen.forSkus);
 }
 
 await done(mf);

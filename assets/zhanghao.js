@@ -5,9 +5,8 @@
    window.TmId
      .state            { ready, open, user, ... }   open 为 false 表示账号还没对外开放，这时什么都不显示
      .login(reason)    弹出登录/注册（已登录则不弹）；reason 是一句“为什么要登录”
-     .panel()          弹出“我的账号”（额度、邀请、改密码、改邮箱、条款、退出）
+     .panel()          弹出“我的账号”（消息、改密码、改邮箱、条款、退出）
      .refresh()        重新读一次账号状态
-     .onBuy            函数。设了以后，“买额度”按钮调它；没设就跳去八字站的买额度
    window 上会发 “tm-id” 事件：detail.type 是 ready / login / logout / update
 
    服务器在哪：八字站（bazi.linyii.xin）就是同源；本机主站去连本机 8794 的 bazi-account；其余都连 id.linyii.xin。
@@ -87,10 +86,6 @@
     btn.replaceChildren(user ? "我的" : "登录", ...(n > 0 ? [badge(n)] : []));
     btn.setAttribute("aria-label", user ? (n > 0 ? `我的账号，${n} 条新消息` : "我的账号") : "登录");
   };
-
-  const YQ = "bazi-invite";
-  const yqSaved = () => { try { return localStorage.getItem(YQ); } catch { return null; } };
-  const yqClear = () => { try { localStorage.removeItem(YQ); } catch {} };
 
   let noticeAt = 0;
   async function loadNotice(force) {
@@ -241,12 +236,11 @@
             const body = { email: email.value.trim(), password: pass.value };
             if (mode !== "login") body.code = code.value.trim();
             if (mode === "login") body.remember = remember.checked;
-            if (mode === "register") { body.agree = true; body.invite = yqSaved(); }
-            const res = await call(mode, body);
-            if (mode === "register") yqClear();
+            if (mode === "register") body.agree = true;
+            await call(mode, body);
             await refresh("login");
             ctx.close();
-            toast(mode === "register" ? (res.gift ? "注册好了，已送你 1 次八字额度" : "注册好了") : mode === "reset" ? "密码改好了" : "登录好了");
+            toast(mode === "register" ? "注册好了" : mode === "reset" ? "密码改好了" : "登录好了");
           });
         });
         return form;
@@ -258,7 +252,6 @@
         ctx.set(
           el("h2", {}, TITLE[mode]),
           reason && mode === "login" ? el("p", { class: "zh-cap" }, reason) : null,
-          mode === "register" && state.welcomeGift ? el("p", { class: "zh-gift" }, "新账号送 1 次八字额度，注册后马上能用。") : null,
           seg, draw());
         ctx.focus();
       };
@@ -315,46 +308,11 @@
   }
 
   // ---- 我的账号 ----
-  const yuan = (n) => String(n);
   function panel() {
     if (!state.user) return login();
     show((ctx) => {
-      const u = state.user, mem = u.member || {}, v = u.invite;
-      const link = (code) => `${BAZI}/` + (code ? `?yq=${code}` : "");
+      const u = state.user;
       const sec = (title, ...kids) => el("section", { class: "zh-sec" }, el("h3", {}, title), ...kids);
-
-      // 额度
-      const buy = () => { if (typeof TmId.onBuy === "function") { ctx.close(); TmId.onBuy(); } else location.href = BAZI + "/?mai=1"; };
-      const bal = sec("额度",
-        el("div", { class: "zh-bal" },
-          el("span", {}, "八字", el("b", {}, yuan(u.credits), el("em", {}, "次"))),
-          mem.active ? el("span", {}, "会员积分", el("b", {}, yuan(mem.active.pointsLeft))) : null,
-          u.pairCredits ? el("span", {}, "合盘", el("b", {}, yuan(u.pairCredits), el("em", {}, "段"))) : null),
-        el("div", { class: "zh-acts", style: "margin-top:12px" }, el("button", { class: "zh-b", type: "button", onclick: buy }, "买额度 / 开会员")),
-        u.pending ? el("p", { class: "zh-cap" }, "有一张没付完的订单，到“买额度”里继续。") : null);
-
-      // 邀请
-      let invite = null;
-      if (v) {
-        const have = Math.min(v.left, v.need), full = v.monthUsed >= v.monthMax;
-        const tip = el("p", { class: "zh-ok", role: "status", style: "margin-top:8px", hidden: true });
-        const say2 = (t) => { tip.textContent = t; tip.hidden = !t; };
-        const acts = el("div", { class: "zh-acts" });
-        if (v.canRedeem) acts.append(el("button", { class: "zh-b main", style: "width:auto", type: "button", onclick: async (e) => {
-          e.currentTarget.disabled = true;
-          try { await call("invite-redeem", {}); await refresh(); say2("换好了，额度加了 1 次"); panel(); } catch (er) { say2(er.message); e.currentTarget.disabled = false; }
-        } }, "换 1 次额度"));
-        acts.append(el("button", { class: "zh-b", type: "button", onclick: async () => {
-          try { await navigator.clipboard.writeText(`我在看白话命书，用大白话讲八字，有点准。你也来看看：${link(v.code)}`); say2("已复制，发给朋友就行"); }
-          catch { say2("没复制成功，手动选中上面的链接吧"); }
-        } }, "复制邀请"));
-        invite = sec("邀请朋友",
-          el("div", { class: "zh-prog", role: "img", "aria-label": `已有 ${have} 位，满 ${v.need} 位可换 1 次` },
-            ...Array.from({ length: v.need }, (_, i) => el("i", { class: i < have ? "on" : "" })),
-            el("span", {}, v.canRedeem ? "可以换 1 次额度了" : full ? "本月换满了，下月继续" : `再邀请 ${v.need - have} 位，换 1 次额度`)),
-          el("p", { class: "zh-link" }, link(v.code)), acts, tip,
-          el("p", { class: "zh-cap" }, `朋友用你的链接注册并验证邮箱才算，同一个邮箱只算一次。已邀请 ${v.total} 位，本月已换 ${v.monthUsed}/${v.monthMax} 次，没换完的人数留到下月。`));
-      }
 
       // 账号设置：改密码、改邮箱
       const item = (title, sub, body) => {
@@ -407,7 +365,7 @@
         el("a", { href: LEGAL, target: "_blank", rel: "noopener" }, "服务条款"),
         el("a", { href: LEGAL + "#privacy", target: "_blank", rel: "noopener" }, "隐私说明"),
         el("a", { href: LEGAL + "#refund", target: "_blank", rel: "noopener" }, "退款规则")),
-        el("p", { class: "zh-cap" }, "排盘只在你的浏览器里算，出生信息不会上传；服务器只记邮箱、额度和你解锁过的命盘。"));
+        el("p", { class: "zh-cap" }, "排盘只在你的浏览器里算，出生信息不会上传。"));
 
       const out = el("button", { class: "zh-b soft", type: "button", onclick: async (e) => {
         e.currentTarget.disabled = true;
@@ -417,12 +375,12 @@
 
       const msg = el("button", { class: "zh-msg", type: "button", onclick: () => center() }, el("span", {}, "消息"),
         state.notice > 0 ? badge(state.notice) : el("em", {}, "没有新的"));
-      ctx.set(el("h2", {}, "我的账号"), el("p", { class: "zh-cap zh-who" }, u.email), msg, bal, invite, settings, legal,
+      ctx.set(el("h2", {}, "我的账号"), el("p", { class: "zh-cap zh-who" }, u.email), msg, settings, legal,
         el("div", { class: "zh-foot" }, el("span", { class: "zh-cap", style: "margin:0" }, "临听月 · 全站通用的账号"), out));
     }, { wide: true, label: "我的账号" });
   }
 
-  const TmId = { base: BASE, state, center, login, panel, refresh, onBuy: null, on: (f) => (subs.add(f), () => subs.delete(f)) };
+  const TmId = { base: BASE, state, center, login, panel, refresh, on: (f) => (subs.add(f), () => subs.delete(f)) };
   window.TmId = TmId;
 
   // ---- 导航里的按钮 ----

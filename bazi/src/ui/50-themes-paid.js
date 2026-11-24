@@ -101,41 +101,28 @@ function PaidBook({ data, paid }) {
 
 // 完整版（付费）：放在“缓一缓”后面，先给安慰，再给细讲
 // 向服务器要内容。出错时抛出给人看的提示
-async function fetchContent(module, body, what) {
-  // 断网时 fetch 抛出的是英文的 “Failed to fetch”，换成一句人话
-  const res = await fetch("/api/content/" + module, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
-    .catch(() => { throw new Error(`${what}没有加载出来，网络不太好，过一会儿再试`); });
-  // 只放静态文件的服务器（比如 python -m http.server）没有这个接口，会回 404 / 501
-  if ([404, 405, 501].includes(res.status)) throw new Error(`这个本机预览生成不了${what}。换成带付费预览的本机服务器再打开`);
-  if (!res.ok) {
-    const j = await res.json().catch(() => ({}));
-    throw Object.assign(new Error(j.error || `${what}没有加载出来。刷新页面再试一次`), { need: j.need });
-  }
-  return (await res.json()).content;
-}
+const fetchContent = (module, body, what) => api("content/" + module, body, { what }).then((j) => j.content);
 
 // 完整版的内容放在 Report 里：页面上的“今天”和完整版共用这一次请求
 function usePaid(data, rep) {
-  const acct = useContext(AcctCtx);
   const [full, setFull] = useState(null);
   const [state, setState] = useState("idle"); // idle / loading / 出错时的提示文字
   const loadGen = useRef(0);
   const resynced = useRef(null);
-  // spend：客户点了“解锁”才是 true，服务器这时才扣额度；打开页面自动读已解锁的那张不扣
   // 再排一次先留着上一句。清掉的话，同一张盘不会重新取，遮挡会闪成假横线。
-  const load = async (spend = false) => {
+  const load = async () => {
     const gen = ++loadGen.current;
     setState("loading");
     let sent = null;
     try {
       const chart = chartOf(data, rep);
-      const body = { ...chart, spend };
+      const body = { ...chart };
       sent = body;
       const local = location.hostname === "localhost" || location.hostname === "127.0.0.1";
       // 本机带上设备凭证：走真实付款流程的本机服务器（ACCOUNT=1）靠它认出开通过的订单，付费预览的服务器不看它
       if (local) body.holder = payHolder();
       else {
-        const key = await chartKeyInBrowser(chart);
+        const key = await chartKeyOf(chart);
         const open = ["today", "year", "themes", "decade", "book"].some((id) => covers(ownRead(), key, id));
         if (open) body.holder = payHolder();
         else body.peek = true;
@@ -146,33 +133,20 @@ function usePaid(data, rep) {
       setFull(content);
       publishPeek("chart", content);
       setState("idle");
-      if (spend) acct.refresh();
     } catch (e) {
       if (gen !== loadGen.current) return;
       // 本机记着开通了，服务器说没有（订单被撤回、会员到期）：向服务器再对一次，页面回到没开通的样子。每张盘只对一次，免得来回请求
-      if (sent?.holder && !sent.peek && ["login", "sku", "spend"].includes(e.need) && resynced.current !== data) { resynced.current = data; syncOwn(); }
-      if (e.need === "login") { setState("idle"); return; }
-      if (e.need === "credits") { setState("idle"); acct.refresh(); acct.openCredits(); return; }
+      if (sent?.holder && !sent.peek && e.need === "sku" && resynced.current !== data) { resynced.current = data; syncOwn(); }
       setState(e.message || "完整版没有加载出来。刷新页面再试一次");
     }
   };
-  // 这张命盘解锁过：打开就显示，换设备登录也一样。解锁时已经告诉过客户会把命盘发到服务器
-  const unlocks = acct.user?.unlocks;
-  useEffect(() => {
-    if (!unlocks?.length || data.sample || !crypto.subtle) return;
-    let stale = false;
-    chartKeyInBrowser(chartOf(data, rep)).then((key) => {
-      if (!stale && unlocks.some((u) => u.chartKey === key && u.module === "themes")) load();
-    });
-    return () => { stale = true; };
-  }, [rep, unlocks?.length]);
   const tick = useOwnTick();
   const [chartKey, setChartKey] = useState(null);
   const chart = chartOf(data, rep);
   useEffect(() => { paidReg = { chart, load, rep }; return () => { if (paidReg?.load === load) paidReg = null; }; }, [rep]);
-  useEffect(() => { let stale = false; chartKeyInBrowser(chart).then((k) => { if (!stale) setChartKey(k); }); return () => { stale = true; }; }, [rep]);
+  useEffect(() => { let stale = false; chartKeyOf(chart).then((k) => { if (!stale) setChartKey(k); }); return () => { stale = true; }; }, [rep]);
   const owned = (id) => covers(ownRead(), chartKey, id);
-  useEffect(() => { load(false); }, [rep, tick]);
+  useEffect(() => { load(); }, [rep, tick]);
   return { full, state, load, owned };
 }
 
