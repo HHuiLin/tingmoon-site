@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 // [名字, 时限（秒）]。单个文件现在都在 15 秒内，时限留足余量，只为卡死时能停下来
-const TESTS = [["ui-build", 30], ["content", 60], ["sku-pay", 60], ["redeem", 60], ["luck", 60], ["pair", 60], ["feedback", 60], ["member", 60], ["pair-invite", 60], ["shelf", 60], ["security", 90], ["account", 90], ["page", 90]];
+const TESTS = [["ui-build", 30], ["content", 60], ["sku-pay", 60], ["redeem", 60], ["luck", 60], ["pair", 60], ["feedback", 60], ["pair-invite", 60], ["shelf", 60], ["security", 90], ["account", 90], ["page", 90]];
 const want = process.argv.slice(2);
 const todo = want.length ? TESTS.filter(([n]) => want.includes(n)) : TESTS;
 if (want.length && todo.length !== want.length) {

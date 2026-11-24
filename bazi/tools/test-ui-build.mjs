@@ -36,7 +36,9 @@ const ui = readdirSync(join(root, "src/ui")).filter((f) => f.endsWith(".js")).ma
 ok("开通记录没变时不通知，不重复取正文", /if \(text === ownLast\) return;/.test(buy));
 ok("弹窗有名字", /label="定价和付款"/.test(shan) && /<dialog [^>]*aria-label=\$\{label\}/.test(readFileSync(join(root, "src/ui/03-controls.js"), "utf8")));
 ok("顶栏的站名是一级标题", /className="brand" role="heading" aria-level="1"/.test(app));
-ok("大运每段的标题读得出年龄、干支和十神，能点开时也一样", /const label = `\$\{d\.ages/.test(summary) && (summary.slice(summary.indexOf("function DyStep("), summary.indexOf("function Stages(")).match(/aria-label=\$\{label\}/g) || []).length === 2);
+const controls = readFileSync(join(root, "src/ui/03-controls.js"), "utf8");
+const dyStep = summary.slice(summary.indexOf("function DyStep("), summary.indexOf("function Stages("));
+ok("大运每段的标题读得出年龄、干支和十神，能点开时也一样", /const label = `\$\{d\.ages/.test(summary) && /<\$\{Fold\} className="dy-fold"[^>]*label=\$\{label\}/.test(dyStep) && /<h3 aria-label=\$\{label\}>/.test(dyStep) && /aria-label=\$\{label\} aria-expanded/.test(controls));
 const themesUi = readFileSync(join(root, "src/ui/50-themes-paid.js"), "utf8");
 // 每段大运只出现一次：付费内容放进时间线里的那一段，全部大运不再在下面另列一组；大运流年页的“这步大运”只放合冲关系
 ok("每段大运在页面上只出现一次", /<\$\{DyStep\}/.test(summary) && /<\$\{StageBody\} s=\$\{stage\}/.test(summary) && !/full-stages|stages\.map/.test(themesUi)
@@ -44,7 +46,7 @@ ok("每段大运在页面上只出现一次", /<\$\{DyStep\}/.test(summary) && /
 ok("长的节收起来：四主题、这个月的四块用手风琴，今年只摊开这个月", /<\$\{Accordion\} first=\$\{THEMES\[0\]\.key\}/.test(themesUi) && /看全年 \$\{m\.list\.length\} 个月/.test(themesUi) && /<\$\{MonthBody\} rep=\$\{rep\} s=\$\{s\} fold \/>/.test(summary));
 ok("缓一缓排在十神后面、大运前面", /<\$\{Voices\}[^\n]*\n[^\n]*\n\s*<\$\{Comfort\}[^\n]*\n\s*<\$\{Stages\}/.test(app));
 ok("缓一缓不放购买按钮，不写说明句，热线在这一节里", !/BuyRow|pay-open/.test(themesUi.slice(themesUi.indexOf("function Comfort("))) && !/马上能做的小事|喜用神说法不一/.test(themesUi) && /cf-help">[^<]*热线 <a href="tel:12356">/.test(themesUi));
-ok("打印时收起来的段落全部展开", /\.sa-panel, \.dy-panel \{ height: auto !important/.test(css));
+ok("打印时收起来的段落全部展开", /\.fold-panel \{ height: auto !important/.test(css));
 ok("等正文时不在页面文字里放占位的话", !/>正在写</.test(ui) && /function Wait\(\)/.test(ui) && /\.wait \{/.test(css));
 ok("服务器不认本机的开通记录时，会重新核对", /resynced\.current = data; syncOwn\(\)/.test(ui));
 ok("没开通时今天排在性格卡后面，开通了在前面", /paid\.owned\("today"\) && html`<\$\{Today\}[^`]*`\}\s*<\$\{Cover\}[^\n]*\n\s*\$\{!paid\.owned\("today"\) && html`<\$\{Today\}/.test(readFileSync(join(root, "src/ui/40-report.js"), "utf8") + app));
@@ -61,9 +63,13 @@ ok("退出时清掉当面填的合盘记录", /filter\(\(x\) => !x\.ta\)/.test(r
 const terms = readFileSync(join(root, "src/ui/20-terms.js"), "utf8");
 const life = readFileSync(join(root, "src/ui/45-life-book.js"), "utf8");
 const rule = (sel) => (css.match(new RegExp("^" + sel.replace(/[.]/g, "\\.") + " \\{[^}]*\\}", "m")) || [""])[0];
-ok("折叠行和术语虚线不用朱色", !/copper/.test(rule(".acc-head")) && !/::after/.test(css.match(/\.acc-head[^{]*\{/g)?.join("") || "") && !/dashed var\(--copper\)/.test(rule(".term")));
-ok("折叠行整行能点，高度够手指点", /width: 100%/.test(rule(".acc-head")) && /min-height: 44px/.test(rule(".acc-head")));
-ok("折叠按钮和内容用 aria-controls 连起来", /aria-controls=\$\{id \+ "p"\}/.test(terms) && /role="region" aria-labelledby=\$\{id \+ "h"\}/.test(terms));
+// 2026-11-24：折叠全站只有 03-controls.js 的 Fold 一种（看依据、手风琴、大运每段），不再各写一套
+ok("折叠行和术语虚线不用朱色", rule(".acc .fold-head") && !/copper/.test(rule(".acc .fold-head")) && rule(".fold-head > .fold-chev") && !/copper/.test(rule(".fold-head > .fold-chev")) && !/dashed var\(--copper\)/.test(rule(".term")));
+ok("折叠行整行能点，高度够手指点", /width: 100%/.test(rule(".fold-head")) && /min-height: 44px/.test(rule(".acc .fold-head")));
+ok("折叠按钮和内容用 aria-controls 连起来", /aria-controls=\$\{id \+ "p"\}/.test(controls) && /role="region" aria-labelledby=\$\{id \+ "h"\}/.test(controls));
+ok("折叠只有 Fold 一种，看依据、手风琴、大运都用它", /<\$\{Fold\} className="acc basis"/.test(terms) && /<\$\{Fold\} key=\$\{item\.id\} className="sa-row"/.test(ui) && /<\$\{Fold\} className="dy-fold"/.test(summary)
+  && !/acc-head|sa-head|dy-head|basis-chev|sa-chev/.test(ui + css));
+ok("底部面板 Sheet 在组件文件里", /^function Sheet\(/m.test(controls) && !/^function Sheet\(/m.test(form));
 ok("主题和一生命书的依据合成一处，不在每节各挂一个", !/t\.basis && html`<\$\{Basis\}/.test(themesUi) && /<\$\{BasisAll\} parts=\$\{THEMES/.test(themesUi) && /if \(b\.basis\) return null/.test(life) && /<\$\{BasisAll\} parts=\$\{c\.sections/.test(life));
 ok("性格卡里不放一生命书的购买", !/SummaryLife/.test(summary + life));
 ok("测算页只在页尾问一次对得上", !/<\$\{Feedback\}/.test(summary) && /part="report"/.test(app) && !/<\$\{Feedback\}/.test(themesUi) && /<\$\{Feedback\}/.test(pair));
@@ -92,8 +98,52 @@ for (const m of scaled.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]*)\{([^{
 }
 if (outOfScale.length) console.log("  清单以外的值：\n  " + outOfScale.join("\n  "));
 ok("字号、圆角只用 sheji.css 里的几级", outOfScale.length === 0);
+// 2026-11-24：动效的时长和曲线只用 sheji.css 的 --dur-*、--ease-* 和 35-motion.js 算的 --spring-*（照 beUI）。
+// 一直转的（infinite，加载圈、骨架闪光）是进度，用 linear，不算；transition: none、0s 的延迟（visibility 跟着收）不算。
+const looseMotion = [];
+for (const m of scaled.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+  for (const d of m[2].matchAll(/(?<![-\w])(transition|animation)(-duration|-delay|-timing-function)?:\s*([^;]+?)\s*(?:!important)?\s*(?:;|$)/g)) {
+    const v = d[3];
+    if (v === "none" || /\binfinite\b/.test(v)) continue;
+    const bare = v.replace(/var\(--[\w-]+(?:,\s*var\(--[\w-]+\))?\)/g, "").replace(/calc\([^)]*\)/g, (c) => (/var\(--dur-/.test(c) ? "" : c));
+    if (/\d*\.?\d+m?s\b/.test(bare.replace(/(^|[\s,])0s\b/g, "")) || /cubic-bezier|linear\(|\bease(-in|-out|-in-out)?\b/.test(bare)) looseMotion.push(`${m[1].trim().split("\n").pop()} { ${d[1]}${d[2] || ""}: ${v} }`);
+  }
+}
+if (looseMotion.length) console.log("  写死的时长或曲线：\n  " + looseMotion.join("\n  "));
+ok("动效的时长和曲线只用 sheji.css 和弹簧变量", looseMotion.length === 0);
+// 35-motion.js 里是弹簧本身的参数（照 beUI），不算
+const uiNoSpring = readdirSync(join(root, "src/ui")).filter((f) => f.endsWith(".js") && f !== "35-motion.js").map((f) => readFileSync(join(root, "src/ui", f), "utf8")).join("\n");
+const animateCalls = uiNoSpring.replace(/\/\/[^\n]*/g, "").match(/\{ duration: \d+|easing: "(?!linear)[^"]*"/g) || [];
+ok("脚本里的 animate() 也读 sheji.css 的时长和曲线", animateCalls.length === 0);
+// 2026-11-24：间距、层级、屏宽也只用定好的几级。间距是 sheji.css 的 --sp-*（负的外边距是几何、1px 是细线，照写）；
+// 层级跨块的用 01-layout.css 的 --z-*，一块里面叠放写 0、1、2；屏宽只有 420、599/600、1024 三档（媒体查询里用不了变量），脚本里用 00-setup.js 的 MQ
+const looseSpace = [], looseZ = [];
+for (const m of scaled.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+  const sel = m[1].trim().split("\n").pop();
+  for (const d of m[2].matchAll(/(?<![-\w])((?:padding|margin)(?:-[a-z-]+)?|gap|row-gap|column-gap):\s*([^;]+?)\s*(?:!important)?\s*(?:;|$)/g)) {
+    if (/(?<![\w.-])(?!1px|0px)\d+px/.test(d[2])) looseSpace.push(`${sel} { ${d[1]}: ${d[2]} }`);
+  }
+  for (const d of m[2].matchAll(/(?<![-\w])z-index:\s*([^;]+?)\s*(?:;|$)/g)) if (!/^(-?[012]|var\(--z-[a-z-]+\))$/.test(d[1])) looseZ.push(`${sel} { z-index: ${d[1]} }`);
+}
+if (looseSpace.length) console.log("  写死的间距：\n  " + looseSpace.join("\n  "));
+ok("间距只用 sheji.css 的 --sp-*", looseSpace.length === 0);
+if (looseZ.length) console.log("  层级：\n  " + looseZ.join("\n  "));
+ok("跨块的层级只用 --z-*", looseZ.length === 0);
+const widths = [...scaled.matchAll(/@media[^{]*?\((?:max|min)-width:\s*(\d+)px\)/g)].map((x) => x[1]);
+ok("屏宽只分三档：420、599/600、1024", widths.length > 0 && widths.every((w) => ["420", "599", "600", "1024"].includes(w)));
+ok("脚本里的屏宽也用这三档", !/matchMedia\("\((?:max|min)-width|useMedia\("\((?:max|min)-width/.test(ui));
 // 2026-11-21：Ant Design 换成了 src/ui/03-controls.js 里自己的组件。页面不再加载它，vendor/ 里也没有它的文件
 const pageSrc = readFileSync(join(root, "try.html"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/<!--[\s\S]*?-->/g, "").replace(/\/\/[^\n]*/g, "");
 ok("页面不再加载 Ant Design", !/antd/i.test(pageSrc) && !readdirSync(join(root, "vendor")).some((f) => /antd/.test(f)));
 ok("付款弹窗里不再拿 --card 当圆角（--card 是卡片底色）", !/--card:\s*(max|calc|\d)/.test(css) && !/border-radius:[^;]*var\(--card\)/.test(css));
+// 2026-11-24：省市区表不打包进页面，第一次选出生地才下载；地址带内容指纹，和 engine/regions.js 对得上
+{
+  const { createHash } = await import("node:crypto");
+  const { REGIONS } = await import("../engine/regions.js");
+  const page = readFileSync(join(root, "try.html"), "utf8");
+  const hash = createHash("sha256").update(readFileSync(join(root, "engine/regions.js"))).digest("hex").slice(0, 10);
+  ok("省市区表不打包进页面，地址带内容指纹", !/M\["regions"\]/.test(page) && page.includes(`window.BaziRegionsAt = "engine/regions.js?v=${hash}"`));
+  const hz = REGIONS.find((p) => p.name === "浙江省").cities.find((c) => c.name === "杭州市").d.find((d) => d[0] === "西湖区");
+  ok("默认出生地写死的经度和省市区表一样", form.includes(`lon: ${hz[1]} })`));
+}
 process.exit(failed ? 1 : 0);

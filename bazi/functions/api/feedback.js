@@ -1,13 +1,11 @@
-import { withCode } from "../../server/error-codes.js";
 // POST /api/feedback：收下试算页每一节的“和你对得上吗”反馈，存进 D1（绑定名 DB）。
 // 只收固定的几个选项，别的一律拒绝；不存出生信息、不存 IP。
 // 部署在 Cloudflare Pages 上时自动生效（functions/ 目录就是 Pages Functions）。
 
 // themes 是“四个生活主题”的免费版，表里允许它要先跑 migrations/0003；
 // voices、comfort、combos、council、months 是后加的五节，要先跑 migrations/0004；pair（和一个人比一比）要先跑 0005
-import { originOk } from "../../server/origin.js";
-import { loggedIn } from "../../paid/entitlement.js";
-import { clientIp, overLimit } from "../../paid/account.js";
+import { clientIp, overLimit, signedIn } from "../../paid/account.js";
+import { reply as send, readJson } from "../../server/http.js";
 
 export const PARTS = ["summary", "stages", "year", "themes", "voices", "comfort", "combos", "council", "months", "pair", "sample"];
 export const ANSWERS = ["yes", "half", "no"];
@@ -18,9 +16,7 @@ const MAX_BODY = 1024;
 export const DAILY_MAX = 2000;
 const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-const reply = (status, error) => error
-  ? new Response(JSON.stringify(withCode(status, { error })), { status, headers: { "content-type": "application/json; charset=utf-8" } })
-  : new Response(null, { status });
+const reply = (status, error) => send(status, error ? { error } : null);
 
 // 返回出错原因；没问题返回 null
 export function check(b) {
@@ -38,18 +34,13 @@ export function check(b) {
 export async function onRequestPost({ request, env }) {
   // 原来这里拒收 *.pages.dev 来的请求（防刷规则只挂在 linyii.xin 上）。接 ESA（原来是 EdgeOne）后它是从 pages.dev 回源的，
   // 不能再拒；Cloudflare 上按人限流的规则也看不到真实用户了，防刷只剩下面的每日上限
-  if (!(request.headers.get("content-type") || "").startsWith("application/json")) return reply(415, "只收 JSON");
   // 别的网站的页面不能往这里提交
-  if (!originOk(request)) return reply(403, "来源不对");
-  if (Number(request.headers.get("content-length") || 0) > MAX_BODY) return reply(413, "内容太长");
-  const text = await request.text();
-  if (text.length > MAX_BODY) return reply(413, "内容太长");
-  let b;
-  try { b = JSON.parse(text); } catch { return reply(400, "格式不对"); }
+  const { body: b, err } = await readJson(request, { max: MAX_BODY, origin: true });
+  if (err) return err;
   const bad = check(b);
   if (bad) return reply(400, bad);
   // 反馈会影响以后怎么改内容，灌假数据等于投毒：开放登录后只收登录用户的，同一来源每小时也有上限。库里仍不记是谁
-  if (!(await loggedIn({ env, request })).ok) return reply(401, "先登录");
+  if (!(await signedIn(env, request))) return reply(401, "先登录");
   if (await overLimit(env, "feedback", clientIp(request), 60)) return reply(429, "操作太频繁，过一会儿再试");
 
   const now = new Date().toISOString();

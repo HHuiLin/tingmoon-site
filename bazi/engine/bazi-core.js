@@ -36,6 +36,15 @@ export const ZHI = "子丑寅卯辰巳午未申酉戌亥";
 export const GAN_WUXING = "木木火火土土金金水水";
 export const ZHI_WUXING = "水土木木土火火土金金土水";
 
+// 一张命盘的摘要：性别和四柱算出的一串字符，同一张命盘永远一样。订单、合盘的“这一对”都绑在它上面。
+// 页面和服务器都用这一个函数，两边不会算得不一样。不存生日原文；但四柱能大致对应到出生的两个小时，摘要要当敏感数据保管
+export async function chartKeyOf(chart) {
+  const p = chart.pillars;
+  const text = [chart.sex, ...["year", "month", "day", "hour"].map((k) => (p[k] ? p[k].gan + p[k].zhi : "--"))].join("|");
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 const DAY_US = 86400e6;
 const BJ_OFFSET_US = 8 * 3600e6;
 

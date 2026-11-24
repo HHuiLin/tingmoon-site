@@ -36,7 +36,6 @@
 .zh-card h2 { margin: 0; font: 500 21px/1.4 var(--serif, serif); letter-spacing: .16em; }
 .zh-card h3 { margin: 0 0 8px; font: 500 13px/1.5 var(--sans, system-ui); letter-spacing: .2em; color: var(--zh-mute, var(--ink-mute, #6B655C)); }
 .zh-cap { margin: 4px 0 0; font-size: 13px; line-height: 1.7; color: var(--zh-mute, var(--ink-mute, #6B655C)); }
-.zh-gift { margin: 12px 0 0; padding: 8px 12px; border: 1px dashed var(--zh-accent, var(--zhu, #A8453A)); border-radius: 6px; color: var(--zh-accent, var(--zhu, #A8453A)); font-size: 14px; }
 
 .zh-seg { display: grid; grid-template-columns: 1fr 1fr; margin: 16px 0 14px; border: 1px solid var(--zh-line, var(--line, #C9C2B6)); border-radius: 6px; overflow: hidden; }
 .zh-seg button { font: inherit; font-size: 14px; letter-spacing: .2em; padding: 7px 0; border: 0; background: none; color: var(--zh-mute, var(--ink-mute, #6B655C)); cursor: pointer; transition: background .2s, color .2s; }
@@ -91,15 +90,6 @@
 /* 我的账号 */
 .zh-who { margin: 2px 0 0; overflow-wrap: anywhere; }
 .zh-sec { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--zh-line, var(--line, #C9C2B6)); }
-.zh-bal { display: flex; gap: 28px; flex-wrap: wrap; align-items: baseline; }
-.zh-bal span { display: grid; font-size: 13px; color: var(--zh-mute, var(--ink-mute, #6B655C)); }
-.zh-bal b { font: 500 28px/1.2 var(--serif, serif); color: var(--zh-accent, var(--zhu, #A8453A)); font-variant-numeric: tabular-nums; }
-.zh-bal em { font-style: normal; font-size: 13px; margin-left: 2px; color: var(--zh-mute, var(--ink-mute)); }
-.zh-prog { display: flex; align-items: center; gap: 6px; margin: 4px 0 10px; }
-.zh-prog i { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--zh-mute, var(--ink-mute, #6B655C)); transition: background .2s, border-color .2s; }
-.zh-prog i.on { background: var(--zh-accent, var(--zhu, #A8453A)); border-color: var(--zh-accent, var(--zhu, #A8453A)); }
-.zh-prog span { margin-left: 4px; font-size: 14px; }
-.zh-link { margin: 0 0 10px; padding: 6px 10px; border: 1px solid var(--zh-line, var(--line, #C9C2B6)); border-radius: 6px; overflow-wrap: anywhere; font-size: 13px; line-height: 1.5; user-select: all; -webkit-user-select: all; }
 .zh-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .zh-set { display: grid; gap: 0; }
 .zh-set > .zh-item { border-top: 1px solid var(--zh-line, var(--line, #C9C2B6)); }

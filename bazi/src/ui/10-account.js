@@ -8,11 +8,26 @@ const maskStyle = (file, pos) => {
 const ShanShui = ({ className = "" }) => html`<div className=${"shanshui " + className} style=${maskStyle("shanshui.webp", "center bottom")} aria-hidden="true"></div>`;
 
 // ---------------------------------------------------------------------------
-// 账号和额度。账号状态从 /api/account/me 来；接口没开（线上没设 ACCOUNT_OPEN）或读不到时 open 是 false，
+// 账号。账号状态从 /api/account/me 来；接口没开（线上没设 ACCOUNT_OPEN）或读不到时 open 是 false，
 // 排盘不登录。顶栏不放登录。写定的长文和会变的那一层标价格，购买还没开放。
 // 这是页面上的门：排盘和双人匹配在浏览器里计算，懂技术的人绕得过去；付费内容的文字在服务器上，绕不过去。
 // ---------------------------------------------------------------------------
 const AcctCtx = React.createContext(null);
+
+// 调接口，全站只用这一个：body 不给是 GET，给了是 POST JSON。出错时抛出给人看的一句话，带上 status、code、need。
+// what 是这次要的东西（“完整版”“今天”），网络不好、本机预览没有接口时说清是哪一块
+async function api(path, body, { what } = {}) {
+  // 断网时 fetch 抛出的是英文的 “Failed to fetch”，换成一句人话
+  const slow = (what ? `${what}没有加载出来，` : "") + "网络不太好，过一会儿再试";
+  const res = await fetch("/api/" + path, body === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+    .catch(() => { throw new Error(slow); });
+  const j = await res.json().catch(() => ({}));
+  if (res.ok) return j;
+  // 只放静态文件的服务器（比如 python -m http.server）没有接口，会回 404 / 405 / 501，回复里没有 code
+  if (what && !j.code && [404, 405, 501].includes(res.status)) throw new Error(`这个本机预览生成不了${what}。换成带付费预览的本机服务器再打开`);
+  throw Object.assign(new Error(j.error || (what ? `${what}没有加载出来。刷新页面再试一次` : slow)), { status: res.status, code: j.code, need: j.need });
+}
+const accountApi = (action, body) => api("account/" + action, body || {});
 // 我的命盘：排过自己的命盘就记在这台设备上（只在浏览器里，不上传），下次打开直接显示，不再显示示例。
 // raw 是填的出生信息（农历、时辰、出生地都在），mark 是主站首页那张卡片的四柱记号要用的几个字：四柱、十神、起运岁数
 const MINE_KEY = "bazi-mine-v1";
@@ -43,35 +58,14 @@ const mineClear = () => {
     if (Array.isArray(list)) localStorage.setItem("bazi-pair-v1", JSON.stringify(list.filter((x) => !x.ta)));
   } catch {}
 };
-// 邀请：别人点开带 ?yq=邀请码 的链接，先记在这台设备上，注册时一起发给服务器。记完把它从地址栏去掉，免得对方再转发时算错人。
-// 分享出去的话里不提奖励，只说内容本身：微信不让诱导分享
-const YQ_KEY = "bazi-invite";
-(() => {
-  const u = new URL(location.href), yq = u.searchParams.get("yq");
-  if (!yq) return;
-  if (/^[0-9a-f]{10}$/.test(yq)) try { localStorage.setItem(YQ_KEY, yq); } catch {}
-  u.searchParams.delete("yq");
-  history.replaceState(null, "", u.pathname + u.search + u.hash);
-})();
-let myYq = null; // 登录后自己的邀请码，所有发出去的链接都带上它
-const siteLink = (hash = "") => "https://bazi.linyii.xin/" + (myYq ? `?yq=${myYq}` : "") + hash;
-const accountApi = async (action, body) => {
-  // 断网时 fetch 抛出的是英文的 “Failed to fetch”，换成一句人话
-  const res = await fetch("/api/account/" + action, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body || {}) })
-    .catch(() => { throw new Error("网络不太好，过一会儿再试"); });
-  const j = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(j.error || "网络不太好，过一会儿再试");
-  return j;
-};
+const siteLink = (hash = "") => "https://bazi.linyii.xin/" + hash;
 function useAccountState() {
-  const [st, setSt] = useState({ ready: false, open: false, preview: false, payDev: false, user: null, packs: null, support: null });
+  const [st, setSt] = useState({ ready: false, open: false, preview: false, user: null, support: null });
   const [offer, setOffer] = useState(null); // { id, onPaid? } 点某一行价钱，或「会员」「定价」
   const refresh = async () => {
     try {
-      const res = await fetch("/api/account/me");
-      const j = res.ok ? await res.json() : {};
-      myYq = j.user?.invite?.code || null;
-      setSt({ ready: true, open: !!j.open, preview: !!j.preview, payDev: !!j.payDev, user: j.user || null, packs: j.packs || null, costs: j.costs || null, welcomeGift: !!j.welcomeGift, support: j.support || null, supportWechat: j.supportWechat || null, supportEmail: j.supportEmail || null, payQr: j.payQr || null });
+      const j = await api("account/me").catch(() => ({}));
+      setSt({ ready: true, open: !!j.open, preview: !!j.preview, user: j.user || null, support: j.support || null, supportWechat: j.supportWechat || null, supportEmail: j.supportEmail || null, payQr: j.payQr || null });
     } catch { setSt((s) => ({ ...s, ready: true })); }
   };
   useEffect(() => { refresh(); }, []);
@@ -84,8 +78,7 @@ function useAccountState() {
       if (t === "logout") { mineClear(); location.reload(); } // 退出后把这台设备上刚排的命盘也清掉
     };
     window.addEventListener("tm-id", onId);
-    TmId.onBuy = () => setOffer({ id: "catalog" }); // 旧的次数和积分套餐停售，买东西统一走定价
-    return () => { window.removeEventListener("tm-id", onId); TmId.onBuy = null; };
+    return () => window.removeEventListener("tm-id", onId);
   }, []);
   // 付款后关了窗口或网页，开通时再打开付款窗口，停在“已开通”（15-buy.js 的 settleWait）
   useEffect(() => {
@@ -97,7 +90,7 @@ function useAccountState() {
     onOutShow(() => setOffer((cur) => cur || { id: "catalog", out: true }));
     return () => onOutShow(null);
   }, []);
-  // 买额度先不做。地址上带着 ?mai=1 时只把参数去掉，不弹登录
+  // 旧链接带着 ?mai=1（原来的“买额度”）：只把参数去掉
   useEffect(() => {
     if (!st.ready) return;
     const u = new URL(location.href);
@@ -109,17 +102,9 @@ function useAccountState() {
     const t = setTimeout(() => setNote(null), 2600);
     return () => clearTimeout(t);
   }, [note]);
-  return { ...st, refresh, note, setNote, offer, askLogin: (reason) => TmId.login(reason), openPanel: () => TmId.panel(), openCredits: () => setOffer({ id: "catalog" }), openBuy: (id, extra) => setOffer({ id, ...(extra || {}) }), closeBuy: () => setOffer(null) };
+  return { ...st, refresh, note, setNote, offer, askLogin: (reason) => TmId.login(reason), openPanel: () => TmId.panel(), openBuy: (id, extra) => setOffer({ id, ...(extra || {}) }), closeBuy: () => setOffer(null) };
 }
 const yuan = (fen) => "¥" + (fen / 100).toFixed(fen % 100 ? (fen % 10 ? 2 : 1) : 0);
-// 和服务器 paid/entitlement.js 的 chartKeyOf 算法一样：只用来判断这张命盘解锁过没有
-async function chartKeyInBrowser(chart) {
-  const text = [chart.sex, ...["year", "month", "day", "hour"].map((k) => (chart.pillars[k] ? chart.pillars[k].gan + chart.pillars[k].zhi : "--"))].join("|");
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-// 顶部栏右边：没登录是“登录”，登录后是剩余额度，点开看额度和退出
 // 回主站：主站（linyii.xin）和本站不同源，浏览器的换页动画用不了，所以和主站“往外走”的做法一样：先把这页淡成一张纸，再走
 const HOME = "https://linyii.xin/";
 // 按浏览器“后退”回到这页时，把淡掉的样子恢复

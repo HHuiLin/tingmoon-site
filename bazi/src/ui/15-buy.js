@@ -573,7 +573,7 @@ function BuyRow({ id, owned, extra, row }) {
     if (busy || !paidReg?.chart) return;
     setBusy(true);
     try {
-      const chartKey = await chartKeyInBrowser(paidReg.chart);
+      const chartKey = await chartKeyOf(paidReg.chart);
       applyMine((await accountApi(gift ? "sku-gift" : "sku-slot", { holder: payHolder(), chartKey })).mine);
       await paidReg.load();
     } catch (e) {
@@ -632,7 +632,7 @@ function BuyDialog() {
   useEffect(() => {
     if (!paidReg?.chart) { setChartKey(null); return; }
     let stop = false;
-    chartKeyInBrowser(paidReg.chart).then((k) => { if (!stop) { setLiveKey(k); setChartKey(k); } });
+    chartKeyOf(paidReg.chart).then((k) => { if (!stop) { setLiveKey(k); setChartKey(k); } });
     return () => { stop = true; };
   }, [o?.id, tick]);
   const have = (id) => !!(chartKey && id !== "pair" && ONCE.includes(id) && covers(ownRead(), chartKey, id));

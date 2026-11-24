@@ -9,7 +9,7 @@ import { KE, ganEl, zhiEl } from "../../engine/report.js";
 import { liuyueOf } from "../../engine/luck.js";
 import { GAN, ZHI, dayGz } from "../../engine/bazi-core.js";
 // id 规则：rizhu.<日柱>；yueling.<日干>.<月支>，喜用段 yueling.xiyong.<月令十神>.<强|弱>，文字里的 {喜用} 由报告填入；
-// shishen.<柱>.<十神>；life.<话题>.<分组>，每组三段，段落之间空一行，第一段可以露给 ¥29.9。
+// shishen.<柱>.<十神>；life.<话题>.<分组>，每组三段，段落之间空一行，第一段可以露给没买的人看。
 import rizhu from "./rizhu.json" with { type: "json" };
 import yueling from "./yueling.json" with { type: "json" };
 import shishen from "./shishen.json" with { type: "json" };

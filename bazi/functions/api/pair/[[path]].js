@@ -1,24 +1,20 @@
-import { withCode } from "../../../server/error-codes.js";
 // 合盘的详细解读是付费内容：POST /api/pair/full（本机填的两个人）和 POST /api/pair/<id>/full（邀请链接的两个人）都先过 paid/entitlement.js，
-// 没解锁返回 402；解锁（spend: true）扣一段合盘额度或 10 积分，解锁后这一对一直能看。免费部分（搭配类型、两张命盘）在页面里直接算。
+// 这台设备买过这一对的合盘才给全文，没买只给遮挡用的开头（peek）。免费部分（搭配类型、两张命盘）在页面里直接算。
 // /api/pair：合盘邀请。A 发起（POST /api/pair），B 打开链接看称呼（GET /api/pair/<id>）、填完加入（POST /api/pair/<id>/join），
 // 两个人凭各自的凭证看结果（POST /api/pair/<id>/result），A 可以删除（POST /api/pair/<id>/delete）。
 // 服务器只存四柱、性别、大运、称呼；不存生日、出生地。凭证只存摘要。30 天过期。
 // 测算不登录。发起和加入直接可用；看结果凭证就行。
 
-import { checkChart } from "../content/[module].js";
-import { entitled, chartKeyOf } from "../../../paid/entitlement.js";
-import { holderHasPaid } from "../../../paid/sku-pay.js";
-import { clientIp, overLimit, COSTS, currentUser, hasUnlock } from "../../../paid/account.js";
+import { checkChart } from "../../../server/chart-check.js";
+import { chartKeyOf, hasPaid, preview } from "../../../paid/entitlement.js";
+import { clientIp, overLimit, currentUser } from "../../../paid/account.js";
 import { pairDetail, pairPeek, pairWeeks, weeksPeek } from "../../../paid/pair-full.js";
 import { repOfChart } from "../../../engine/pair.js";
-import { originOk } from "../../../server/origin.js";
+import { reply, readJson as readBody } from "../../../server/http.js";
 
-const MAX_BODY = 4096;
 const DAY = 86400000;
 const KEEP = 30 * DAY;
 const RELATIONS = ["lover", "friend", "family", "work"];
-const reply = (status, body) => new Response(JSON.stringify(withCode(status, body)), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const SLOW = "操作太频繁，过一会儿再试";
 
 const sha256 = async (text) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -30,13 +26,7 @@ const cleanName = (s, fallback) => {
   return t || fallback;
 };
 
-async function readJson(request) {
-  if (!(request.headers.get("content-type") || "").startsWith("application/json")) return { err: reply(415, { error: "只收 JSON" }) };
-  if (!originOk(request)) return { err: reply(403, { error: "来源不对" }) };
-  const text = await request.text();
-  if (text.length > MAX_BODY) return { err: reply(413, { error: "内容太长" }) };
-  try { return { body: JSON.parse(text) || {} }; } catch { return { err: reply(400, { error: "格式不对" }) }; }
-}
+const readJson = (request) => readBody(request, { origin: true });
 
 // 取一条没过期的邀请；过期的当没有，并顺手清掉一批过期的
 async function find(env, id) {
@@ -48,7 +38,7 @@ async function find(env, id) {
 
 const metaOf = (c) => ({ sex: c.sex, birthYear: c.birthYear });
 // preview：本机预览时，还没审定的合盘素材也显示出来；线上没审定的取不到，合盘用原来的文字
-const metaFor = (env, a, b) => ({ a: metaOf(a), b: metaOf(b), preview: env.PAID_PREVIEW === "1" });
+const metaFor = (env, a, b) => ({ a: metaOf(a), b: metaOf(b), preview: preview(env) });
 // “这一对”的摘要：两张命盘各算一串、排序后拼起来。解锁和关系都绑在它上面，本机填的和邀请里的同一对人是同一串
 const pairKeyOf = async (a, b) => sha256("pair|" + [await chartKeyOf(a), await chartKeyOf(b)].sort().join("|"));
 // 关系看之前选好：第一次交出详细解读时定下来（pair_locks），之后这一对只按这个关系写，换设备、清浏览器记录、改请求都换不了。
@@ -66,18 +56,12 @@ const give = async (env, a, b, key, relation) => {
   const rel = await lockIn(env, key, relation);
   return reply(200, { detail: pairDetail(repOfChart(a), repOfChart(b), rel, metaFor(env, a, b)), relation: rel });
 };
-// 检查权限，通过了就生成详细解读。key 是“这一对”的摘要，解锁绑在它上面；relation 已经按定下来的换过
-async function full({ env, request, a, b, relation, key, oldKey, spend, peek }) {
-  // 没付款只给遮挡用的开头。这一支不扣额度，不把长文交出去，也不定关系。
-  if (peek === true) return reply(200, { detail: pairPeek(pairDetail(repOfChart(a), repOfChart(b), relation, metaFor(env, a, b))), peek: true, relation });
-  // 旧版邀请的解锁绑在“邀请编号”上；现在统一绑在“这一对的命盘”上，旧的解锁照样认
-  if (oldKey) {
-    const user = await currentUser(env, request);
-    if (user && (await hasUnlock(env, user.id, oldKey, "pair"))) return give(env, a, b, key, relation);
-  }
-  const ok = await entitled({ env, module: "pair", chartKey: key, request, cost: COSTS.pair.credits, points: COSTS.pair.points, kind: COSTS.pair.kind, spend: spend === true });
-  if (!ok.ok) return reply(402, { error: ok.reason, need: ok.need, cost: COSTS.pair.credits, points: COSTS.pair.points });
-  return give(env, a, b, key, relation);
+// 这台设备买过这一对的合盘就交出全文；没买只给遮挡用的开头，不把长文交出去，也不定关系。
+// keys 是两张命盘各自的摘要：买合盘时订单绑在其中一张上
+async function full({ env, a, b, relation, key, keys, holder, peek }) {
+  if (peek !== true && (await hasPaid(env, holder, ["pair"], keys))) return give(env, a, b, key, relation);
+  if (peek !== true) return reply(402, { error: "还没有开通这项内容", need: "sku" });
+  return reply(200, { detail: pairPeek(pairDetail(repOfChart(a), repOfChart(b), relation, metaFor(env, a, b))), peek: true, relation });
 }
 
 const ACTIONS = {
@@ -92,9 +76,7 @@ const ACTIONS = {
     const keys = [await chartKeyOf(body.a), await chartKeyOf(body.b)].sort();
     const key = await pairKeyOf(body.a, body.b);
     const relation = (await lockOf(env, key)) || body.relation;
-    if (body.peek === true) return full({ env, request, a: body.a, b: body.b, relation, peek: true });
-    if (await holderHasPaid(env, body.holder, ["pair"], keys)) return give(env, body.a, body.b, key, relation);
-    return full({ env, request, a: body.a, b: body.b, relation, key, spend: body.spend });
+    return full({ env, a: body.a, b: body.b, relation, key, keys, holder: body.holder, peek: body.peek });
   },
   // 近期关系：会变，归会员。线上会员还没接上，只有本机预览返回内容；页面上再按会员是否开通决定显示
   async weeksLocal({ env, request }) {
@@ -107,7 +89,7 @@ const ACTIONS = {
     // 定过关系的一对，近期关系也按定下来的写
     const relation = (await lockOf(env, await pairKeyOf(body.a, body.b))) || body.relation;
     if (body.peek === true) return reply(200, { weeks: weeksPeek(pairWeeks(repOfChart(body.a), repOfChart(body.b), relation)), peek: true, relation });
-    if (env.PAID_PREVIEW !== "1" && !(await holderHasPaid(env, body.holder, ["month", "yearMember"]))) return reply(402, { error: "近期关系还没开放", need: "closed" });
+    if (!(await hasPaid(env, body.holder, ["month", "yearMember"]))) return reply(402, { error: "近期关系还没开放", need: "closed" });
     return reply(200, { weeks: pairWeeks(repOfChart(body.a), repOfChart(body.b), relation), relation });
   },
   // 邀请里的两个人：凭各自的凭证
@@ -125,9 +107,7 @@ const ACTIONS = {
     const key = await pairKeyOf(a, b);
     // 邀请的关系是发起时选的，请求里带的不认；这一对定过关系就按定下来的
     const relation = (await lockOf(env, key)) || row.relation;
-    if (body.peek === true) return full({ env, request, a, b, relation, peek: true });
-    if (await holderHasPaid(env, body.holder, ["pair"], keys)) return give(env, a, b, key, relation);
-    return full({ env, request, a, b, relation, key, oldKey: await sha256("pair|invite|" + id), spend: body.spend });
+    return full({ env, a, b, relation, key, keys, holder: body.holder, peek: body.peek });
   },
 
   // A 创建邀请

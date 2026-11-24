@@ -10,7 +10,7 @@ function Report({ data, page, go }) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     document.querySelectorAll("main .page:not([hidden]) > section").forEach((s) => s.animate(
       [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
-      { duration: 220, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+      { duration: cssMs("--dur-reveal"), easing: cssEase("--ease-out") },
     ));
   }, [data]);
   const paid = usePaid(data, rep);
@@ -61,7 +61,7 @@ function useYearBookTab(data) {
     let stop = false;
     const p = data.result.pillars;
     const pick = (q) => (q ? { gan: q.gan, zhi: q.zhi } : null);
-    chartKeyInBrowser({ sex: data.input.sex, pillars: { year: pick(p.year), month: pick(p.month), day: pick(p.day), hour: pick(p.hour) } }).then((k) => { if (!stop) setKey(k); });
+    chartKeyOf({ sex: data.input.sex, pillars: { year: pick(p.year), month: pick(p.month), day: pick(p.day), hour: pick(p.hour) } }).then((k) => { if (!stop) setKey(k); });
     return () => { stop = true; };
   }, [sig]);
   if (!data?.result || data.sample) return false;

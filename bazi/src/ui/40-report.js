@@ -218,7 +218,7 @@ function percents(wuxing) {
 // 圆里写五行和占比，旁边写它在你命盘里对应的十神；背景是一个慢慢顺时针转的十二地支罗盘。
 function CycleSvg({ me, rep }) {
   // 手机上整张图只有 300 多像素宽，字号在样式里放大；两个十神上下叠时行距也跟着拉开
-  const narrow = useMedia("(max-width: 599px)");
+  const narrow = useMedia(MQ.phone);
   // 背景转盘只在看得见时转：滚出屏幕就暂停，省手机的电和处理器
   const svg = useRef(null);
   useEffect(() => {
@@ -504,20 +504,15 @@ function dyAdvice(rep, d, g, z) {
 // 只买了现在这段：内容接在“现在”下面，全部大运的购买放在时间线后面。
 function DyStep({ rep, d, paid, stage }) {
   const [on, setOn] = useState(d.isNow);
-  const panel = useRef(null);
-  const id = React.useId();
-  useFold(panel, on);
   const f = fortune(rep, d.gz, d.shishen);
   const label = `${d.ages.replace("-", " 到 ")}，${d.gz}${d.isNow ? "，现在" : ""}，${d.shishen}`;
   const head = html`<span className="age">${d.ages.replace("-", "–").replace("岁", " 岁")}</span><span className="gzs"><${Gz} s=${d.gz} /></span>${d.isNow && html`<${Mark}>现在<//>`}<span className="pro">${d.shishen}</span>`;
+  const say = html`<p className="dy-say"><${Weather} f=${f} />${f.text}</p>`;
+  if (stage) return html`<${Fold} className="dy-fold" heading head=${head} label=${label} lead=${say} on=${on} onToggle=${() => setOn(!on)}><${StageBody} s=${stage} /><//>`;
   return html`<${React.Fragment}>
-    ${stage
-      ? html`<h3><button type="button" className="dy-head" aria-label=${label} aria-expanded=${on} aria-controls=${id} onClick=${() => setOn(!on)}>${head}<svg className="sa-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button></h3>`
-      : html`<h3 aria-label=${label}>${head}</h3>`}
-    <p className="dy-say"><${Weather} f=${f} />${f.text}</p>
-    ${stage
-      ? html`<div className=${"dy-panel" + (on ? " on" : "")} id=${id} ref=${panel}><div><${StageBody} s=${stage} /></div></div>`
-      : d.isNow && html`<${PaidDecade} paid=${paid} />`}
+    <h3 aria-label=${label}>${head}</h3>
+    ${say}
+    ${d.isNow && html`<${PaidDecade} paid=${paid} />`}
   <//>`;
 }
 
@@ -599,7 +594,7 @@ function useYearBookKey(data, rep) {
   const [key, setKey] = useState(null);
   useEffect(() => {
     let stop = false;
-    chartKeyInBrowser(chartOf(data, rep)).then((k) => { if (!stop) { setLiveKey(k); setKey(k); } });
+    chartKeyOf(chartOf(data, rep)).then((k) => { if (!stop) { setLiveKey(k); setKey(k); } });
     return () => { stop = true; };
   }, [rep]);
   return key;

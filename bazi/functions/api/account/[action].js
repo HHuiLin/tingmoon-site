@@ -1,29 +1,27 @@
-import { withCode } from "../../../server/error-codes.js";
-// /api/account/<动作>：注册、登录、看额度、下单。具体做法都在 paid/account.js。
+// /api/account/<动作>：注册、登录、账号设置（paid/account.js），不登录的付款和兑换码（paid/sku-pay.js、paid/redeem.js），人工开通。
 // 除了 me 和 grant，都要开放后才能用（paid/account.js 的 accountOpen）；没开时 me 只回 open: false，页面和现在一样。
 
 import {
-  PACKS, COSTS, SUPPORT_URL, giftOn, giveWelcome, accountOpen, normEmail, passBad, newPass, passOk, loginLocked, noteLogin, loginBlocked, noteLoginFail, clearLoginFails, sendNotice, endOtherSessions, startSession, endSession, currentUser,
-  sendCode, useCode, createOrder, grantOrder, revokeOrder, claimOrder, cancelOrder, pendingOrders, findOrder, clientIp, overLimit, accountView, sameSecret, recordInvite, redeemInvite,
+  SUPPORT_URL, accountOpen, normEmail, passBad, newPass, passOk, loginLocked, noteLogin, loginBlocked, noteLoginFail, clearLoginFails, sendNotice, endOtherSessions, startSession, endSession, currentUser,
+  sendCode, useCode, clientIp, overLimit, accountView, sameSecret,
 } from "../../../paid/account.js";
 import { createSkuOrder, claimSkuOrder, cancelSkuOrder, skuStatus, pendingSkuOrders, findSkuOrder, grantSkuOrder, closeSkuOrder, normSkuId, lookupSkuOrder, skuMine, spendSlot, spendBookGift, saveSkuEmail, skuGrantInfo, mailGranted, askLink, resetDevices } from "../../../paid/sku-pay.js";
 import { redeemCode, makeCodes, findCode, voidCodes, codeStats } from "../../../paid/redeem.js";
 import { originOkFor, corsHeaders } from "../../../server/origin.js";
+import { reply as send, readJson, withCors } from "../../../server/http.js";
 
 const MAX_BODY = 2048;
-const reply = (status, body, cookie) => new Response(JSON.stringify(withCode(status, body)), {
-  status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...(cookie ? { "set-cookie": cookie } : {}) },
-});
+const reply = (status, body, cookie) => send(status, body, cookie ? { "set-cookie": cookie } : undefined);
 const isCode = (s) => typeof s === "string" && /^\d{6}$/.test(s);
 // 同一个来源每小时最多试几次：挡住脚本刷验证码、猜密码、批量注册
-const LIMITS = { "send-code": 5, register: 10, login: 20, reset: 10, order: 20, "order-paid": 20, "order-cancel": 20, "invite-redeem": 20, logout: 60, "dev-pay": 60, "change-password": 10, "change-email-code": 5, "change-email": 10, "logout-others": 20 };
+const LIMITS = { "send-code": 5, register: 10, login: 20, reset: 10, logout: 60, "change-password": 10, "change-email-code": 5, "change-email": 10, "logout-others": 20 };
 const SLOW = "操作太频繁，过一会儿再试";
 
 async function me({ env, request }) {
   const open = accountOpen(env);
-  const body = { open, preview: env.PAID_PREVIEW === "1", payDev: env.PAY_DEV === "1" };
+  const body = { open, preview: env.PAID_PREVIEW === "1" };
   if (!open) return reply(200, { ...body, user: null });
-  return reply(200, { ...body, packs: PACKS, costs: COSTS, welcomeGift: giftOn(env), support: env.SUPPORT_URL || SUPPORT_URL, supportWechat: env.SUPPORT_WECHAT || null, supportEmail: env.SUPPORT_EMAIL || null, payQr: env.ALIPAY_QR || null, user: await accountView(env, await currentUser(env, request)) });
+  return reply(200, { ...body, support: env.SUPPORT_URL || SUPPORT_URL, supportWechat: env.SUPPORT_WECHAT || null, supportEmail: env.SUPPORT_EMAIL || null, payQr: env.ALIPAY_QR || null, user: accountView(await currentUser(env, request)) });
 }
 
 const ACTIONS = {
@@ -48,12 +46,7 @@ const ACTIONS = {
     const r = await env.DB.prepare("INSERT OR IGNORE INTO users (id, email, pass_hash, pass_salt, pass_iters, created_at) VALUES (?, ?, ?, ?, ?, ?)")
       .bind(id, email, p.pass_hash, p.pass_salt, p.pass_iters, new Date().toISOString()).run();
     if (!r.meta.changes) return reply(409, { error: "这个邮箱已经注册过，直接登录就好" });
-    // 算不算邀请都不能影响注册
-    try { await recordInvite(env, id, email, body.invite); } catch (e) { console.error("记录邀请失败", e); }
-    // 送额度也不能影响注册
-    let gift = false;
-    try { gift = await giveWelcome(env, id, email); } catch (e) { console.error("送额度失败", e); }
-    return reply(200, { ok: true, gift }, await startSession(env, request, id, true));
+    return reply(200, { ok: true }, await startSession(env, request, id, true));
   },
   async login({ env, request, body }) {
     const email = normEmail(body.email);
@@ -142,64 +135,18 @@ const ACTIONS = {
     if (!user) return reply(401, { error: "先登录" });
     return reply(200, { ok: true, count: await endOtherSessions(env, request, user.id) });
   },
-  async order({ env, request, body }) {
-    // 旧的次数和积分套餐不再卖。已经买过的次数照常能用，见 entitlement.js。
-    if (env.LEGACY_PACKS !== "1") return reply(410, { error: "这些套餐已经停售", need: "catalog" });
-    const user = await currentUser(env, request);
-    if (!user) return reply(401, { error: "先登录，才能买额度" });
-    if (!Object.hasOwn(PACKS, body.pack ?? "")) return reply(400, { error: "没有这个选项" });
-    const r = await createOrder(env, user.id, body.pack);
-    return r.error ? reply(r.status || 429, { error: r.error }) : reply(200, r);
-  },
-  async "order-paid"({ env, request, body }) {
-    const user = await currentUser(env, request);
-    if (!user) return reply(401, { error: "先登录" });
-    return (await claimOrder(env, user.id, body.orderId)) ? reply(200, { ok: true }) : reply(404, { error: "没有这张待付款的订单" });
-  },
-  async "order-cancel"({ env, request, body }) {
-    const user = await currentUser(env, request);
-    if (!user) return reply(401, { error: "先登录" });
-    const r = await cancelOrder(env, user.id, body.orderId);
-    if (r === "ok") return reply(200, { ok: true });
-    return r === "claimed" ? reply(409, { error: "这张单已经通知我核对了，不能取消。有问题请联系我" }) : reply(404, { error: "没有这张待付款的订单" });
-  },
-  async "invite-redeem"({ env, request }) {
-    const user = await currentUser(env, request);
-    if (!user) return reply(401, { error: "先登录，才能兑换" });
-    return (await redeemInvite(env, user.id)) ? reply(200, { ok: true }) : reply(409, { error: "现在还换不了：邀请人数不够，或者本月已经换满了" });
-  },
-  // 只给本机：模拟“已收到钱”
-  async "dev-pay"({ env, request, body }) {
-    if (env.PAY_DEV !== "1") return reply(404, { error: "没有这项内容" });
-    const user = await currentUser(env, request);
-    const row = user && typeof body.orderId === "string" && await env.DB.prepare("SELECT id FROM orders WHERE id = ? AND user_id = ?").bind(body.orderId, user.id).first();
-    if (!row) return reply(404, { error: "没有这张订单" });
-    await grantOrder(env, row.id);
-    return reply(200, { ok: true });
-  },
 };
 
 // 所有回复都带上跨站头；主站页面（linyii.xin）靠它调账号接口
-export async function onRequest(ctx) {
-  const { request, env } = ctx;
-  const cors = corsHeaders(request, env);
-  if (request.method === "OPTIONS") return new Response(null, { status: Object.keys(cors).length ? 204 : 403, headers: { "cache-control": "no-store", ...cors } });
-  const res = await handle(ctx);
-  for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
-  return res;
-}
+export const onRequest = (ctx) => withCors(ctx.request, ctx.env, corsHeaders, () => handle(ctx));
 
 async function handle(ctx) {
   const { request, env, params } = ctx;
   const action = params.action;
   if (request.method === "GET" && action === "me") return me({ env, request });
   if (request.method !== "POST") return reply(405, { error: "请求方式不对" });
-  if (!(request.headers.get("content-type") || "").startsWith("application/json")) return reply(415, { error: "只收 JSON" });
-  const text = await request.text();
-  if (text.length > MAX_BODY) return reply(413, { error: "内容太长" });
-  let body;
-  try { body = JSON.parse(text); } catch { return reply(400, { error: "格式不对" }); }
-  if (!body || typeof body !== "object") return reply(400, { error: "格式不对" });
+  const { body, err } = await readJson(request, { max: MAX_BODY });
+  if (err) return err;
 
   // 兑换码的后台（tools/codes.mjs）：生成、查、作废、对账。凭开通用的同一个口令
   if (action === "code-make" || action === "code-find" || action === "code-void" || action === "code-stats") {
@@ -221,35 +168,28 @@ async function handle(ctx) {
     if (await overLimit(env, "admin", clientIp(request), 120)) return reply(429, { error: SLOW });
     if (!(await sameSecret(token, env.ADMIN_TOKEN))) return reply(403, { error: "口令不对" });
     if (action === "admin-orders") {
-      const orders = [...await pendingSkuOrders(env), ...await pendingOrders(env)];
-      orders.sort((a, b) => (a.claimedAt ? 0 : 1) - (b.claimedAt ? 0 : 1) || String(b.claimedAt || b.createdAt).localeCompare(String(a.claimedAt || a.createdAt)));
+      const orders = await pendingSkuOrders(env);
       // guard：线上有没有设 ORIGIN_SECRET。没设时访客能伪造来源 IP，限流不起作用，核对订单时顺便看一眼
       return reply(200, { orders, guard: !!env.ORIGIN_SECRET });
     }
     const id = normSkuId(body.orderId);
-    if (action === "admin-order") return reply(200, { order: (id && await findSkuOrder(env, id)) || await findOrder(env, body.orderId) });
+    if (action === "admin-order") return reply(200, { order: (id && await findSkuOrder(env, id)) || null });
     if (!body.orderId) return reply(400, { error: "缺订单号" });
     if (!id) return reply(404, { error: "没有这张订单" });
     if (action === "reset-devices") {
       const r = await resetDevices(env, id);
       return r ? reply(200, r) : reply(404, { error: "没有这张订单" });
     }
-    if (await findSkuOrder(env, id)) {
-      if (action === "revoke") {
-        const r = await closeSkuOrder(env, id);
-        return r ? reply(200, r) : reply(404, { error: "没有这张订单" });
-      }
-      const granted = await grantSkuOrder(env, id);
-      const info = await skuGrantInfo(env, id);
-      // 邮件放到回复之后发，机器人那边的按钮不用多等
-      if (granted) { const mail = mailGranted(env, id, info); if (ctx.waitUntil) ctx.waitUntil(mail); else await mail; }
-      return reply(200, { granted, ...info });
-    }
+    if (!(await findSkuOrder(env, id))) return reply(404, { error: "没有这张订单" });
     if (action === "revoke") {
-      const r = await revokeOrder(env, id, body.note);
-      return r ? reply(200, r) : reply(404, { error: "没有这张已开通的订单" });
+      const r = await closeSkuOrder(env, id);
+      return r ? reply(200, r) : reply(404, { error: "没有这张订单" });
     }
-    return reply(200, { granted: await grantOrder(env, id) });
+    const granted = await grantSkuOrder(env, id);
+    const info = await skuGrantInfo(env, id);
+    // 邮件放到回复之后发，机器人那边的按钮不用多等
+    if (granted) { const mail = mailGranted(env, id, info); if (ctx.waitUntil) ctx.waitUntil(mail); else await mail; }
+    return reply(200, { granted, ...info });
   }
   if (action === "sku-order" || action === "sku-paid" || action === "sku-cancel" || action === "sku-status" || action === "sku-lookup" || action === "sku-mine" || action === "sku-slot" || action === "sku-gift" || action === "sku-email" || action === "sku-redeem") {
     if (!originOkFor(request, env)) return reply(403, { error: "来源不对" });

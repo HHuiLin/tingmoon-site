@@ -38,7 +38,7 @@ function monthPage(rep, m, nextStartUs, opts, pre) {
 
 const han = (s) => (String(s || "").match(/[一-鿿]/g) || []).length;
 
-// 整本：¥128。全部文字都审定过才返回内容（ready 为真），少年没有这一本。
+// 整本（价目在 engine/catalog.js）。全部文字都审定过才返回内容（ready 为真），少年没有这一本。
 export function yearbookFull(rep, sex, chart, { preview = false } = {}) {
   if (!reads(chart)) return { ready: false };
   const opts = { preview };

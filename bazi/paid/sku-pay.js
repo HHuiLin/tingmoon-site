@@ -232,7 +232,7 @@ export async function skuStatus(env, { id, holder }) {
   return { order: view(row) };
 }
 
-const adminView = (row) => ({ ...view(row), skuOrder: true, email: "", createdAt: row.created_at, paidAt: row.paid_at || null, claimedAt: row.claimed_at || null });
+const adminView = (row) => ({ ...view(row), createdAt: row.created_at, paidAt: row.paid_at || null, claimedAt: row.claimed_at || null });
 
 export async function pendingSkuOrders(env) {
   const { results } = await env.DB.prepare(`SELECT id, sku, amount_fen, chart_key, status, claimed_at, created_at, paid_at
@@ -297,8 +297,9 @@ export async function skuMine(env, { holder } = {}) {
   return { mine: { memberUntil: mem.until, tier, slotsLeft: Math.max(0, slotsTotal - used.results.length), slotsTotal, charts, pairs, bookGift: bookGiftLeft(results), outAt: seat?.out_at || null } };
 }
 
-// ¥298 年会员含本人年书一本，用的时候选哪张盘。同一账号只送一次；领到的是一张 0 元的已开通订单。
-const bookGiftLeft = (rows) => rows.some((r) => r.sku === "yearMember" && r.amount_fen === 29800) && !rows.some((r) => r.sku === "yearBook" && r.amount_fen === 0);
+// 付了钱的年会员含本人年书一本（catalog.js 的 MEMBER_PERKS），用的时候选哪张盘。同一组购买只送一次；领到的是一张 0 元的已开通订单。
+// 不按金额认：年会员改价以后，之前按原价买的照样能领
+const bookGiftLeft = (rows) => rows.some((r) => r.sku === "yearMember" && r.amount_fen > 0) && !rows.some((r) => r.sku === "yearBook" && r.amount_fen === 0);
 export async function spendBookGift(env, { holder, chartKey }) {
   const who = await holderPurse(env, holder);
   if (!who || !keyOk(chartKey) || !chartKey) return { status: 400, error: "格式不对" };

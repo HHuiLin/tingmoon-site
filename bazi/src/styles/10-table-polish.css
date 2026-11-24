@@ -1,20 +1,20 @@
 /* 表格统一成全站的样子：只有细横线分行，没有竖线、没有格子、没有色块、没有阴影。
    命盘卡本身就是表格，不再套一层边框。 */
-.pm-chart { padding: 12px 16px 6px; }
-.pm-chart-h { margin-bottom: 6px; }
+.pm-chart { padding: var(--sp-12) var(--sp-16) var(--sp-6); }
+.pm-chart-h { margin-bottom: var(--sp-6); }
 
 /* 命盘：表头一行不画线，之后每行只在上面画一条细线 */
-.pm-ct > span { padding: 8px 0; }
-.pm-ct > .pm-ch { padding-bottom: 6px; letter-spacing: .3em; text-indent: .3em; }
-.pm-ct > .pm-k { padding-left: 2px; }
+.pm-ct > span { padding: var(--sp-8) 0; }
+.pm-ct > .pm-ch { padding-bottom: var(--sp-6); letter-spacing: .3em; text-indent: .3em; }
+.pm-ct > .pm-k { padding-left: var(--sp-2); }
 .pm-ct > span:nth-child(5n+1):nth-child(-n+5) { border-top: 0; }
 
 /* 综合对比、四柱对比：外面只留上下两条线，行与行之间一条细线 */
 .pm-table { border-top: 1px solid var(--line); }
 .pm-tr:last-child { border-bottom: 1px solid var(--line); }
-.pm-th { padding: 8px 0; }
+.pm-th { padding: var(--sp-8) 0; }
 .pm-tr > .pm-k { text-align: left; font-size: var(--fs-sm); color: var(--ink-3); }
 
 /* 对比条：表头下一条细线，其余不动 */
-.pm-bh { padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.pm-bh { padding-bottom: var(--sp-6); margin-bottom: var(--sp-4); border-bottom: 1px solid var(--line); }
 .pm-tr > .pm-rel { align-items: center; }

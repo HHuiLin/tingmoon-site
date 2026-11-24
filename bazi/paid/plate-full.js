@@ -1,5 +1,5 @@
 // 完整命盘的解释文字，只在服务器上。登记在 registry.js，模块名 plate。
-// 命盘表、TERMS、VOICES 本来就是免费内容，留在网站上；这里放的是 ¥9.9 卖的解释。
+// 命盘表、TERMS、VOICES 本来就是免费内容，留在网站上；这里放的是付费的解释（价目在 engine/catalog.js）。
 import { VOICES } from "../engine/themes.js";
 import { TERMS } from "../engine/terms.js";
 import { opensWith } from "../engine/catalog.js";
