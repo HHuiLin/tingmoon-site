@@ -181,19 +181,22 @@ async function notify(env, row) {
   const yuan = row.amount_fen / 100;
   const note = priceNote(row.sku, row.amount_fen);
   const text = `订单号 ${row.id}，${name}${note ? `（${note}）` : ""}，¥${yuan}。\n先到支付宝核对到账和备注，再到 Telegram 里点开通。`;
+  const jobs = [];
   if (env.BOT_NOTIFY_URL && env.BAZI_BOT_SECRET) {
-    await fetch(env.BOT_NOTIFY_URL, {
+    jobs.push(fetch(env.BOT_NOTIFY_URL, {
       method: "POST", headers: { "x-bazi-secret": env.BAZI_BOT_SECRET, "content-type": "application/json" },
       body: JSON.stringify({ orderId: row.id, email: "", credits: 0, title: name, note, fen: row.amount_fen }),
       signal: AbortSignal.timeout(8000),
-    }).catch((e) => console.error("机器人通知没发出去", e));
+    }).catch((e) => console.error("机器人通知没发出去", e)));
   }
   if (env.NOTIFY_EMAIL && env.RESEND_API_KEY && env.MAIL_FROM) {
-    await fetch("https://api.resend.com/emails", {
+    jobs.push(fetch("https://api.resend.com/emails", {
       method: "POST", headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
       body: JSON.stringify({ from: env.MAIL_FROM, to: env.NOTIFY_EMAIL, subject: `有人付款待确认 ¥${yuan}`, text }),
-    }).catch((e) => console.error("付款通知没发出去", e));
+      signal: AbortSignal.timeout(8000),
+    }).catch((e) => console.error("付款通知没发出去", e)));
   }
+  if (jobs.length) await Promise.allSettled(jobs);
 }
 
 // 付款后等核对时给的 Telegram 链接：带上订单号和签名，机器人认出是这笔订单，不用再做验证题。
@@ -207,13 +210,13 @@ export async function askLink(env, orderId) {
   return `${base}?start=o_${orderId}_${sig}`;
 }
 
-export async function claimSkuOrder(env, { id, holder }) {
+export async function claimSkuOrder(env, { id, holder }, { bg } = {}) {
   const row = await ownRow(env, id, holder);
   if (!row || row.status !== "pending") return { status: 404, error: "没有这张待付款的订单" };
   if (!row.claimed_at) {
     const now = iso();
     const r = await env.DB.prepare("UPDATE sku_orders SET claimed_at = ? WHERE id = ? AND claimed_at IS NULL AND status = 'pending'").bind(now, row.id).run();
-    if (r.meta.changes) await notify(env, row);
+    if (r.meta.changes) { const p = notify(env, row); if (bg) bg(p); else await p; }
   }
   return { ok: true, ask: await askLink(env, row.id) };
 }
@@ -310,7 +313,14 @@ export async function spendBookGift(env, { holder, chartKey }) {
   const id = await allocOrderId(env);
   if (!id) return { status: 500, error: "没生成订单号，再试一次" };
   const t = iso();
-  await env.DB.prepare("INSERT INTO sku_orders (id, holder_hash, sku, amount_fen, chart_key, status, created_at, paid_at) VALUES (?, ?, 'yearBook', 0, ?, 'paid', ?, ?)").bind(id, who.purse, chartKey, t, t).run();
+  // 条件写入：并发点两次领书时，只有第一次满足条件，不会领出两本 0 元年书
+  const r = await env.DB.prepare(
+    `INSERT INTO sku_orders (id, holder_hash, sku, amount_fen, chart_key, status, created_at, paid_at)
+     SELECT ?1, ?2, 'yearBook', 0, ?3, 'paid', ?4, ?4
+     WHERE EXISTS (SELECT 1 FROM sku_orders WHERE holder_hash = ?2 AND sku = 'yearMember' AND amount_fen > 0 AND status = 'paid')
+       AND NOT EXISTS (SELECT 1 FROM sku_orders WHERE holder_hash = ?2 AND sku = 'yearBook' AND amount_fen = 0 AND status = 'paid')`,
+  ).bind(id, who.purse, chartKey, t).run();
+  if (r.meta.changes !== 1) return { status: 402, error: "没有可以领的年书" };
   return skuMine(env, { holder });
 }
 
@@ -326,10 +336,19 @@ export async function spendSlot(env, { holder, chartKey }) {
   if (!results.length) return { status: 402, error: "还没有家人包" };
   const spent = await env.DB.prepare("SELECT order_id, COUNT(*) AS n FROM sku_slots WHERE holder_hash = ? GROUP BY order_id").bind(who.purse).all();
   const usedOf = Object.fromEntries(spent.results.map((r) => [r.order_id, r.n]));
-  const order = results.find((r) => (usedOf[r.id] || 0) < SKU_PACKS[r.sku].slots);
-  if (!order) return { status: 402, error: "家人包用完了" };
-  await env.DB.prepare("INSERT INTO sku_slots (holder_hash, chart_key, order_id, created_at) VALUES (?, ?, ?, ?)").bind(who.purse, chartKey, order.id, iso()).run();
-  return skuMine(env, { holder });
+  for (const order of results) {
+    const cap = SKU_PACKS[order.sku].slots;
+    if ((usedOf[order.id] || 0) >= cap) continue;
+    // 条件写入：按该订单已用额度实时核对，并发点不同命盘不会超过总名额
+    const r = await env.DB.prepare(
+      `INSERT OR IGNORE INTO sku_slots (holder_hash, chart_key, order_id, created_at)
+       SELECT ?1, ?2, ?3, ?4
+       WHERE (SELECT COUNT(*) FROM sku_slots WHERE order_id = ?3) < ?5`,
+    ).bind(who.purse, chartKey, order.id, iso(), cap).run();
+    if (r.meta.changes === 1) return skuMine(env, { holder });
+    if (await env.DB.prepare("SELECT 1 AS n FROM sku_slots WHERE holder_hash = ? AND chart_key = ?").bind(who.purse, chartKey).first()) return skuMine(env, { holder });
+  }
+  return { status: 402, error: "家人包用完了" };
 }
 
 // 付款时自愿留的邮箱，只用来发开通、到期和节气提醒。传空就是不要了，直接删掉。
@@ -410,7 +429,7 @@ export async function resetDevices(env, orderId) {
 
 // 订单号就是换设备的收据。查得到状态；已经开通的，把这台设备认进那一组购买。
 // 超过 DEVICE_MAX 台时最早打开的那台退出（takeSeat），kicked 告诉页面退出了几台。
-export async function lookupSkuOrder(env, { id, holder }) {
+export async function lookupSkuOrder(env, { id, holder }, { bg } = {}) {
   const oid = normSkuId(id);
   if (!oid || !holderOk(holder)) return { status: 400, error: "格式不对" };
   const row = await env.DB.prepare("SELECT id, sku, amount_fen, chart_key, holder_hash, status, claimed_at, paid_at FROM sku_orders WHERE id = ?").bind(oid).first();
@@ -423,7 +442,8 @@ export async function lookupSkuOrder(env, { id, holder }) {
       await joinPurse(env, who, row.holder_hash);
       const seat = await seatSafe(() => takeSeat(env, who.hash, row.holder_hash), { purse: row.holder_hash, kicked: 0 });
       kicked = seat.kicked;
-      await mailJoined(env, seat.purse, row.id, kicked);
+      const p = mailJoined(env, seat.purse, row.id, kicked);
+      if (bg) bg(p); else await p;
     }
   }
   const mine = await skuMine(env, { holder });

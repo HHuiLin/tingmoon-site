@@ -121,6 +121,16 @@ export async function currentUser(env, request) {
 
 // ---- 邮箱验证码 ----
 const codeHash = (email, purpose, code) => sha256(`${email}|${purpose}|${code}`);
+// 每天实际发出的验证码计数（记在 rate_limits 里，不随验证成功删掉，也没法靠空邮箱探测打满上限）
+const mailDayKey = (env, now) => sha256(`${saltOf(env)}|mail-day|${iso(now).slice(0, 10)}`);
+async function mailDayFull(env, now) {
+  const row = await env.DB.prepare("SELECT n FROM rate_limits WHERE key = ?").bind(await mailDayKey(env, now)).first();
+  return (row?.n || 0) >= (Number(env.DAILY_MAIL_MAX) || DAILY_MAIL_MAX);
+}
+async function noteMailSent(env, now) {
+  await env.DB.prepare("INSERT INTO rate_limits (key, n, expires_at) VALUES (?, 1, ?) ON CONFLICT (key) DO UPDATE SET n = n + 1")
+    .bind(await mailDayKey(env, now), iso(now + 2 * DAY)).run();
+}
 async function sendMail(env, email, code, purpose) {
   const what = { register: "注册白话命书", reset: "重设白话命书的密码", email: "把白话命书的登录邮箱改成这个邮箱" }[purpose];
   if (env.MAIL_DEV === "1") { console.log(`[本机验证码] ${email} ${what}：${code}`); return true; }
@@ -165,17 +175,19 @@ export async function sendCode(env, email, purpose) {
   const now = Date.now();
   const last = await env.DB.prepare("SELECT sent_at FROM email_codes WHERE email = ? AND purpose = ?").bind(email, purpose).first();
   if (last && now - Date.parse(last.sent_at) < CODE_GAP) return "刚发过，等一分钟再试";
-  const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM email_codes WHERE sent_at > ?").bind(iso(now - DAY)).first();
-  if (n >= (Number(env.DAILY_MAIL_MAX) || DAILY_MAIL_MAX)) return "今天发的验证码太多了，明天再试";
+  if (await mailDayFull(env, now)) return "今天发的验证码太多了，明天再试";
   const exists = await env.DB.prepare("SELECT 1 FROM users WHERE email = ?").bind(email).first();
   const should = purpose === "reset" ? !!exists : !exists;
   const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
   await env.DB.prepare("INSERT OR REPLACE INTO email_codes (email, purpose, code_hash, tries, sent_at, expires_at) VALUES (?, ?, ?, 0, ?, ?)")
     .bind(email, purpose, should ? await codeHash(email, purpose, code) : "-", iso(now), iso(now + CODE_TTL)).run();
-  if (should && !(await sendMail(env, email, code, purpose))) return "验证码没有发出去，过一会儿再试";
+  if (should) {
+    if (!(await sendMail(env, email, code, purpose))) return "验证码没有发出去，过一会儿再试";
+    await noteMailSent(env, now);
+  }
   return null;
 }
-// 对了就作废，同一个码不能用两次
+// 对了就作废，同一个码不能用两次；按删掉的行数确认，并发提交也只放过一次
 export async function useCode(env, email, purpose, code) {
   const row = await env.DB.prepare("SELECT * FROM email_codes WHERE email = ? AND purpose = ?").bind(email, purpose).first();
   if (!row || row.expires_at < iso() || row.tries >= CODE_TRIES) return false;
@@ -183,8 +195,8 @@ export async function useCode(env, email, purpose, code) {
     await env.DB.prepare("UPDATE email_codes SET tries = tries + 1 WHERE email = ? AND purpose = ?").bind(email, purpose).run();
     return false;
   }
-  await env.DB.prepare("DELETE FROM email_codes WHERE email = ? AND purpose = ?").bind(email, purpose).run();
-  return true;
+  const del = await env.DB.prepare("DELETE FROM email_codes WHERE email = ? AND purpose = ? AND code_hash = ?").bind(email, purpose, row.code_hash).run();
+  return del.meta.changes === 1;
 }
 
 // 页面要显示的账号信息

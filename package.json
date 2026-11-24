@@ -6,6 +6,8 @@
     "test:bazi": "node bazi/tools/run-tests.mjs",
     "test:all": "node tools/run-tests.mjs && node bazi/tools/run-tests.mjs",
     "build": "node tools/build-ui.mjs",
+    "build:site": "node tools/build-site.mjs",
+    "build:bazi": "node bazi/tools/build-site.mjs",
     "preview": "python3 tools/serve.py 8793"
   }
 }

@@ -27,7 +27,7 @@
 <meta itemprop="name" content="白话命书 · 八字测算 · 临听月">
 <meta itemprop="description" content="白话命书：填好出生信息，看你的命盘、五行和每 10 年的大运。用白话讲给你听。">
 <meta itemprop="image" content="https://linyii.xin/icon-512.png">
-<!-- 大脚本一进页面就开始下载（不用等解析到底部），Ant Design 最大、放最前 -->
+<!-- 关键脚本一进页面就开始下载（不用等解析到底部） -->
 <link rel="preload" href="vendor/react-18.3.1.min.js" as="script">
 <link rel="preload" href="vendor/react-dom-18.3.1.min.js" as="script">
 <link rel="stylesheet" href="vendor/zhanghao.css?v=4">
@@ -1691,7 +1691,7 @@ setTimeout(function () {
 <script defer src="vendor/fangfuzhi.js"></script>
 <!-- 八字页的账号接口永远和页面同源。不写这一句，本机预览会去连 8794 端口，每次打开都有一条连接失败 -->
 <script>window.TM_ID_BASE = "";</script>
-<script defer src="vendor/zhanghao.js?v=3" data-mount="manual"></script>
+<script defer src="vendor/zhanghao.js?v=4" data-mount="manual"></script>
 <script type="module">
 // 界面脚本打包：开始（由 tools/build-ui.mjs 生成，不要手改；界面脚本在 src/ui/ 里改）
 // 排盘引擎：线上一律用页面底部打包好的那份（tools/inline-engine.mjs 生成），它和页面永远是同一版。
@@ -2295,11 +2295,6 @@ function BackHome() {
     <span>临听月</span>
   </a>`;
 }
-
-function AccountChip() {
-  return null;
-}
-
 
 // 关的时候 offer 已经清掉，定价弹窗里面会变成空的；收起的动画要看得见内容收回去，所以收起期间还给它上一次的 offer
 function AccountLayer() {
@@ -6016,9 +6011,14 @@ const SHARE_SEAL = {
 };
 const imgCache = {};
 function loadImg(src) {
-  return (imgCache[src] ||= new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; }));
+  return (imgCache[src] ||= new Promise((ok, no) => {
+    const im = new Image();
+    im.onload = () => ok(im);
+    im.onerror = (e) => { delete imgCache[src]; no(e); };
+    im.src = src;
+  }));
 }
-// 二维码脚本大约 58KB，只有画分享图才用。不放进打开页面时要等的那一批
+// 二维码脚本大约 58KB，只有画分享图才用。不放进打开页面时要等的那一批；加载失败时清掉缓存，下次还能重试
 let qrLib = null;
 function loadQrLib() {
   if (window.qrcode) return Promise.resolve();
@@ -6026,8 +6026,9 @@ function loadQrLib() {
     qrLib = new Promise((resolve, reject) => {
       const s = document.createElement("script");
       s.src = "vendor/qrcode-generator-1.4.4.js";
-      s.onload = () => (window.qrcode ? resolve() : reject());
-      s.onerror = () => reject();
+      const fail = () => { qrLib = null; s.remove(); reject(new Error("qrcode load failed")); };
+      s.onload = () => (window.qrcode ? resolve() : fail());
+      s.onerror = fail;
       document.head.appendChild(s);
     });
   }
@@ -6667,7 +6668,7 @@ function App() {
   <${AcctCtx.Provider} value=${acct}>
     <${AccountLayer} />
     <header className="bar">
-      <div className="bar-in"><${BackHome} /><span className="brand" role="heading" aria-level="1">白话命书</span><a className="bar-buy bar-link" href="#baike" aria-current=${page === "baike" ? "page" : undefined}>百科</a><${BarBuys} /><${AccountChip} /></div>
+      <div className="bar-in"><${BackHome} /><span className="brand" role="heading" aria-level="1">白话命书</span><a className="bar-buy bar-link" href="#baike" aria-current=${page === "baike" ? "page" : undefined}>百科</a><${BarBuys} /></div>
       ${data && html`<${PageTabs} page=${page} go=${go} yearBook=${yearBook} />`}
     </header>
     ${intro && html`<div className="intro-ss" aria-hidden="true"><${ShanShui} /></div>`}

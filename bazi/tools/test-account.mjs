@@ -53,11 +53,11 @@ for (const action of ["order", "order-paid", "order-cancel", "invite-redeem", "d
 // 退出、登录、锁定、重设密码
 ok("退出成功", (await hit("logout", {}, c)).status === 200);
 ok("退出后旧令牌失效", (await hit("me", undefined, c)).json.user === null);
-ok("密码错不能登录", (await hit("login", { email, password: "wrong-password" })).status === 401);
+for (let i = 0; i < 4; i++) ok(`第 ${i + 1} 次密码错不能登录`, (await hit("login", { email, password: "wrong-password" })).status === 401);
 ok("没注册的邮箱提示一样", (await hit("login", { email: "nobody@example.test", password: "wrong-password" })).json.error === "邮箱或密码不对");
 const c2 = (await hit("login", { email, password: pass, remember: true })).cookie;
-ok("密码对能登录", (await hit("me", undefined, c2)).json.user?.email === email);
-for (let i = 0; i < 5; i++) await hit("login", { email, password: "wrong-password" });
+ok("密码对能登录，且清零前面的失败次数", (await hit("me", undefined, c2)).json.user?.email === email && (await hit("login", { email, password: "wrong-password" })).status === 401);
+for (let i = 0; i < 4; i++) await hit("login", { email, password: "wrong-password" });
 ok("连错 5 次锁定，对的密码也进不去", (await hit("login", { email, password: pass })).status === 429);
 clearCodes();
 await hit("send-code", { email, purpose: "reset" });

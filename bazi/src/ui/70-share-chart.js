@@ -61,9 +61,14 @@ const SHARE_SEAL = {
 };
 const imgCache = {};
 function loadImg(src) {
-  return (imgCache[src] ||= new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; }));
+  return (imgCache[src] ||= new Promise((ok, no) => {
+    const im = new Image();
+    im.onload = () => ok(im);
+    im.onerror = (e) => { delete imgCache[src]; no(e); };
+    im.src = src;
+  }));
 }
-// 二维码脚本大约 58KB，只有画分享图才用。不放进打开页面时要等的那一批
+// 二维码脚本大约 58KB，只有画分享图才用。不放进打开页面时要等的那一批；加载失败时清掉缓存，下次还能重试
 let qrLib = null;
 function loadQrLib() {
   if (window.qrcode) return Promise.resolve();
@@ -71,8 +76,9 @@ function loadQrLib() {
     qrLib = new Promise((resolve, reject) => {
       const s = document.createElement("script");
       s.src = "vendor/qrcode-generator-1.4.4.js";
-      s.onload = () => (window.qrcode ? resolve() : reject());
-      s.onerror = () => reject();
+      const fail = () => { qrLib = null; s.remove(); reject(new Error("qrcode load failed")); };
+      s.onload = () => (window.qrcode ? resolve() : fail());
+      s.onerror = fail;
       document.head.appendChild(s);
     });
   }

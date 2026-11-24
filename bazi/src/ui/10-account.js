@@ -124,11 +124,6 @@ function BackHome() {
   </a>`;
 }
 
-function AccountChip() {
-  return null;
-}
-
-
 // 关的时候 offer 已经清掉，定价弹窗里面会变成空的；收起的动画要看得见内容收回去，所以收起期间还给它上一次的 offer
 function AccountLayer() {
   const acct = useContext(AcctCtx);

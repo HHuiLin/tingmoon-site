@@ -19,7 +19,7 @@
   // 本机：账号服务是 launch.json 里的 bazi-account（默认 8794）；端口被占用换了号，在控制台 localStorage.tmIdPort = "新端口" 再刷新
   let LOCAL_PORT = "8794"; try { LOCAL_PORT = localStorage.getItem("tmIdPort") || LOCAL_PORT; } catch {}
   const BASE = window.TM_ID_BASE != null ? window.TM_ID_BASE
-    : /(^|\.)bazi(-cn)?\.tingmoon\.com$/.test(host) ? ""
+    : /(^|\.)bazi\.linyii\.xin$/.test(host) ? ""
     : /^(localhost|127\.0\.0\.1)$/.test(host) ? (location.port === LOCAL_PORT ? "" : `http://${host}:${LOCAL_PORT}`)
     : "https://id.linyii.xin";
   const BAZI = /^(localhost|127\.0\.0\.1)$/.test(host) ? `http://${host}:${LOCAL_PORT}` : "https://bazi.linyii.xin";
@@ -67,7 +67,7 @@
     return j;
   };
   // 点消息要去的主站书房：八字站（含本机的账号服务）上要写全网址，主站自己用相对地址
-  const onBazi = /(^|\.)bazi(-cn)?\.tingmoon\.com$/.test(host) || (/^(localhost|127\.0\.0\.1)$/.test(host) && location.port === LOCAL_PORT);
+  const onBazi = /(^|\.)bazi\.linyii\.xin$/.test(host) || (/^(localhost|127\.0\.0\.1)$/.test(host) && location.port === LOCAL_PORT);
   const MAIN = onBazi ? (/^(localhost|127\.0\.0\.1)$/.test(host) ? `http://${host}:8793` : "https://linyii.xin") : "";
 
   // 上次读到的登录状态记在这台设备上（"1" 登录了、"0" 没登录），下次打开先按它显示按钮，不等服务器；读回来后再校正。

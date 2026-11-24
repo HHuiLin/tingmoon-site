@@ -2,10 +2,11 @@
 // 用 Miniflare 的内存 D1，跑真实的建表语句和接口代码。
 // 每条用例开始前清空反馈表，自己写进要用的数据，所以可以单独跑：node --test --test-name-pattern="每日上限" tools/test-feedback.mjs
 
-import { testDb } from "./test-kit.mjs";
+import { testDb, root } from "./test-kit.mjs";
 import { test, before, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { onRequestPost } from "../functions/api/feedback.js";
 
 let mf, DB;
@@ -45,13 +46,23 @@ test("同一个 id 和别的段落重复：不改原来那条", async () => {
   assert.deepEqual(await rows(), [{ id: ID, part: "summary", answer: "yes", reasons: "[]" }]);
 });
 
-test("后加的几节也能收（要先跑 migrations/0004、0005）", async () => {
-  const parts = ["voices", "comfort", "combos", "council", "months", "pair"];
+test("后加的几节也能收（要先跑 migrations/0004、0005、0026）", async () => {
+  const parts = ["voices", "comfort", "combos", "council", "months", "pair", "sample", "report"];
   const ids = parts.map((_, i) => `${i + 1}`.repeat(8) + `-${i + 1}${i + 1}${i + 1}${i + 1}-4${i + 1}${i + 1}${i + 1}-8${i + 1}${i + 1}${i + 1}-` + `${i + 1}`.repeat(12));
   for (const [i, part] of parts.entries()) {
     assert.equal((await post({ id: ids[i], part, answer: "half", reasons: ["说得太笼统"] })).status, 204, part);
   }
   assert.deepEqual((await rows()).map((r) => r.part).sort(), [...parts].sort());
+});
+
+test("页面里每个 Feedback 的 part，接口和表都认得", async () => {
+  const ui = readdirSync(join(root, "src/ui")).filter((f) => f.endsWith(".js")).map((f) => readFileSync(join(root, "src/ui", f), "utf8")).join("\n");
+  const found = [...new Set([...ui.matchAll(/<\$\{Feedback\}[^>]*\bpart="([a-z0-9_-]+)"/g)].map((m) => m[1]))];
+  assert.ok(found.includes("report") && found.includes("pair"), `页面里的反馈段落：${found.join(",")}`);
+  for (const [i, part] of found.entries()) {
+    const id = `a000000${i}-0000-4000-8000-00000000000${i}`;
+    assert.equal((await post({ id, part, answer: "yes", reasons: [] })).status, 204, `页面段落 ${part} 应该能写入`);
+  }
 });
 
 test("不合规的内容一律拒绝，一条都不进库", async () => {

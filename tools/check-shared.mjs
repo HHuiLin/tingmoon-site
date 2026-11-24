@@ -14,6 +14,9 @@ const bad = [];
 for (const f of ["zhanghao.js", "zhanghao.css"]) {
   if (read(`assets/${f}`) !== read(`bazi/vendor/${f}`)) bad.push(`账号组件 ${f} 两份不一样：在 bazi/ 里跑 node tools/sync-zhanghao.mjs`);
 }
+if (/tingmoon\.com|tingmoon\\\.com/.test(read("assets/zhanghao.js"))) {
+  bad.push("assets/zhanghao.js 里还留着旧域名 tingmoon.com，要改成 linyii.xin");
+}
 
 const wx = read("assets/lianxi.js").match(/WEIXIN = "([^"]+)"/)?.[1];
 const wx2 = read("bazi/wrangler.jsonc").match(/"SUPPORT_WECHAT":\s*"([^"]+)"/)?.[1];

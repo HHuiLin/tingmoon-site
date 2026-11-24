@@ -38,7 +38,7 @@ const needsChart = (sku) => !CATALOG[sku].slots && !CATALOG[sku].days;
 // ---- 客人兑换 ----
 // 先问一次（confirm 不是 true）：只告诉这是什么、要不要绑盘、这张盘买过低档会多付多少，什么都不改。
 // 确认后才用掉这个码。
-export async function redeemCode(env, { code, holder, chartKey, confirm } = {}) {
+export async function redeemCode(env, { code, holder, chartKey, confirm } = {}, opts = {}) {
   const c = normCode(code);
   if (!c) return { status: 400, error: "兑换码不对，核对后再输一次" };
   if (!holderOk(holder) || !keyOk(chartKey)) return { status: 400, error: "格式不对" };
@@ -50,7 +50,7 @@ export async function redeemCode(env, { code, holder, chartKey, confirm } = {}) 
   const base = { sku: row.sku, name: sku.name, fen: sku.fen, chart: needsChart(row.sku) };
 
   if (row.status === "used") {
-    const r = await lookupSkuOrder(env, { id: row.order_id, holder });
+    const r = await lookupSkuOrder(env, { id: row.order_id, holder }, opts);
     if (r.status === 409) return { status: 409, error: `今天已经换了 ${SEAT_DAY} 次设备，明天可以再换。着急的话，把兑换码发给我。` };
     if (r.error) return r;
     return { code: { ...base, state: r.order.status === "paid" ? "used" : r.order.status }, order: r.order, mine: r.mine, kicked: r.kicked };

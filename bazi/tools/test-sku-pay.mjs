@@ -290,4 +290,20 @@ let made = 0;
 for (let i = 0; i < 22; i++) if ((await todayRead(i.toString(16).padStart(32, "d"), T0, "203.0.113.9")).status === 200) made++;
 ok("同一个来源一天最多开始 20 个新试用", made === 20);
 
+// 并发领年书和用家人包：同一时间发多个请求，也不会领出两本或超用名额
+{
+  const rh = "aa".repeat(16);
+  const ym = (await hit("sku-order", { sku: "yearMember", holder: rh }, { e: { DB } })).json.order;
+  const fm = (await hit("sku-order", { sku: "family3", holder: rh }, { e: { DB } })).json.order;
+  await hit("grant", { orderId: ym.id }, { auth: env.ADMIN_TOKEN });
+  await hit("grant", { orderId: fm.id }, { auth: env.ADMIN_TOKEN });
+  const keys = Array.from({ length: 5 }, (_, i) => String(i + 1).repeat(64));
+  const gifts = await Promise.all(keys.slice(0, 3).map((k) => hit("sku-gift", { holder: rh, chartKey: k })));
+  const giftRows = await DB.prepare("SELECT COUNT(*) AS n FROM sku_orders WHERE sku = 'yearBook' AND amount_fen = 0 AND chart_key IN (?, ?, ?)").bind(keys[0], keys[1], keys[2]).first();
+  ok("年会员赠书并发请求只领出一本", gifts.filter((r) => r.status === 200).length === 1 && giftRows.n === 1);
+  const slots = await Promise.all(keys.map((k) => hit("sku-slot", { holder: rh, chartKey: k })));
+  const slotRows = await DB.prepare("SELECT COUNT(*) AS n FROM sku_slots WHERE order_id = ?").bind(fm.id).first();
+  ok("家人包并发扣额度不超过总名额", slots.filter((r) => r.status === 200).length === 3 && slotRows.n === 3);
+}
+
 await done(mf);
