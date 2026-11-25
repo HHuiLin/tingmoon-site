@@ -128,7 +128,7 @@ npm run test:all                # 两边都测
 
 ## 域名和加速（2026-11-21 起）
 
-原来的 tingmoon.com 被注册商 Spaceship 停用（clientHold），申诉没成，已经弃用：接口不再放行它，节气日历的身份号也换了。改用阿里云注册的 linyii.xin，前面挂阿里云 ESA 免费版（NS 接入，区域“全球（不包含中国内地）”，没有备案）。
+原来的 tingmoon.com 被注册商 Spaceship 停用（clientHold），申诉没成，已经弃用：接口不再放行它，节气日历的身份号也换了。改用阿里云注册的 linyii.xin，前面挂阿里云 ESA 免费版（区域“全球（不包含中国内地）”，没有备案）。2026-11-25 起改成 CNAME 接入，DNS 放在阿里云云解析（NS `dns15/dns16.hichina.com`）。
 
 | 网址 | 回源到 |
 |---|---|
@@ -137,8 +137,9 @@ npm run test:all                # 两边都测
 
 - 回源 Host 都设成“跟随源站域名”，Cloudflare 才认。
 - 规则：托管转换里把访客真实 IP 写进 `X-Tm-Client-IP`；“修改请求头 → ESA 到源站”写入 `X-Tm-Origin-Secret`（值等于八字站的加密变量 `ORIGIN_SECRET`，两边要一起换）；缓存规则 `/api/` 不缓存，其余在节点缓存 10 分钟（不管源站的缓存头）。
-- HTTPS：Let's Encrypt 免费证书（`linyii.xin` 和 `*.linyii.xin`），平台自动续期；只开 TLS 1.2、1.3，开了强制 HTTPS。
-- 发信：Resend 上验证的 `mail.linyii.xin`（东京），DKIM、发信 CNAME、DMARC 记录在 ESA 里，设成“仅 DNS”。
+- HTTPS：Let's Encrypt 免费证书（`linyii.xin` 和 `*.linyii.xin`），平台自动续期；只开 TLS 1.2、1.3，开了强制 HTTPS。CNAME 接入下续期靠“托管 DCV”：云解析里的 `_acme-challenge` CNAME 到 `linyii.xin.190310997440656.dcv.aliyun-esa.com`，**不要删**。ESA 记录列表里 CNAME 状态显示“待配置”是因为内地线路用的是 A 记录，文档说这种情况属正常，不影响加速。
+- 云解析分线路：`@`、`www`、`bazi`、`id` 的“默认”线路是 A 记录，固定指向内地能连通的 ESA 香港节点 `163.181.78.163/.171/.165/.144`；“境外”线路是 CNAME，指向 ESA 给的 `<主机名>.linyii.xin.a1.initll.com`。这样做是因为 ESA 分给内地访客的 IP 里有几个内地连不通（.148、.162、.167、.172、.214，阿里云工单 000GJT38P0 确认过，免费版不处理）。这 4 个 IP 哪天连不通了，就在云解析里换掉；测法：`curl --interface en0 --noproxy '*' --resolve bazi.linyii.xin:443:<IP> https://bazi.linyii.xin/`。
+- 发信：Resend 上验证的 `mail.linyii.xin`（东京），DKIM、发信 CNAME、DMARC 记录在云解析里（默认线路）。
 - 换域名后，访客浏览器里存的设备凭证（`bazi-pay-holder`）跟着旧网址留在了旧域名下，新网址上看不到原来的购买，要用订单号或兑换码在“兑换或找回”里找回；登录的人要重新登录一次。
 - 旧的 `HHuiLin/bazi-cece` 仓库已停用，只作存档，别再往里推。
 
