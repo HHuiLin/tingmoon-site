@@ -10,7 +10,7 @@ const DAILY_MAX = 100000; // 每步每天的上限，被人刷也只会把这一
 const empty = (status) => reply(status, null);
 
 export async function onRequestPost({ request, env }) {
-  const { body: b, err } = await readJson(request, { max: MAX_BODY, origin: true });
+  const { body: b, err } = await readJson(request, { max: MAX_BODY, sameSiteOnly: true });
   if (err) return empty(err.status);
   if (!EVENTS.includes(b.e)) return empty(400);
   if (await overLimit(env, "funnel", clientIp(request), 120)) return empty(429);

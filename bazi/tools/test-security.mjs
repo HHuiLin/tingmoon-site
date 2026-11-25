@@ -125,6 +125,7 @@ ok("订单号 SQL 注入无效，表还在", (await hit("admin-order", { orderId
 ok("别的网站的页面发请求被拒", (await hit("login", { email: "buyer@example.test", password: "good-password-1" }, { origin: "https://evil.example", ip: ipOf() })).status === 403);
 ok("别的网站不能替人下单", (await hit("sku-order", { sku: "yearMember", holder: "5f".repeat(16) }, { origin: "https://linyii.xin.evil.example", ip: ipOf() })).status === 403);
 ok("自己网站的页面正常", (await hit("sku-order", { sku: "yearMember", holder: "5f".repeat(16) }, { origin: BASE, ip: ipOf() })).status === 200);
+ok("不带 Origin 的请求不按来源拦（不是浏览器发的，防刷靠每日上限）", (await hit("sku-order", { sku: "yearMember", holder: "5e".repeat(16) }, { ip: ipOf() })).status === 200);
 ok("不是 JSON 的提交被拒（挡表单跨站）", (await send(onRequest, "/api/account/login", { action: "login" }, { type: "application/x-www-form-urlencoded", raw: "email=a" })).status === 415);
 ok("超长内容被拒", (await send(onRequest, "/api/account/login", { action: "login" }, { raw: JSON.stringify({ email: "a".repeat(5000) }) })).status === 413);
 ok("坏 JSON 不会崩", (await send(onRequest, "/api/account/login", { action: "login" }, { raw: "{bad" })).status === 400);

@@ -998,47 +998,6 @@
   "cc3c264a0f",
   "ce33aa2de6"
  ],
- "bazi/server/chart-check.js": [
-  "d950d33efe",
-  "e5c0fe8ae1",
-  "fd7499f2d8"
- ],
- "bazi/server/error-codes.js": [
-  "2a00a8f2a8",
-  "b38b5096ef",
-  "b98d07f252"
- ],
- "bazi/server/http.js": [
-  "9f1f275678",
-  "b7255337bd",
-  "c58c5b0573",
-  "e360007d83",
-  "f1a0b93bf7"
- ],
- "bazi/server/origin.js": [
-  "07beee6a31",
-  "1aeee350a8",
-  "306e60bd50",
-  "69b17cf4f0",
-  "8e4a61d7e2",
-  "a903335539",
-  "ab83642e5c",
-  "d5baea51ca",
-  "ffd7b82cf0"
- ],
- "bazi/server/shelf-books.js": [
-  "46292e889a"
- ],
- "bazi/server/shelf-guard.js": [
-  "02eb961c10",
-  "0c527b833e",
-  "16382a43b9",
-  "2fedb834cf",
-  "49f1a8825b",
-  "9a11d6e11a",
-  "9e7cc67962",
-  "c595de97a5"
- ],
  "bazi/src/styles/00-base.css": [
   "f5adaa2192"
  ],
