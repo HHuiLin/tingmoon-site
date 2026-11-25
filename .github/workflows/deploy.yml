@@ -31,7 +31,7 @@ jobs:
         working-directory: bazi/tools
         run: npm install --no-audit --no-fund
       - name: 主站检查
-        run: node tools/run-tests.mjs ui-build data shared pages
+        run: node tools/run-tests.mjs ui-build data shared writing comments pages
       - name: 八字站测试
         run: node bazi/tools/run-tests.mjs ui-build content sku-pay redeem luck pair feedback pair-invite shelf security account
 
