@@ -10,6 +10,8 @@ const CHECKS = [
   ["ui-build", process.execPath, ["tools/test-ui-build.mjs"], 30],
   ["data", process.execPath, ["tools/check-data.mjs"], 30],
   ["shared", process.execPath, ["tools/check-shared.mjs"], 30],
+  ["writing", process.execPath, ["tools/check-writing.mjs"], 30],
+  ["comments", process.execPath, ["tools/check-comments.mjs"], 30],
   ["pages", process.platform === "win32" ? "python" : "python3", ["tools/test-pages.py"], 60],
   ["slow-font", process.execPath, ["tools/test-slow-font.mjs"], 60],
 ];
