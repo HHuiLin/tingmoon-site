@@ -1,5 +1,3 @@
-// 接口错误的固定代码。页面上给人看 error 那句话，代理和程序看 code，改文案不影响 code。
-// 按开头匹配，这样带具体内容的提示也能对上。加新错误时在这里加一行，npm test 会查有没有漏。
 export const ERROR_PREFIXES = [
   ["格式不对", "bad_format"],
   ["性别不对", "invalid_chart"],
@@ -81,5 +79,4 @@ export function codeOf(error, status) {
   return hit ? hit[1] : BY_STATUS[status] || (status >= 500 ? "server_error" : "error");
 }
 
-// 给接口的返回加上 code。没有 error 的正常返回不动。
 export const withCode = (status, body) => (body && body.error ? { code: codeOf(body.error, status), ...body } : body);

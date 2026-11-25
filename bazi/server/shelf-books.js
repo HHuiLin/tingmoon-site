@@ -1,4 +1,3 @@
-// 由 tools/sync-shelf-books.mjs 生成，不要手改：书房书单里的 书号 → 书名
 export const BOOKS = {
   "neijing": "黄帝内经",
   "qianjin": "千金要方",

@@ -5,7 +5,7 @@
 // 服务器只存四柱、性别、大运、称呼；不存生日、出生地。凭证只存摘要。30 天过期。
 // 测算不登录。发起和加入直接可用；看结果凭证就行。
 
-import { checkChart } from "../../../server/chart-check.js";
+import { chartProblem } from "../../../server/chart-check.js";
 import { chartKeyOf, hasPaid, preview } from "../../../paid/entitlement.js";
 import { clientIp, overLimit, currentUser } from "../../../paid/account.js";
 import { pairDetail, pairPeek, pairWeeks, weeksPeek } from "../../../paid/pair-full.js";
@@ -26,7 +26,7 @@ const cleanName = (s, fallback) => {
   return t || fallback;
 };
 
-const readJson = (request) => readBody(request, { origin: true });
+const readJson = (request) => readBody(request, { sameSiteOnly: true });
 
 // 取一条没过期的邀请；过期的当没有，并顺手清掉一批过期的
 async function find(env, id) {
@@ -70,7 +70,7 @@ const ACTIONS = {
     const { body, err } = await readJson(request);
     if (err) return err;
     if (!RELATIONS.includes(body.relation)) return reply(400, { error: "关系不对" });
-    const bad = checkChart(body.a) || checkChart(body.b);
+    const bad = chartProblem(body.a) || chartProblem(body.b);
     if (bad) return reply(400, { error: bad });
     if (await overLimit(env, "pair-full", clientIp(request), 120)) return reply(429, { error: SLOW });
     const keys = [await chartKeyOf(body.a), await chartKeyOf(body.b)].sort();
@@ -83,7 +83,7 @@ const ACTIONS = {
     const { body, err } = await readJson(request);
     if (err) return err;
     if (!RELATIONS.includes(body.relation)) return reply(400, { error: "关系不对" });
-    const bad = checkChart(body.a) || checkChart(body.b);
+    const bad = chartProblem(body.a) || chartProblem(body.b);
     if (bad) return reply(400, { error: bad });
     if (await overLimit(env, "pair-weeks", clientIp(request), 120)) return reply(429, { error: SLOW });
     // 定过关系的一对，近期关系也按定下来的写
@@ -115,7 +115,7 @@ const ACTIONS = {
     const { body, err } = await readJson(request);
     if (err) return err;
     if (!RELATIONS.includes(body.relation)) return reply(400, { error: "关系不对" });
-    const bad = checkChart(body.chart);
+    const bad = chartProblem(body.chart);
     if (bad) return reply(400, { error: bad });
     // 测算不登录。有账号就按账号再限一次，没有账号只按来源限
     const user = await currentUser(env, request);
@@ -138,7 +138,7 @@ const ACTIONS = {
   async join({ env, request, id }) {
     const { body, err } = await readJson(request);
     if (err) return err;
-    const bad = checkChart(body.chart);
+    const bad = chartProblem(body.chart);
     if (bad) return reply(400, { error: bad });
     if (await overLimit(env, "pair-join", clientIp(request), 30)) return reply(429, { error: SLOW });
     const row = await find(env, id);

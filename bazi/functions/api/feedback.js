@@ -35,7 +35,7 @@ export async function onRequestPost({ request, env }) {
   // 原来这里拒收 *.pages.dev 来的请求（防刷规则只挂在 linyii.xin 上）。接 ESA（原来是 EdgeOne）后它是从 pages.dev 回源的，
   // 不能再拒；Cloudflare 上按人限流的规则也看不到真实用户了，防刷只剩下面的每日上限
   // 别的网站的页面不能往这里提交
-  const { body: b, err } = await readJson(request, { max: MAX_BODY, origin: true });
+  const { body: b, err } = await readJson(request, { max: MAX_BODY, sameSiteOnly: true });
   if (err) return err;
   const bad = check(b);
   if (bad) return reply(400, bad);

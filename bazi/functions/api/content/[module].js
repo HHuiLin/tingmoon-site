@@ -6,15 +6,15 @@ import { MODULES } from "../../../paid/registry.js";
 import { chartKeyOf, preview, skusFor, trial } from "../../../paid/entitlement.js";
 import { repOfChart } from "../../../engine/pair.js";
 import { clientIp, overLimit } from "../../../paid/account.js";
-import { checkChart } from "../../../server/chart-check.js";
+import { chartProblem } from "../../../server/chart-check.js";
 import { reply, readJson } from "../../../server/http.js";
 
 export async function onRequestPost({ request, env, params }) {
   const mod = MODULES[params.module];
   if (!mod) return reply(404, { error: "没有这项内容" });
-  const { body: c, err } = await readJson(request, { origin: true });
+  const { body: c, err } = await readJson(request, { sameSiteOnly: true });
   if (err) return err;
-  const bad = checkChart(c);
+  const bad = chartProblem(c);
   if (bad) return reply(400, { error: bad });
   if (await overLimit(env, "content", clientIp(request), 120)) return reply(429, { error: "操作太频繁，过一会儿再试" });
   const meta = { module: params.module, title: mod.title };

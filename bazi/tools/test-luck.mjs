@@ -101,7 +101,7 @@ test("四柱互相看和大运看命盘，用的是同一份规则（天干合�
 });
 
 // ---- 发给服务器的命盘：真实起运日期要一路带过去，旧版本没带也要能用 ----
-import { checkChart } from "../server/chart-check.js";
+import { chartProblem } from "../server/chart-check.js";
 import { resultOfChart, repOfChart } from "../engine/pair.js";
 
 const chartOf = (dayun) => ({
@@ -111,11 +111,13 @@ const chartOf = (dayun) => ({
 const steps = (extra) => [{ gz: "辛未", startAge: 6 }, { gz: "壬申", startAge: 16 }, { gz: "癸酉", startAge: 26 }].map((d, i) => ({ ...d, ...extra(i) }));
 
 test("发给服务器的命盘：带起运日期、不带都能通过；日期不合理就拒绝", () => {
-  assert.equal(checkChart(chartOf(steps((i) => ({ startYear: 2005 + i * 10, startMonth: 12, startDay: 5 })))), null);
-  assert.equal(checkChart(chartOf(steps(() => ({})))), null);
-  assert.equal(checkChart(chartOf(steps(() => ({ startYear: 2005, startMonth: 13, startDay: 5 })))), "大运不对");
-  assert.equal(checkChart(chartOf(steps(() => ({ startYear: 2005, startMonth: 12, startDay: 0 })))), "大运不对");
-  assert.equal(checkChart(chartOf(steps(() => ({ startYear: 1800, startMonth: 1, startDay: 1 })))), "大运不对");
+  assert.equal(chartProblem(chartOf(steps((i) => ({ startYear: 2005 + i * 10, startMonth: 12, startDay: 5 })))), null);
+  assert.equal(chartProblem(chartOf(steps(() => ({})))), null);
+  assert.equal(chartProblem(chartOf(steps(() => ({ startYear: 2005, startMonth: 13, startDay: 5 })))), "大运不对");
+  assert.equal(chartProblem(chartOf(steps(() => ({ startYear: 2005, startMonth: 12, startDay: 0 })))), "大运不对");
+  assert.equal(chartProblem(chartOf(steps(() => ({ startYear: 1800, startMonth: 1, startDay: 1 })))), "大运不对");
+  assert.equal(chartProblem(chartOf(steps(() => ({ startMonth: 12 })))), "大运不对");
+  assert.equal(chartProblem(chartOf(steps(() => ({ startYear: 2005 })))), "大运不对");
 });
 
 test("还原命盘：起运日期原样带回，“现在”这一步按真实起运年判断", () => {
