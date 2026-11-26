@@ -1,28 +1,30 @@
-// tyme4ts 1.5.4（6tail 作者，MIT 协议）的原版 ESM 文件，一个字没改，网站的日历、节气、农历、干支、起运、大运都靠它。
-// 项目地址：https://github.com/6tail/tyme4ts  文档：https://6tail.cn/tyme.html
-// 这个文件会原样发到网站上（也会打包进试算页），MIT 协议要求副本里带上下面的版权声明和许可全文，别删：
-//
-// MIT License
-//
-// Copyright (c) 2024 6tail
-//
-// Permission is hereby granted, free of charge, to any person obtaining a copy
-// of this software and associated documentation files (the "Software"), to deal
-// in the Software without restriction, including without limitation the rights
-// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-// copies of the Software, and to permit persons to whom the Software is
-// furnished to do so, subject to the following conditions:
-//
-// The above copyright notice and this permission notice shall be included in all
-// copies or substantial portions of the Software.
-//
-// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-// SOFTWARE.
+/*!
+ * tyme4ts 1.5.4（6tail 作者，MIT 协议）的原版 ESM 文件，一个字没改，网站的日历、节气、农历、干支、起运、大运都靠它。
+ * 项目地址：https://github.com/6tail/tyme4ts  文档：https://6tail.cn/tyme.html
+ * 这个文件会原样发到网站上（也会打包进试算页），MIT 协议要求副本里带上下面的版权声明和许可全文，别删：
+ *
+ * MIT License
+ *
+ * Copyright (c) 2024 6tail
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
 
 var YinYang = /* @__PURE__ */ ((YinYang2) => {
   YinYang2[YinYang2["YIN"] = 0] = "YIN";

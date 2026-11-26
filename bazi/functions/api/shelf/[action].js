@@ -1,8 +1,3 @@
-// /api/shelf/<动作>：书房的读后感和讨论区。
-// 读（list）不用登录；写都要登录，账号就是全站那一个。
-// 机器先看一遍（server/shelf-guard.js）：直接上架 / 拿不准进“待看” / 直接退回。
-// 举报满 3 个不同的人自动折叠；我用 ADMIN_TOKEN 在后台一键通过或隐藏、封人。
-
 import { currentUser, accountOpen, overLimit, clientIp, sameSecret } from "../../../paid/account.js";
 import { originOkFor, corsHeaders } from "../../../server/origin.js";
 import { reply, readJson, withCors } from "../../../server/http.js";
@@ -11,12 +6,21 @@ import { BOOKS } from "../../../server/shelf-books.js";
 
 const MAX_BODY = 4096;
 const DAY = 86400000, HOUR = 3600000;
-const REPORT_FOLD = 3; // 几个不同的人举报就折叠
+const FOLD_AT_REPORTERS = 3;
 const SLOW = "操作太频繁，过一会儿再试";
 const iso = () => new Date().toISOString();
 
-// 每个动作：每个账号每天/每小时最多几次。[次数, 窗口毫秒]
-const USER_LIMITS = { "notice-read": [600, HOUR], note: [5, DAY], comment: [30, DAY], like: [300, HOUR], report: [30, HOUR], read: [60, HOUR], nick: [5, DAY], "note-del": [30, DAY], "comment-del": [60, DAY] };
+const USER_LIMITS = {
+  "notice-read": { max: 600, per: HOUR },
+  note: { max: 5, per: DAY },
+  comment: { max: 30, per: DAY },
+  like: { max: 300, per: HOUR },
+  report: { max: 30, per: HOUR },
+  read: { max: 60, per: HOUR },
+  nick: { max: 5, per: DAY },
+  "note-del": { max: 30, per: DAY },
+  "comment-del": { max: 60, per: DAY },
+};
 
 async function profileOf(env, user) {
   let p = await env.DB.prepare("SELECT nick, banned FROM shelf_profiles WHERE user_id = ?").bind(user.id).first();
@@ -27,19 +31,37 @@ async function profileOf(env, user) {
   }
   return p;
 }
+async function deleteNote(env, id) {
+  const target = "n:" + id;
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM shelf_notes WHERE id = ?").bind(id),
+    env.DB.prepare("DELETE FROM shelf_likes WHERE target = ?").bind(target),
+    env.DB.prepare("DELETE FROM shelf_reports WHERE target = ?").bind(target),
+    env.DB.prepare("DELETE FROM shelf_notices WHERE target = ?").bind(target),
+  ]);
+}
+async function deleteCommentThread(env, id) {
+  const ids = (await env.DB.prepare("SELECT id FROM shelf_comments WHERE id = ? OR parent_id = ?").bind(id, id).all()).results.map((r) => r.id);
+  if (!ids.length) return;
+  await env.DB.batch(ids.flatMap((i) => [
+    env.DB.prepare("DELETE FROM shelf_comments WHERE id = ?").bind(i),
+    env.DB.prepare("DELETE FROM shelf_likes WHERE target = ?").bind("c:" + i),
+    env.DB.prepare("DELETE FROM shelf_reports WHERE target = ?").bind("c:" + i),
+    env.DB.prepare("DELETE FROM shelf_notices WHERE target = ?").bind("c:" + i),
+  ]));
+}
 const isOwner = (env, email) => !!env.SHELF_OWNER_EMAIL && String(email || "").toLowerCase() === String(env.SHELF_OWNER_EMAIL).toLowerCase();
 
-// —— 消息：有人回复你、对你的读后感同感、你的话通过审核或被折叠 ——
 const snip = (t) => Array.from(String(t || "")).slice(0, 40).join("");
-// 回复、通过、折叠：同一件事只会发生一次，直接记一行（重复就忽略）
 async function notify(env, userId, { kind, book, target, from, text }) {
   const now = iso();
   await env.DB.prepare("INSERT OR IGNORE INTO shelf_notices (id, user_id, kind, book_id, target, from_nick, snippet, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
     .bind(crypto.randomUUID(), userId, kind, book, target, from || null, snip(text), now, now).run();
 }
-// 同感：同一条只留一行，数字往上涨才重新标成没看过；降到 0 就撤掉这条消息
-async function noticeLike(env, ownerId, { book, target, text, likes }) {
-  if (likes <= 0) { await env.DB.prepare("DELETE FROM shelf_notices WHERE user_id = ? AND kind = 'like' AND target = ?").bind(ownerId, target).run(); return; }
+async function dropLikeNotice(env, ownerId, target) {
+  await env.DB.prepare("DELETE FROM shelf_notices WHERE user_id = ? AND kind = 'like' AND target = ?").bind(ownerId, target).run();
+}
+async function upsertLikeNotice(env, ownerId, { book, target, text, likes }) {
   const now = iso();
   await env.DB.prepare(`INSERT INTO shelf_notices (id, user_id, kind, book_id, target, snippet, n, created_at, updated_at) VALUES (?, ?, 'like', ?, ?, ?, ?, ?, ?)
     ON CONFLICT (user_id, kind, target) DO UPDATE SET unread = CASE WHEN excluded.n > shelf_notices.n THEN 1 ELSE shelf_notices.unread END, updated_at = CASE WHEN excluded.n > shelf_notices.n THEN excluded.updated_at ELSE shelf_notices.updated_at END, n = excluded.n`)
@@ -65,7 +87,6 @@ async function noticeList({ env, request }) {
   return reply(200, { unread: un.results[0].n, items: rows.results.map(noticeView) });
 }
 
-// —— 读：一本书的读后感 + 讨论 ——
 async function list({ env, request, url }) {
   const book = url.searchParams.get("book");
   if (!bookIdOk(book)) return reply(400, { error: "没有这本书" });
@@ -73,7 +94,6 @@ async function list({ env, request, url }) {
   const user = accountOpen(env) ? await currentUser(env, request) : null;
   const me = user ? user.id : "";
   const [notes, comments, reads, myRead, myLikes] = await env.DB.batch([
-    // 自己的“审核中”也要让自己看见；别人只看 ok
     env.DB.prepare(`SELECT n.id, n.user_id, n.body, n.status, n.likes, n.created_at, p.nick, u.email FROM shelf_notes n
       LEFT JOIN shelf_profiles p ON p.user_id = n.user_id LEFT JOIN users u ON u.id = n.user_id
       WHERE n.book_id = ? AND (n.status = 'ok' OR (n.user_id = ? AND n.status = 'hold'))
@@ -93,7 +113,6 @@ async function list({ env, request, url }) {
     ...(kind === "c" ? { parent: r.parent_id } : {}),
   });
   const cs = comments.results.map((r) => view(r, "c"));
-  // 讨论：顶层按“最热 / 最新”排，回复跟在各自顶层后面，旧的在前
   const tops = cs.filter((c) => !c.parent).sort((a, b) => sort === "new" ? (a.at < b.at ? 1 : -1) : (b.likes - a.likes) || (a.at < b.at ? 1 : -1));
   const kids = (id) => cs.filter((c) => c.parent === id);
   const prof = user ? await profileOf(env, user) : null;
@@ -105,11 +124,9 @@ async function list({ env, request, url }) {
   });
 }
 
-// 状态最终由这里定：ok 上架；机器拿不准（hold）也先别让别人看到
 const statusOf = (v) => (v.verdict === "ok" ? "ok" : "hold");
 
 const ACTIONS = {
-  // 我读过 / 取消（写了读后感就不能取消，先删读后感）
   async read({ env, user, body }) {
     if (!bookIdOk(body.book)) return reply(400, { error: "没有这本书" });
     if (body.on === false) {
@@ -136,13 +153,9 @@ const ACTIONS = {
   },
   async "note-del"({ env, user, body }) {
     if (typeof body.id !== "string") return reply(400, { error: "格式不对" });
-    const r = await env.DB.prepare("DELETE FROM shelf_notes WHERE id = ? AND user_id = ?").bind(body.id, user.id).run();
-    if (!r.meta.changes) return reply(404, { error: "没有这一条" });
-    await env.DB.batch([
-      env.DB.prepare("DELETE FROM shelf_likes WHERE target = ?").bind("n:" + body.id),
-      env.DB.prepare("DELETE FROM shelf_reports WHERE target = ?").bind("n:" + body.id),
-      env.DB.prepare("DELETE FROM shelf_notices WHERE target = ?").bind("n:" + body.id),
-    ]);
+    const mine = await env.DB.prepare("SELECT id FROM shelf_notes WHERE id = ? AND user_id = ?").bind(body.id, user.id).first();
+    if (!mine) return reply(404, { error: "没有这一条" });
+    await deleteNote(env, body.id);
     return reply(200, { ok: true });
   },
   async comment({ env, user, body }) {
@@ -156,12 +169,10 @@ const ACTIONS = {
       if (!p) return reply(404, { error: "要回复的那一条没有了" });
       parent = p.id; parentUser = p.user_id;
     }
-    // 同一个人连着发一模一样的，直接拒
     if (await env.DB.prepare("SELECT 1 AS y FROM shelf_comments WHERE user_id = ? AND book_id = ? AND body = ?").bind(user.id, body.book, v.text).first()) return reply(409, { error: "这一句你刚发过了" });
     const id = crypto.randomUUID(), status = statusOf(v);
     await env.DB.prepare("INSERT INTO shelf_comments (id, book_id, user_id, parent_id, body, status, hold_reason, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
       .bind(id, body.book, user.id, parent, v.text, status, v.reason || null, iso()).run();
-    // 回复别人的话：通知对方（机器拿不准的先不通知）
     if (parentUser && parentUser !== user.id && status === "ok") await notify(env, parentUser, { kind: "reply", book: body.book, target: "c:" + id, from: (await profileOf(env, user)).nick, text: v.text });
     return reply(200, { ok: true, id, review: status === "hold" });
   },
@@ -169,17 +180,9 @@ const ACTIONS = {
     if (typeof body.id !== "string") return reply(400, { error: "格式不对" });
     const mine = await env.DB.prepare("SELECT id FROM shelf_comments WHERE id = ? AND user_id = ?").bind(body.id, user.id).first();
     if (!mine) return reply(404, { error: "没有这一条" });
-    // 顶层被删，底下的回复一起删（回复只有一层）
-    const ids = (await env.DB.prepare("SELECT id FROM shelf_comments WHERE id = ? OR parent_id = ?").bind(body.id, body.id).all()).results.map((r) => r.id);
-    await env.DB.batch(ids.flatMap((i) => [
-      env.DB.prepare("DELETE FROM shelf_comments WHERE id = ?").bind(i),
-      env.DB.prepare("DELETE FROM shelf_likes WHERE target = ?").bind("c:" + i),
-      env.DB.prepare("DELETE FROM shelf_reports WHERE target = ?").bind("c:" + i),
-      env.DB.prepare("DELETE FROM shelf_notices WHERE target = ?").bind("c:" + i),
-    ]));
+    await deleteCommentThread(env, body.id);
     return reply(200, { ok: true });
   },
-  // 同感：点一下加，再点一下取消；不能给自己点
   async like({ env, user, body }) {
     if (!targetOk(body.target)) return reply(400, { error: "格式不对" });
     const [kind, id] = [body.target[0], body.target.slice(2)];
@@ -189,10 +192,11 @@ const ACTIONS = {
     if (row.user_id === user.id) return reply(400, { error: "不用给自己点同感" });
     const had = await env.DB.prepare("DELETE FROM shelf_likes WHERE target = ? AND user_id = ?").bind(body.target, user.id).run();
     if (!had.meta.changes) await env.DB.prepare("INSERT OR IGNORE INTO shelf_likes (target, user_id, created_at) VALUES (?, ?, ?)").bind(body.target, user.id, iso()).run();
-    // 数量永远从同感表数出来，不做加减，防止对不上
     const n = await env.DB.prepare(`UPDATE ${table} SET likes = (SELECT COUNT(*) FROM shelf_likes WHERE target = ?) WHERE id = ? RETURNING likes`).bind(body.target, id).first();
-    await noticeLike(env, row.user_id, { book: row.book_id, target: body.target, text: row.body, likes: n?.likes ?? 0 });
-    return reply(200, { ok: true, liked: !had.meta.changes, likes: n?.likes ?? 0 });
+    const likes = n?.likes ?? 0;
+    if (likes <= 0) await dropLikeNotice(env, row.user_id, body.target);
+    else await upsertLikeNotice(env, row.user_id, { book: row.book_id, target: body.target, text: row.body, likes });
+    return reply(200, { ok: true, liked: !had.meta.changes, likes });
   },
   async report({ env, user, body }) {
     if (!targetOk(body.target)) return reply(400, { error: "格式不对" });
@@ -203,11 +207,11 @@ const ACTIONS = {
     const reason = typeof body.reason === "string" ? body.reason.slice(0, 60) : null;
     await env.DB.prepare("INSERT OR IGNORE INTO shelf_reports (target, user_id, reason, created_at) VALUES (?, ?, ?, ?)").bind(body.target, user.id, reason, iso()).run();
     const n = (await env.DB.prepare("SELECT COUNT(*) AS n FROM shelf_reports WHERE target = ?").bind(body.target).first()).n;
-    if (n >= REPORT_FOLD) {
+    if (n >= FOLD_AT_REPORTERS) {
       const r = await env.DB.prepare(`UPDATE ${table} SET status = 'hidden' WHERE id = ? AND status = 'ok'`).bind(id).run();
       if (r.meta.changes) await notify(env, row.user_id, { kind: "fold", book: row.book_id, target: body.target, text: row.body });
     }
-    return reply(200, { ok: true, hidden: n >= REPORT_FOLD });
+    return reply(200, { ok: true, hidden: n >= FOLD_AT_REPORTERS });
   },
   async "notice-read"({ env, user, body }) {
     if (body.all === true) await env.DB.prepare("UPDATE shelf_notices SET unread = 0 WHERE user_id = ? AND unread = 1").bind(user.id).run();
@@ -225,41 +229,20 @@ const ACTIONS = {
   },
 };
 
-// —— 我的后台：凭口令（SHELF_ADMIN_TOKEN，没设时和人工开通同一个 ADMIN_TOKEN） ——
 const ADMIN = {
-  // 待看的（机器拿不准）和被举报折叠的
   async "admin-queue"({ env }) {
     const q = (t, extra) => env.DB.prepare(`SELECT '${t}' AS kind, id, book_id, user_id, body, status, hold_reason, created_at FROM ${t === "note" ? "shelf_notes" : "shelf_comments"} WHERE status IN ('hold', 'hidden') ORDER BY created_at DESC LIMIT 50`);
     const [n, c] = await env.DB.batch([q("note"), q("comment")]);
     return reply(200, { items: [...n.results, ...c.results].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)) });
   },
-  // target 写 n:<id> / c:<id>；status 写 ok（通过）/ hidden（隐藏）/ gone（删掉）
   async "admin-set"({ env, body }) {
     if (!targetOk(body.target) || !["ok", "hidden", "gone"].includes(body.status)) return reply(400, { error: "格式不对" });
     const table = body.target[0] === "n" ? "shelf_notes" : "shelf_comments", id = body.target.slice(2);
     if (body.status === "gone") {
-      if (body.target[0] === "c") {
-        // 删顶层讨论时连同底下的回复一起删，免得留下孤立的回复
-        const ids = (await env.DB.prepare("SELECT id FROM shelf_comments WHERE id = ? OR parent_id = ?").bind(id, id).all()).results.map((r) => r.id);
-        if (ids.length) {
-          await env.DB.batch(ids.flatMap((i) => [
-            env.DB.prepare("DELETE FROM shelf_comments WHERE id = ?").bind(i),
-            env.DB.prepare("DELETE FROM shelf_likes WHERE target = ?").bind("c:" + i),
-            env.DB.prepare("DELETE FROM shelf_reports WHERE target = ?").bind("c:" + i),
-            env.DB.prepare("DELETE FROM shelf_notices WHERE target = ?").bind("c:" + i),
-          ]));
-        }
-      } else {
-        await env.DB.batch([
-          env.DB.prepare("DELETE FROM shelf_notes WHERE id = ?").bind(id),
-          env.DB.prepare("DELETE FROM shelf_likes WHERE target = ?").bind(body.target),
-          env.DB.prepare("DELETE FROM shelf_reports WHERE target = ?").bind(body.target),
-          env.DB.prepare("DELETE FROM shelf_notices WHERE target = ?").bind(body.target),
-        ]);
-      }
+      if (body.target[0] === "c") await deleteCommentThread(env, id);
+      else await deleteNote(env, id);
       return reply(200, { ok: true });
     }
-    // 通过时顺手清掉举报，不然下一次举报又立刻折叠；原来在“待看”的，通知作者“上架了”
     const before = await env.DB.prepare(`SELECT user_id, book_id, body, status FROM ${table} WHERE id = ?`).bind(id).first();
     const r = await env.DB.prepare(`UPDATE ${table} SET status = ? WHERE id = ?`).bind(body.status, id).run();
     if (body.status === "ok") await env.DB.prepare("DELETE FROM shelf_reports WHERE target = ?").bind(body.target).run();
@@ -271,7 +254,6 @@ const ADMIN = {
     const on = body.on === false ? 0 : 1;
     await env.DB.prepare("INSERT INTO shelf_profiles (user_id, nick, banned, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET banned = excluded.banned")
       .bind(body.userId, "读者" + String(Math.floor(Math.random() * 9000) + 1000), on, iso()).run();
-    // 封人时顺手把他在书房里还没通过的东西藏起来
     if (on) await env.DB.batch([env.DB.prepare("UPDATE shelf_notes SET status = 'hidden' WHERE user_id = ? AND status <> 'hidden'").bind(body.userId), env.DB.prepare("UPDATE shelf_comments SET status = 'hidden' WHERE user_id = ? AND status <> 'hidden'").bind(body.userId)]);
     return reply(200, { ok: true });
   },
@@ -296,7 +278,6 @@ async function handle({ request, env, params }) {
   if (Object.hasOwn(ADMIN, action)) {
     const token = (request.headers.get("authorization") || "").replace(/^Bearer /, "");
     if (await overLimit(env, "admin", clientIp(request), 120)) return reply(429, { error: SLOW });
-    // 书房后台有自己的口令；没设时沿用开通口令。分开以后，书房口令漏了也开通不了订单
     if (!(await sameSecret(token, env.SHELF_ADMIN_TOKEN || env.ADMIN_TOKEN))) return reply(403, { error: "口令不对" });
     return ADMIN[action]({ env, body });
   }
@@ -307,8 +288,8 @@ async function handle({ request, env, params }) {
   const user = await currentUser(env, request);
   if (!user) return reply(401, { error: "先登录" });
   if (await overLimit(env, "shelf-write", clientIp(request), 120)) return reply(429, { error: SLOW });
-  const [max, win] = USER_LIMITS[action] || [60, HOUR];
-  if (await overLimit(env, "shelf-" + action, user.id, max, win)) return reply(429, { error: action === "note" ? "今天写得够多了，明天再来" : SLOW });
+  const { max, per } = USER_LIMITS[action] || { max: 60, per: HOUR };
+  if (await overLimit(env, "shelf-" + action, user.id, max, per)) return reply(429, { error: action === "note" ? "今天写得够多了，明天再来" : SLOW });
   const prof = await profileOf(env, user);
   if (prof.banned) return reply(403, { error: "这个账号暂时不能在书房发言" });
   return run({ env, user, body });

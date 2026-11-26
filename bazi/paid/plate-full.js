@@ -1,12 +1,9 @@
-// 完整命盘的解释文字，只在服务器上。登记在 registry.js，模块名 plate。
-// 命盘表、TERMS、VOICES 本来就是免费内容，留在网站上；这里放的是付费的解释（价目在 engine/catalog.js）。
 import { VOICES } from "../engine/themes.js";
 import { TERMS } from "../engine/terms.js";
 import { opensWith } from "../engine/catalog.js";
 import { firstSay } from "./peek.js";
 
 const PILLAR_NAME = { year: "年柱", month: "月柱", day: "日柱", hour: "时柱" };
-// 某种十神落在某一柱时，这一块生活多出来的样子
 const GOD_HERE = {
   比肩: "这一块里同辈多、靠自己，凡事想自己拿主意",
   劫财: "这一块里有对手、有比较，也有一起拼的伙伴",
@@ -19,7 +16,6 @@ const GOD_HERE = {
   正印: "这一块里有人照顾、有人教，心里有依靠",
   偏印: "这一块里想得深、爱独处，常有独特的看法",
 };
-// 生辰解析卡片：一个位置一张卡（年干、年支、月干、月支、日柱、时干、时支）
 const POS_SAY = {
   "year-gan": "年干看小时候外面看到的家境，和长辈给你的印象。",
   "year-zhi": "年支看家里的根基，和祖辈留给你的东西。",
@@ -29,7 +25,6 @@ const POS_SAY = {
   "hour-gan": "时干看你对往后的打算，和你与晚辈的关系。",
   "hour-zhi": "时支看晚年的日子，和你留给下一代的东西。",
 };
-// 命盘里有的神煞：怎么用
 const SHA_USE = {
   天乙贵人: "遇到难处别一个人担着，开口求助，往往有人愿意帮。",
   天德贵人: "多行善、多帮人，这份厚道会回到你身上。",
@@ -46,7 +41,6 @@ const SHA_USE = {
   魁罡: "有主见是好事，关键时刻也听听别人的话。",
   空亡: "不用太担心，它只是提醒：这一柱对应的人和事，别想当然，多确认一次。",
 };
-// 四柱之间的合、冲、刑、害、破：每条一句白话
 function relText(x) {
   switch (x.kind) {
     case "合": return x.part === "干"
@@ -63,7 +57,6 @@ function relText(x) {
     default: return "";
   }
 }
-// 每条关系后面再接一句：落到生活里可以怎么做。涉及日柱时，多半和你自己、伴侣有关
 function relTip(x) {
   const me = x.where.includes("日");
   switch (x.kind) {
@@ -88,7 +81,6 @@ const TEXT = {
 
 function peekLines(rep) {
   const lines = [];
-  // 神煞和干支关系先写：免费页已经讲过十神，这两样是另一层。
   for (const t of rep.table) {
     if (t.unknown) continue;
     const n = (t.shensha || []).find((x) => SHA_USE[x]);
@@ -130,7 +122,6 @@ export function plateFull(rep) {
   };
 }
 
-// 解锁后能读到的字：生辰解析的每张卡（含点开的全文）、神煞、干支关系。上面的命盘表免费，不算。
 const han = (s) => (String(s || "").match(/[\u4e00-\u9fff]/g) || []).length;
 export function plateChars(full) {
   if (!full?.cards) return 0;

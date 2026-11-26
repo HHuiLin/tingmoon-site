@@ -1,7 +1,3 @@
-// 反馈接口测试：node --test tools/test-feedback.mjs
-// 用 Miniflare 的内存 D1，跑真实的建表语句和接口代码。
-// 每条用例开始前清空反馈表，自己写进要用的数据，所以可以单独跑：node --test --test-name-pattern="每日上限" tools/test-feedback.mjs
-
 import { testDb, root } from "./test-kit.mjs";
 import { test, before, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
@@ -23,8 +19,7 @@ const post = (body, headers = {}, env = {}, db = DB) => onRequestPost({
   env: { DB: db, ...env },
 });
 const rows = async (db = DB) => (await db.prepare("SELECT id, part, answer, reasons FROM feedback ORDER BY id").all()).results;
-// 先存一条，并确认存进去了
-const seed = async (body, db = DB) => assert.equal((await post(body, {}, {}, db)).status, 204);
+const saveAndConfirm = async (body, db = DB) => assert.equal((await post(body, {}, {}, db)).status, 204);
 
 test("对得上：存一条，原因为空", async () => {
   assert.equal((await post({ id: ID, part: "summary", answer: "yes", reasons: [] })).status, 204);
@@ -32,7 +27,7 @@ test("对得上：存一条，原因为空", async () => {
 });
 
 test("改选：同一个 id 覆盖，不多出一条", async () => {
-  await seed({ id: ID, part: "summary", answer: "yes", reasons: [] });
+  await saveAndConfirm({ id: ID, part: "summary", answer: "yes", reasons: [] });
   assert.equal((await post({ id: ID, part: "summary", answer: "no", reasons: ["没看懂", "说得太笼统"] })).status, 204);
   const r = await rows();
   assert.equal(r.length, 1);
@@ -41,7 +36,7 @@ test("改选：同一个 id 覆盖，不多出一条", async () => {
 });
 
 test("同一个 id 和别的段落重复：不改原来那条", async () => {
-  await seed({ id: ID, part: "summary", answer: "yes", reasons: [] });
+  await saveAndConfirm({ id: ID, part: "summary", answer: "yes", reasons: [] });
   assert.equal((await post({ id: ID, part: "year", answer: "yes", reasons: [] })).status, 204);
   assert.deepEqual(await rows(), [{ id: ID, part: "summary", answer: "yes", reasons: "[]" }]);
 });
@@ -99,7 +94,7 @@ test("经 ESA 转发：服务器看到的是 pages.dev，按浏览器带的 Orig
 });
 
 test("统计语句能跑", async () => {
-  await seed({ id: ID, part: "summary", answer: "no", reasons: ["没看懂", "说得太笼统"] });
+  await saveAndConfirm({ id: ID, part: "summary", answer: "no", reasons: ["没看懂", "说得太笼统"] });
   const sql = readFileSync(new URL("./feedback-stats.sql", import.meta.url), "utf8").replace(/--.*$/gm, "");
   const [byDay, byAnswer, byReason] = sql.split(";").map((x) => x.trim()).filter(Boolean);
   assert.deepEqual((await DB.prepare(byDay).all()).results.map((r) => r.新增), [1]);
@@ -107,8 +102,8 @@ test("统计语句能跑", async () => {
   assert.deepEqual((await DB.prepare(byReason).all()).results.map((r) => r.原因).sort(), ["说得太笼统", "没看懂"].sort());
 });
 
-test("每日上限：满了就不收新的，但老 id 还能改选", async () => {
-  await seed({ id: ID, part: "summary", answer: "no", reasons: ["没看懂"] }); // 今天已经有 1 条
+test("每日上限：今天已有 1 条、上限 2 条，再收 1 条新的就满，老 id 还能改选", async () => {
+  await saveAndConfirm({ id: ID, part: "summary", answer: "no", reasons: ["没看懂"] });
   const cap = { DAILY_MAX: "2" };
   const other = "0b1c2a4e-1b2c-4d3e-8f90-123456789abc";
   assert.equal((await post({ id: other, part: "stages", answer: "yes", reasons: [] }, {}, cap)).status, 204);
@@ -125,12 +120,11 @@ test("四个生活主题（themes）也收", async () => {
   assert.equal((await rows()).find((r) => r.id === id).part, "themes");
 });
 
-test("0003 迁移重跑一遍（换表搬数据）：一条都不少", async () => {
-  // 重跑 0003 会把表的段落范围改回当时的样子，所以用单独的库，不影响别的用例
+test("0003 迁移在单独的库里重跑一遍（换表搬数据）：一条都不少", async () => {
   const own = await testDb();
   try {
-    await seed({ id: ID, part: "summary", answer: "no", reasons: ["没看懂"] }, own.DB);
-    await seed({ id: "2b1c2a4e-1b2c-4d3e-8f90-123456789abc", part: "themes", answer: "half", reasons: ["说得太笼统"] }, own.DB);
+    await saveAndConfirm({ id: ID, part: "summary", answer: "no", reasons: ["没看懂"] }, own.DB);
+    await saveAndConfirm({ id: "2b1c2a4e-1b2c-4d3e-8f90-123456789abc", part: "themes", answer: "half", reasons: ["说得太笼统"] }, own.DB);
     const before = await rows(own.DB);
     const sql = readFileSync(new URL("../migrations/0003_feedback_themes.sql", import.meta.url), "utf8").replace(/--.*$/gm, "");
     for (const s of sql.split(";").map((x) => x.trim()).filter(Boolean)) await own.DB.prepare(s).run();

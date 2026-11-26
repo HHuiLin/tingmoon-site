@@ -1,6 +1,3 @@
-// ---------------------------------------------------------------------------
-// 报告各节
-// ---------------------------------------------------------------------------
 const POS_LABEL = { year: "年", month: "月", day: "日", hour: "时" };
 const fmtMin = (m) => {
   const r = Math.round(m);
@@ -16,12 +13,10 @@ const WARN_TEXT = {
   "未提供具体时刻，子时按早子时（当日日柱）处理": "子时跨两天。没有具体钟点，按当天的日柱算。",
 };
 
-// 一句话总结：日主是什么样的“东西”，格局定下的性格基调，外格是附加的小特点
 const STEM_IMAGE = {
   甲: "参天大树", 乙: "花草藤蔓", 丙: "当空的太阳", 丁: "灯火星光", 戊: "高山城墙",
   己: "田园沃土", 庚: "刀剑矿石", 辛: "珠玉首饰", 壬: "江河大海", 癸: "雨露霜雪",
 };
-// 每种格局：标题、一句性格、一个留给读者自己想的问题
 const GEJU_TEXT = {
   正官: { title: "规矩里长出来的体面", trait: "做事有分寸、守承诺，容易在组织里被看见、被托付。", ask: "规矩给你体面，也可能成了束缚。你会为了稳妥，放过一次想冒的险吗？" },
   七杀: { title: "压力越大，越能打", trait: "敢担事、能拍板，难关会把你逼成能镇住场面的人。", ask: "一直不松劲，人也会累。累的时候，你肯让自己歇一歇吗？" },
@@ -50,15 +45,7 @@ const COMBO_TEXT = {
   羊刃用官: "冲劲有规矩约束，是能担事的人。",
 };
 
-// ---------------------------------------------------------------------------
-// 反馈：每节问一句“和你对得上吗”，看哪一段写得不准。
-// 这个标签页里记一份（换命盘再回来还能看到选过什么）；同时发给 /api/feedback（functions/api/feedback.js），
-// 只发段落、选项、原因和一个随机 id，不发出生信息。双击打开或接口不在时发送失败，不影响页面
-// 记录的名字里有出生信息，所以放 sessionStorage：关掉标签页就没了，共用电脑的下一个人看不到。
-// 不用哈希代替：生日、时辰、城市的组合太少，几秒就能挨个试出来
-// ---------------------------------------------------------------------------
 const FB_KEY = "bazi-feedback";
-// 旧版放在 localStorage 里会一直留着，打开页面时清掉
 try { localStorage.removeItem(FB_KEY); } catch {}
 const FB_ANSWERS = [{ v: "yes", t: "对得上" }, { v: "half", t: "一半对得上" }, { v: "no", t: "对不上" }];
 const FB_REASONS = ["说得太笼统", "具体内容不对", "没看懂", "出生时间可能不准"];
@@ -68,8 +55,7 @@ const fbSend = (body) => {
   if (!location.protocol.startsWith("http")) return;
   fetch("/api/feedback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
 };
-// 只有 https 或本机地址才有 randomUUID；没有就只在本机记，不发
-const newId = () => crypto.randomUUID?.() ?? null;
+const secureRandomId = () => crypto.randomUUID?.() ?? null;
 
 function Feedback({ data, part, question, onShare }) {
   const id = part + "|" + JSON.stringify(data.input);
@@ -77,9 +63,8 @@ function Feedback({ data, part, question, onShare }) {
   const [answer, setAnswer] = useState(null);
   const [reasons, setReasons] = useState([]);
   useEffect(() => { setRec(fbLoad()[id] || null); setAnswer(null); setReasons([]); }, [id]);
-  // 改选时沿用同一个随机 id，后台覆盖原来那条，不重复计数
   const save = (a, rs) => {
-    const sid = fbLoad()[id]?.sid || newId();
+    const sid = fbLoad()[id]?.sid || secureRandomId();
     const r = { sid, answer: a, reasons: rs, at: new Date().toISOString() };
     fbSave(id, r); setRec(r);
     if (sid) fbSend({ id: sid, part, answer: a, reasons: rs });
@@ -106,7 +91,6 @@ function Feedback({ data, part, question, onShare }) {
   </div>`;
 }
 
-// 日柱第一句：null 是还在取，空字符串是没有这一句（没审定或取失败），都不提示
 function useDayLine(data, rep) {
   const day = data.result.pillars.day;
   const gz = day.gan + day.zhi;
@@ -146,7 +130,6 @@ function Summary({ data, rep, onShare }) {
   </div>`;
 }
 
-// 性别、公历、农历、出生地一行：封面和完整命盘页都用
 function Who({ data }) {
   const { input, raw, result: r } = data;
   const sd = r.solarDate;
@@ -203,8 +186,7 @@ function Cover({ data, rep, onShare }) {
   </section>`;
 }
 
-// 五行占比取整后加起来正好 100（最大余数法），避免出现 99% 或 101%
-function percents(wuxing) {
+function percentsAddingTo100(wuxing) {
   const raw = wuxing.map((w) => ({ e: w.element, v: w.share * 100 }));
   const out = Object.fromEntries(raw.map((x) => [x.e, Math.floor(x.v)]));
   let left = 100 - Object.values(out).reduce((a, b) => a + b, 0);
@@ -212,30 +194,27 @@ function percents(wuxing) {
   return out;
 }
 
-
-// 五行关系图：五个圆围成一圈。外圈粗箭头是“生”（顺时针一路生下去），里面五角星的细线是“克”。
-// 图上保留“克”这个本来的叫法，图上方那句说明“克”只是管住、不是坏事；关系名称（约束你、你掌控）不用“克”
-// 圆里写五行和占比，旁边写它在你命盘里对应的十神；背景是一个慢慢顺时针转的十二地支罗盘。
-function CycleSvg({ me, rep }) {
-  // 手机上整张图只有 300 多像素宽，字号在样式里放大；两个十神上下叠时行距也跟着拉开
-  const narrow = useMedia(MQ.phone);
-  // 背景转盘只在看得见时转：滚出屏幕就暂停，省手机的电和处理器
-  const svg = useRef(null);
+function usePauseWhenOffscreen(ref) {
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => svg.current?.classList.toggle("paused", !e.isIntersecting));
-    io.observe(svg.current);
+    const io = new IntersectionObserver(([e]) => ref.current?.classList.toggle("paused", !e.isIntersecting));
+    io.observe(ref.current);
     return () => io.disconnect();
   }, []);
-  const lh = narrow ? 25 : 18;
+}
+
+function CycleSvg({ me, rep }) {
+  const narrow = useMedia(MQ.phone);
+  const svg = useRef(null);
+  usePauseWhenOffscreen(svg);
+  const godLineHeight = narrow ? 25 : 18;
   const order = ["火", "土", "金", "水", "木"];
-  const C = 240, R = 122, r = 36; // 画布 480：十神小字最远到离中心约 200，全落在转盘里面
+  const C = 240, R = 122, r = 36;
   const ang = (i) => (-90 + i * 72) * Math.PI / 180;
   const pt = (a, rad = R) => [C + rad * Math.cos(a), C + rad * Math.sin(a)];
   const f = (n) => n.toFixed(1);
-  const pct = percents(rep.wuxing);
+  const pct = percentsAddingTo100(rep.wuxing);
   const upright = (deg) => (deg > 90 || deg < -90 ? deg + 180 : deg);
 
-  // 外圈：相邻两个圆之间的弧线，两头让开圆的位置
   const trim = (r + 9) / R;
   const sheng = order.map((e, i) => {
     const a1 = ang(i) + trim, a2 = ang(i + 1) - trim, am = ang(i + 0.5);
@@ -246,7 +225,6 @@ function CycleSvg({ me, rep }) {
     </g>`;
   });
 
-  // 里面：隔一个就是克，连成五角星
   const ke = order.map((e, i) => {
     const [x1, y1] = pt(ang(i)), [x2, y2] = pt(ang(i + 2));
     const d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d;
@@ -257,39 +235,35 @@ function CycleSvg({ me, rep }) {
     </g>`;
   });
 
+  const BADGE_HALF = 25;
   const relOf = (e) => SHENG[e] === me ? "滋养你" : SHENG[me] === e ? "你产出" : KE[e] === me ? "约束你" : "你掌控";
   const nodes = order.map((e, i) => {
     const a = ang(i), [x, y] = pt(a);
-    // 十神统一一条规矩：顺着“圆心→这个圆”的方向往外推，落在圆的正外侧，居中摆放，两个名字上下叠
     const names = rep.gods[e].length ? rep.gods[e] : [e === me ? "" : relOf(e)].filter(Boolean);
     const muted = !rep.gods[e].length;
     let [gx, gyc] = pt(a, R + r + (narrow ? 26 : 22));
-    // 日主的圆底下挂着“日主”小标签（宽 50）。圆在下半圈时十神正好落在标签旁边，横向再往外让开，别挤在一起
     if (e === me && Math.sin(a) > 0.3) {
       const w = (narrow ? 23 : 16) * Math.max(...names.map((n) => n.length));
-      const minDx = 25 + 6 + w / 2;
+      const minDx = BADGE_HALF + 6 + w / 2;
       if (Math.abs(gx - x) < minDx) gx = x + Math.sign(Math.cos(a)) * minDx;
     }
-    const gy0 = gyc - (names.length - 1) * lh / 2;
-    const anchor = "middle";
+    const gy0 = gyc - (names.length - 1) * godLineHeight / 2;
     return html`<g key=${e} className=${"e-" + e}>
       <circle className="node" cx=${f(x)} cy=${f(y)} r=${r} />
       <text className="nt" x=${f(x)} y=${f(y - 9)}>${e}</text>
       <text className="np" x=${f(x)} y=${f(y + 16)}>${pct[e]}%</text>
-      ${names.map((n, j) => html`<text key=${n} className=${"god" + (muted ? " god-muted" : "")} x=${f(gx)} y=${f(gy0 + j * lh)} textAnchor=${anchor}>${n}</text>`)}
+      ${names.map((n, j) => html`<text key=${n} className=${"god" + (muted ? " god-muted" : "")} x=${f(gx)} y=${f(gy0 + j * godLineHeight)} textAnchor="middle">${n}</text>`)}
       ${e === me && html`<g className="me-badge">
-        <rect x=${f(x - 25)} y=${f(y + r - 7)} width="50" height="24" rx="12" />
+        <rect x=${f(x - BADGE_HALF)} y=${f(y + r - 7)} width=${BADGE_HALF * 2} height="24" rx="12" />
         <text x=${f(x)} y=${f(y + r + 5)}>日主</text>
       </g>`}
     </g>`;
   });
 
-  // 背景转盘：中间一个小太极（阴阳），外圈淡朱带上一圈十二地支（午在上、子在下，像罗盘那样字头朝外）。
-  // 每个地支按它的五行上色；你命盘里出现的地支加一个小圈、颜色更实
   const mine = new Set(rep.table.filter((t) => !t.unknown).map((t) => t.zhi));
   const ZR = 212;
   const zhiRing = [...ZHI].map((z, i) => {
-    const deg = 90 + i * 30; // 子在正下方，顺时针 丑 寅 卯……
+    const deg = 90 + i * 30;
     const on = mine.has(z);
     return html`<g key=${"z" + z} className=${"zhi e-" + zhiEl(z) + (on ? " zhi-on" : "")} transform=${`translate(${C} ${C}) rotate(${deg + 90})`}>
       ${on && html`<circle cx="0" cy=${-ZR} r="11.5" />`}
@@ -348,9 +322,6 @@ function Cycle({ rep }) {
   </section>`;
 }
 
-// 你性格里的 10 种倾向：十神当成 10 种性格倾向，命盘里哪种多，你就越习惯那样想事（engine/themes.js 的 godVoices）。
-// 免费版给出 10 种倾向各占多少分量和最重的两个；它们在具体难事里会怎么想，在完整版的“遇到难事，你会怎么想”里。
-// 不用“心里的声音”这种比喻：读的人要先翻译一遍，难过的人看了也容易多想
 function Voices({ data, rep, go, onShare }) {
   const v = useMemo(() => godVoices(rep), [rep]);
   const max = v[0].score || 1;
@@ -384,7 +355,6 @@ function Voices({ data, rep, go, onShare }) {
   </section>`;
 }
 
-// 喜用神在生活里怎么用：传统上每种五行对应的行业方向（颜色、方位、数字在 engine/report.js 的 lucky）
 const INDUSTRY = {
   木: "教育、文化出版、设计、园艺农林、医药健康",
   火: "传媒、互联网、能源、餐饮、演艺、美业",
@@ -392,7 +362,6 @@ const INDUSTRY = {
   金: "金融、法律、机械、汽车、珠宝、科技硬件",
   水: "贸易、物流、旅游、传播、航运、饮品",
 };
-// 中和的命盘偏向不明显，喜用神本身就不确定，这些对应只能当很弱的参考
 function XiYongUse({ x }) {
   return html`<${Basis} label="看颜色、方位、数字、行业">
     <div className="xy-use">
@@ -410,12 +379,10 @@ function XiYongUse({ x }) {
   <//>`;
 }
 
-// 喜用神（扶抑法，规则见 engine/report.js 的 xiyong）
 function XiYong({ rep }) {
   const x = rep.xiyong;
   const pc = (n) => Math.round(n * 100) + "%";
   const REL = { [x.me]: "和你同类", [x.shengMe]: "滋养你", [SHENG[x.me]]: "你产出", [KE[x.me]]: "你掌控" };
-  // 原来“五行多少”一节的算法说明并到这里：圆里的百分比就是这样算出来的
   const why = html`<${Basis} label="看喜用神怎么判断" learn>
     <p>图里的百分比：天干每个算 1 份；地支看里面藏的天干，主要的算 1 份、次要的算半份或三成；月支代表出生的季节，再多算一半。不同流派算法不一样，只看谁多谁少。</p>
     <p style=${{ marginTop: 6, marginBottom: 8 }}>${rep.wuxing.filter((w) => w.where.length).map((w) => `${w.element}：${w.where.join("、")}`).join("；")}。</p>
@@ -446,9 +413,6 @@ function XiYong({ rep }) {
   </div>`;
 }
 
-// 一段大运 / 一个流年的白话：天干地支里有几个是喜用神，定这段时间适合怎么做；两个十神各说一句这段时间多出来的事
-// 标签只说“适合怎么做”，不说好坏：不写“顺风/逆风”这类让人不舒服的判断
-// 只写情形，不留建议（2026-11-22 按全局写作规范改）
 const GOD_PLAIN = {
   比肩: "凡事靠自己，身边同辈、伙伴多",
   劫财: "同辈往来多，和人比的心思重，开销也多",
@@ -461,7 +425,6 @@ const GOD_PLAIN = {
   正印: "有人照应，学东西多",
   偏印: "想独处、钻研，想事的角度和别人不同",
 };
-// 这一段该收着的时候，“和人比”“敢尝试”这类话要换成收着的说法，和“宜蓄力”对得上。
 const GOD_HOLD = {
   劫财: "同辈往来多，开销也多",
   偏财: "机会和额外收入看着多，落实的少一些",
@@ -476,8 +439,6 @@ function fortune(rep, gz, shishen) {
 }
 const Weather = ({ f }) => f.weather && html`<span className=${"wx wx-" + f.hits}>${f.weather}</span>`;
 
-// 现在这段大运的建议（分享图上用，见 15-buy.js）：传统上天干管前 5 年、地支管后 5 年。
-// 按这段的十神来给，再看它是不是喜用神：[不是喜用时, 是喜用时]。事业、感情逐段的说法在付费完整版里（paid/themes-full.js）
 const GOD_DO = {
   比肩: ["凡事别全揽在自己身上，学会分给别人", "适合独立做事，也适合和伙伴一起闯"],
   劫财: ["合伙、借钱先把规矩说清，守住财富", "适合合伙、比拼实力，有对手反而更想往前走"],
@@ -498,10 +459,6 @@ function dyAdvice(rep, d, g, z) {
   return a === b ? `${a}。` : `前 5 年${a}；后 5 年${b}。`;
 }
 
-// 大运的一段：年龄、干支、十神，下面一句白话。每段大运在整个网站只在这里出现一次，付费内容也放进这一段，不在下面另列。
-// 买了全部大运：这一段的标题整行能点，点开看这一段；“现在”那段默认展开。
-// 还没买：免费的一句留在时间线上，“现在”那段下面是现在这段的遮挡，再加一行全部大运，不另铺一块遮挡。
-// 只买了现在这段：内容接在“现在”下面，全部大运的购买放在时间线后面。
 function DyStep({ rep, d, paid, stage }) {
   const [on, setOn] = useState(d.isNow);
   const f = fortune(rep, d.gz, d.shishen);
@@ -518,7 +475,7 @@ function DyStep({ rep, d, paid, stage }) {
 
 function Stages({ data, rep, paid }) {
   const r = data.result;
-  const stages = ready(paid, "book") && Array.isArray(paid.full.stages) ? paid.full.stages : [];
+  const stages = fullArrived(paid, "book") && Array.isArray(paid.full.stages) ? paid.full.stages : [];
   const items = rep.dayun.map((d) => ({
     key: d.index,
     color: d.isNow ? "var(--copper)" : "var(--ink-3)",
@@ -536,8 +493,6 @@ function Stages({ data, rep, paid }) {
   </section>`;
 }
 
-// 年书样章：有文字时这一节就是整月正文，靠内容本身介绍年书
-// fold：测算页上四块收成四行，默认展开第一块；整本年书里照旧全部摊开
 function MonthBody({ rep, s, fold }) {
   const day = rep.table.find((t) => t.key === "day");
   const f = fortune(rep, s.gz, gzGods(day.gan, s.gz).join(" · "));
@@ -599,8 +554,7 @@ function useYearBookKey(data, rep) {
   }, [rep]);
   return key;
 }
-// 年书的试读和字数：年书标签页的遮挡、定价弹窗都用它。年书有自己的标签页，八字测算页上不再放年书那一块，这里只取数据，不显示
-function YearBookPeek({ data, rep }) {
+function PublishYearBookPeek({ data, rep }) {
   useOwnTick();
   const key = useYearBookKey(data, rep);
   const on = !!(key && covers(ownRead(), key, "yearBook"));
@@ -617,7 +571,6 @@ function YearBookPeek({ data, rep }) {
 }
 
 const paras = (text) => String(text || "").split(/\n\n+/).filter(Boolean);
-// 年书正文：十神、日支这类术语点开看解释（和合盘、一生命书一样用 Rich）
 const Paras = ({ text }) => paras(text).map((x, i) => html`<p key=${i} className="ft-deep"><${Rich} s=${x} /></p>`);
 function printBook() {
   const h = document.documentElement;
@@ -627,8 +580,7 @@ function printBook() {
   addEventListener("afterprint", back);
   window.print();
 }
-// 年书现在就能买，写的却是 2027 年，所以在“2027 丁未”下面写明是哪一段时间：流年从立春换，不按 1 月 1 日
-const YbSpan = () => html`<p className="cap">这一本写的是 2027 年（丁未年），从 2027 年 2 月 4 日立春起，到 2028 年 2 月 4 日立春前。</p>`;
+const YearBookSpan = () => html`<p className="cap">这一本写的是 2027 年（丁未年），从 2027 年 2 月 4 日立春起，到 2028 年 2 月 4 日立春前。</p>`;
 
 function YearBookPage({ data, rep, go }) {
   const tick = useOwnTick();
@@ -647,12 +599,12 @@ function YearBookPage({ data, rep, go }) {
   const sale = ages && !data.sample && bookOnSale();
   if (!on) {
     if (!sale) return html`<section><h2>2027 丁未</h2><${Bu} block onClick=${() => go("main")}>回到命盘<//></section>`;
-    return html`<section><h2>2027 丁未</h2><${YbSpan} /><${BuyRow} id="yearBook" extra=${{ onPaid: async () => { if (key) grantOwn("yearBook", key); } }} /></section>`;
+    return html`<section><h2>2027 丁未</h2><${YearBookSpan} /><${BuyRow} id="yearBook" extra=${{ onPaid: async () => { if (key) grantOwn("yearBook", key); } }} /></section>`;
   }
   if (err) return html`<section><p className="cap">${err}</p></section>`;
   if (!book?.ready) return null;
   return html`<div className="yb">
-    <section><h2>2027 丁未${book.gods && html`<span className="yb-gods"><${Rich} s=${book.gods.join(" ")} /></span>`}</h2><${YbSpan} /><${Card}>
+    <section><h2>2027 丁未${book.gods && html`<span className="yb-gods"><${Rich} s=${book.gods.join(" ")} /></span>`}</h2><${YearBookSpan} /><${Card}>
       ${[...book.overview, ...book.step].map((x, i) => html`<${Paras} key=${i} text=${x} />`)}
     <//></section>
     ${book.months.map((m) => html`<section key=${m.gz}><h2>${m.gz}月</h2><${Card}><${MonthBody} rep=${rep} s=${m} /><//></section>`)}

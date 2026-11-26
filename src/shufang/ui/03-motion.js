@@ -1,7 +1,7 @@
-  /* —— 运动引擎 —— */
   let s = 0, T = 0, active = -1, hov = -1, mx = -1e4, my = -1e4, cx = -1e4, cy = -1e4, tiltX = 0, tiltY = 0;
   let onCover = false, isOpen = false, busy = false, inView = true, last = 0;
   let drag = null, dragged = false, wheelT = 0;
+  const SPRING_RATE = 5.2, SPRING_RATE_DRAGGING = 18;
   const SM = x => x * x * (3 - 2 * x);
   const Bf = r => Math.abs(r) < 1 ? (r + Math.sin(Math.PI * r) / Math.PI) / 2 : Math.sign(r) * .5;
   const Pext = vi => { const qn = Math.floor(vi / N); return qn * G.L + G.Pc[vi - qn * N]; };
@@ -28,7 +28,7 @@
       const y = -o * .025 * H - lifts[v] * .045 * H;
       const t = tapes[v];
       const tf = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,${(o * .2 * H).toFixed(2)}px) rotateZ(${(-4.5 * o).toFixed(3)}deg) rotateX(${(tiltX * o).toFixed(3)}deg) rotateY(${(-90 * o + tiltY * o).toFixed(3)}deg)`;
-      if (tf === lastTf[v]) continue;           // 没动的书不碰，省得浏览器白白重算
+      if (tf === lastTf[v]) continue;
       lastTf[v] = tf; t.style.transform = tf;
       const z = Math.max(1, Math.round(100 - Math.abs(r) * 4));
       if (z !== lastZ[v]) { lastZ[v] = z; t.style.zIndex = z; }
@@ -37,13 +37,26 @@
     }
   };
 
+  const coverTiltTowardPointer = (ccx, ccy, W) => {
+    let tY = 0, tX = 0;
+    if (fine && !isOpen && mx > -1e3) {
+      if (onCover) { tY = (mx - ccx) / (.55 * G.D) * 9; tX = -(my - ccy) / (G.H / 2) * 6; }
+      else tY = (mx - ccx) / W * 5;
+    }
+    return [tX, tY];
+  };
+  const spineUnderPointerNow = () => {
+    if (!(fine && mx > -1e3 && !isOpen && !(drag?.on))) return -1;
+    const e = document.elementFromPoint(mx, my)?.closest?.(".tape");
+    return e ? +e.dataset.v : -1;
+  };
+
   const frame = now => {
     requestAnimationFrame(frame);
     const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
     if (!N) { moveCur(dt); return; }
-    // 弹簧：一步约 0.9 秒到位，多步会从中间每一本滑过去；拖的时候更跟手
-    const kk = jing ? 1 : 1 - Math.exp(-(drag?.on ? 18 : 5.2) * dt);
-    if (Math.abs(T - s) < 1e-4) s = T; else s += (T - s) * kk;
+    const springStep = jing ? 1 : 1 - Math.exp(-(drag?.on ? SPRING_RATE_DRAGGING : SPRING_RATE) * dt);
+    if (Math.abs(T - s) < 1e-4) s = T; else s += (T - s) * springStep;
     if (Math.abs(s) > 8 * V) { const sh = V * Math.trunc(s / V); s -= sh; T -= sh; }
     const ai = mod(Math.round(s), N);
     if (ai !== active) setActive(ai, Math.sign(T - s) || 1);
@@ -51,41 +64,32 @@
 
     const R = jxRect(), W = R.width, ccx = R.left + W / 2, ccy = R.top + R.height / 2;
     onCover = fine && !isOpen && Math.abs(mx - ccx) < .55 * G.D && Math.abs(my - ccy) < .55 * G.H && Math.abs(T - s) < .3;
-    // 封面像拿在手里的卡片，轻轻朝鼠标那边倾
-    let tY = 0, tX = 0;
-    if (fine && !isOpen && mx > -1e3) {
-      if (onCover) { tY = (mx - ccx) / (.55 * G.D) * 9; tX = -(my - ccy) / (G.H / 2) * 6; }
-      else tY = (mx - ccx) / W * 5;
-    }
+    const [tX, tY] = coverTiltTowardPointer(ccx, ccy, W);
     const kt = jing ? 1 : 1 - Math.exp(-7 * dt);
     tiltY += (tY - tiltY) * kt; tiltX += (tX - tiltX) * kt;
-    // 鼠标放在书脊上：那本往上抽出一截（每帧按鼠标现在的位置查，书在鼠标下滑过去也不会错）
-    if (fine && mx > -1e3 && !isOpen && !(drag?.on)) { const e = document.elementFromPoint(mx, my)?.closest?.(".tape"); hov = e ? +e.dataset.v : -1; } else hov = -1;
+    hov = spineUnderPointerNow();
     const kl = jing ? 1 : 1 - Math.exp(-12 * dt);
     for (let v = 0; v < V; v++) {
       const tg = hov === v && Math.abs(rs[v]) > .5 && !(drag?.on) && !isOpen ? 1 : 0;
       lifts[v] += (tg - lifts[v]) * kl;
     }
     render();
-    // 翻开的圆环：书停稳了才冒出来
-    const pk = isOpen || (fine && document.activeElement !== kai) ? 0 : SM(Math.max(0, 1 - Math.abs(T - s) * 3));
-    kai.style.transform = `translate(-50%, -50%) scale(${pk.toFixed(3)})`;
-    kai.style.pointerEvents = pk > .6 ? "auto" : "none";
+    const openRingScale = isOpen || (fine && document.activeElement !== kai) ? 0 : SM(Math.max(0, 1 - Math.abs(T - s) * 3));
+    kai.style.transform = `translate(-50%, -50%) scale(${openRingScale.toFixed(3)})`;
+    kai.style.pointerEvents = openRingScale > .6 ? "auto" : "none";
     moveCur(dt);
   };
   requestAnimationFrame(frame);
 
-  // 光标：只在书架这一块出现
   const curD = cur.querySelector(".d"); let px = 0, py = 0;
   const moveCur = dt => {
     if (!fine) return;
     const k = 1;
     if (cx < -1e3) { cx = mx; cy = my; } else { cx += (mx - cx) * k; cy += (my - cy) * k; }
     cur.style.transform = `translate3d(${cx.toFixed(1)}px,${cy.toFixed(1)}px,0)`;
-    // 墨点被拉长：跟着移动的方向，越快越长
-    const vx = mx - px, vy = my - py, sp = Math.min(1, Math.hypot(mx - px, my - py) / 40); px = mx; py = my;
-    if (sp > .02) curD.style.setProperty("--rot", Math.atan2(vy, vx).toFixed(3) + "rad");
-    curD.style.setProperty("--sx", (1 + sp * .9).toFixed(3)); curD.style.setProperty("--sy", (1 - sp * .3).toFixed(3));
+    const vx = mx - px, vy = my - py, stretch = Math.min(1, Math.hypot(mx - px, my - py) / 40); px = mx; py = my;
+    if (stretch > .02) curD.style.setProperty("--rot", Math.atan2(vy, vx).toFixed(3) + "rad");
+    curD.style.setProperty("--sx", (1 + stretch * .9).toFixed(3)); curD.style.setProperty("--sy", (1 - stretch * .3).toFixed(3));
     const R = taiR || (taiR = tai.getBoundingClientRect());
     const inTai = !isOpen && mx >= R.left && mx <= R.right && my >= R.top && my <= R.bottom;
     cur.classList.toggle("on", inTai);

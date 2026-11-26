@@ -1,23 +1,17 @@
-/* 表单 */
 .form-card { margin-top: var(--sp-24); }
 .date-row { display: flex; gap: var(--sp-8); flex-wrap: wrap; align-items: center; }
 .submit-row { display: flex; gap: var(--sp-16); flex-wrap: wrap; align-items: center; }
-/* 主按钮：浅朱底、朱字、细朱边，不用大块深色 */
 .submit-row .bu-soft { padding-inline: var(--sp-32); letter-spacing: .08em; }
-/* 手指点的设备：分段按钮加高到 44px，好点 */
 @media (pointer: coarse) {
   .term { padding-block: var(--sp-4); }
 }
 
-/* 手机式选择行 + 底部滚轮弹层：点一行，从底部升起滚轮，取消/完成 */
 .pick-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-12); min-height: 48px; padding: var(--sp-8) var(--sp-16);
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .pick-row:hover, .pick-row:focus-visible { border-color: var(--copper); outline: none; }
 .pick-row .ph { color: var(--ink-3); }
 .pick-row .chev { color: var(--ink-3); flex: none; font-size: var(--fs-md); }
 .pick-sub { display: block; font-size: var(--fs-sm); color: var(--ink-3); line-height: 1.4; }
-/* 一段一段排，段与段之间才能换行。点跟在前一段后面，换行不会以点开头。
-   正文那套自动分词、标点悬挂会让这一行时好时坏，这里关掉。地名可以再折，日期和钟点不从中间断开。 */
 .birth-line { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-12); min-width: 0; max-width: 100%; padding: var(--sp-8) var(--sp-16); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md);
   word-break: normal; line-break: auto; hanging-punctuation: none; text-spacing-trim: none; text-autospace: no-autospace; }
 .birth-line p { min-width: 0; flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; margin: 0; line-height: 1.6; }
@@ -54,22 +48,17 @@
 .custom-grid { display: grid; gap: var(--sp-12); padding-top: var(--sp-4); }
 .custom-grid label { display: grid; gap: var(--sp-4); font-size: var(--fs-md); color: var(--ink-2); }
 
-/* 海外出生：勾上后展开的时区、夏令时，用左侧细线和上面的字段区分 */
 .abroad { border-left: 2px solid var(--copper-soft); padding-left: var(--sp-16); margin-bottom: var(--sp-4); }
 
-/* 示例提示：浅底细边，和“看依据”同一个语气，不做成警告色块 */
 .sample-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-12) var(--sp-16); margin: var(--sp-4) 0 var(--sp-20); padding: var(--sp-12) var(--sp-16);
   background: var(--surface); border: 1px dashed var(--copper); border: 1px dashed color-mix(in srgb, var(--copper) 45%, transparent); border-radius: var(--r-sm); font-size: var(--fs-md); color: var(--ink-2); }
 .sample-note p { flex: 1 1 16rem; }
-/* 电脑上表单就在左边，不需要“填我的生日”这个跳转 */
 @media (min-width: 1024px) { .sample-go { display: none; } }
 
-/* 一句话总结：纸面上的一张笺，右上角压一个很淡的日主大字 */
 .summary { position: relative; overflow: hidden; margin: 0 0 var(--sp-24); padding: var(--sp-24) var(--sp-24) var(--sp-20);
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
 .sum-seal { position: absolute; right: -6px; top: -26px; font-family: var(--serif); font-weight: 500; font-size: 9.5rem;
-  line-height: 1; color: var(--copper); opacity: .3; pointer-events: none; user-select: none; } /* 朱：山水是灰墨，字靠颜色分开，不用去动山水 */
-/* 卡片背景的山水：和解锁块那幅不同，靠右下，左边淡出；压得很淡，字都在它上面 */
+  line-height: 1; color: var(--copper); opacity: .3; pointer-events: none; user-select: none; }
 .sum-ss { position: absolute; right: 0; bottom: 0; width: 74%; height: 100%; background: var(--ink-2); opacity: .2; pointer-events: none; }
 @media (max-width: 599px) {
   .sum-ss { width: 100%; opacity: .16; }

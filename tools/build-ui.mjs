@@ -1,11 +1,3 @@
-// 把 src/ 里拆开的样式和脚本拼回页面（各在一对标记之间）。页面是生成的：样式改 src/<页>/styles/，脚本改 src/<页>/ui/。
-// 为什么不让浏览器分开加载：文件名不带版本号的脚本、样式会被浏览器缓存，新页面配旧文件会让整页空白（2026-10-28 出过一次）。
-// 拼进同一个页面，发布出去仍是一个整文件，缓存规则不变；make-fonts.py 读的也还是成品页面。
-// 用法：
-//   node tools/build-ui.mjs           拼好并写回页面
-//   node tools/build-ui.mjs --check   只检查页面是不是最新（不是就退出码 1），测试里用
-// 每个页面保留自己的换行符（首页、颐养是 CRLF，书房是 LF），拼出来才和拆之前逐字节一致。
-
 import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
@@ -20,7 +12,6 @@ const DESIGN = { start: "/* 设计：开始（由 tools/build-ui.mjs 从 assets/
 const EXTRA = ["404.html", "legal.html"];
 const THEME_PAGES = new Set(["index.html", "shufang.html", "yiyang.html", "404.html", "legal.html"]);
 
-// 每个页面要拼哪几段。拆好一页，就把它加进来
 export const PAGES = {
   "yiyang.html": [STYLE, SCRIPT],
   "shufang.html": [STYLE, SCRIPT],
@@ -29,14 +20,16 @@ export const PAGES = {
 
 const read = (page, { dir, ext }) => {
   const d = join(root, "src", page.replace(".html", ""), dir);
-  // 按文件名顺序拼：样式的先后会影响谁盖过谁，脚本里后面的会用到前面的，所以文件名前面的数字就是顺序
-  const body = readdirSync(d).filter((f) => f.endsWith(ext)).sort().map((f) => readFileSync(join(d, f), "utf8")).join("");
+  const inNumberedOrder = readdirSync(d).filter((f) => f.endsWith(ext)).sort();
+  const body = inNumberedOrder.map((f) => readFileSync(join(d, f), "utf8")).join("");
   return ext === ".css" ? designCss() + "\n" + body : body;
 };
 
+const DENGXIA_RULE = /^\.dengxia \{[^}]*\}\n/m;
+const lightAndDarkPapers = () => [...designCss().replace(DENGXIA_RULE, "").matchAll(/--paper:\s*(#[0-9A-Fa-f]{6})/g)].map((m) => m[1]);
+
 const syncThemeColor = (text) => {
-  // 灯下那一行也写了 --paper，它不是浅色、深色的纸色，先去掉再数
-  const papers = [...designCss().replace(/^\.dengxia \{[^}]*\}\n/m, "").matchAll(/--paper:\s*(#[0-9A-Fa-f]{6})/g)].map((m) => m[1]);
+  const papers = lightAndDarkPapers();
   const light = papers[0], dark = papers[1];
   if (!light || !dark) return text;
   return text
@@ -83,8 +76,14 @@ export function buildUi({ check = false } = {}) {
   return { changed };
 }
 
+const USAGE = `用法：
+  node tools/build-ui.mjs           拼好并写回页面
+  node tools/build-ui.mjs --check   只检查页面是不是最新（不是就退出码 1），测试里用`;
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const check = process.argv.includes("--check");
+  const args = process.argv.slice(2);
+  if (args.some((a) => a !== "--check")) { console.error(USAGE); process.exit(2); }
+  const check = args.includes("--check");
   const { changed } = buildUi({ check });
   if (check) {
     console.log(changed.length ? `不是最新的：${changed.join("、")}。src/ 里改过东西，请运行 node tools/build-ui.mjs` : "页面都是最新的");

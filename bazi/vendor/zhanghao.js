@@ -1,29 +1,15 @@
-/* 全站账号：一个登录，临听月各页（主站、书房、颐养、八字）都认。
-   页面里只要加一行：<script src="assets/zhanghao.js" defer></script>（样式 zhanghao.css 一起引）。
-   顶部导航里会自动出现“登录 / 我的”；别的页面想自己放按钮，在 script 标签上加 data-mount="manual"，再调用 TmId。
-
-   window.TmId
-     .state            { ready, open, user, ... }   open 为 false 表示账号还没对外开放，这时什么都不显示
-     .login(reason)    弹出登录/注册（已登录则不弹）；reason 是一句“为什么要登录”
-     .panel()          弹出“我的账号”（消息、改密码、改邮箱、条款、退出）
-     .refresh()        重新读一次账号状态
-   window 上会发 “tm-id” 事件：detail.type 是 ready / login / logout / update
-
-   服务器在哪：八字站（bazi.linyii.xin）就是同源；本机主站去连本机 8794 的 bazi-account；其余都连 id.linyii.xin。
-   登录凭证是 linyii.xin 通用的 HttpOnly cookie，脚本读不到，也就偷不走。 */
 (() => {
   if (window.TmId) return;
   const me = document.currentScript;
   const manual = me && me.dataset.mount === "manual";
   const host = location.hostname;
-  // 本机：账号服务是 launch.json 里的 bazi-account（默认 8794）；端口被占用换了号，在控制台 localStorage.tmIdPort = "新端口" 再刷新
   let LOCAL_PORT = "8794"; try { LOCAL_PORT = localStorage.getItem("tmIdPort") || LOCAL_PORT; } catch {}
   const BASE = window.TM_ID_BASE != null ? window.TM_ID_BASE
     : /(^|\.)bazi\.linyii\.xin$/.test(host) ? ""
     : /^(localhost|127\.0\.0\.1)$/.test(host) ? (location.port === LOCAL_PORT ? "" : `http://${host}:${LOCAL_PORT}`)
     : "https://id.linyii.xin";
   const BAZI = /^(localhost|127\.0\.0\.1)$/.test(host) ? `http://${host}:${LOCAL_PORT}` : "https://bazi.linyii.xin";
-  const LEGAL = BAZI + "/legal"; // 不带 .html：Pages 会把 .html 跳转到干净网址，直接用干净的少一次跳转
+  const LEGAL = BAZI + "/legal";
 
   const el = (tag, attrs, ...kids) => {
     const n = document.createElement(tag);
@@ -45,39 +31,28 @@
     window.dispatchEvent(new CustomEvent("tm-id", { detail: { type, state } }));
   };
 
-  const call = async (path, body) => {
-    // 断网、服务器连不上时，fetch 自己抛出的是英文的 “Failed to fetch”，换成一句人话
-    const res = await fetch(BASE + "/api/account/" + path, {
+  const NETWORK_TROUBLE = "网络不太好，过一会儿再试";
+  const apiAt = (prefix) => async (path, body) => {
+    const res = await fetch(BASE + prefix + path, {
       credentials: "include",
       ...(body === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
-    }).catch(() => { throw new Error("网络不太好，过一会儿再试"); });
+    }).catch(() => { throw new Error(NETWORK_TROUBLE); });
     const j = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(j.error || "网络不太好，过一会儿再试");
+    if (!res.ok) throw new Error(j.error || NETWORK_TROUBLE);
     return j;
   };
+  const call = apiAt("/api/account/");
+  const shelf = apiAt("/api/shelf/");
 
-  // 书房的消息（回复、同感、通过审核、被折叠）：接口在同一台服务器的 /api/shelf
-  const shelf = async (path, body) => {
-    const res = await fetch(BASE + "/api/shelf/" + path, {
-      credentials: "include",
-      ...(body === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
-    }).catch(() => { throw new Error("网络不太好，过一会儿再试"); });
-    const j = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(j.error || "网络不太好，过一会儿再试");
-    return j;
-  };
-  // 点消息要去的主站书房：八字站（含本机的账号服务）上要写全网址，主站自己用相对地址
   const onBazi = /(^|\.)bazi\.linyii\.xin$/.test(host) || (/^(localhost|127\.0\.0\.1)$/.test(host) && location.port === LOCAL_PORT);
-  const MAIN = onBazi ? (/^(localhost|127\.0\.0\.1)$/.test(host) ? `http://${host}:8793` : "https://linyii.xin") : "";
+  const MAIN_SITE_PREFIX = onBazi ? (/^(localhost|127\.0\.0\.1)$/.test(host) ? `http://${host}:8793` : "https://linyii.xin") : "";
 
-  // 上次读到的登录状态记在这台设备上（"1" 登录了、"0" 没登录），下次打开先按它显示按钮，不等服务器；读回来后再校正。
-  // 这只是显示用的提示，真正的登录凭证是 HttpOnly cookie，由服务器判断
-  const HINT = "tm-id-hint";
-  const hintGet = () => { try { return localStorage.getItem(HINT); } catch { return null; } };
-  const hintSet = (v) => { try { localStorage.setItem(HINT, v); } catch {} };
+  const DISPLAY_ONLY_LOGIN_HINT = "tm-id-hint";
+  const hintGet = () => { try { return localStorage.getItem(DISPLAY_ONLY_LOGIN_HINT); } catch { return null; } };
+  const hintSet = (v) => { try { localStorage.setItem(DISPLAY_ONLY_LOGIN_HINT, v); } catch {} };
   let btn = null;
-  // 角标：数字计数，BoardUI 徽标的做法（几条就写几；超过 99 写 99+），颜色是本站的朱，不另造颜色
-  const badge = (n) => el("i", { class: "zh-dot", "aria-hidden": "true" }, n > 99 ? "99+" : String(n));
+  const BADGE_MAX = 99;
+  const badge = (n) => el("i", { class: "zh-dot", "aria-hidden": "true" }, n > BADGE_MAX ? `${BADGE_MAX}+` : String(n));
   const paintBtn = () => {
     if (!btn) return;
     const user = state.ready && !state.stale ? !!state.user : hintGet() === "1";
@@ -98,19 +73,19 @@
     } catch {}
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadNotice(); });
+  const keepButtonAsLastSeen = () => { state.ready = true; state.stale = true; state.open = hintGet() !== null; };
   async function refresh(type = "update") {
     try {
       const j = await call("me");
       Object.assign(state, { ready: true, stale: false, open: !!j.open, user: j.user || null, welcomeGift: !!j.welcomeGift, packs: j.packs || null, costs: j.costs || null, support: j.support || null });
       hintSet(j.user ? "1" : "0");
-    } catch { state.ready = true; state.stale = true; state.open = hintGet() !== null; } // 读不到时，按上次的样子留着按钮
+    } catch { keepButtonAsLastSeen(); }
     paintBtn();
     emit(type);
     loadNotice(true);
     return state;
   }
 
-  // ---- 弹层外壳 ----
   let last = [innerWidth / 2, innerHeight / 2], current = null;
   addEventListener("pointerdown", (e) => { last = [e.clientX, e.clientY]; }, { capture: true, passive: true });
   const toast = (text) => {
@@ -157,15 +132,13 @@
     return ctx;
   }
 
-  // ---- 小零件 ----
   const field = (label, input, extra) => el("label", {}, label, input, extra);
   const inp = (type, name, o = {}) => el("input", { type, name, required: true, autocomplete: o.ac, inputmode: o.mode, placeholder: o.ph, maxlength: o.max, "data-first": o.first, minlength: o.min });
   const errBox = () => el("p", { class: "zh-err", role: "alert", hidden: true });
-  // 断网时，提示前面多一个会动的信号小图（样式在 zhanghao.css）
-  const DUAN = '<svg class="lz-tu" viewBox="0 0 24 24" aria-hidden="true"><path class="h h3" d="M3.5 9.2a12.5 12.5 0 0 1 17 0"/><path class="h h2" d="M6.5 12.6a8.2 8.2 0 0 1 11 0"/><path class="h h1" d="M9.4 15.8a4 4 0 0 1 5.2 0"/><circle class="d" cx="12" cy="19" r="1.3"/><path class="xie" d="M4.5 4.5l15 15"/></svg>'.replace(/lz-/g, "zh-");
+  const OFFLINE_ICON = '<svg class="lz-tu" viewBox="0 0 24 24" aria-hidden="true"><path class="h h3" d="M3.5 9.2a12.5 12.5 0 0 1 17 0"/><path class="h h2" d="M6.5 12.6a8.2 8.2 0 0 1 11 0"/><path class="h h1" d="M9.4 15.8a4 4 0 0 1 5.2 0"/><circle class="d" cx="12" cy="19" r="1.3"/><path class="xie" d="M4.5 4.5l15 15"/></svg>'.replace(/lz-/g, "zh-");
   const say = (box, msg) => {
     box.replaceChildren(); box.classList.remove("zh-duan");
-    if (msg && !navigator.onLine) { box.classList.add("zh-duan"); box.insertAdjacentHTML("beforeend", DUAN); }
+    if (msg && !navigator.onLine) { box.classList.add("zh-duan"); box.insertAdjacentHTML("beforeend", OFFLINE_ICON); }
     box.append(msg || ""); box.hidden = !msg;
   };
   const guard = async (btn, box, fn) => {
@@ -173,7 +146,7 @@
     try { await fn(); } catch (e) { say(box, e.message); }
     btn.disabled = false; btn.classList.remove("zh-busy"); btn.removeAttribute("aria-busy");
   };
-  // 发验证码按钮：60 秒内不能重发
+  const RESEND_WAIT_SECS = 60;
   function codeButton(getEmail, box, extra = () => ({}), onSent) {
     const b = el("button", { class: "zh-b soft", type: "button" }, "发送验证码");
     let t = null;
@@ -185,7 +158,7 @@
         await extra(email);
         b.classList.remove("zh-busy");
         onSent?.();
-        let n = 60;
+        let n = RESEND_WAIT_SECS;
         b.textContent = `${n} 秒后重发`;
         t = setInterval(() => { n--; if (n <= 0) { clearInterval(t); b.disabled = false; b.textContent = "重新发送"; } else b.textContent = `${n} 秒后重发`; }, 1000);
       } catch (e) { say(box, e.message); b.disabled = false; b.classList.remove("zh-busy"); }
@@ -193,7 +166,6 @@
     return b;
   }
 
-  // ---- 登录 / 注册 / 重设密码 ----
   const TITLE = { login: "登录", register: "注册账号", reset: "重设密码" };
   function login(reason) {
     if (state.user) return panel();
@@ -259,7 +231,6 @@
     }, { label: "登录" });
   }
 
-  // ---- 消息中心：参考 BoardUI 的通知中心——标题 + 未读数 + 全部已读，选项卡，按时间分组，每条有未读点，空状态 ----
   const dayKey = (iso) => { const d = new Date(iso), n = new Date(), s = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); const diff = Math.round((s(n) - s(d)) / 86400000); return diff <= 0 ? "今天" : diff === 1 ? "昨天" : "更早"; };
   const ago = (iso) => { const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000); return s < 90 ? "刚刚" : s < 3600 ? Math.round(s / 60) + " 分钟前" : s < 86400 ? Math.round(s / 3600) + " 小时前" : s < 86400 * 30 ? Math.round(s / 86400) + " 天前" : iso.slice(0, 10); };
   const noticeText = (i) => {
@@ -292,7 +263,7 @@
           const rows = shown.filter((i) => dayKey(i.at) === g);
           if (!rows.length) continue;
           list.append(el("h3", { class: "zh-ng" }, g), ...rows.map((i) => el("a", {
-            class: "zh-ni" + (i.unread ? " un" : ""), href: `${MAIN}/shufang#${encodeURIComponent(i.book)}`,
+            class: "zh-ni" + (i.unread ? " un" : ""), href: `${MAIN_SITE_PREFIX}/shufang#${encodeURIComponent(i.book)}`,
             onclick: () => { if (i.unread) mark(i.id); ctx.close(true); },
           }, el("i", { class: "d", "aria-hidden": "true" }),
             el("span", { class: "t" }, noticeText(i)),
@@ -307,14 +278,12 @@
     }, { wide: true, label: "消息" });
   }
 
-  // ---- 我的账号 ----
   function panel() {
     if (!state.user) return login();
     show((ctx) => {
       const u = state.user;
       const sec = (title, ...kids) => el("section", { class: "zh-sec" }, el("h3", {}, title), ...kids);
 
-      // 账号设置：改密码、改邮箱
       const item = (title, sub, body) => {
         const it = el("div", { class: "zh-item" });
         const head = el("button", { class: "zh-head", type: "button", "aria-expanded": "false", onclick: () => {
@@ -383,7 +352,6 @@
   const TmId = { base: BASE, state, center, login, panel, refresh, on: (f) => (subs.add(f), () => subs.delete(f)) };
   window.TmId = TmId;
 
-  // ---- 导航里的按钮 ----
   const mount = () => {
     if (manual || btn) return;
     const nav = document.querySelector("header nav");
@@ -395,7 +363,6 @@
   };
   const start = () => { mount(); refresh("ready"); };
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", start) : start();
-  // 在别的标签页登录或退出后，回到这一页时同步一次
   addEventListener("pageshow", (e) => { if (e.persisted) refresh(); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && state.ready) refresh(); });
 })();

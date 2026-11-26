@@ -1,4 +1,3 @@
-  /* —— 分类标签：像目录上的小格子，底下一块淡赭色滑到当前这本所在的类 —— */
   .lei { position: absolute; left: 50%; top: 0; z-index: 3; display: flex; gap: 0; font-size: 0; letter-spacing: 0; transform: translateX(-50%); max-width: 100vw; }
   .lei button {
     position: relative; z-index: 1; height: 26px; margin: 0 0 0 -1px; padding: 0 15px 0 calc(15px - .2em);
@@ -16,7 +15,6 @@
     transition: width .6s var(--e-chu), transform .6s var(--e-chu);
   }
 
-  /* —— 翻开的圆环：落在封面左下角，等书停稳了才冒出来 —— */
   .kai-q {
     position: absolute; z-index: 4; left: calc(50% - var(--D) / 2 - 6px); top: calc(96px + var(--H) * .86); width: 46px; height: 46px; padding: 0;
     border: 1px solid var(--ink-soft); border-radius: 50%; background: rgba(var(--paper-rgb), .78); color: var(--ink);
@@ -25,7 +23,6 @@
   }
   .kai-q:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
 
-  /* —— 书名：三行，每行一个遮罩，换书时旧的滑出去、新的滑进来 —— */
   .shuoming {
     position: absolute; left: 50%; top: calc(96px + var(--H) + 38px); z-index: 2; width: min(92vw, 760px); transform: translateX(-50%);
     display: grid; gap: 7px; justify-items: center; text-align: center; pointer-events: none;
@@ -37,31 +34,26 @@
   .cm-zhe { font: 400 14px/1.7 var(--serif); letter-spacing: .14em; text-indent: .14em; color: var(--ink-mute); }
   .cm-lei { font: 400 12px/1.7 var(--serif); letter-spacing: .3em; text-indent: .3em; color: var(--ink-mute); opacity: .85; }
 
-  /* —— 左右箭头 —— */
   .ya {
     position: absolute; z-index: 4; top: calc(96px + var(--H) + 32px); width: 44px; height: 44px; padding: 0; border: 0; background: none;
     display: grid; place-items: center; color: var(--ink-soft); cursor: pointer; -webkit-tap-highlight-color: transparent;
   }
   .ya svg { width: 18px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.2; transition: transform .45s var(--e-chu); }
   .ya.zuo { left: 20px; } .ya.you { right: 20px; }
-  /* 书还没在架上时，左右箭头点了没有下一本 */
   #tai:not([data-zt="hao"]) .ya { visibility: hidden; pointer-events: none; }
   .ya.zuo:hover svg { transform: translateX(-4px); } .ya.you:hover svg { transform: translateX(4px); }
   .ya:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: -6px; }
 
-  /* —— 光标：只在书架这块出现。书脊上缩小，封面上变成一枚浅色圆盘，里面写“翻开” —— */
   .cur { position: fixed; left: 0; top: 0; z-index: 20; width: 96px; height: 96px; margin: -48px 0 0 -48px; pointer-events: none; display: none; will-change: transform; }
   .guang .cur { display: block; }
   .guang .tai, .guang .tai * { cursor: none; }
   @property --s { syntax: "<number>"; inherits: false; initial-value: 0; }
-  /* 平时是一滴墨：边缘是晕开的，跟着鼠标慢半拍，快了就被拉长一点，停下又收圆 */
   .cur .d {
     position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
     background: radial-gradient(circle, rgba(36, 34, 31, .82) 30%, rgba(36, 34, 31, .45) 62%, rgba(36, 34, 31, 0) 100%);
     transform: rotate(var(--rot, 0rad)) scale(calc(var(--s) * var(--sx, 1)), calc(var(--s) * var(--sy, 1)));
     transition: --s .3s var(--e-chu);
   }
-  /* 在封面上：墨晕成一小片淡纸色的水渍，里面写“翻开” */
   .cur .q {
     position: absolute; inset: 0; border-radius: 50%; transform: scale(.2);
     background: radial-gradient(circle, rgba(var(--card-rgb), .94) 52%, rgba(232, 222, 202, .7) 74%, rgba(232, 222, 202, 0) 100%);

@@ -1,9 +1,6 @@
 (() => {
   const jing = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* 时令：按今天的节气，写一句“这几天听什么”；点开能看三候和下一个节气。
-     节气日期读 assets/jieqi.js（数据由八字站的精确引擎算好，见 tools/make-jieqi.mjs），这里不自己算。
-     每项：名字、公式常数、这几天听什么、三候（《逸周书·时训解》的七十二候）、这几天开什么声音 */
   const JIEQI = [
     ["小寒", "听炉火噼啪", "雁北乡|鹊始巢|雉始雊", "huo"], ["大寒", "听冰封的河", "鸡始乳|征鸟厉疾|水泽腹坚", "huo"],
     ["立春", "听冰下有水", "东风解冻|蛰虫始振|鱼陟负冰", "feng"], ["雨水", "听雨落进泥里", "獭祭鱼|候雁北|草木萌动", "yu"],
@@ -18,9 +15,9 @@
     ["立冬", "听万物收起来", "水始冰|地始冻|雉入大水为蜃", "huo"], ["小雪", "听雪还没落", "虹藏不见|天气上升地气下降|闭塞而成冬", "huo"],
     ["大雪", "听雪压竹枝", "鹖鴠不鸣|虎始交|荔挺出", "huo"], ["冬至", "听最长的一夜", "蚯蚓结|麋角解|水泉动", "huo"],
   ];
-  /* 节气日期、今日干支：都从 assets/jieqi.js 取（数据由八字站的精确引擎算好，见 tools/make-jieqi.mjs），这里不再自己算 */
   const jin = new Date(); jin.setHours(0, 0, 0, 0);
   const [ji, kai] = Jieqi.dang(jin);
+  const [jieMing, tingShenme, sanHouText, shengLei] = JIEQI[ji];
   const di = Math.round((jin - kai) / 864e5) + 1;
   const [xiaJi, xiaRi] = Jieqi.xia(jin);
   const shengYu = Math.round((xiaRi - jin) / 864e5);
@@ -28,6 +25,6 @@
   const ganzhi = Jieqi.ganzhi(jin);
   const shiling = document.getElementById("shiling"), ka = document.getElementById("jieqi-ka");
   const sanDian = [0, 1, 2].map(k => `<u${k === hou ? ' class="xian"' : ""}></u>`).join("");
-  shiling.innerHTML = `<b>${JIEQI[ji][0]}</b><i></i><span>${JIEQI[ji][1]}</span><em class="chip"><em class="sandian">${sanDian}</em><small>三候</small><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></em>`;
-  shiling.setAttribute("aria-label", `${JIEQI[ji][0]}，${JIEQI[ji][1]}。展开看三候`);
+  shiling.innerHTML = `<b>${jieMing}</b><i></i><span>${tingShenme}</span><em class="chip"><em class="sandian">${sanDian}</em><small>三候</small><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></em>`;
+  shiling.setAttribute("aria-label", `${jieMing}，${tingShenme}。展开看三候`);
   shiling.title = "这个节气的三候";

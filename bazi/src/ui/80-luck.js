@@ -1,12 +1,7 @@
-// ---------------------------------------------------------------------------
-// 大运流年（在完整命盘页下面一节）：大运一排 → 点一段，下面出这 10 年的流年 → 点一年，再出 12 个月的流月。
-// 每一层选中的那一格（不只是今年、这个月），下面有白话解析，和命盘四柱（以及上一层）的合、冲、刑、害、破也一条条列出来
-// ---------------------------------------------------------------------------
 const LK_AREA = {
   year: ["年柱", "家里和长辈"], month: ["月柱", "工作、收入和父母兄弟"], day: ["日柱", "你自己和最亲近的人"], hour: ["时柱", "子女、晚辈和你的打算"],
   dayun: ["这步大运", "这 10 年的大环境"], liunian: ["流年", "这一年的大环境"],
 };
-// 只写情形，不留建议、不猜、不用比喻（2026-11-22 按全局写作规范改）
 const LK_KIND = {
   合: "牵绊和合作变多，有人牵线、帮忙",
   冲: "这一块变动多，有走动、搬动或调整",
@@ -16,8 +11,6 @@ const LK_KIND = {
   伏吟: "同样的字又来一遍，这一块的旧事又提起来",
   反吟: "天克地冲，变化来得快，起伏大",
 };
-// 一条关系的白话：落在哪一块生活，再说这一类关系通常是什么样
-// short：同一页里这一类关系前面已经写过一遍，这次只写落在哪一块（合局的话整句都不再写）
 function lkText(r, short) {
   if (["三合", "半合", "三会"].includes(r.kind)) return short ? "" : `把命盘里的${r.el}聚到一起，这段时间${r.el}的力量更旺${r.kind === "半合" ? "，但比三合弱" : ""}。`;
   const who = r.key === "day" ? (r.part === "干" ? "你自己" : "配偶宫，也就是你最亲近的关系") : LK_AREA[r.key][1];
@@ -25,7 +18,6 @@ function lkText(r, short) {
   if (short) return `牵到${who}${hua ? "：" + hua : ""}。`;
   return `牵到${who}：${hua ? hua + "，" : ""}${LK_KIND[r.kind]}。`;
 }
-// 大运、流年、流月三层摆在同一页，选中哪一格就解析哪一格：同一类关系只在第一次写全句。合局按名字算，同一个合局不重复写
 function dedupeRels(...lists) {
   const kinds = new Set(), names = new Set();
   return lists.map((list) => list.map((r) => {
@@ -46,7 +38,6 @@ function LkRelations({ list, sub }) {
   </li>`)}</ul>`;
 }
 
-// 一格：上面写年龄 / 年份 / 月日，中间干支上下两个字，下面是两个十神
 function LkCell({ top, sub, gz, gods, on, now, onClick }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -61,8 +52,6 @@ function LkCell({ top, sub, gz, gods, on, now, onClick }) {
   </button>`;
 }
 
-// 一层的解析：标题、一行小字、宜进取 / 稳进 / 蓄力 + 一句白话、和命盘的关系。
-// 大运那层不传 f：它的标签、白话和付费内容都在八字测算页的时间线里，这里只放这一页才有的合冲关系
 function LkRead({ title, cap, f, relTitle, rel, sub }) {
   return html`<div className="lk-read">
     <h3 className="gz-title">${title}</h3>
@@ -73,7 +62,6 @@ function LkRead({ title, cap, f, relTitle, rel, sub }) {
   </div>`;
 }
 
-// 起运那一行：2005年12月5日 (6.5)岁 起运。括号里是精确到一位小数的岁数，3 天折 1 岁
 const qiyunLine = (q) => `${q.year}年${q.month}月${q.day}日 (${q.age})岁 起运`;
 
 function LuckPage({ data, rep, paid }) {
@@ -82,7 +70,7 @@ function LuckPage({ data, rep, paid }) {
   const natal = rep.table.filter((t) => !t.unknown).map((t) => ({ key: t.key, gan: t.gan, zhi: t.zhi }));
   const monthZhi = rep.table.find((t) => t.key === "month").zhi;
   const steps = rep.dayun;
-  const yearsOf = (s) => Array.from({ length: 10 }, (_, k) => s.startYear + k); // 按真实起运日期，不是出生年加整岁
+  const yearsOf = (s) => Array.from({ length: 10 }, (_, k) => s.startYear + k);
   const [di, setDi] = useState(Math.max(0, steps.findIndex((s) => s.isNow)));
   const d = steps[di];
   const years = yearsOf(d);
@@ -100,9 +88,8 @@ function LuckPage({ data, rep, paid }) {
   const lyGz = liunianGz(year);
   const m = months[mi];
   const godsOf = (gz) => gzGods(dayGan, gz);
-  const age = (y) => y - birthYear + 1; // 虚岁：出生那年算 1 岁，和常见命理 App 一致
+  const nominalAge = (y) => y - birthYear + 1;
 
-  // 解析：大运、流年、流月各自和命盘比（流年再加大运，流月再加流年）
   const [dG, dZ] = godsOf(d.gz);
   const dyRel = luckRelations(d.gz, natal, monthZhi);
   const [lyG, lyZ] = godsOf(lyGz);
@@ -120,14 +107,14 @@ function LuckPage({ data, rep, paid }) {
     <div className="lk-block">
       <h3 className="lk-h">大运<span className="cap">${qiyunLine(data.result.qiyun)}</span></h3>
       <div className="lk-strip" role="group" aria-label="大运">
-        ${steps.map((x, i) => html`<${LkCell} key=${x.index} top=${age(x.startYear) + " 岁"} sub=${x.startYear} gz=${x.gz} gods=${godsOf(x.gz)} on=${i === di} now=${x.isNow} onClick=${() => pickDi(i)} />`)}
+        ${steps.map((x, i) => html`<${LkCell} key=${x.index} top=${nominalAge(x.startYear) + " 岁"} sub=${x.startYear} gz=${x.gz} gods=${godsOf(x.gz)} on=${i === di} now=${x.isNow} onClick=${() => pickDi(i)} />`)}
       </div>
     </div>
     <div className="lk-block">
       <h3 className="lk-h">流年<span className="cap">${d.gz}运这 10 年</span></h3>
       <div className="lk-strip" role="group" aria-label="流年">
         ${years.map((y) => { const gz = liunianGz(y);
-          return html`<${LkCell} key=${y} top=${age(y) + " 岁"} sub=${y} gz=${gz} gods=${godsOf(gz)} on=${y === year} now=${y === nowYear} onClick=${() => setYear(y)} />`; })}
+          return html`<${LkCell} key=${y} top=${nominalAge(y) + " 岁"} sub=${y} gz=${gz} gods=${godsOf(gz)} on=${y === year} now=${y === nowYear} onClick=${() => setYear(y)} />`; })}
       </div>
     </div>
     <div className="lk-block">
@@ -137,10 +124,10 @@ function LuckPage({ data, rep, paid }) {
       </div>
     </div>
 
-    <${LkRead} title=${html`这步大运：<${Gz} s=${d.gz} />运 · ${age(d.startYear)}–${age(d.startYear) + 9} 岁`}
+    <${LkRead} title=${html`这步大运：<${Gz} s=${d.gz} />运 · ${nominalAge(d.startYear)}–${nominalAge(d.startYear) + 9} 岁`}
       cap=${`${d.startYear} 年 ${d.startMonth} 月 ${d.startDay} 日起 · 天干${dG}，地支${dZ}`}
       relTitle="和你命盘的关系" rel=${dyRelD} sub=${d.gz + "运"} />
-    <${LkRead} title=${html`${year} 年：<${Gz} s=${lyGz} />年 · ${age(year)} 岁`}
+    <${LkRead} title=${html`${year} 年：<${Gz} s=${lyGz} />年 · ${nominalAge(year)} 岁`}
       cap=${`天干${lyG}，地支${lyZ}`}
       f=${lyF} relTitle="和命盘、这步大运的关系" rel=${lyRelD} sub=${lyGz + "年"} />
     <${LkRead} title=${html`${m.term}月：<${Gz} s=${m.gz} />月`}

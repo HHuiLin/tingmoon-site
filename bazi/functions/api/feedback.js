@@ -1,9 +1,3 @@
-// POST /api/feedback：收下试算页每一节的“和你对得上吗”反馈，存进 D1（绑定名 DB）。
-// 只收固定的几个选项，别的一律拒绝；不存出生信息、不存 IP。
-// 部署在 Cloudflare Pages 上时自动生效（functions/ 目录就是 Pages Functions）。
-
-// themes 是“四个生活主题”的免费版，表里允许它要先跑 migrations/0003；
-// voices、comfort、combos、council、months 是后加的五节，要先跑 migrations/0004；pair 要先跑 0005；sample、report 要先跑 0026
 import { clientIp, overLimit } from "../../paid/account.js";
 import { reply as send, readJson } from "../../server/http.js";
 
@@ -11,35 +5,27 @@ export const PARTS = ["summary", "stages", "year", "themes", "voices", "comfort"
 export const ANSWERS = ["yes", "half", "no"];
 export const REASONS = ["说得太笼统", "具体内容不对", "没看懂", "出生时间可能不准"];
 const MAX_BODY = 1024;
-// 每天最多收这么多条新反馈（改选不算）。挡不住有人刷，但能把刷进来的假数据和用掉的 D1 写入额度都限住。
-// 按人限流要等绑定自己的域名后在 Cloudflare 规则里加，这里不存 IP
 export const DAILY_MAX = 2000;
 const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const reply = (status, error) => send(status, error ? { error } : null);
 
-// 返回出错原因；没问题返回 null
-export function check(b) {
+function feedbackProblem(b) {
   if (!b || typeof b !== "object") return "格式不对";
   if (typeof b.id !== "string" || !ID_RE.test(b.id)) return "id 不对";
   if (!PARTS.includes(b.part)) return "part 不对";
   if (!ANSWERS.includes(b.answer)) return "answer 不对";
   if (!Array.isArray(b.reasons) || b.reasons.length > REASONS.length) return "reasons 不对";
   if (new Set(b.reasons).size !== b.reasons.length || !b.reasons.every((r) => REASONS.includes(r))) return "reasons 不对";
-  // 选“对得上”不带原因；选另外两个至少带一个
   if ((b.answer === "yes") !== (b.reasons.length === 0)) return "reasons 和 answer 对不上";
   return null;
 }
 
 export async function onRequestPost({ request, env }) {
-  // 原来这里拒收 *.pages.dev 来的请求（防刷规则只挂在 linyii.xin 上）。接 ESA（原来是 EdgeOne）后它是从 pages.dev 回源的，
-  // 不能再拒；Cloudflare 上按人限流的规则也看不到真实用户了，防刷只剩下面的每日上限
-  // 别的网站的页面不能往这里提交
   const { body: b, err } = await readJson(request, { max: MAX_BODY, sameSiteOnly: true });
   if (err) return err;
-  const bad = check(b);
+  const bad = feedbackProblem(b);
   if (bad) return reply(400, bad);
-  // 测算和阅读不登录，反馈也不要求登录；只收固定选项，靠来源限流和每日总量防刷，库里不记是谁
   if (await overLimit(env, "feedback", clientIp(request), 60)) return reply(429, "操作太频繁，过一会儿再试");
 
   const now = new Date().toISOString();
@@ -48,7 +34,6 @@ export async function onRequestPost({ request, env }) {
   ).bind(now.slice(0, 10), b.id).first();
   if (!known && today >= (Number(env.DAILY_MAX) || DAILY_MAX)) return reply(429, "今天收到的反馈太多了，明天再试");
 
-  // 同一个 id 改选时覆盖；id 和别的段落重复就不动它
   await env.DB.prepare(
     `INSERT INTO feedback (id, part, answer, reasons, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5)
      ON CONFLICT (id) DO UPDATE SET answer = excluded.answer, reasons = excluded.reasons, updated_at = excluded.updated_at

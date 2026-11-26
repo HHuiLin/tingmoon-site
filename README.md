@@ -15,7 +15,7 @@
 
 能机械检查的词表（身体感动词、对立的说法、禁用词、负面标签、领域词、模板句、提到 AI）只写在 `tools/writing-rules.mjs` 一处，每条带“改成什么”和例句。交稿前跑 `node tools/check-writing.mjs <样稿.md>`（词表 + 正文验收）；`npm test` 里的 writing 一项查两个网站的页面、代码里的文字、注释和文档，八字站的 content 测试用同一份词表查付费素材。纠正过一次的写法，能写成规则的就加进去，不只加一句说明。
 
-**代码不写注释（2026-11-25 起）。** 代码要解释时，改名字、拆函数，或者写一个测试；外部平台的限制写进测试，前因后果写进提交说明（`/why` 从提交历史里查）。能留的只有许可证、带链接的说明、工具指令、构建用的拼接标记，以及用“外部：”开头、说明浏览器、Cloudflare、ESA、微信这类我们改不了的行为的注释。`npm test` 里的 comments 一项拦新注释；旧注释记在 `tools/comment-baseline.json`，只减不增，用 `/no-comments <目录>` 分批清，清完跑 `node tools/check-comments.mjs --shrink`。
+**代码不写注释（2026-11-25 起）。** 代码要解释时，改名字、拆函数，或者写一个测试；外部平台的限制写进测试，前因后果写进提交说明（`/why` 从提交历史里查）。能留的只有许可证、带链接的说明、工具指令、构建用的拼接标记，以及用“外部：”开头、说明浏览器、Cloudflare、ESA、微信这类我们改不了的行为的注释。许可证写成 `/*! … */`，压缩后才会留在发布的文件里。`npm test` 里的 comments 一项有注释就报错（2026-11-26 全部清完）。
 
 仓库带了几个技能（`.claude/skills/`，改编自 pstack，MIT）：`/no-comments` 清注释；`/how` 讲怎么运行，`/why` 从提交和方案里查为什么，`/teach` 把两者合起来讲明白；`/technical-writing` 写文档和提交说明；`/statechart` 把开通、付款、兑换这类流程写成模型查漏洞并画图（本机 Java 和 TLC 在 `~/.local/share/tla`）。
 
@@ -96,6 +96,70 @@
 8. 写正则、写脚本别想当然：`[甲-癸]` 这种干支范围无效，要把字一个个列出来；macOS 的 `sed -i` 要加空串，改文件优先用 Edit 或 Python。
 9. 改了素材 JSON 要重启本机服务器，改了界面要 `node tools/build-ui.mjs`。
 
+## 代码里看不出来、但要遵守的约定
+
+2026-11-25 清掉代码注释时，从注释里搬出来的规矩。能写成测试的已经写成测试，这里只留写不成测试的。
+
+**隐私**
+
+- 发给服务器的命盘只有四柱、性别、大运和年份，不带生日和出生地（`bazi/src/ui/50-themes-paid.js` 的 `chartOf`）。服务器存合盘邀请时也只存这些（`pickChart`，有测试）。合盘里当面填的 TA 只在浏览器里算。
+- 出生信息不进网址。邀请链接和分享链接只带随机编号。
+- 分享图上不放生日、出生地、完整八字和“缓一缓”的内容。分享图预览用 `data:` 地址，因为 `_headers` 和 `bazi/tools/build-site.mjs` 的 CSP 只放行 `img-src 'self' data:`。
+- 反馈只发段落、选项、原因和一个随机 id，记录放 `sessionStorage`。id 不用出生信息的哈希，组合太少，能挨个试出来。
+- 命盘摘要（`chartKeyOf`）按敏感数据保管：四柱大致能推出出生的两个小时。
+- 启动占位记录 `bazi-boot-shape` 只记宽高，不记文字。
+
+**界面**
+
+- 输入框字号不小于 16px（`--fs-base`），高 44px，否则 iPhone 一点输入框就放大整页。能点的范围至少 40 到 44px。
+- 按钮：主按钮用 `soft`（浅底朱字），`primary`（实心朱底）只用在付款那一步，不用大块深色。
+- 交给 `Pop` 的按钮写 `className`，不写 `class`：`Pop` 开关时改写 `className`，写成 `class` 关上后样式会掉。
+- 弹窗打开时，只有能悬停的设备才把焦点放进第一个输入框；手机上键盘弹起来会挡住面板。
+- 定价弹窗只在第一步（选商品）自动换到下一个没买的档。到了付款这一步再换，会另开一张单，“已开通”那一屏会被顶掉。
+- 合盘和年书没付款时，只有第一章有试读和模糊块，其余各章只列标题，付款按钮才不会被挤到屏幕外。
+- 出生信息表单性别不预选；给 TA 填的表单，时间默认“不知道”，否则没改这一项就会按中午排盘。
+- 侧栏出生信息之间的分隔点由样式画，不写进文字，否则窄屏上会撑破那一行。
+- 系统开了“减少动态效果”时跳过全部动效，判断只用 `reduced()`。
+- 合盘邀请复制后不跳 `weixin://`。
+- “缓一缓”里的热线句子和页脚那句一字不差。
+- 新设备前 7 天能看完整的“今天”，以服务器的 `trialOpen` 为准，页面上的 `inFirstWeek` 只是提前看一眼。
+
+**样式**
+
+- 全站隐藏滚动条，不给单个元素写 `scrollbar-width: thin`。全站文字不可选、不可复制，只有输入框可以，长文也一样（2026-11-04 定）。
+- 主站只用 `--e-chu`、`--e-jin`、`--e-man` 三条缓动和 .3s、.6s、1.1s、1.6s 四档时长。换页不用浏览器的整页换页动画，会卡，还会让后出来的书和月亮晚到。
+- 八字站字号、圆角只用 `sheji.css` 的几级（`.cycle` 的 SVG 单位、`.sum-seal`、`body` 16px、`clamp()`、50% 和圆角套圆角时的 `calc` 除外）；动效只用 `--dur-*`、`--ease-*`、`--spring-*`；间距只用 `--sp-*`；一块里面的层级只写 0、1、2；脚本里屏宽用 `00-setup.js` 的 `MQ`。折叠全站只用 `03-controls.js` 的 `Fold`。
+- 付款二维码在深色模式下也是白底，否则扫不出来。弹窗背后那层用纸色，不用墨色。付款弹窗底栏往下伸过 `--pad-b`，否则 sticky 底下会露出滚动的档位。
+- 两页切换的动画加在每一节上，不加在外层：手机示例模式下外层是 `display: contents`。
+- 折叠箭头不用组件库的图标，微信里的老浏览器会把它撑得很大；`.fold-head > .fold-chev` 要比 `.cycle svg` 更具体。
+- 顶部标签每页宽度和起点相同，下划线才对得上；滚动定位按 `--bar-h` 算。
+- 朱色只留给标题；吉凶和冲刑害破用灰，不用红绿。首页四柱的五行色和八字站同一套。
+- 首页第一屏 `.gate` 不自成一层，否则云透不出下面的纸。手机上月亮的大小和到第一屏底边的距离用固定像素。三候展开时竖排字用 `filter` 淡出，不碰入场动画用的 `opacity`。
+- 页头宁可收间距也不折行，几个站都一样。
+- 书房：色带先不画，但 `.kuai` 元素留着（2026-11-05 定）；书的影子等墨洇完再加，带着滤镜会卡；手机上那两个按钮的规则排在书页规则后面。
+- 登录组件 `zhanghao.js`、`zhanghao.css` 不能长缓存，生成的 `_headers` 里保持短缓存。
+
+**主站**
+
+- `src/<页>/ui` 和 `styles` 的文件名序号就是拼接顺序，后面的文件会用前面的。
+- `assets/jieqi.js`、`assets/yibu.js` 引用时不加 `defer`，`jieqi.js` 放在 `jieqi-data.js` 后面。
+- `assets/yue.js` 的 `E_CHU` 和 CSS 的 `--e-chu` 是同一条缓动，改一处要两处一起改。
+- `tools/check-data.mjs` 的 `CLAMPED_BY_PAGE` 要和 `src/shufang/ui/02-data-layout.js` 里的限制一致。
+- 页面里的 `[data-hezuo]` 占位先写成“没有合作”的样子（带 `hz-kong`）。
+- 书房的 `#xz-zhai` 一直显示，不切换 `hidden`，否则重新出现时会藏在遮罩下面。
+- 分享用的方形图（`itemprop="image"`）不要删，微信抓链接会裁成方块。
+- 不用谷歌字体：国内连不上，会卡住整页显示。
+- `bazi/mark.html` 只向写明的主站网址发记号，不经过服务器，这是隐私承诺；`assets/sizhu.js` 等首页空闲再加载它。
+- 账号组件对外的接口是 `TmId` 的 `state`、`login`、`panel`、`refresh`，`tm-id` 事件和 `data-mount="manual"`；本机改端口用 `localStorage.tmIdPort`。
+
+**写作**
+
+- 颐养的原文只用核对表里标了“已核对”的句子。书房的“听月读后”只收好评和正面的话，不收豆瓣书评。
+- 字数按约数：年书约 4800 字，长者版约 4600 字，一生命书约 9000 字，差 5% 以内算够，不为凑字数补写。
+- 七十二候和年书节气写的就是物候，正文验收不查“和命盘无关的生活细节”。
+- 不过正文验收的素材只减不增，改完一批就把 `bazi/tools/test-content.mjs` 的 `VOICE_LEFT` 调低。
+- 界面里的固定文字（`40-report.js` 的 `GOD_PLAIN`、`80-luck.js` 的 `LK_KIND`）也按正文规则写：只写情形，不留建议，不猜，不用比喻；大运标签不写“顺风”“逆风”；五行图里关系的名称不用“克”。
+
 ## 两边共用的东西（只在一处改）
 
 - 颜色、字体、字号和圆角：只改 `assets/sheji.css`。改完在仓库根目录跑一次 `node tools/build-ui.mjs`，主站和八字站一起拼好。
@@ -128,7 +192,7 @@ npm run test:all                # 两边都测
 先推 GitHub（`HHuiLin/tingmoon-site`，一个仓库管两个站），再分别部署：
 
 - 主站：在仓库根目录 `node tools/build-site.mjs`（自动生成 `dist/`，只包含线上页面、`_headers`、`robots.txt`、`sitemap.xml`、图标、`jieqi.ics` 和线上用到的 `assets/`，跳过 `src/`、`tools/`、`refs/`、`bazi/`、`.md` 和仅本机出图用的素材），再 `wrangler pages deploy dist --project-name tingmoon-site --branch main`。
-- 八字站：在 `bazi/` 里 `node tools/build-site.mjs`（装了 `bazi/tools` 依赖后会自动拆出带指纹的引擎包并压缩），再 `wrangler pages deploy dist --project-name bazi-cece --branch main`。
+- 八字站：数据库有新迁移时，先在 `bazi/` 里 `wrangler d1 migrations apply bazi-feedback --remote`，再部署。在 `bazi/` 里 `node tools/build-site.mjs`（装了 `bazi/tools` 依赖后会自动拆出带指纹的引擎包并压缩），再 `wrangler pages deploy dist --project-name bazi-cece --branch main`。
 - 收款码 `bazi/share/alipay-qr.png` 不推 GitHub（已在 `bazi/.gitignore`）。
 - 部署后到阿里云 ESA（站点 linyii.xin → 缓存 → 清除缓存）清一次，不清的话访客最多 10 分钟内看到的还是旧页面。
 

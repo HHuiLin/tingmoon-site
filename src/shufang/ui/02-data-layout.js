@@ -1,4 +1,3 @@
-  /* —— 数据与摆法 —— */
   let shuDan = [], N = 0, COP = 3, V = 0;
   let G = { H: 380, D: 243, k: 1.9, ws: [], gap: [], Pc: [], L: 1, gapAvg: 0, avgW: 60 };
   let xinShu = new Set();
@@ -12,8 +11,7 @@
   const jiMian = b => `<span class="jm"><b>${yi(b.ming)}</b>${b.zhuang !== "xian" && d0Of(b) >= 22 && (b.ming + b.zuozhe).length <= 9 ? `<small>${yi(b.zuozhe)}</small>` : ""}</span>`;
   const seVars = b => `--se:${se(b.se, "#8A8170")};--zi:${se(b.zi, "#2C2A27")};--dian:${se(b.dian, "var(--zhu)")}`;
 
-  // 量一量：书高从样式里读（用一个看不见的小块量出来），厚度、间隙都跟着它走
-  const geo = () => {
+  const measureShelf = () => {
     const H = probe.offsetHeight || G.H;
     G.H = H; G.D = H * .64; G.k = H / 196;
     tai.style.setProperty("--k", G.k.toFixed(3));

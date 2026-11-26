@@ -1,11 +1,9 @@
-  /* 右下角朱印落款：朱文（红字、细框），边缘用滤镜做一点磨损 */
   .zhuyin {
     display: inline-flex; flex-direction: column; align-items: center; padding: 6px 5px;
     border: 1.4px solid rgba(168, 69, 58, .9); border-radius: var(--r-xs); transform: rotate(-2deg);
     font: 400 15px/1.12 "临听月楷", var(--serif); color: rgba(168, 69, 58, .92);
     filter: url(#mohen); position: relative; cursor: default;
   }
-  /* 印章盖下去：鼠标放上去（手机上按住），印往下一按，印泥在四周轻轻晕开一圈 */
   .zhuyin::after {
     content: ""; position: absolute; inset: -3px; border-radius: var(--r-xs); pointer-events: none;
     box-shadow: 0 0 0 1px rgba(168, 69, 58, .28), 0 0 6px rgba(168, 69, 58, .18); opacity: 0;
@@ -16,15 +14,12 @@
   @keyframes niyin { 0%, 30% { opacity: 0; transform: scale(.96); } 45% { opacity: 1; } 100% { opacity: 0; transform: scale(1.12); } }
 
 
-  /* 灯下：天黑以后，纸色暖一点、墨也偏暖，左上角像有一盏灯照着。不变成深色 */
   .dengxia body::after {
     content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
     background: radial-gradient(ellipse 70% 60% at 12% 0%, rgba(255, 208, 140, .16), transparent 70%),
                 radial-gradient(ellipse 120% 90% at 50% 120%, rgba(120, 90, 50, .06), transparent 70%);
   }
 
-  /* 推门 · 序破急：墨珠落下的同时，“听”先从纸里洇出来（序），临、月随后，
-     引言和按钮渐快（破），竖排落款最后干脆一落（急） */
   @keyframes fuxian { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
   @keyframes luo { from { opacity: 0; transform: translateY(-6px) scale(1.04); } to { opacity: 1; transform: none; } }
   @keyframes yinchu { from { opacity: 0; filter: blur(14px); transform: scale(1.04); } to { opacity: 1; filter: blur(0); transform: none; } }
@@ -37,7 +32,6 @@
   .vert { animation: luo .32s var(--e-chu) 2.25s both; }
   .gate.yuan .sandian u.xian { animation-play-state: paused; }
 
-  /* 移步换景：滑到哪间屋，屋名和内容才慢慢浮现（没有脚本时直接显示） */
   .js .jian { opacity: 0; transform: translateY(14px); transition: opacity 1.1s ease, transform 1.1s var(--e-chu); }
   .js .jian.dao { opacity: 1; transform: none; }
   .js .jian.luo { opacity: 1; transform: none; transition: none; }

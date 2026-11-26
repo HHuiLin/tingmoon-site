@@ -1,8 +1,3 @@
-// ---------------------------------------------------------------------------
-// 四主题和十二个月跟着「现在这段大运」。没买之前这两节不单独出现。
-// ---------------------------------------------------------------------------
-
-// 发给服务器的命盘：只有四柱、性别、大运和年份，不发生日、出生地
 function chartOf(data, rep) {
   const p = data.result.pillars;
   const pick = (q) => (q ? { gan: q.gan, zhi: q.zhi } : null);
@@ -14,7 +9,6 @@ function chartOf(data, rep) {
   };
 }
 
-// bare：标题由外面的手风琴给，这里不再写一遍
 function FullTheme({ title, t, bare }) {
   if (!t) return null;
   return html`<div className="full-theme">
@@ -23,8 +17,7 @@ function FullTheme({ title, t, bare }) {
   </div>`;
 }
 
-// 开通的一瞬间，手里还是遮挡用的开头。等全文到了再换，不要拿开头去画全文。
-const ready = (paid, id) => paid.owned(id) && paid.full && !paid.full.preview;
+const fullArrived = (paid, id) => paid.owned(id) && paid.full && !paid.full.preview;
 
 function Themes({ paid }) {
   if (!paid.owned("themes")) return null;
@@ -32,9 +25,7 @@ function Themes({ paid }) {
   return html`
   <section id="themes">
     <h2>事业、财运、感情、人际</h2>
-    ${ready(paid, "themes")
-      // 四个主题收成四行，默认展开第一个。全部摊开在手机上有四屏多
-      // 四个主题的依据合成四行下面的一处，不在每个主题里各挂一个
+    ${fullArrived(paid, "themes")
       ? html`<${React.Fragment}>
           <${Accordion} first=${THEMES[0].key} items=${THEMES.filter(({ key }) => full[key]).map(({ key, title }) => ({ id: key, title, body: html`<${FullTheme} title=${title} t=${full[key]} bare />` }))} />
           <${BasisAll} parts=${THEMES.filter(({ key }) => full[key]).map(({ key, title }) => [title, full[key].basis])} />
@@ -46,14 +37,13 @@ function Themes({ paid }) {
 function PaidYear({ data, paid }) {
   const full = paid.full;
   if (!paid.owned("year")) return null;
-  if (!ready(paid, "year") || !full.months?.list) return html`<${Wait} />`;
+  if (!fullArrived(paid, "year") || !full.months?.list) return html`<${Wait} />`;
   const m = full.months;
   const line = (row) => html`<li key=${row.gz} className=${row.now ? "now" : ""}>
       <span className="mo-date">${row.from}–${row.to}${row.now ? " · 现在" : ""}<b>${row.gz}</b></span>
       <p>${row.weather && html`<span className=${"wx wx-" + row.hits}>${row.weather}</span>`}${row.note}</p>
     </li>`;
   const now = m.list.filter((row) => row.now);
-  // 只摊开现在这个月，全年收在下面。找不到“现在”时（跨年那几天）照旧全部列出
   return html`<div className="full-theme">
     ${now.length > 0
       ? html`<${React.Fragment}><ul className="mo-list">${now.map(line)}</ul><${Basis} label=${`看全年 ${m.list.length} 个月`}><ul className="mo-list">${m.list.map(line)}</ul><//><//>`
@@ -61,7 +51,6 @@ function PaidYear({ data, paid }) {
   </div>`;
 }
 
-// 一段大运的付费内容。60 岁以后的段落，服务器给的标签是“生活、身边的人”；没有标签就用“事业、感情”
 function StageBody({ s }) {
   const [a, b] = s.labels || ["事业", "感情"];
   return html`<div className="dy-paid">
@@ -71,20 +60,18 @@ function StageBody({ s }) {
   </div>`;
 }
 
-// 只买了“现在这段大运”：内容接在时间线“现在”那段下面。买了全部大运的，每段内容由 Stages 里的 DyStep 放进各自那一段
 function PaidDecade({ paid }) {
   const s = paid.full?.stages?.find((x) => x.now) || paid.full?.stages?.[0];
   if (paid.owned("book")) return null;
   if (!paid.owned("decade")) return html`<${React.Fragment}><${BuyRow} id="decade" /><${BuyRow} id="book" row /><//>`;
-  if (!ready(paid, "decade") || !s?.career) return html`<${Wait} />`;
+  if (!fullArrived(paid, "decade") || !s?.career) return html`<${Wait} />`;
   return html`<${StageBody} s=${s} />`;
 }
 
-// 全部大运里，每段以外的部分：组合和长信。每段的内容已经在时间线里，这里不再列一遍
 function PaidBook({ data, paid }) {
   const full = paid.full;
   if (!paid.owned("book")) return null;
-  if (!ready(paid, "book") || !Array.isArray(full.stages) || !full.comfort?.letter) return html`<${Wait} />`;
+  if (!fullArrived(paid, "book") || !Array.isArray(full.stages) || !full.comfort?.letter) return html`<${Wait} />`;
   return html`<${React.Fragment}>
     ${full.combos?.length > 0 && html`<div className="full-theme">
       ${full.combos.map((c) => html`<div className="cb" key=${c.name}>
@@ -99,28 +86,22 @@ function PaidBook({ data, paid }) {
   <//>`;
 }
 
-// 完整版（付费）：放在“缓一缓”后面，先给安慰，再给细讲
-// 向服务器要内容。出错时抛出给人看的提示
 const fetchContent = (module, body, what) => api("content/" + module, body, { what }).then((j) => j.content);
 
-// 完整版的内容放在 Report 里：页面上的“今天”和完整版共用这一次请求
 function usePaid(data, rep) {
   const [full, setFull] = useState(null);
-  const [state, setState] = useState("idle"); // idle / loading / 出错时的提示文字
+  const [state, setState] = useState("idle");
   const loadGen = useRef(0);
   const resynced = useRef(null);
-  // 再排一次先留着上一句。清掉的话，同一张盘不会重新取，遮挡会闪成假横线。
   const load = async () => {
     const gen = ++loadGen.current;
     setState("loading");
-    let sent = null;
+    let body = null;
     try {
       const chart = chartOf(data, rep);
-      const body = { ...chart };
-      sent = body;
-      const local = location.hostname === "localhost" || location.hostname === "127.0.0.1";
-      // 本机带上设备凭证：走真实付款流程的本机服务器（ACCOUNT=1）靠它认出开通过的订单，付费预览的服务器不看它
-      if (local) body.holder = payHolder();
+      body = { ...chart };
+      const onLocalServer = ON_LOCALHOST;
+      if (onLocalServer) body.holder = payHolder();
       else {
         const key = await chartKeyOf(chart);
         const open = ["today", "year", "themes", "decade", "book"].some((id) => covers(ownRead(), key, id));
@@ -135,8 +116,7 @@ function usePaid(data, rep) {
       setState("idle");
     } catch (e) {
       if (gen !== loadGen.current) return;
-      // 本机记着开通了，服务器说没有（订单被撤回、会员到期）：向服务器再对一次，页面回到没开通的样子。每张盘只对一次，免得来回请求
-      if (sent?.holder && !sent.peek && e.need === "sku" && resynced.current !== data) { resynced.current = data; syncOwn(); }
+      if (body?.holder && !body.peek && e.need === "sku" && resynced.current !== data) { resynced.current = data; syncOwn(); }
       setState(e.message || "完整版没有加载出来。刷新页面再试一次");
     }
   };
@@ -150,7 +130,6 @@ function usePaid(data, rep) {
   return { full, state, load, owned };
 }
 
-// 页面最上面的“今天”：买了完整版以后才有，每天打开都不一样
 function TodayText({ t }) {
   return html`<section id="today" className="today">
     <p className="today-head"><b>今天</b><span>${t.date} · <${Gz} s=${t.gz} />日</span>${t.weather && html`<span className=${"wx wx-" + t.hits}>${t.weather}</span>`}</p>
@@ -158,7 +137,6 @@ function TodayText({ t }) {
     <p className="today-links"><a className="back-link" href="https://linyii.xin/yiyang.html#dangling-qu">颐养 · ${t.term}</a><a className="back-link" href=${"https://linyii.xin/shufang.html#" + t.book.id}>书房 · ${t.book.name}</a></p>
   </section>`;
 }
-// only="text"：前 7 天的正文，放在性格卡后面。only="buy"：过了试用才出现的购买卡，放在今年旁边，不挡在四柱和五行中间。
 function Today({ paid, data, rep, only }) {
   const owned = paid.owned("today");
   const firstWeek = !owned && inFirstWeek();
@@ -172,14 +150,10 @@ function Today({ paid, data, rep, only }) {
   const buy = !owned && (!firstWeek || open === false);
   if (only === "buy") return buy ? html`<section id="today" className="today"><h2>今天</h2><${BuyRow} id="today" /></section>` : null;
   if (only === "text") return firstWeek && open?.note ? html`<${TodayText} t=${open} />` : null;
-  if (!owned || !ready(paid, "today") || !paid.full?.today?.note) return null;
+  if (!owned || !fullArrived(paid, "today") || !paid.full?.today?.note) return null;
   return html`<${TodayText} t=${paid.full.today} />`;
 }
 
-
-// 难的时候：很多人是在不顺时来看命盘的。按格局说容易被什么卡住、先做什么；按喜用神说怎么缓过来（engine/themes.js 的 comfortFree）。现在这段大运只在下面的时间线里
-// 这一节不放购买按钮。第一段的句子自己就说了“你通常卡在……”，上面不再加小标题；小事按五行分行，左边的字就是依据，不另写说明。
-// 这一节排在十神后面，离页脚的热线远了，所以热线在这里再写一次，句子和页脚的一样
 function Comfort({ data, rep }) {
   const c = useMemo(() => comfortFree(rep), [rep]);
   return html`

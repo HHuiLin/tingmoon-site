@@ -1,10 +1,6 @@
-  /* 屋 */
-  /* 屋与屋之间：一笔干笔代替直线 */
-  /* 天头地脚：上留白比下留白大，像线装书的版面；侘寂：三道分隔线各画各的，不重复 */
   section.room { padding: 136px 0 112px; background: url("assets/brush.svg") center top / calc(160px * var(--bi, 1)) 14px no-repeat; }
   main > section.room:nth-of-type(2) { background-image: url("assets/brush2.svg"); background-size: calc(176px * var(--bi, 1)) 15px; }
   main > section.room:nth-of-type(3) { background-image: url("assets/brush3.svg"); background-size: calc(140px * var(--bi, 1)) 13px; background-position: calc(50% + 14px) top; }
-  /* 疏可走马，密不透风：首屏极疏，屋里的标题和内容挨得紧一点 */
   .room-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
   .room-head h2 { margin: 0; font: 500 30px/1.2 var(--serif); letter-spacing: .2em; }
   .room-head .dot {
@@ -16,7 +12,6 @@
 
   .grid { display: grid; grid-template-columns: minmax(0, 680px); gap: 20px; }
 
-  /* 当前主推：浅色卡，靠留白、细线和右下的卦爻区分 */
   .feature {
     position: relative; overflow: hidden; color: var(--ink); text-decoration: none;
     background: var(--paper); border: 1px solid rgba(var(--ink-rgb), .14); border-radius: var(--r-xs);
@@ -24,8 +19,6 @@
     display: flex; flex-direction: column; justify-content: space-between;
     transition: border-color .2s, box-shadow .2s;
   }
-  /* 四柱记号（assets/sizhu.js）：年月日时四柱，日主朱框；底下一条大运刻度。靠右下，不碰左边的字。
-     排过自己的命盘显示自己的，没排过显示示例。--u 是整体缩放，窄屏收小 */
   .feature .yao { --u: .8; position: absolute; z-index: 0; right: 36px; bottom: 30px; width: calc(232px * var(--u)); pointer-events: none; }
   .sz-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(6px * var(--u)); }
   .sz-col { display: grid; justify-items: center; padding: calc(8px * var(--u)) 0 calc(7px * var(--u)); border: 1px solid rgba(var(--ink-rgb), .24); border-radius: var(--r-xs); line-height: 1.35;
@@ -34,13 +27,12 @@
     transition-delay: calc(var(--i) * 90ms); }
   .sz-col.me { border-color: rgba(var(--ink-rgb), .24); }
   .sz.is-in .sz-col { opacity: 1; transform: none; filter: none; }
-  .sz.is-in .sz-col.me { border-color: var(--zhaojian); transition-delay: 520ms; } /* 日主最后圈上朱框 */
+  .sz.is-in .sz-col.me { border-color: var(--zhaojian); transition-delay: 520ms; }
   .sz-l, .sz-s { font: normal max(10px, calc(11px * var(--u)))/1.5 var(--sans); color: var(--ink-mute); letter-spacing: .04em; }
   .sz-col.me .sz-l, .sz-col.me .sz-s:first-of-type { color: var(--zhaojian); }
   .sz-g, .sz-z { font: 500 calc(30px * var(--u))/1.3 var(--serif); color: var(--ink-soft); }
   .sz-col.me .sz-g { color: var(--zhaojian); }
   .sz-z { width: 70%; margin-top: calc(4px * var(--u)); padding-top: calc(4px * var(--u)); border-top: 1px solid rgba(var(--ink-rgb), .16); text-align: center; }
-  /* 五行上色：和八字站命盘同一套色（木青绿、火红、土棕、金黄铜、水蓝）；日主那一柱的字也按五行，只有框和小标签是朱色 */
   .sz { --wx-wood: var(--wood); --wx-fire: var(--fire); --wx-earth: var(--earth); --wx-metal: var(--metal); --wx-water: var(--water); }
   .sz .e-木 { color: var(--wx-wood); } .sz .e-火 { color: var(--wx-fire); } .sz .e-土 { color: var(--wx-earth); } .sz .e-金 { color: var(--wx-metal); } .sz .e-水 { color: var(--wx-water); }
   .sz-col.me .sz-g.e-木 { color: var(--wx-wood); } .sz-col.me .sz-g.e-火 { color: var(--wx-fire); } .sz-col.me .sz-g.e-土 { color: var(--wx-earth); } .sz-col.me .sz-g.e-金 { color: var(--wx-metal); } .sz-col.me .sz-g.e-水 { color: var(--wx-water); }
@@ -80,8 +72,6 @@
   .card p { margin: 0; color: var(--ink-mute); font-size: 15px; text-wrap: pretty; }
   .card .soon { margin-top: 24px; font-size: 13px; color: var(--ink-mute); letter-spacing: .15em; }
   .card.dashed { background: transparent; border-style: dashed; border-color: var(--line); }
-  /* 开了门的屋：和照见的八字卡是一家——浅纸、细线框、顶上一道色、底下两个字。
-     每张的记号各不相同：八字是卦爻，书房是一小排书脊，颐养是一段节气圈。颜色也各用自己屋的色 */
   .men {
     --c: var(--ink-soft);
     position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
@@ -104,7 +94,6 @@
     transition: color .2s, border-color .2s;
   }
   .men:hover .go, .men:focus-visible .go { color: var(--c); }
-  /* 书房的记号：右下角一小排书脊立在一条细线上；鼠标放上去，其中一本往上抽出一截 */
   .men-shu { --c: var(--shufang); }
   .men-ji { position: absolute; right: 30px; bottom: 34px; display: flex; align-items: flex-end; gap: 2px; padding-bottom: 1px;
     border-bottom: 1px solid rgba(var(--ink-rgb), .28); pointer-events: none; }
@@ -112,7 +101,6 @@
     box-shadow: inset 1px 0 0 rgba(255, 255, 255, .18), inset -1px 0 0 rgba(0, 0, 0, .14);
     transition: transform .4s var(--e-chu); }
   .men-shu:hover .men-ji i:nth-child(6), .men-shu:focus-visible .men-ji i:nth-child(6) { transform: translateY(-12px); }
-  /* 颐养的记号：右上角露出一段二十四节气圈，朱点是现在，轻轻呼吸；鼠标放上去，圈转过一个节气 */
   .men-yang { --c: var(--yiyang); }
   .men-lun { position: absolute; right: -70px; top: -70px; width: 240px; height: 240px; pointer-events: none;
     transition: transform .9s var(--e-chu); }
@@ -122,15 +110,12 @@
   .rooms-later { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
   .later { padding: 0; }
   .later .room-head { margin-bottom: 20px; }
-  /* 两间屋并排时卡片一样高 */
   .later { display: flex; flex-direction: column; }
   .later > .men { flex: 1; }
 
-  /* 关于 */
   .about { display: grid; grid-template-columns: 220px 1fr; gap: 40px; }
   .about p { margin: 0 0 14px; font: 400 18px/2 var(--serif); color: var(--ink-soft); max-width: 30em; text-wrap: pretty; }
 
-  /* 留言 */
   .note { text-align: center; padding: 132px 0 148px; }
   .note .lx { max-width: 720px; margin: 0 auto; }
 

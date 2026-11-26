@@ -1,6 +1,4 @@
-/* 四个生活主题：免费卡片两列，手机一列；完整版在下面 */
 .sku-list { margin-top: var(--sp-16); }
-/* 没开通：正文先轻轻糊开，上面再罩一层纸色磨砂。边框保持清楚。按钮和定价弹窗的主按钮同一套。 */
 .pay-cover { position: relative; margin-top: var(--sp-16); }
 .pay-ghost { display: grid; gap: var(--sp-8); pointer-events: none; user-select: none; }
 .pay-block, .pay-cards b, .pay-rows span { position: relative; display: block; padding: var(--sp-16); border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
@@ -24,7 +22,6 @@
 @media (max-width: 599px) { .pay-open { font-size: var(--fs-md); letter-spacing: .04em; } }
 @media (prefers-reduced-motion: reduce) { .pay-open { transition: none; } .pay-open:active { transform: translate(-50%, -50%); } }
 @media (prefers-reduced-transparency: reduce) { .pay-glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--surface) 86%, var(--paper)); } }
-/* 三套预览。上清楚：上半截字还在，下半截一次糊住。越往下越糊：一层比一层重。化进纸色：末尾收进笺色。 */
 .pay-cover[data-wall="gate"] .pay-ink,
 .pay-cover[data-wall="band"] .pay-ink,
 .pay-cover[data-wall="fog"] .pay-ink { filter: none; -webkit-mask-image: none; mask-image: none; }
@@ -35,13 +32,11 @@
 .pay-rest { margin-top: var(--sp-8); max-height: 5.4em; overflow: hidden; filter: blur(4px); }
 .pay-rest p { margin: 0 0 var(--sp-8); }
 .pay-fill::before { content: "这里是付费内容，开通后显示完整的文字，开通以后可以一直看。"; }
-/* 合盘遮挡：和付费后同样的小标题（样式在 05-pair.css 和 .pm-block h4 共用）；第一章糊两行，其余章只列标题 */
 .pay-toc { line-height: 1.85; }
 .pay-toc .pay-lead { margin: 0; }
 .pay-cover[data-wall] .pay-block.pay-toc { padding-bottom: var(--sp-64); }
 .pay-cover[data-wall] .pay-toc .pay-rest { margin-top: var(--sp-4); min-height: 0; max-height: 3.7em; }
 .pay-toc .pay-rest p { margin: 0; }
-/* 标题列表占满卡片中间，按钮放到卡片底下，不压住标题 */
 .pay-cover:has(.pay-toc) .pay-open { top: auto; bottom: 16px; transform: translateX(-50%); }
 .pay-cover:has(.pay-toc) .pay-open:active { transform: translateX(-50%) scale(.98); }
 .pay-toc-more { display: grid; gap: var(--sp-4); margin: var(--sp-16) 0 0; padding: var(--sp-16) 0 0; list-style: none; border-top: 1px solid var(--line-soft); }
@@ -88,9 +83,7 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .th-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-12); margin-top: var(--sp-20); }
 @media (max-width: 599px) { .th-grid { grid-template-columns: minmax(0, 1fr); } }
 .th-card { padding: var(--sp-16); border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); display: grid; gap: var(--sp-6); align-content: start; }
-/* .th-card h3 是小标题，字号和颜色在 01-layout.css 的“标题层级” */
 
-/* 10 种倾向：分量最重的两个做成卡片，十个一排排出分量条 */
 .vc-top { display: grid; gap: var(--sp-12); margin-top: var(--sp-16); }
 @media (min-width: 600px) { .vc-top { grid-template-columns: 1fr 1fr; } }
 .vc-card { padding: var(--sp-16) var(--sp-16); border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); display: grid; gap: var(--sp-4); align-content: start; }
@@ -111,7 +104,6 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .vc-l0 .vc-bar i { background: transparent; }
 .vc-l1 .vc-bar i { background: var(--line); background: color-mix(in srgb, var(--copper) 40%, var(--line)); }
 .th-card .th-more { color: var(--ink-2); font-size: var(--fs-md); }
-/* 难的时候：几块平铺，不用卡片框，读起来像一封信 */
 .today { margin-bottom: var(--sp-8); padding: var(--sp-16) var(--sp-20); border-radius: var(--r-md); border: 1px solid var(--line); border: 1px solid color-mix(in srgb, var(--copper) 45%, var(--line)); background: color-mix(in srgb, var(--copper-soft) 55%, var(--surface)); display: grid; gap: var(--sp-6); }
 #cover + .today { margin-top: var(--sp-64); }
 .page > .today:first-child { margin-top: var(--sp-24); }

@@ -1,33 +1,25 @@
-// ---------------------------------------------------------------------------
-// 表单
-// ---------------------------------------------------------------------------
 const SHICHEN_RANGE = ["23–1 点", "1–3 点", "3–5 点", "5–7 点", "7–9 点", "9–11 点",
   "11–13 点", "13–15 点", "15–17 点", "17–19 点", "19–21 点", "21–23 点"];
 const SHICHEN_OPTIONS = [...ZHI].map((z, i) => ({ value: z, label: `${z}时（${SHICHEN_RANGE[i]}）` }));
-// 出生地数据：省 → 市 → 区县（engine/regions.js，第一次点出生地才下载，见 00-setup.js 的 loadRegions）。数据源没有台湾，用原来的城市表补上。
 let GEO = null;
-const geoOf = (regions) => regions.filter((p) => p.cities.length)
+const geoWithTaiwan = (regions) => regions.filter((p) => p.cities.length)
   .concat([{ name: "台湾省", cities: CITIES.filter((c) => c.province === "台湾").map((c) => ({ name: c.name + "市", lon: c.lon, d: [] })) }]);
-// want 为真才去下载；下载好回表，没好回 null，失败回 false
 function useGeo(want) {
   const [geo, setGeo] = useState(GEO);
   useEffect(() => {
     if (geo || !want) return;
     let stop = false;
-    loadRegions().then((r) => { GEO = GEO || geoOf(r); if (!stop) setGeo(GEO); }).catch(() => { if (!stop) setGeo(false); });
+    loadRegions().then((r) => { GEO = GEO || geoWithTaiwan(r); if (!stop) setGeo(GEO); }).catch(() => { if (!stop) setGeo(false); });
     return () => { stop = true; };
   }, [want, geo === false]);
   return geo;
 }
 const shortProv = (n) => n.replace(/(壮族|回族|维吾尔)?自治区$|特别行政区$|省$|市$/, "");
-// 一个出生地：{ province, city, dist, name, lon }；name 是报告和选择行里显示的名字
 function makePlace(prov, city, dist) {
   const d = dist && dist.name !== city.name ? dist : null;
   const name = (city.name === prov.name ? "" : city.name) + (d ? (city.name === prov.name ? "" : " ") + d.name : "");
   return { province: prov.name, city: city.name, dist: d ? d.name : null, name: name || prov.name, lon: d ? d.lon : city.lon };
 }
-// 搜索用的出生地。全国区县有三千多条，而且旧写法每加一条都要回头把整表再扫一遍。
-// 打开页面时先不算，第一次在出生地里打字再整理，免得表单还没出来就卡住
 let placeIndex = null;
 function allPlaces() {
   if (placeIndex) return placeIndex;
@@ -45,16 +37,14 @@ function allPlaces() {
   placeIndex = out;
   return out;
 }
-// 默认出生地：杭州西湖区。写死在这里，打开页面不用先下载省市区表（经度和 engine/regions.js 里的一样，test-page 在核对）
 const defaultPlace = () => ({ province: "浙江省", city: "杭州市", dist: "西湖区", name: "杭州市 西湖区", lon: 120.15 });
 const pad2 = (n) => String(n).padStart(2, "0");
 const daysIn = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
-// 时区：-12 ~ +14，滚轮里每一项的说明
+const BEIJING_TZ = 8;
 const TZ_HINT = { 8: "中国 · 北京时间", 9: "日本 · 韩国", 7: "泰国 · 越南", 5.5: "印度", 5.75: "尼泊尔", 3.5: "伊朗", 4.5: "阿富汗",
   6.5: "缅甸", 9.5: "澳大利亚中部", "-3.5": "加拿大纽芬兰", 0: "英国（冬令）", 1: "中欧", "-5": "美东", "-8": "美西", 10: "澳大利亚东部", 12: "新西兰" };
-// 整点时区之外，补上常见的半点、45 分时区（印度、伊朗、尼泊尔、澳洲中部等），否则这些地方选不到
 const TZ_LIST = [...Array.from({ length: 27 }, (_, i) => i - 12), -3.5, 3.5, 4.5, 5.5, 5.75, 6.5, 9.5, 10.5].sort((a, b) => a - b);
 const tzLabel = (z) => {
   const a = Math.abs(z), h = Math.floor(a), m = Math.round((a - h) * 60);
@@ -64,7 +54,7 @@ const tzFull = (z) => `[${tzLabel(z).replace("区", "")}] ${TZ_HINT[z] || ""}`.t
 
 const INITIAL = {
   calendar: "solar", date: { year: 1996, month: 7, day: 20 }, leap: false,
-  timeMode: "shichen", clock: clockOf(17, 30), shichen: "酉", sex: "女", city: defaultPlace(), abroad: false, tz: 8, dst: null,
+  timeMode: "shichen", clock: clockOf(17, 30), shichen: "酉", sex: "女", city: defaultPlace(), abroad: false, tz: BEIJING_TZ, dst: null,
 };
 
 function toInput(v) {
@@ -73,23 +63,17 @@ function toInput(v) {
   else if (v.timeMode === "shichen") time = { shichen: v.shichen };
   const { year, month, day } = v.date;
   if (v.calendar === "solar" && day > daysIn(year, month)) throw new Error(`${year} 年 ${month} 月只有 ${daysIn(year, month)} 天，换一天再排`);
-  // 没勾“海外出生”一律按北京时间算
-  const tz = v.abroad ? v.tz ?? 8 : 8;
-  // 东 8 区没确认过夏令时，就让引擎按中国夏令时表自动判断；其他时区没选就当没有
-  const dst = tz === 8 && v.dst == null ? undefined : Boolean(v.dst);
+  const tz = v.abroad ? v.tz ?? BEIJING_TZ : BEIJING_TZ;
+  const engineGuessesChinaDst = tz === BEIJING_TZ && v.dst == null;
+  const dst = engineGuessesChinaDst ? undefined : Boolean(v.dst);
   return { calendar: v.calendar, year, month, day, leap: v.leap, time, sex: v.sex, city: v.city || null, tz, dst };
 }
 
-// ---------------------------------------------------------------------------
-// 滚轮选择：选择行 + 弹层（取消 / 完成）。手机从底部升起，电脑在屏幕中间。
-// 滚轮本身两边一样：五行走在一段弧上，中间一项垫一块圆角底。
-// ---------------------------------------------------------------------------
 const ITEM_H = 40;
-const WHEEL_STEP = 22.5; // 看得见 5 行时，每一行转 22.5°，再多行弧就会更平
+const WHEEL_STEP = 22.5;
 const WHEEL_R = ITEM_H / (WHEEL_STEP * Math.PI / 180);
 let wheelSeq = 0;
 const mod = (v, n) => ((v % n) + n) % n;
-// 滚轮停稳用 sheji.css 的 --ease-out（beUI EASE_OUT）：一点就动、慢慢停稳。requestAnimationFrame 里要自己算贝塞尔曲线
 const bezier = (x1, y1, x2, y2) => {
   const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
   const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
@@ -116,13 +100,6 @@ const wheelEase = (x) => {
   return wheelEaseFn(x);
 };
 
-// 月、日、时、分、时辰传 loop：1 的上面就是最后一项，子时的上面是亥时。
-// 年、时区、省市区不传，滚到头就停。选中的仍是 0 到 n-1，外面的算法不用改。
-// 三种操作都照顾到（2026-11-24）：
-//   手指和鼠标：拖着转，松手按速度再滑一段，停在最近的一项。
-//   触控板（Mac 两指滑）：滚动的距离直接跟手，系统的惯性也照收，停下来约 0.1 秒后再对齐到最近的一项；鼠标滚轮一格走一项。
-//   键盘：上下箭头一项，Page Up / Page Down 五项，Home / End 到头尾，直接打数字跳过去（打 1995 就到 1995 年），
-//         左右箭头换到旁边一列，回车等于点“完成”（在 Sheet 里）。
 function Wheel({ items, index, onChange, label, flex = 1, loop = false }) {
   const el = useRef(null);
   const off = useRef(index);
@@ -158,8 +135,7 @@ function Wheel({ items, index, onChange, label, flex = 1, loop = false }) {
     const from = off.current;
     const dist = dest - from;
     const land = () => { off.current = dest; tell(logicalOf(dest)); paint((x) => x + 1); };
-    if (Math.abs(dist) < 0.001 || matchMedia("(prefers-reduced-motion: reduce)").matches) return land();
-    // 一项以内的对齐、按一下键：短；拖了一大段再滑：长一点，看得出在减速
+    if (Math.abs(dist) < 0.001 || reduced()) return land();
     const ms = Math.abs(dist) <= 1.01 ? cssMs("--dur-base") : cssMs("--dur-unfold");
     const t0 = performance.now();
     const step = (now) => {
@@ -182,7 +158,6 @@ function Wheel({ items, index, onChange, label, flex = 1, loop = false }) {
     }
     go(next);
   };
-  // 跳到第 i 项（0 到 n-1）。循环的列走最近的那一圈
   const jump = (i) => {
     const s = live.current;
     if (!s.n) return;
@@ -196,19 +171,19 @@ function Wheel({ items, index, onChange, label, flex = 1, loop = false }) {
     const w = el.current;
     if (!w) return;
     let idle = 0, typed = "", typedAt = 0;
-    // 滚轮一格（Windows 鼠标、按行滚的浏览器）和触控板分开：一格是整数、一次 100 左右；触控板是一串小数、有惯性
-    const isNotch = (e) => e.deltaMode !== 0 || (Number.isInteger(e.deltaY) && Math.abs(e.deltaY) >= 50 && e.deltaX === 0);
+    const settleMs = 100;
+    const isTrackpadPinch = (e) => e.ctrlKey;
+    const isMouseNotch = (e) => e.deltaMode !== 0 || (Number.isInteger(e.deltaY) && Math.abs(e.deltaY) >= 50 && e.deltaX === 0);
     const onWheel = (e) => {
-      if (e.ctrlKey) return; // 触控板捏合是缩放页面，不拦
-      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // 横着滑不管
+      if (isTrackpadPinch(e)) return;
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       e.preventDefault();
       clearTimeout(idle);
       const s = live.current;
-      if (isNotch(e)) {
+      if (isMouseNotch(e)) {
         nudge(Math.sign(e.deltaY));
         return;
       }
-      // 触控板：跟手转，停下来再对齐。和拖动一样，每 40 像素一项
       cancelAnimationFrame(anim.current);
       let next = off.current + e.deltaY / ITEM_H;
       if (!s.loopOn) next = clamp(next, 0, Math.max(0, s.n - 1));
@@ -216,7 +191,7 @@ function Wheel({ items, index, onChange, label, flex = 1, loop = false }) {
       goal.current = next;
       tell(logicalOf(next));
       paint((x) => x + 1);
-      idle = setTimeout(() => go(Math.round(off.current)), 100); // 0.1 秒没有新的滚动，就算停了（惯性也结束了）
+      idle = setTimeout(() => go(Math.round(off.current)), settleMs);
     };
     const onDown = (e) => {
       if (e.button !== 0) return;
@@ -269,14 +244,12 @@ function Wheel({ items, index, onChange, label, flex = 1, loop = false }) {
         return;
       }
       if (k === "Home" || k === "End") { e.preventDefault(); jump(k === "Home" ? 0 : s.n - 1); return; }
-      // 左右箭头：换到同一个面板里旁边那一列
       if (k === "ArrowLeft" || k === "ArrowRight") {
         const all = [...(w.closest(".wheels")?.querySelectorAll(".wheel") || [])];
         const to = all[all.indexOf(w) + (k === "ArrowRight" ? 1 : -1)];
         if (to) { e.preventDefault(); to.focus(); }
         return;
       }
-      // 直接打字跳到那一项：数字不看前面的 0（打 9 到 09 时），一秒内连着打算一个词
       if (k.length === 1 && /\S/.test(k)) {
         const now = performance.now();
         typed = (now - typedAt < 1000 ? typed : "") + k;
@@ -326,7 +299,6 @@ function Wheel({ items, index, onChange, label, flex = 1, loop = false }) {
 }
 
 
-// onWarm：鼠标移上来、键盘停到这一行时，先把要用的数据下载着（出生地的省市区表）
 function PickRow({ display, sub, placeholder, onClick, label, onWarm }) {
   return html`<button type="button" className="pick-row" onClick=${onClick} aria-label=${label} onPointerEnter=${onWarm} onFocus=${onWarm}>
     <span>${display ? html`<span>${display}</span>` : html`<span className="ph">${placeholder}</span>`}${sub && html`<span className="pick-sub">${sub}</span>`}</span>
@@ -334,7 +306,6 @@ function PickRow({ display, sub, placeholder, onClick, label, onWarm }) {
   </button>`;
 }
 
-// 出生日期：年 / 月 / 日 三列滚轮
 const DATE_DEFAULT = { year: 1995, month: 1, day: 1 };
 function DateField({ value, onChange, lunar }) {
   const [open, setOpen] = useState(false);
@@ -356,7 +327,6 @@ function DateField({ value, onChange, lunar }) {
   <//>`;
 }
 
-// 出生钟点：时 / 分两列。秒可以不填，一律按 00 算
 function TimeField({ value, onChange }) {
   const [open, setOpen] = useState(false);
   const [t, setT] = useState({ h: 12, m: 0 });
@@ -373,7 +343,6 @@ function TimeField({ value, onChange }) {
   <//>`;
 }
 
-// 时辰：和日期、钟点同一套弧面滚轮。子时的上面是亥时。
 function ShichenField({ value, onChange }) {
   const [open, setOpen] = useState(false);
   const [z, setZ] = useState(value || "午");
@@ -390,30 +359,27 @@ function ShichenField({ value, onChange }) {
   <//>`;
 }
 
-// 夏令时：用户没点过（value 为空）就显示建议值
 function DstField({ value, onChange, suggest }) {
-  const on = value === null || value === undefined ? suggest : Boolean(value);
+  const on = value == null ? suggest : Boolean(value);
   return html`<${Seg} block aria-label="出生时是不是夏令时" value=${on ? "yes" : "no"} onChange=${(v) => onChange(v === "yes")}
     options=${[{ label: "没有拨快", value: "no" }, { label: "拨快了 1 小时", value: "yes" }]} />`;
 }
 
-// 时区：一列滚轮，东 / 西区
 function TzField({ value, onChange }) {
   const [open, setOpen] = useState(false);
-  const [z, setZ] = useState(8);
+  const [z, setZ] = useState(BEIJING_TZ);
   const items = TZ_LIST.map((x) => `${tzLabel(x)}${TZ_HINT[x] ? " · " + TZ_HINT[x] : ""}`);
   return html`<${React.Fragment}>
-    <${PickRow} display=${tzFull(value ?? 8)} onClick=${() => { setZ(value ?? 8); setOpen(true); }} label="出生地时区" />
+    <${PickRow} display=${tzFull(value ?? BEIJING_TZ)} onClick=${() => { setZ(value ?? BEIJING_TZ); setOpen(true); }} label="出生地时区" />
     ${open && html`<${Sheet} title="出生地所在时区" onCancel=${() => setOpen(false)} onDone=${() => { onChange(z); setOpen(false); }}>
       <div className="wheels"><${Wheel} label="时区" items=${items} index=${Math.max(0, TZ_LIST.indexOf(z))} onChange=${(i) => setZ(TZ_LIST[i])} /></div>
     <//>`}
   <//>`;
 }
 
-// 出生地：省 / 市 两列滚轮 + 搜索 + 自定义经度
 function PlaceField({ value, onChange }) {
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState("wheel"); // wheel | custom
+  const [mode, setMode] = useState("wheel");
   const [q, setQ] = useState("");
   const [pi, setPi] = useState(0);
   const [ci, setCi] = useState(0);
@@ -421,7 +387,7 @@ function PlaceField({ value, onChange }) {
   const [custom, setCustom] = useState({ name: "", lon: null });
   const [want, setWant] = useState(false);
   const geo = useGeo(want);
-  const placed = useRef(false); // 打开以后，表到了才按现在的出生地摆好三列
+  const wheelsPlaced = useRef(false);
   const hits = useMemo(() => {
     const s = q.trim();
     return s && geo ? allPlaces().filter((x) => x.name.includes(s) || x.province.includes(s)).slice(0, 60) : [];
@@ -429,17 +395,17 @@ function PlaceField({ value, onChange }) {
   const isCustom = value && value.province === "自定义";
   const show = () => {
     setWant(true);
-    placed.current = false;
+    wheelsPlaced.current = false;
     setQ(""); setMode("wheel"); setCustom({ name: isCustom ? value.name : "", lon: isCustom ? value.lon : null });
     setOpen(true);
   };
-  if (open && geo && !placed.current) {
-    placed.current = true;
+  if (open && geo && !wheelsPlaced.current) {
+    wheelsPlaced.current = true;
     let p = 0, c = 0, d = 0;
     if (value && !isCustom) {
       p = Math.max(0, geo.findIndex((g) => g.name === value.province));
       c = Math.max(0, geo[p].cities.findIndex((x) => x.name === value.city));
-      d = Math.max(0, geo[p].cities[c].d.findIndex((x) => x[0] === value.dist) + 1); // 第 0 项是“全市”
+      d = Math.max(0, geo[p].cities[c].d.findIndex((x) => x[0] === value.dist) + 1);
     }
     if (p !== pi) setPi(p);
     if (c !== ci) setCi(c);
@@ -488,17 +454,13 @@ function PlaceField({ value, onChange }) {
   <//>`;
 }
 
-// 性别：两个选项都不预选，必须自己点（填别人的出生信息时，不能替对方默认一个）
 function ChipPick({ value, onChange, options, label }) {
   return html`<div className="cf-chips" role="group" aria-label=${label}>
     ${options.map((o) => html`<button type="button" key=${o.value} className="cf-chip" aria-pressed=${value === o.value} onClick=${() => onChange(o.value)}>${o.label}</button>`)}
   </div>`;
 }
 const SexField = (props) => html`<${ChipPick} ...${props} label="性别" options=${[{ label: "女", value: "女" }, { label: "男", value: "男" }]} />`;
-// ta：填的是另一个人（合盘）。空白表单也用这份。日期、性别、出生地、时辰都不预填。
-// 时间默认「不知道」：若默认停在午时，没改这一项就会按中午排盘。
-const TA_INITIAL = { calendar: "solar", leap: false, timeMode: "none", abroad: false, tz: 8, dst: null };
-// 表单里几个会联动的值（日期、历法、时间方式、闰月、海外、时区）；没选时用默认值，只改取值的地方
+const TA_INITIAL = { calendar: "solar", leap: false, timeMode: "none", abroad: false, tz: BEIJING_TZ, dst: null };
 function useBirthWatch(v) {
   const abroad = Boolean(v.abroad);
   return {
@@ -508,53 +470,44 @@ function useBirthWatch(v) {
     clock: v.clock,
     leap: v.leap,
     abroad,
-    tz: abroad ? v.tz ?? 8 : 8,
+    tz: abroad ? v.tz ?? BEIJING_TZ : BEIJING_TZ,
   };
 }
 
-// 夏令时：东 8 区按中国 1986–1991 年夏令时表先帮用户选好，让用户核对；用户点过就以用户为准
-// 农历生日要先换成公历，再查中国夏令时表；换不了（如农历没有这一天）就不建议
 function useDstHint({ calendar, date, leap, clock, tz }) {
   const solarDate = useMemo(() => {
     if (calendar !== "lunar") return date;
     try { return lunarToSolar(date.year, date.month, date.day, Boolean(leap)); } catch { return null; }
   }, [calendar, date, leap]);
-  const suggest = tz === 8 && clock && solarDate
+  const suggest = tz === BEIJING_TZ && clock && solarDate
     ? removeChinaDst({ ...solarDate, hour: clock.hour(), minute: clock.minute() }).dst : false;
   const hint = suggest ? "1986–1991 年夏令时，已选上" : "";
   return { suggest, hint };
 }
 
-// 某一项改了，要跟着改的别的项
+const outsideChinaLon = (lon) => lon < 73 || lon > 135.5;
+const tzNearLon = (lon) => clamp(Math.round(lon / 15), -12, 14);
 function syncDependents(form, ch) {
-  // 选了中国的城市，时区自动设成东 8 区
-  if (ch.city && ch.city.province !== "自定义") form.set({ tz: 8 });
-  // 自定义地点的经度在中国以外（约东经 73°–135°），说明是海外出生，自动勾上，免得被当成北京时间。
-  // 时区先按经度每 15° 一区给一个接近的，用户在时区那一行再改；不这样的话时区还停在东 8 区，页面上没有别的提示
-  if (ch.city && ch.city.province === "自定义" && (ch.city.lon < 73 || ch.city.lon > 135.5) && !form.get("abroad")) {
-    form.set({ abroad: true, tz: Math.max(-12, Math.min(14, Math.round(ch.city.lon / 15))) });
+  if (ch.city && ch.city.province !== "自定义") form.set({ tz: BEIJING_TZ });
+  if (ch.city && ch.city.province === "自定义" && outsideChinaLon(ch.city.lon) && !form.get("abroad")) {
+    form.set({ abroad: true, tz: tzNearLon(ch.city.lon) });
   }
-  // 取消“海外出生”时，时区和夏令时回到北京时间的自动判断
-  if (ch.abroad === false) form.set({ tz: 8, dst: null });
-  // 国内出生改了日期或钟点，夏令时重新按中国的表判断，不沿用上一次的选择
+  if (ch.abroad === false) form.set({ tz: BEIJING_TZ, dst: null });
   if (!form.get("abroad") && (ch.date || ch.clock)) form.set({ dst: null });
 }
 
-// 排盘前检查：缺的一次说完（填的是别人时，措辞里带“TA 的”）
 function checkBirth(v, ta) {
   const who = ta ? "TA 的" : "";
   const miss = [];
   if (!v.date) miss.push("出生日期");
   if ((v.timeMode === "clock" && !v.clock) || (v.timeMode === "shichen" && !v.shichen) || !v.timeMode) miss.push("出生时间");
   if (!v.sex) miss.push("性别");
-  // 出生地只用来校正“知道几点”的真太阳时。只知道时辰或不知道时间，用不上。
   if (v.timeMode === "clock" && !v.city) miss.push("出生地");
   if (!miss.length) return;
   let msg = `还没选${who}${miss.join("、")}`;
   throw new Error(msg);
 }
 
-// 排出以后，侧栏收成一段一段。点不写进文字里：写进去再禁止折行，窄屏和电脑左侧栏会把整行撑破，按钮被切掉；折行时下一行还会以点开头。
 function birthParts(raw) {
   const d = raw?.date;
   if (!d) return [];
@@ -566,8 +519,6 @@ function birthParts(raw) {
   return [{ t: date }, raw.sex ? { t: raw.sex } : null, place ? { t: place, place: true } : null, { t: time }].filter(Boolean);
 }
 
-// 这台设备上排过自己的命盘，打开的第一眼就用它。不要先画出空白表单再补上：
-// 空白那一帧会把首页山水挂出来，浏览器跟着把整张大图下载下来，结果马上又拆掉。
 function restoredChart() {
   const raw = mineLoad();
   if (!raw) return null;

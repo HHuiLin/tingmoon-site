@@ -1,5 +1,3 @@
-/* 版式沿用《白话八字样张》：单栏阅读，首屏四柱当封面，往下由浅入深。组件在 src/ui/03-controls.js（样式 00-controls.css），不用组件库。
-   纸、墨、朱在仓库根目录 assets/sheji.css，打包时拼在最前面。五行色（--wood 等）也在那里。 */
 html, body { background: var(--paper); }
 body { color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.85; -webkit-font-smoothing: antialiased;
   text-spacing-trim: trim-start; text-autospace: normal; word-break: auto-phrase; line-break: strict; hanging-punctuation: allow-end; }
@@ -11,7 +9,6 @@ p { margin: 0; }
 .bar-in { max-width: var(--page); margin: 0 auto; padding: var(--sp-12) max(var(--sp-16), env(safe-area-inset-right, 0px)) var(--sp-12) max(var(--sp-16), env(safe-area-inset-left, 0px));
   display: flex; align-items: center; gap: var(--sp-12); }
 .bar-acts { margin-left: auto; display: flex; align-items: center; gap: var(--sp-4); }
-/* 回主站、进站、离站：节奏和主站一致（出场缓动 .16,1,.3,1；进来 .6s 从下面浮上来带 3px 模糊；离开 .28s 淡成一张纸） */
 .bar-back { display: inline-flex; align-items: center; gap: var(--sp-2); height: 32px; padding: 0 var(--sp-12) 0 var(--sp-6); margin-left: -6px; border-radius: var(--r-md); color: var(--copper); text-decoration: none; font-size: var(--fs-md); font-weight: 600; white-space: nowrap;
   transition: background-color var(--dur-fast) var(--ease-move), transform var(--dur-unfold) var(--ease-in-out); }
 .bar-back svg { transition: transform var(--dur-base) var(--ease-out); }
@@ -24,14 +21,10 @@ p { margin: 0; }
 .lz-likai #root { opacity: 0; filter: blur(3px); transition: opacity var(--dur-base) var(--ease-out), filter var(--dur-base) var(--ease-out); }
 @media (max-width: 420px) { .bar-back span { display: none; } .bar-back { padding: 0 var(--sp-6); } }
 .brand { font-family: var(--serif); font-weight: 500; font-size: var(--fs-read); letter-spacing: .08em; }
-/* 标题栏下面一排标签页。每一页的宽度和起点都相同，不然切换时下划线会对不上。
-   顶部栏（两行）的高度记在 --bar-h，滚动定位按它算 */
 :root { --bar-h: 97px; }
-/* 层级：一块里面叠放用 0、1、2；跨块的只用这几层。顶栏 > 顶栏下面贴着的那一排 > 正文；浮在正文上的小框、底部的选择条；从底部升起的面板盖住一切 */
 :root { --z-sticky-sub: 4; --z-sticky: 5; --z-float: 30; --z-sheet: 1000; }
 .page-tabs-in { max-width: var(--page); margin: 0 auto; padding: 0 max(var(--sp-16), env(safe-area-inset-right, 0px)) 0 max(var(--sp-16), env(safe-area-inset-left, 0px)); }
 
-/* 版心：所有宽度都是居中的单栏，出生信息在性格卡上面 */
 :root { --page: calc(40rem + 32px); }
 .wrap { max-width: var(--page); margin: 0 auto; padding: var(--sp-32) max(var(--sp-16), env(safe-area-inset-right, 0px)) var(--sp-96) max(var(--sp-16), env(safe-area-inset-left, 0px)); }
 section { padding-top: var(--sp-64); scroll-margin-top: calc(var(--bar-h) - 24px); }
@@ -53,16 +46,10 @@ section { padding-top: var(--sp-64); scroll-margin-top: calc(var(--bar-h) - 24px
 h1 { font-size: clamp(1.6rem, 5vw, 2.1rem); }
 h2 { font-size: var(--fs-2xl); margin-bottom: var(--sp-20); }
 h3 { font-size: var(--fs-lg); }
-/* 标题层级（2026-11-19，全站读的内容共用，改字号、颜色只改这里；各页的文件里只留间距）。
-   原来每一页各定一套：小标题有的和正文同字号同墨色只靠加粗，宋体又常常没有真粗体，读的时候分不出来。
-   节标题：下面还有小标题的那一级，宋体 1.2rem 墨色。
-   小标题：紧挨着正文的那一级，宋体和正文同字号，用朱色加字距来认，不靠加粗。离上一节远、离自己的正文近（间距在各页）。 */
 .lb-sec h3, .pm-sec > h3, .full-theme h3, .gz-title {
   font-family: var(--serif); font-size: var(--fs-lg); font-weight: 500; color: var(--ink); letter-spacing: .06em; }
 .lb-sec h4, .pm-block h4, .pay-toc h4, .full-theme h4, .cb h4, .lk-sub-h, .cf-block h3, .pm-rel h3, .th-card h3 {
   font-family: var(--serif); font-size: var(--fs-base); font-weight: 500; color: var(--copper); letter-spacing: .08em; line-height: 1.5; }
-/* 读的正文（2026-11-20，全站一种：宋体 1.05rem、行高 1.9、浅墨；改这里就全站跟着改，各页的文件里只留间距）。
-   原来命书 1.06rem/2.05、大运流年 1.02rem/1.8、合盘和主题卡黑体 .92rem/1.7，各页一套。 */
 .lb-sec p, .lk-say, .yr-say, .today-say, .pm-block p, .th-card p, .cb p, .cf-block p, .pm-rel p, .full-theme p {
   font-family: var(--serif); font-size: var(--fs-read); line-height: 1.9; color: var(--ink-soft); }
 .lead { color: var(--ink-2); }

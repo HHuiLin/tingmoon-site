@@ -1,9 +1,3 @@
-// ---------------------------------------------------------------------------
-// 百科（#baike）：七天入门和词典放在一页，顶栏“定价”旁边进来，没排盘也能看。免费。
-// 七天：每天一个词，排过盘就用这张盘举例；第一次打开的那天算第一天，记在这台设备上，今天那一行默认展开。
-// 词典：engine/terms.js 的全部词条，可以搜；#baike/日主 直接停在这个词。/ci 是同一份词条的静态页，给搜索引擎和代理读。
-// 动效用 35-motion.js 里按 beUI 移植的：标题逐字浮现、两栏的弹簧指示条、七天的单开手风琴。
-// ---------------------------------------------------------------------------
 const LEARN_KEY = "bazi-learn-start";
 const LEARN_POS = { year: "年", month: "月", day: "日", hour: "时" };
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -19,7 +13,6 @@ function learnDay() {
   return Math.max(0, Math.min(6, days));
 }
 
-// 每一课：标题、讲哪个词、这张盘上的例子（几句话，词典里的词会变成可以点开的解释）
 const LESSON_HEADS = [["哪个字是你", "日主"], ["五行的相生和相克", "五行"], ["别的字对你是什么", "十神"], ["地支里藏着什么", "藏干"], ["十年一段的大运", "大运"], ["今年的干支", "流年"], ["读出自己的一句", "格局"]];
 function learnLessons(rep) {
   if (!rep) return LESSON_HEADS.map(([title, term]) => ({ title, term, lines: [] }));
@@ -74,12 +67,11 @@ const termOfHash = () => { try { return decodeURIComponent((location.hash.match(
 function BaikePage({ data, go }) {
   const rep = useMemo(() => (data ? buildReport(data.result, data.result.solarDate.year, data.result.currentYear) : null), [data]);
   const [tab, setTab] = useState(() => (termOfHash() ? "ci" : "seven"));
-  // 从报告里点“想系统学”或词条链接进来：网址变了，这一页要跟着换到对应的栏
   useEffect(() => {
-    const f = () => { if (termOfHash()) setTab("ci"); else if (/^#(learn|baike)$/.test(location.hash)) setTab("seven"); };
-    addEventListener("popstate", f);
-    addEventListener("hashchange", f);
-    return () => { removeEventListener("popstate", f); removeEventListener("hashchange", f); };
+    const followUrl = () => { if (termOfHash()) setTab("ci"); else if (/^#(learn|baike)$/.test(location.hash)) setTab("seven"); };
+    addEventListener("popstate", followUrl);
+    addEventListener("hashchange", followUrl);
+    return () => { removeEventListener("popstate", followUrl); removeEventListener("hashchange", followUrl); };
   }, []);
   return html`<section id="baike">
     <${TextReveal} as="h2" text="百科" />
@@ -116,18 +108,16 @@ function Ci() {
   const all = useMemo(() => Object.entries(TERMS), []);
   const w = q.trim();
   const list = w ? all.filter(([k, v]) => k.includes(w) || v.includes(w)) : all;
-  // #baike/日主：停在这个词，词名用朱色标出来
   const [hit, setHit] = useState(termOfHash);
   useEffect(() => {
     const f = () => setHit(termOfHash());
     addEventListener("hashchange", f);
     return () => removeEventListener("hashchange", f);
   }, []);
-  // 等外层换页时的滚动定位做完（它在这之后执行），下一帧再停到这个词
   useEffect(() => {
     if (!hit) return;
-    const f = requestAnimationFrame(() => document.getElementById("ci-" + hit)?.scrollIntoView({ block: "center" }));
-    return () => cancelAnimationFrame(f);
+    const afterPageScroll = requestAnimationFrame(() => document.getElementById("ci-" + hit)?.scrollIntoView({ block: "center" }));
+    return () => cancelAnimationFrame(afterPageScroll);
   }, [hit]);
   return html`<${React.Fragment}>
     <label className="ci-find"><span className="sr">查一个词</span>
