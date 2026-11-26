@@ -137,6 +137,8 @@ for (const [label, metrics] of [
     const body = name === "合盘" ? `document.querySelector("main").innerText.includes("你们是什么关系")` : `document.querySelector("main").innerText.length > 200`;
     const shown = await waitUntil(`(${tabByName(name)})?.getAttribute("aria-selected") === "true" && ${body}`);
     ok(`${label}：“${name}”能打开`, shown);
+    const birthShown = await run(`[...document.querySelectorAll("aside[aria-label=出生信息]")].some((a) => a.checkVisibility())`);
+    ok(name === TABS[0] ? `${label}：“${name}”上方有出生信息` : `${label}：“${name}”不出现出生信息和“改一下”`, birthShown === (name === TABS[0]));
   }
   ok(`${label}：页面标签下面的线对准选中的那一格`, await waitUntil(INDICATOR_UNDER_SELECTED("[role=tablist]", "[aria-selected=true]", ".pt-ink"), 3000));
   noErrors(`${label}：切换标签页`);
