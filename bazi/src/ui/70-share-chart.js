@@ -106,10 +106,12 @@ async function drawCard(card) {
 
 function PosterSet() {
   const [imgs, setImgs] = useState([]);
-  useEffect(() => {
-    let live = true;
-    (async () => { for (const c of stemCards()) { const cv = await drawCard(c); if (!live) return; setImgs((a) => [...a, { c, url: cv.toDataURL("image/png") }]); } })();
-    return () => { live = false; };
+  useAsync(async (alive) => {
+    for (const c of stemCards()) {
+      const cv = await drawCard(c);
+      if (!alive()) return;
+      setImgs((a) => [...a, { c, url: cv.toDataURL("image/png") }]);
+    }
   }, []);
   return html`<main className="haibao">
     <h1>日主海报</h1>
@@ -145,13 +147,13 @@ function downloadBlob(blob, name) {
 
 function ShareSheet({ cards, start, onClose }) {
   const [i, setI] = useState(() => Math.max(0, cards.findIndex((c) => c.key === start)));
-  const [img, setImg] = useState(null);
   const [note, setNote] = useState(null);
-  useEffect(() => {
-    setImg(null); setNote(null);
-    let live = true;
-    const t = setTimeout(async () => { const canvas = await drawCard(cards[i]); if (live) setImg({ url: canvas.toDataURL("image/png"), canvas }); }, 30);
-    return () => { live = false; clearTimeout(t); };
+  useResetWhen(i, () => setNote(null));
+  const [img] = useAsync(async (alive) => {
+    await new Promise((ok) => setTimeout(ok, 30));
+    if (!alive()) return null;
+    const canvas = await drawCard(cards[i]);
+    return { url: canvas.toDataURL("image/png"), canvas };
   }, [i]);
   const card = cards[i];
   const name = `白话命书-${card.label}.png`;
@@ -202,34 +204,28 @@ function InviteSheet({ text, url, onClose }) {
 
 function ChartWords({ data, rep }) {
   const tick = useOwnTick();
-  const [key, setKey] = useState(null);
+  const key = useChartKey(chartOf(data, rep), [rep]);
   const [words, setWords] = useState(null);
   const [err, setErr] = useState("");
   const [denied, setDenied] = useState(false);
-  useEffect(() => {
-    let stop = false;
-    chartKeyOf(chartOf(data, rep)).then((k) => { if (!stop) setKey(k); });
-    return () => { stop = true; };
-  }, [rep]);
   const on = !!(key && covers(ownRead(), key, "plate"));
-  useEffect(() => {
+  useAsync(async (alive) => {
     if (!key) return;
-    let stop = false;
     setErr("");
     setDenied(false);
     const chart = chartOf(data, rep);
     const body = on ? { ...chart, holder: payHolder() } : { ...chart, peek: true };
-    fetchContent("plate", body, "完整版").then((c) => {
-      if (stop) return;
+    try {
+      const c = await fetchContent("plate", body, "完整版");
+      if (!alive()) return;
       if (on) { setWords(c); return; }
       setWords(null);
       if (c.lines?.length) publishPeek("plate", { lines: c.lines, size: c.size, said: freeSaid(rep) });
-    }).catch((e) => {
-      if (stop) return;
+    } catch (e) {
+      if (!alive()) return;
       if (e.need === "sku") { setWords(null); setDenied(true); return; }
       if (on) setErr(e.message);
-    });
-    return () => { stop = true; };
+    }
   }, [key, on, rep, tick]);
   if (!on || denied) return html`<${BuyRow} id="plate" extra=${{ onPaid: async () => { if (key) grantOwn("plate", key); } }} />`;
   if (err) return html`<p className="cap">${err}</p>`;

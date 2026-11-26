@@ -121,12 +121,11 @@ function usePaid(data, rep) {
     }
   };
   const tick = useOwnTick();
-  const [chartKey, setChartKey] = useState(null);
   const chart = chartOf(data, rep);
-  useEffect(() => { paidReg = { chart, load, rep }; return () => { if (paidReg?.load === load) paidReg = null; }; }, [rep]);
-  useEffect(() => { let stale = false; chartKeyOf(chart).then((k) => { if (!stale) setChartKey(k); }); return () => { stale = true; }; }, [rep]);
+  useSlot(paidReg, { chart, load, rep }, [rep]);
+  const chartKey = useChartKey(chart, [rep]);
   const owned = (id) => covers(ownRead(), chartKey, id);
-  useEffect(() => { load(); }, [rep, tick]);
+  useAsync(() => load(), [rep, tick]);
   return { full, state, load, owned };
 }
 
@@ -140,13 +139,8 @@ function TodayText({ t }) {
 function Today({ paid, data, rep, only }) {
   const owned = paid.owned("today");
   const firstWeek = !owned && inFirstWeek();
-  const [open, setOpen] = useState(null);
-  useEffect(() => {
-    if (!firstWeek) return;
-    let stop = false;
-    fetchContent("todayOpen", { ...chartOf(data, rep), holder: payHolder() }, "今天").then((c) => { if (!stop) setOpen(c || false); }).catch(() => { if (!stop) setOpen(false); });
-    return () => { stop = true; };
-  }, [rep, firstWeek]);
+  const [opened] = useAsync(() => firstWeek && fetchContent("todayOpen", { ...chartOf(data, rep), holder: payHolder() }, "今天").then((c) => c || false, () => false), [rep, firstWeek]);
+  const open = firstWeek ? opened ?? null : null;
   const buy = !owned && (!firstWeek || open === false);
   if (only === "buy") return buy ? html`<section id="today" className="today"><h2>今天</h2><${BuyRow} id="today" /></section>` : null;
   if (only === "text") return firstWeek && open?.note ? html`<${TodayText} t=${open} />` : null;

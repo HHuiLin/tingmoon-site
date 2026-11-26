@@ -58,32 +58,18 @@ function useAccountState() {
       const j = await api("account/me").catch(() => ({}));
       setSt({ ready: true, open: !!j.open, preview: !!j.preview, user: j.user || null, support: j.support || null, supportWechat: j.supportWechat || null, supportEmail: j.supportEmail || null, payQr: j.payQr || null });
     } catch { setSt((s) => ({ ...s, ready: true })); }
+    dropOldBuyParam();
   };
-  useEffect(() => { refresh(); }, []);
+  useMount(refresh);
   const [note, setNote] = useState(null);
-  useEffect(() => {
-    const onId = (e) => {
-      const t = e.detail?.type;
-      if (t === "login" || t === "update") refresh();
-      if (t === "logout") { mineClear(); location.reload(); }
-    };
-    window.addEventListener("tm-id", onId);
-    return () => window.removeEventListener("tm-id", onId);
-  }, []);
-  useEffect(() => {
-    onPaidShow((order) => setOffer((cur) => cur || { id: order.sku, done: order }));
-    return () => onPaidShow(null);
-  }, []);
-  useEffect(() => {
-    onOutShow(() => setOffer((cur) => cur || { id: "catalog", out: true }));
-    return () => onOutShow(null);
-  }, []);
-  useEffect(() => { if (st.ready) dropOldBuyParam(); }, [st.ready]);
-  useEffect(() => {
-    if (!note) return;
-    const t = setTimeout(() => setNote(null), 2600);
-    return () => clearTimeout(t);
-  }, [note]);
+  useListen(window, "tm-id", (e) => {
+    const t = e.detail?.type;
+    if (t === "login" || t === "update") refresh();
+    if (t === "logout") { mineClear(); location.reload(); }
+  });
+  useSlot(paidShow, (order) => setOffer((cur) => cur || { id: order.sku, done: order }), []);
+  useSlot(outShow, () => setOffer((cur) => cur || { id: "catalog", out: true }), []);
+  useTimeout(() => setNote(null), 2600, note);
   return { ...st, refresh, note, setNote, offer, askLogin: (reason) => TmId.login(reason), openPanel: () => TmId.panel(), openBuy: (id, extra) => setOffer({ id, ...(extra || {}) }), closeBuy: () => setOffer(null) };
 }
 const yuan = (fen) => "¥" + (fen / 100).toFixed(fen % 100 ? (fen % 10 ? 2 : 1) : 0);
@@ -111,7 +97,7 @@ function AccountLayer() {
   const acctWhileClosing = useMemo(() => ({ ...acct, offer: acct.offer || lastOffer.current }), [acct]);
   return html`<${React.Fragment}>
     <${AcctDialog} open=${!!acct.offer} width=${460} onClose=${acct.closeBuy} label="定价和付款">
-      <${AcctCtx.Provider} value=${acctWhileClosing}><${BuyDialog} /><//>
+      <${AcctCtx.Provider} value=${acctWhileClosing}><${BuyDialog} key=${acctWhileClosing.offer?.id || ""} /><//>
     <//>
   <//>`;
 }

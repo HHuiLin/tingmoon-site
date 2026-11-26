@@ -2,15 +2,7 @@ function Report({ data, page, go }) {
   const rep = useMemo(() => buildReport(data.result, data.result.solarDate.year, data.result.currentYear), [data]);
   const [builtPages, setBuiltPages] = useState(() => new Set([page]));
   if (!builtPages.has(page)) setBuiltPages(new Set(builtPages).add(page));
-  const revealedOnce = useRef(false);
-  useEffect(() => {
-    if (!revealedOnce.current) { revealedOnce.current = true; return; }
-    if (reduced()) return;
-    document.querySelectorAll("main .page:not([hidden]) > section").forEach((s) => s.animate(
-      [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
-      { duration: cssMs("--dur-reveal"), easing: cssEase("--ease-out") },
-    ));
-  }, [data]);
+  useRevealOnChange(data);
   const paid = usePaid(data, rep);
   const [share, setShare] = useState(null);
   const onShare = data.sample ? null : (start) => setShare({ start });
@@ -42,16 +34,10 @@ function Report({ data, page, go }) {
 const PAGES = [{ key: "main", title: "八字测算" }, { key: "chart", title: "完整命盘" }, { key: "life", title: "一生" }, { key: "book", title: "年书" }, { key: "pair", title: "合盘" }];
 function useYearBookTab(data) {
   useOwnTick();
-  const [key, setKey] = useState(null);
   const sig = !data?.result ? "" : [data.input.sex, ...["year", "month", "day", "hour"].map((k) => { const q = data.result.pillars[k]; return q ? q.gan + q.zhi : "--"; })].join("|");
-  useEffect(() => {
-    if (!data?.result) { setKey(null); return; }
-    let stop = false;
-    const p = data.result.pillars;
-    const pick = (q) => (q ? { gan: q.gan, zhi: q.zhi } : null);
-    chartKeyOf({ sex: data.input.sex, pillars: { year: pick(p.year), month: pick(p.month), day: pick(p.day), hour: pick(p.hour) } }).then((k) => { if (!stop) setKey(k); });
-    return () => { stop = true; };
-  }, [sig]);
+  const pick = (q) => (q ? { gan: q.gan, zhi: q.zhi } : null);
+  const p = data?.result?.pillars;
+  const key = useChartKey(p && { sex: data.input.sex, pillars: { year: pick(p.year), month: pick(p.month), day: pick(p.day), hour: pick(p.hour) } }, [sig]);
   if (!data?.result || data.sample) return false;
   if (!CATALOG.yearBook.ages.includes(ageBand(data.result.solarDate.year, data.result.currentYear))) return false;
   if (key && covers(ownRead(), key, "yearBook")) return true;
@@ -81,31 +67,15 @@ function PageTabs({ page, go, yearBook }) {
 function App() {
   const [data, setData] = useState(restoredChart);
   const [page, setPage] = useState(pageOfUrl);
-  useEffect(() => {
-    const back = () => setPage((cur) => { scrollOf.current[cur] = scrollY; return pageOfUrl(); });
-    addEventListener("popstate", back);
-    return () => removeEventListener("popstate", back);
-  }, []);
   const scrollOf = useRef({});
+  useListen(window, "popstate", () => setPage((cur) => { scrollOf.current[cur] = scrollY; return pageOfUrl(); }));
   const go = (p) => {
     if (p === page) return;
     scrollOf.current[page] = scrollY;
     history.pushState(null, "", p === "main" ? location.pathname + location.search : "#" + p);
     setPage(p);
   };
-  useLayoutEffect(() => {
-    const part = SECTION_OF[location.hash] && document.getElementById(SECTION_OF[location.hash]);
-    if (!part) { scrollTo({ top: scrollOf.current[page] || 0 }); return; }
-    const align = () => part.scrollIntoView({ block: "start" });
-    align();
-    const ro = new ResizeObserver(align);
-    ro.observe(part.parentElement);
-    const quit = ["wheel", "touchstart", "keydown"];
-    const stop = () => { ro.disconnect(); quit.forEach((e) => removeEventListener(e, stop)); };
-    quit.forEach((e) => addEventListener(e, stop, { passive: true }));
-    const t = setTimeout(stop, 2000);
-    return () => { clearTimeout(t); stop(); };
-  }, [page]);
+  usePageScroll(page, scrollOf, SECTION_OF);
   const acct = useAccountState();
   const [editing, setEditing] = useState(false);
   const jumpTitle = useRef(false);
@@ -121,54 +91,14 @@ function App() {
     setEditing(false);
     setData(d);
   }, [data, page]);
-  useLayoutEffect(() => {
-    if (!jumpTitle.current) return;
-    if (page !== "main") { jumpTitle.current = false; return; }
-    const title = document.querySelector("main .page:not([hidden]) .sum-title");
-    if (!title) return;
-    jumpTitle.current = false;
-    title.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [data, page]);
+  useJumpToTitle(jumpTitle, page, data);
   const intro = !data && page !== "baike";
   const showForm = !data || data.sample || editing;
   const introClass = intro ? " intro" : "";
   const showSide = intro || page === "main";
   const inviteId = inviteIdOf(location.hash);
   const yearBook = useYearBookTab(data);
-  useEffect(() => {
-    let t = 0;
-    const saveBootShape = () => {
-      const side = document.querySelector(".side");
-      const main = document.querySelector("main");
-      if (!side || !main) return;
-      const measureBlocks = (nodes) => {
-        const list = [...nodes];
-        if (!list.length) return [];
-        const top = list[0].parentElement.getBoundingClientRect().top;
-        const out = [];
-        for (const el of list) {
-          const r = el.getBoundingClientRect();
-          if (r.width < 8 || r.height < 8) continue;
-          if (r.top - top > 760) break;
-          out.push({ w: Math.round(r.width), h: Math.round(Math.min(r.height, 360)) });
-          if (out.length >= 6) break;
-        }
-        return out;
-      };
-      const pageEl = main.querySelector(".page:not([hidden])");
-      const cols = [
-        measureBlocks(side.children),
-        measureBlocks(pageEl ? pageEl.querySelectorAll(":scope > section") : main.querySelectorAll(":scope > .foot")),
-      ];
-      if (!cols[0].length) return;
-      try { localStorage.setItem("bazi-boot-shape", JSON.stringify({ w: Math.round(innerWidth), cols })); } catch {}
-    };
-    const saveBootShapeSoon = () => { clearTimeout(t); t = setTimeout(saveBootShape, 400); };
-    saveBootShapeSoon();
-    addEventListener("pagehide", saveBootShape);
-    addEventListener("resize", saveBootShapeSoon);
-    return () => { clearTimeout(t); removeEventListener("pagehide", saveBootShape); removeEventListener("resize", saveBootShapeSoon); };
-  }, [data, page, editing]);
+  useBootShapeSaver([data, page, editing]);
   return html`
   <${AcctCtx.Provider} value=${acct}>
     <${AccountLayer} />
