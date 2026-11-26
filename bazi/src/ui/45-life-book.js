@@ -22,19 +22,16 @@ function useLifePeek(data, rep) {
   useOwnTick();
   const [peek, setPeek] = useState(null);
   const stamp = ownStamp;
-  useEffect(() => {
-    let stop = false;
+  useAsync(async (alive) => {
     let m = lifePeekRequests.get(rep);
     if (!m || m.stamp !== stamp) {
       m = { stamp, req: fetchContent("life", { ...chartOf(data, rep), peek: true, holder: payHolder() }, "一生命书") };
       lifePeekRequests.set(rep, m);
     }
-    m.req.then((c) => {
-      if (stop || !c?.ready) return;
-      setPeek(c);
-      publishPeek("life", { lines: c.lines, size: c.size, said: freeSaid(rep) });
-    }).catch(() => {});
-    return () => { stop = true; };
+    const c = await m.req.catch(() => null);
+    if (!alive() || !c?.ready) return;
+    setPeek(c);
+    publishPeek("life", { lines: c.lines, size: c.size, said: freeSaid(rep) });
   }, [rep, stamp]);
   return peek;
 }
@@ -75,51 +72,15 @@ function LifeBlock({ b }) {
 }
 
 function LifeReader({ data, rep, chartKey, tick }) {
-  const [book, setBook] = useState(null);
-  const [err, setErr] = useState("");
   const [at, setAt] = useState("");
   const [toc, setToc] = useState(false);
   const root = useRef(null);
   const line = useRef(null);
   const nav = useRef(null);
   const pending = useRef(null);
-  useEffect(() => {
-    let stop = false;
-    setErr("");
-    fetchContent("life", { ...chartOf(data, rep), holder: payHolder() }, "一生命书").then((c) => { if (!stop) setBook(c); }).catch((e) => { if (!stop) setErr(e.message); });
-    return () => { stop = true; };
-  }, [chartKey, rep, tick]);
-
-  useEffect(() => {
-    if (!book?.ready) return;
-    const el = root.current;
-    const secs = [...el.querySelectorAll(".lb-sec")];
-    const io = new IntersectionObserver((list) => {
-      const hit = list.find((e) => e.isIntersecting);
-      if (!hit || !el.offsetParent) return;
-      setAt(hit.target.id);
-      try { localStorage.setItem(LIFE_AT + chartKey, hit.target.id); } catch {}
-    }, { rootMargin: "-30% 0px -65% 0px" });
-    secs.forEach((s) => io.observe(s));
-    let raf = 0;
-    const paint = () => {
-      raf = 0;
-      if (!el.offsetParent || !line.current) return;
-      const r = el.getBoundingClientRect();
-      line.current.style.transform = `scaleX(${Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight)))})`;
-    };
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(paint); };
-    const seat = () => { if (nav.current) nav.current.style.top = `${document.querySelector(".bar")?.offsetHeight || 0}px`; onScroll(); };
-    const barBox = new ResizeObserver(seat);
-    const barEl = document.querySelector(".bar");
-    if (barEl) barBox.observe(barEl);
-    seat();
-    addEventListener("scroll", onScroll, { passive: true });
-    let saved = null;
-    try { saved = localStorage.getItem(LIFE_AT + chartKey); } catch {}
-    if (saved && el.offsetParent && scrollY < 200) document.getElementById(saved)?.scrollIntoView({ block: "start" });
-    return () => { io.disconnect(); cancelAnimationFrame(raf); removeEventListener("scroll", onScroll); barBox.disconnect(); };
-  }, [book, chartKey]);
+  const [book, bookErr] = useAsync(() => fetchContent("life", { ...chartOf(data, rep), holder: payHolder() }, "一生命书"), [chartKey, rep, tick], { keep: true });
+  const err = bookErr?.message || "";
+  useReadingSpot({ ready: book?.ready, root, line, nav, storeKey: LIFE_AT + chartKey, onSection: setAt }, [book, chartKey]);
 
   if (err) return html`<section><p className="cap">${err}</p></section>`;
   if (!book?.ready) return html`<div className="lb"><header className="lb-top"><${LifeCover} rep=${rep} /></header><${Wait} /></div>`;

@@ -13,6 +13,16 @@ for (const [dir, ext, what] of [["src/styles", ".css", "样式"], ["src/ui", ".j
   ok(`${what}拆成了多个文件，文件名前面有序号`, files.length >= 2 && files.every((f) => /^\d\d-/.test(f)));
   ok(`每个${what}文件都不是空的，且以换行结尾`, files.every((f) => { const t = readFileSync(join(root, dir, f), "utf8"); return t.trim() !== "" && t.endsWith("\n"); }));
 }
+const EFFECT_FILES = ["02-hooks.js", "03-controls.js", "35-motion.js"];
+const effectHits = readdirSync(join(root, "src/ui")).filter((f) => f.endsWith(".js") && !EFFECT_FILES.includes(f))
+  .flatMap((f) => readFileSync(join(root, "src/ui", f), "utf8").split("\n").map((l, i) => (/\buse(Layout|Insertion)?Effect\b/.test(l) ? `  src/ui/${f}:${i + 1}  ${l.trim().slice(0, 90)}` : null)).filter(Boolean));
+ok("业务代码不写 useEffect", !effectHits.length);
+if (effectHits.length) console.log(`${effectHits.join("\n")}
+  改法：useEffect 只放在 ${EFFECT_FILES.join("、")}。业务代码按用途选 02-hooks.js 里的函数：
+    取数据 useAsync / useChartKey；订阅事件 useListen；订阅本页消息 useBus；登记回调 useSlot；
+    参数变了要清状态 useResetWhen，或者给组件加 key；某个条件成立时做一次 useWhenTrue；打开时做一次 useMount；
+    定时 useTimeout / useEvery；写进浏览器存储 usePersist；滚到某处 useScrollIntoView。
+    这些都不合适，就在 02-hooks.js 写一个名字说清用途的新函数，不在业务文件里直接写。`);
 ok("try.html 是最新的（src/ 拼出来和它一样；不是就运行 node tools/build-ui.mjs，不直接改 try.html）", !buildUi({ check: true }).changed);
 const css = readdirSync(join(root, "src/styles")).filter((f) => f.endsWith(".css")).map((f) => readFileSync(join(root, "src/styles", f), "utf8")).join("\n");
 ok("样式表里没有山水图地址（留在样式表里，打开页面就会下载）", !/shanshui(?:-card)?\.webp/.test(css));

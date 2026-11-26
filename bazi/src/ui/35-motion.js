@@ -45,7 +45,7 @@ for (const k of ["press", "tabs", "layout", "panel"]) {
 
 function TextReveal({ as = "span", text, className, inView = false }) {
   const ref = useRef(null);
-  useLayoutEffect(() => {
+  React.useLayoutEffect(() => {
     const el = ref.current;
     if (!el || reduced()) return;
     const play = () => {
@@ -68,7 +68,7 @@ function TextReveal({ as = "span", text, className, inView = false }) {
 
 function useFold(panel, on) {
   const first = useRef(true);
-  useLayoutEffect(() => {
+  React.useLayoutEffect(() => {
     if (first.current) { first.current = false; return; }
     const el = panel.current;
     if (!el || reduced()) return;
@@ -102,7 +102,7 @@ function SpringSheet({ open, onClose, onGone, label, children }) {
   const ref = useRef(null);
   const drag = useRef(null);
   const closeDragPx = 120, closeFlickPxPerMs = 0.6;
-  useLayoutEffect(() => {
+  React.useLayoutEffect(() => {
     const d = ref.current;
     if (open && !d.open) {
       d.classList.remove("out");
@@ -134,4 +134,24 @@ function SpringSheet({ open, onClose, onGone, label, children }) {
       ${children}
     </div>
   </dialog>`;
+}
+
+function usePauseWhenOffscreen(ref) {
+  React.useEffect(() => {
+    const io = new IntersectionObserver(([e]) => ref.current?.classList.toggle("paused", !e.isIntersecting));
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, []);
+}
+
+function useRevealOnChange(value) {
+  const revealedOnce = useRef(false);
+  React.useEffect(() => {
+    if (!revealedOnce.current) { revealedOnce.current = true; return; }
+    if (reduced()) return;
+    document.querySelectorAll("main .page:not([hidden]) > section").forEach((s) => s.animate(
+      [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
+      { duration: cssMs("--dur-reveal"), easing: cssEase("--ease-out") },
+    ));
+  }, [value]);
 }

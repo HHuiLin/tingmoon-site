@@ -62,7 +62,7 @@ function Feedback({ data, part, question, onShare }) {
   const [rec, setRec] = useState(() => fbLoad()[id] || null);
   const [answer, setAnswer] = useState(null);
   const [reasons, setReasons] = useState([]);
-  useEffect(() => { setRec(fbLoad()[id] || null); setAnswer(null); setReasons([]); }, [id]);
+  useResetWhen(id, () => { setRec(fbLoad()[id] || null); setAnswer(null); setReasons([]); });
   const save = (a, rs) => {
     const sid = fbLoad()[id]?.sid || secureRandomId();
     const r = { sid, answer: a, reasons: rs, at: new Date().toISOString() };
@@ -94,15 +94,8 @@ function Feedback({ data, part, question, onShare }) {
 function useDayLine(data, rep) {
   const day = data.result.pillars.day;
   const gz = day.gan + day.zhi;
-  const [got, setGot] = useState(null);
-  useEffect(() => {
-    let stop = false;
-    fetchContent("dayLine", chartOf(data, rep), "日柱")
-      .then((c) => { if (!stop) setGot({ gz, text: c?.first || "" }); })
-      .catch(() => { if (!stop) setGot({ gz, text: "" }); });
-    return () => { stop = true; };
-  }, [gz]);
-  return got?.gz === gz ? got.text : null;
+  const [text] = useAsync(() => fetchContent("dayLine", chartOf(data, rep), "日柱").then((c) => c?.first || "", () => ""), [gz]);
+  return text ?? null;
 }
 
 function Summary({ data, rep, onShare }) {
@@ -192,14 +185,6 @@ function percentsAddingTo100(wuxing) {
   let left = 100 - Object.values(out).reduce((a, b) => a + b, 0);
   [...raw].sort((a, b) => (b.v % 1) - (a.v % 1)).forEach((x) => { if (left > 0) { out[x.e] += 1; left -= 1; } });
   return out;
-}
-
-function usePauseWhenOffscreen(ref) {
-  useEffect(() => {
-    const io = new IntersectionObserver(([e]) => ref.current?.classList.toggle("paused", !e.isIntersecting));
-    io.observe(ref.current);
-    return () => io.disconnect();
-  }, []);
 }
 
 function CycleSvg({ me, rep }) {
@@ -523,13 +508,7 @@ function SampleMonth({ data, rep, s }) {
 }
 
 function ThisMonth({ data, rep }) {
-  const [sample, setSample] = useState(null);
-  useEffect(() => {
-    let stop = false;
-    setSample(null);
-    fetchContent("sample", chartOf(data, rep), "样章").then((c) => { if (!stop) setSample(c || null); }).catch(() => {});
-    return () => { stop = true; };
-  }, [rep]);
+  const [sample] = useAsync(() => fetchContent("sample", chartOf(data, rep), "样章").catch(() => null), [rep]);
   if (sample) return html`<${SampleMonth} data=${data} rep=${rep} s=${sample} />`;
   const months = liuyueOf(rep.year.year);
   const nowUs = Date.now() * 1000;
@@ -546,26 +525,17 @@ function ThisMonth({ data, rep }) {
 }
 
 function useYearBookKey(data, rep) {
-  const [key, setKey] = useState(null);
-  useEffect(() => {
-    let stop = false;
-    chartKeyOf(chartOf(data, rep)).then((k) => { if (!stop) { setLiveKey(k); setKey(k); } });
-    return () => { stop = true; };
-  }, [rep]);
-  return key;
+  return useChartKey(chartOf(data, rep), [rep], { live: true });
 }
 function PublishYearBookPeek({ data, rep }) {
   useOwnTick();
   const key = useYearBookKey(data, rep);
   const on = !!(key && covers(ownRead(), key, "yearBook"));
   const open = CATALOG.yearBook.ages.includes(ageBand(data.result.solarDate.year, data.result.currentYear)) && !data.sample && bookOnSale();
-  useEffect(() => {
+  useAsync(async (alive) => {
     if (!open || !key || on) return;
-    let stop = false;
-    fetchContent("yearBook", { ...chartOf(data, rep), peek: true }, "年书").then((c) => {
-      if (!stop && c?.lines?.length) publishPeek("yearBook", { lines: c.lines, size: c.size, titles: c.titles, said: freeSaid(rep) });
-    }).catch(() => {});
-    return () => { stop = true; };
+    const c = await fetchContent("yearBook", { ...chartOf(data, rep), peek: true }, "年书").catch(() => null);
+    if (alive() && c?.lines?.length) publishPeek("yearBook", { lines: c.lines, size: c.size, titles: c.titles, said: freeSaid(rep) });
   }, [key, on, rep, open]);
   return null;
 }
@@ -586,15 +556,8 @@ function YearBookPage({ data, rep, go }) {
   const tick = useOwnTick();
   const key = useYearBookKey(data, rep);
   const on = !!(key && covers(ownRead(), key, "yearBook"));
-  const [book, setBook] = useState(null);
-  const [err, setErr] = useState("");
-  useEffect(() => {
-    if (!on) return;
-    let stop = false;
-    setErr("");
-    fetchContent("yearBook", { ...chartOf(data, rep), holder: payHolder() }, "年书").then((c) => { if (!stop) setBook(c); }).catch((e) => { if (!stop) setErr(e.message); });
-    return () => { stop = true; };
-  }, [key, on, rep, tick]);
+  const [book, bookErr] = useAsync(() => on && fetchContent("yearBook", { ...chartOf(data, rep), holder: payHolder() }, "年书"), [key, on, rep, tick], { keep: true });
+  const err = bookErr?.message || "";
   const ages = CATALOG.yearBook.ages.includes(ageBand(data.result.solarDate.year, data.result.currentYear));
   const sale = ages && !data.sample && bookOnSale();
   if (!on) {

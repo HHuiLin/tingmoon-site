@@ -40,9 +40,7 @@ function LkRelations({ list, sub }) {
 
 function LkCell({ top, sub, gz, gods, on, now, onClick }) {
   const ref = useRef(null);
-  useEffect(() => {
-    if (on) ref.current?.scrollIntoView({ inline: "center", block: "nearest", behavior: "auto" });
-  }, [on]);
+  useScrollIntoView(ref, on, { inline: "center", block: "nearest", behavior: "auto" });
   return html`<button ref=${ref} type="button" className=${"lk-cell" + (on ? " on" : "") + (now ? " now" : "")} aria-pressed=${on} onClick=${onClick}>
     <span className="lk-top">${top}</span>
     <span className="lk-sub">${sub}</span>
@@ -78,12 +76,14 @@ function LuckPage({ data, rep, paid }) {
   const months = useMemo(() => liuyueOf(year), [year]);
   const nowMonth = useMemo(() => monthIndexAt(year, Date.now() * 1000), [year]);
   const [mi, setMi] = useState(Math.max(nowMonth, 0));
-  useEffect(() => { setMi(Math.max(nowMonth, 0)); }, [year]);
-
+  const pickYear = (y) => {
+    setYear(y);
+    setMi(Math.max(monthIndexAt(y, Date.now() * 1000), 0));
+  };
   const pickDi = (i) => {
     setDi(i);
     const ys = yearsOf(steps[i]);
-    setYear(ys.includes(nowYear) ? nowYear : ys[0]);
+    pickYear(ys.includes(nowYear) ? nowYear : ys[0]);
   };
   const lyGz = liunianGz(year);
   const m = months[mi];
@@ -114,7 +114,7 @@ function LuckPage({ data, rep, paid }) {
       <h3 className="lk-h">流年<span className="cap">${d.gz}运这 10 年</span></h3>
       <div className="lk-strip" role="group" aria-label="流年">
         ${years.map((y) => { const gz = liunianGz(y);
-          return html`<${LkCell} key=${y} top=${nominalAge(y) + " 岁"} sub=${y} gz=${gz} gods=${godsOf(gz)} on=${y === year} now=${y === nowYear} onClick=${() => setYear(y)} />`; })}
+          return html`<${LkCell} key=${y} top=${nominalAge(y) + " 岁"} sub=${y} gz=${gz} gods=${godsOf(gz)} on=${y === year} now=${y === nowYear} onClick=${() => pickYear(y)} />`; })}
       </div>
     </div>
     <div className="lk-block">

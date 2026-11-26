@@ -67,12 +67,7 @@ const termOfHash = () => { try { return decodeURIComponent((location.hash.match(
 function BaikePage({ data, go }) {
   const rep = useMemo(() => (data ? buildReport(data.result, data.result.solarDate.year, data.result.currentYear) : null), [data]);
   const [tab, setTab] = useState(() => (termOfHash() ? "ci" : "seven"));
-  useEffect(() => {
-    const followUrl = () => { if (termOfHash()) setTab("ci"); else if (/^#(learn|baike)$/.test(location.hash)) setTab("seven"); };
-    addEventListener("popstate", followUrl);
-    addEventListener("hashchange", followUrl);
-    return () => { removeEventListener("popstate", followUrl); removeEventListener("hashchange", followUrl); };
-  }, []);
+  useListen(window, ["popstate", "hashchange"], () => { if (termOfHash()) setTab("ci"); else if (/^#(learn|baike)$/.test(location.hash)) setTab("seven"); });
   return html`<section id="baike">
     <${TextReveal} as="h2" text="百科" />
     <${SpringTabs} label="百科" items=${BAIKE_TABS} value=${tab} onPick=${setTab} />
@@ -109,16 +104,8 @@ function Ci() {
   const w = q.trim();
   const list = w ? all.filter(([k, v]) => k.includes(w) || v.includes(w)) : all;
   const [hit, setHit] = useState(termOfHash);
-  useEffect(() => {
-    const f = () => setHit(termOfHash());
-    addEventListener("hashchange", f);
-    return () => removeEventListener("hashchange", f);
-  }, []);
-  useEffect(() => {
-    if (!hit) return;
-    const afterPageScroll = requestAnimationFrame(() => document.getElementById("ci-" + hit)?.scrollIntoView({ block: "center" }));
-    return () => cancelAnimationFrame(afterPageScroll);
-  }, [hit]);
+  useListen(window, "hashchange", () => setHit(termOfHash()));
+  useScrollIntoView(() => document.getElementById("ci-" + hit), hit, { block: "center" }, { nextFrame: true });
   return html`<${React.Fragment}>
     <label className="ci-find"><span className="sr">查一个词</span>
       <input type="search" value=${q} placeholder="查一个词" autoComplete="off" onInput=${(e) => setQ(e.target.value)} />

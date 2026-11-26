@@ -32,8 +32,8 @@ const src = readFileSync(join(root, "src/ui/15-buy.js"), "utf8");
 ok("页面和服务器共用一份价目", src.includes("const SKUS = CATALOG") && Object.entries(SKU_PACKS).every(([id, p]) => CATALOG[id].fen === p.fen && CATALOG[id].name === p.name));
 ok("定价里可以查订单", src.includes("兑换或找回") && src.includes("sku-lookup") && src.includes("sku-mine") && src.includes("换设备时，用订单号找回。同时最多 ${DEVICES} 台设备能看。"));
 ok("等核对的单存在浏览器里，可以同时等几张", src.includes("localStorage.setItem(PAY_WAIT") && src.includes("const waitAdd") && !src.includes("sessionStorage.setItem(PAY_WAIT"));
-ok("窗口关着时开通，打开窗口停在已开通", /onPaidShow\([\s\S]{0,80}done:\s*order/.test(readFileSync(join(root, "src/ui/10-account.js"), "utf8")) && /setPhase\(\s*shown\s*\?\s*"done"/.test(src));
-ok("已开通那一屏看过就不再查这张单", src.includes('if (phase === "done" && slip?.id) waitDrop(slip.id)'));
+ok("窗口关着时开通，打开窗口停在已开通", /useSlot\(paidShow,[\s\S]{0,80}done:\s*order/.test(readFileSync(join(root, "src/ui/10-account.js"), "utf8")) && /useState\(\s*shown\s*\?\s*"done"/.test(src));
+ok("已开通那一屏看过就不再查这张单", src.includes('useWhenTrue(phase === "done", () => { track("opened"); if (slip?.id) waitDrop(slip.id); })'));
 {
   const gapSrc = src.match(/const askGap = (\(w\) => \{[^\n]+\});/)?.[1];
   const askGap = gapSrc && new Function(`return ${gapSrc}`)();
@@ -145,7 +145,7 @@ const seeing = (await Promise.all([holder, other, phone].map((h) => holderHasPai
 ok(`任何时候最多 ${DEVICE_MAX} 台能看`, DEVICE_MAX === 2 && seeing === DEVICE_MAX);
 const acctSrc = readFileSync(join(root, "src/ui/10-account.js"), "utf8");
 const legal = readFileSync(join(root, "legal.html"), "utf8");
-ok("退出的设备打开网页时，弹出“兑换或找回”并说明原因", src.includes("这台设备已经退出：同时最多 ${DEVICES} 台设备能看。可以用订单号或兑换码找回。") && /onOutShow\([\s\S]{0,80}out:\s*true/.test(acctSrc) && /setFind\([^)]*out/.test(src));
+ok("退出的设备打开网页时，弹出“兑换或找回”并说明原因", src.includes("这台设备已经退出：同时最多 ${DEVICES} 台设备能看。可以用订单号或兑换码找回。") && /useSlot\(outShow,[\s\S]{0,80}out:\s*true/.test(acctSrc) && /useState\(!!o\?\.out\)/.test(src));
 ok("找回时顶掉了别的设备，页面上说一句", src.includes("最早打开的那台设备已经退出。"));
 ok("条款里的设备数和代码一致", legal.includes(`同时最多 ${DEVICE_MAX} 台设备能看`) && legal.includes(`每天最多换 ${SEAT_DAY} 次设备`) && !legal.includes("5 台设备"));
 const dev = (n) => String(n).repeat(32);

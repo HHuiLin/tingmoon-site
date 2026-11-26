@@ -56,15 +56,14 @@ function applyMine(mine) {
   const charts = mine.charts && typeof mine.charts === "object" ? mine.charts : {};
   const pairs = mine.pairs && typeof mine.pairs === "object" ? mine.pairs : {};
   ownWrite({ memberUntil: Number(mine.memberUntil) || 0, tier: mine.tier || "", slotsLeft: Number(mine.slotsLeft) || 0, slotsTotal: Number(mine.slotsTotal) || 0, charts, pairs, bookGift: !!mine.bookGift });
-  if (typeof mine.outAt === "string" && outShow) {
+  if (typeof mine.outAt === "string" && outShow.current) {
     let seen = null;
     try { seen = localStorage.getItem(OUT_SEEN); localStorage.setItem(OUT_SEEN, mine.outAt); } catch {}
-    if (seen !== mine.outAt) outShow();
+    if (seen !== mine.outAt) outShow.current();
   }
 }
 const OUT_SEEN = "bazi-pay-out";
-let outShow = null;
-function onOutShow(fn) { outShow = fn; }
+const outShow = { current: null };
 async function syncOwn() {
   const gen = ++mineGen;
   try {
@@ -75,9 +74,7 @@ async function syncOwn() {
   } catch { return false; }
 }
 function useOwnTick() {
-  const [n, setN] = useState(0);
-  useEffect(() => { const fn = () => setN((x) => x + 1); ownBus.add(fn); return () => ownBus.delete(fn); }, []);
-  return n;
+  return useBus(ownBus);
 }
 function covers(s, key, id) {
   const chart = (s.charts || {})[key] || {};
@@ -109,7 +106,7 @@ function grantOwn(id, key) {
   ownWrite(s);
 }
 
-let paidReg = null;
+const paidReg = { current: null };
 
 let liveKey = null;
 const setLiveKey = (k) => { if (k === liveKey) return; liveKey = k; ownBus.forEach((fn) => fn()); };
@@ -219,8 +216,7 @@ function takeBack(id, key) {
   ownWrite(s);
 }
 let payHook = null;
-let paidShow = null;
-function onPaidShow(fn) { paidShow = fn; }
+const paidShow = { current: null };
 let settling = false;
 const lastAsk = new Map();
 const askGap = (w) => { const age = Date.now() - (w.at || 0); return age < 3 * 60e3 ? 4e3 : age < 20 * 60e3 ? 20e3 : 60e3; };
@@ -233,7 +229,7 @@ async function settleWait(force = false) {
   try {
     for (const w of list) {
       if (Date.now() - (w.at || 0) > WAIT_DAYS * 86400000) { waitDrop(w.id); continue; }
-      if (w.order) { out[w.id] = "paid"; if (paidShow) paidShow(w.order); continue; }
+      if (w.order) { out[w.id] = "paid"; if (paidShow.current) paidShow.current(w.order); continue; }
       if (!force && Date.now() - (lastAsk.get(w.id) || 0) < askGap(w) - 500) continue;
       lastAsk.set(w.id, Date.now());
       try {
@@ -242,16 +238,16 @@ async function settleWait(force = false) {
           if (!w.opened) {
             if (!(await syncOwn())) grantOwn(w.sku, w.chartKey);
             if (payHook?.id === w.id && payHook.fn) { const fn = payHook.fn; payHook = null; await fn(); }
-            if (paidReg) await paidReg.load();
+            if (paidReg.current) await paidReg.current.load();
           }
           waitSet(w.id, { opened: true, order: j.order });
           out[w.id] = "paid";
           if (!SKUS[j.order.sku]) waitDrop(w.id);
-          else if (paidShow) paidShow(j.order);
+          else if (paidShow.current) paidShow.current(j.order);
         } else if (j.order.status === "revoked") {
           if (w.opened) {
             if (!(await syncOwn())) takeBack(w.sku, w.chartKey);
-            if (paidReg) await paidReg.load();
+            if (paidReg.current) await paidReg.current.load();
           }
           waitDrop(w.id);
           out[w.id] = "revoked";
@@ -284,9 +280,8 @@ const wallRead = () => {
 };
 const wallWrite = (id) => { try { sessionStorage.setItem(WALL_KEY, id); } catch {} wallBus.forEach((fn) => fn()); };
 function useWall() {
-  const [n, setN] = useState(0);
-  useEffect(() => { const fn = () => setN((x) => x + 1); wallBus.add(fn); return () => wallBus.delete(fn); }, []);
-  return n >= 0 ? wallRead() : "gate";
+  useBus(wallBus);
+  return wallRead();
 }
 function wallMask(stops) {
   return stops.length === 4
@@ -306,9 +301,8 @@ const peekBus = new Set();
 const peekNow = { chart: null, pair: null, month: null, plate: null, yearBook: null, life: null };
 function publishPeek(slot, full) { peekNow[slot] = full; peekBus.forEach((fn) => fn()); }
 function usePeek(slot) {
-  const [n, setN] = useState(0);
-  useEffect(() => { const fn = () => setN((x) => x + 1); peekBus.add(fn); return () => peekBus.delete(fn); }, []);
-  return n >= 0 ? peekNow[slot] : null;
+  useBus(peekBus);
+  return peekNow[slot];
 }
 function splitLead(text) {
   const s = String(text || "").trim();
@@ -400,7 +394,7 @@ function freshLines(lines, said) {
 }
 function gateBlocks(id, full) {
   if (!full) return null;
-  const said = full.said || freeSaid(paidReg?.rep);
+  const said = full.said || freeSaid(paidReg.current?.rep);
   const pack = (lines) => {
     return [{ lead: freshLines(lines, said)[0] || "", fill: 3 }];
   };
@@ -484,7 +478,7 @@ function PairToc({ titles, lead }) {
   </div></div>`;
 }
 function tocTrial(id, peek) {
-  const said = peek.said || freeSaid(paidReg?.rep);
+  const said = peek.said || freeSaid(paidReg.current?.rep);
   const fresh = (peek.lines || []).filter((s) => !String(s).split(/(?<=[。；，])/).some((c) => c.trim() && similarToFree(c.trim(), said)));
   return (id === "yearBook" ? fresh.slice(0, 1) : fresh).join("");
 }
@@ -526,12 +520,12 @@ function BuyRow({ id, owned, extra, row }) {
   const gift = id === "yearBook" && ownRead().bookGift;
   const label = left > 0 ? `用家人包 · 剩 ${left} 张` : `${sku.open || sku.name}${chars ? ` · ${chars} 字` : ""}${gift ? "" : ` · ${price}`}`;
   const spend = async () => {
-    if (busy || !paidReg?.chart) return;
+    if (busy || !paidReg.current?.chart) return;
     setBusy(true);
     try {
-      const chartKey = await chartKeyOf(paidReg.chart);
+      const chartKey = await chartKeyOf(paidReg.current.chart);
       applyMine((await accountApi(gift ? "sku-gift" : "sku-slot", { holder: payHolder(), chartKey })).mine);
-      await paidReg.load();
+      await paidReg.current.load();
     } catch (e) {
       if (/用完|还没有/.test(e?.message || "")) acct.openBuy(skuId, extra);
     }
@@ -562,91 +556,60 @@ function BuyDialog() {
   const acct = useContext(AcctCtx);
   const o = acct.offer;
   const direct = o && SKUS[o.id];
-  const [step, setStep] = useState(1);
-  const [tab, setTab] = useState(direct && SKUS[o?.id]?.days ? "member" : "once");
+  const shown = !!(direct && o.done);
+  const [step, setStep] = useState(shown ? 2 : 1);
+  const [tab, setTab] = useState(direct && SKUS[o.id].days ? "member" : "once");
   const [pick, setPick] = useState(direct ? o.id : "decade");
   const [mail, setMail] = useState("");
   const [mailOk, setMailOk] = useState(false);
   const [dir, setDir] = useState("fwd");
   const [busy, setBusy] = useState(false);
-  const [phase, setPhase] = useState("idle");
+  const [phase, setPhase] = useState(shown ? "done" : "idle");
   const [err, setErr] = useState(null);
-  const [slip, setSlip] = useState(null);
+  const [slip, setSlip] = useState(shown ? o.done : null);
   const [slipTry, setSlipTry] = useState(0);
   const [arm, setArm] = useState(false);
   const [tip, setTip] = useState(null);
-  const [find, setFind] = useState(false);
+  const [find, setFind] = useState(!!o?.out);
   const [q, setQ] = useState("");
   const [found, setFound] = useState(null);
   const [ask, setAsk] = useState(null);
   const [cancelled, setCancelled] = useState(null);
-  const hold = useRef(null);
   const tick = useOwnTick();
-  const [chartKey, setChartKey] = useState(null);
-  useEffect(() => () => clearTimeout(hold.current), []);
-  useEffect(() => {
-    if (!paidReg?.chart) { setChartKey(null); return; }
-    let stop = false;
-    chartKeyOf(paidReg.chart).then((k) => { if (!stop) { setLiveKey(k); setChartKey(k); } });
-    return () => { stop = true; };
-  }, [o?.id, tick]);
+  const chartKey = useChartKey(paidReg.current?.chart, [o?.id, tick], { live: true });
   const have = (id) => !!(chartKey && id !== "pair" && ONCE.includes(id) && covers(ownRead(), chartKey, id));
   const onceOpen = () => ["decade", "book", "plate", "pair"].find((id) => id === "pair" || !have(id)) || "decade";
-  useEffect(() => {
-    const one = o && SKUS[o.id];
-    const shown = one && o.done;
-    setStep(shown ? 2 : 1);
-    if (o && !shown) track("price_open");
-    setMail(""); setMailOk(false);
-    setTab(one && SKUS[o.id].days ? "member" : "once");
-    setPick(one ? o.id : onceOpen());
-    setDir("fwd"); setBusy(false); setPhase(shown ? "done" : "idle"); setErr(null); setSlip(shown ? o.done : null); setArm(false); setTip(null);
-    setCancelled(null);
-    setFind(!!o?.out); setQ(""); setFound(null); setAsk(null);
-    clearTimeout(hold.current);
-  }, [o?.id]);
-  useEffect(() => { if (chartKey && step === 1) setPick((cur) => (have(cur) ? onceOpen() : cur)); }, [chartKey, tick, step]);
-  useEffect(() => {
+  useMount(() => { if (o && !shown) track("price_open"); });
+  useResetWhen(`${chartKey}|${tick}|${step}`, () => { if (chartKey && step === 1) setPick((cur) => (have(cur) ? onceOpen() : cur)); });
+  useAsync(async (alive) => {
     if (step !== 2 || phase === "done") return;
-    if (paidReg?.chart && !chartKey) return;
+    if (paidReg.current?.chart && !chartKey) return;
     track("pay_step");
-    let stop = false;
     setBusy(true); setErr(null);
-    (async () => {
-      try {
-        const key = chartKey || null;
-        const j = await accountApi("sku-order", { sku: pick, chartKey: key, holder: payHolder() });
-        if (stop) return;
-        setSlip(j.order);
-        setPhase((p) => (p === "done" ? p : j.order.claimedAt ? "wait" : "idle"));
-        if (j.order.claimedAt) waitAdd({ id: j.order.id, holder: payHolder(), sku: pick, chartKey: j.order.chartKey || key });
-      } catch (e) { if (!stop) setErr(e.message); }
-      if (!stop) setBusy(false);
-    })();
-    return () => { stop = true; };
+    try {
+      const key = chartKey || null;
+      const j = await accountApi("sku-order", { sku: pick, chartKey: key, holder: payHolder() });
+      if (!alive()) return;
+      setSlip(j.order);
+      setPhase((p) => (p === "done" ? p : j.order.claimedAt ? "wait" : "idle"));
+      if (j.order.claimedAt) waitAdd({ id: j.order.id, holder: payHolder(), sku: pick, chartKey: j.order.chartKey || key });
+    } catch (e) { if (alive()) setErr(e.message); }
+    if (alive()) setBusy(false);
   }, [step, pick, chartKey, slipTry]);
-  useEffect(() => {
-    if (phase !== "wait") return;
-    let stop = false;
-    const tickWait = async () => {
-      const r = (await settleWait())?.[slip?.id];
-      if (stop) return;
-      if (r === "paid") setPhase("done");
-      else if (r === "revoked" || r === "gone") {
-        setErr(r === "revoked" ? "这张单已撤回" : "这张单已取消");
-        setPhase("idle"); setSlip(null); setStep(1); setDir("back");
-      }
-    };
-    tickWait();
-    const t = setInterval(tickWait, 4000);
-    return () => { stop = true; clearInterval(t); };
-  }, [phase]);
-  useEffect(() => { if (phase === "done") track("opened"); }, [phase]);
-  useEffect(() => { if (phase === "done" && slip?.id) waitDrop(slip.id); }, [phase, slip?.id]);
+  useEvery(async (alive) => {
+    const r = (await settleWait())?.[slip?.id];
+    if (!alive()) return;
+    if (r === "paid") setPhase("done");
+    else if (r === "revoked" || r === "gone") {
+      setErr(r === "revoked" ? "这张单已撤回" : "这张单已取消");
+      setPhase("idle"); setSlip(null); setStep(1); setDir("back");
+    }
+  }, 4000, phase === "wait");
+  useWhenTrue(phase === "done", () => { track("opened"); if (slip?.id) waitDrop(slip.id); });
   if (!o) return null;
   const go = (n) => { if (busy || phase === "done" || phase === "wait") return; setDir(n > step ? "fwd" : "back"); setStep(n); setErr(null); setArm(false); };
   const switchTab = (t) => { setTab(t); setPick(t === "member" ? "month" : onceOpen()); };
-  const finish = () => { clearTimeout(hold.current); acct.closeBuy(); };
+  const finish = () => acct.closeBuy();
   const orderState = (order) => order.status === "paid" ? "已开通" : order.status === "revoked" ? "已撤回" : order.claimedAt ? "已付款，等核对" : "待付款";
   const look = async () => {
     const text = q.trim();
@@ -658,7 +621,7 @@ function BuyDialog() {
         const j = await accountApi("sku-lookup", { id: text, holder: payHolder() });
         setFound({ ...j.order, kicked: j.kicked || 0 });
         if (j.mine) applyMine(j.mine);
-        if (j.order.status === "paid" && paidReg) await paidReg.load();
+        if (j.order.status === "paid" && paidReg.current) await paidReg.current.load();
       } catch (e) { setErr(e.message || "没有查到"); }
       setBusy(false);
       return;
@@ -672,13 +635,13 @@ function BuyDialog() {
     try {
       const j = await accountApi("sku-redeem", { code, holder: payHolder(), chartKey: chartKey || null, confirm });
       if (j.code.state === "new") {
-        if (j.code.sku === "yearBook" && paidReg?.chart && !CATALOG.yearBook.ages.includes(ageBand(paidReg.chart.birthYear, paidReg.chart.currentYear))) setErr("这张盘还没有年书，这个码可以留给另一张盘。");
+        if (j.code.sku === "yearBook" && paidReg.current?.chart && !CATALOG.yearBook.ages.includes(ageBand(paidReg.current.chart.birthYear, paidReg.current.chart.currentYear))) setErr("这张盘还没有年书，这个码可以留给另一张盘。");
         else setAsk({ ...j.code, code });
       } else {
         setAsk(null);
         setFound({ ...j.order, byCode: true, kicked: j.kicked || 0 });
         if (j.mine) applyMine(j.mine);
-        if (j.order.status === "paid") { if (confirm) track("opened"); if (paidReg) await paidReg.load(); }
+        if (j.order.status === "paid") { if (confirm) track("opened"); if (paidReg.current) await paidReg.current.load(); }
       }
     } catch (e) { setAsk(null); setErr(e.message || "没有查到"); }
     setBusy(false);
@@ -735,7 +698,7 @@ function BuyDialog() {
         ${o.out && !found && html`<p className="cap" role="status">这台设备已经退出：同时最多 ${DEVICES} 台设备能看。可以用订单号或兑换码找回。</p>`}
         <${Field} autoFocus invalid=${!!err} value=${q} placeholder="兑换码或订单号" aria-label="兑换码或订单号" autoComplete="off" autoCapitalize="characters" spellCheck=${false} maxLength=${32} disabled=${!!ask || found?.status === "paid"} onChange=${(e) => { setQ(e.target.value); setAsk(null); }} onPressEnter=${() => { if (!busy && !ask) look(); }} />
         ${ask && html`<div className="bu-sum" role="status">
-          <span><b>${ask.name}</b>${ask.chart && html`<span className="cap">${chartLine(paidReg?.chart)}</span>`}</span>
+          <span><b>${ask.name}</b>${ask.chart && html`<span className="cap">${chartLine(paidReg.current?.chart)}</span>`}</span>
         </div>`}
         ${ask?.credit > 0 && html`<p className="cap">这张盘在网站上补差价是 ${yuan(ask.fen - ask.credit)}，这个码可以留给另一张盘。</p>`}
         ${ask?.gift && html`<p className="cap">年会员可以领一本年书，不用兑换这个码。</p>`}
@@ -752,7 +715,7 @@ function BuyDialog() {
             <div className="pack-ladder">
               ${ladderNow().map((id, n) => html`<${SkuPack} key=${id} id=${id} on=${pick === id} pick=${setPick} have=${have(id)} within=${n < ladderNow().indexOf(pick)} />`)}
             </div>
-            ${bookOnSale() && paidReg?.chart && CATALOG.yearBook.ages.includes(ageBand(paidReg.chart.birthYear, paidReg.chart.currentYear)) && html`<${SkuPack} key="yearBook" id="yearBook" apart=${true} on=${pick === "yearBook"} pick=${setPick} have=${have("yearBook")} />`}
+            ${bookOnSale() && paidReg.current?.chart && CATALOG.yearBook.ages.includes(ageBand(paidReg.current.chart.birthYear, paidReg.current.chart.currentYear)) && html`<${SkuPack} key="yearBook" id="yearBook" apart=${true} on=${pick === "yearBook"} pick=${setPick} have=${have("yearBook")} />`}
             <${SkuPack} key="pair" id="pair" apart=${true} on=${pick === "pair"} pick=${setPick} />
             <${SkuPack} key="family3" id="family3" apart=${true} on=${pick === "family3"} pick=${setPick} />
             <${SkuPack} key="family5" id="family5" on=${pick === "family5"} pick=${setPick} />

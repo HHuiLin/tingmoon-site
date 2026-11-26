@@ -21,11 +21,7 @@ const taSave = (ta, relation) => {
 function usePairTa() {
   const [ta, setTa] = useState(taLoad);
   const [relation, setRelation] = useState(() => taLoad()?.relation || "lover");
-  useEffect(() => {
-    const f = () => { const n = taLoad(); setTa(n); if (n?.relation) setRelation(n.relation); };
-    addEventListener("bazi-ta", f);
-    return () => removeEventListener("bazi-ta", f);
-  }, []);
+  useListen(window, "bazi-ta", () => { const n = taLoad(); setTa(n); if (n?.relation) setRelation(n.relation); });
   const saveTa = (next) => { setTa(next); if (next?.relation) setRelation(next.relation); taSave(next, next?.relation || relation); };
   const saveRel = (rel) => { setRelation(rel); if (ta) taSave(ta, rel); };
   return { ta, relation, saveTa, saveRel };
@@ -37,7 +33,7 @@ const birthText = (i) => `${i.calendar === "solar" ? "" : "农历 "}${i.year} �
 function useRememberTa(ta, relation, data) {
   const me = data.sample ? null : ta?.me || data.input;
   const taSig = ta ? JSON.stringify(ta.input) : "", meSig = me ? JSON.stringify(me) : "";
-  useEffect(() => {
+  usePersist(() => {
     if (!taSig || !meSig) return;
     pairRemember({ id: "ta:" + JSON.stringify([me, ta.input]), ta: true, input: ta.input, me, name: ta.name?.trim() || "", relation, at: Date.now() });
   }, [taSig, ta?.name, relation, meSig]);
@@ -109,9 +105,8 @@ function usePairFull({ req, keyOf, relation, reset, tn, said, onLock }) {
   const alignRelation = (j) => { if (onLock && j?.relation && j.relation !== relation) onLock(j.relation); };
   const [d, setD] = useState(null);
   const [state, setState] = useState("idle");
-  const peekGen = useRef(0);
   const ownTick = useOwnTick();
-  useEffect(() => { setD(null); setState("idle"); }, [reset]);
+  useResetWhen(reset, () => { setD(null); setState("idle"); });
   const load = async (rel = relation) => {
     setState("loading");
     try {
@@ -124,26 +119,18 @@ function usePairFull({ req, keyOf, relation, reset, tn, said, onLock }) {
       setState(e.message || "详细合盘没有加载出来，刷新页面再试一次");
     }
   };
-  useEffect(() => {
-    const gen = ++peekGen.current;
-    let stop = false;
-    req(relation, true).then((j) => {
-      if (stop || gen !== peekGen.current || j?.peek !== true) return;
-      alignRelation(j);
-      const lines = (j.detail?.lines || []).map(pairNamer(tn || "TA")).filter(Boolean);
-      const titles = (j.detail?.titles || []).map(pairNamer(tn || "TA")).filter(Boolean);
-      if (lines.length) publishPeek("pair", { lines, said, size: j.detail?.size, titles });
-    }).catch(() => {});
-    return () => { stop = true; };
+  useAsync(async (alive) => {
+    const j = await req(relation, true).catch(() => null);
+    if (!alive() || j?.peek !== true) return;
+    alignRelation(j);
+    const lines = (j.detail?.lines || []).map(pairNamer(tn || "TA")).filter(Boolean);
+    const titles = (j.detail?.titles || []).map(pairNamer(tn || "TA")).filter(Boolean);
+    if (lines.length) publishPeek("pair", { lines, said, size: j.detail?.size, titles });
   }, [reset, relation, tn]);
-  useEffect(() => { if (d) load(relation); }, [relation]);
-  useEffect(() => {
-    let stale = false;
-    keyOf().then((keys) => {
-      const ids = [].concat(keys);
-      if (!stale && ids.some((k) => covers(ownRead(), k, "pair"))) load(relation);
-    }).catch(() => {});
-    return () => { stale = true; };
+  useAsync(() => d && load(relation), [relation]);
+  useAsync(async (alive) => {
+    const keys = await keyOf().catch(() => []);
+    if (alive() && [].concat(keys).some((k) => covers(ownRead(), k, "pair"))) load(relation);
   }, [reset, ownTick]);
   return { d, state, load };
 }
@@ -345,29 +332,16 @@ function NearWeeks({ weeks, nm }) {
 function NearBody({ charts, relation, tn = "TA", reset = "" }) {
   const tick = useOwnTick();
   const on = memberOn(ownRead());
-  const [weeks, setWeeks] = useState(null);
-  const [err, setErr] = useState(null);
-  useEffect(() => {
-    if (!on || !charts) { setWeeks(null); setErr(null); return; }
-    let stop = false;
-    setErr(null);
-    pairApi("/weeks", { relation, a: charts.a, b: charts.b })
-      .then((j) => { if (!stop) setWeeks(j.weeks); })
-      .catch((e) => { if (!stop) { setWeeks(null); setErr(e.message || "近期关系没有加载出来，刷新页面再试一次"); } });
-    return () => { stop = true; };
-  }, [on, tick, relation, reset]);
-  useEffect(() => {
+  const [loaded, weeksErr] = useAsync(() => (on && charts ? pairApi("/weeks", { relation, a: charts.a, b: charts.b }).then((j) => j.weeks) : null), [on, tick, relation, reset], { keep: true });
+  const weeks = on && charts ? loaded ?? null : null;
+  const err = weeksErr ? weeksErr.message || "近期关系没有加载出来，刷新页面再试一次" : null;
+  useAsync(async (alive) => {
     if (on || !charts) return;
-    let stop = false;
-    pairApi("/weeks", { relation, a: charts.a, b: charts.b, peek: true })
-      .then((j) => {
-        if (stop || j.peek !== true) return;
-        const nm = pairNamer(tn);
-        const weeks = (j.weeks || []).map((w) => ({ label: w.label, read: nm(w.read || "") })).filter((w) => w.read);
-        if (weeks.length) publishPeek("month", { weeks });
-      })
-      .catch(() => {});
-    return () => { stop = true; };
+    const j = await pairApi("/weeks", { relation, a: charts.a, b: charts.b, peek: true }).catch(() => null);
+    if (!alive() || j?.peek !== true) return;
+    const nm = pairNamer(tn);
+    const peekWeeks = (j.weeks || []).map((w) => ({ label: w.label, read: nm(w.read || "") })).filter((w) => w.read);
+    if (peekWeeks.length) publishPeek("month", { weeks: peekWeeks });
   }, [on, relation, reset, tn]);
   if (!on) return html`<${BuyRow} id="month" />`;
   if (err) return html`<${Note} type="error">${err}<//>`;
@@ -437,7 +411,7 @@ function InviteCreate({ data, rep, relation, open }) {
     } catch (e) { setErr(e.message); }
     setBusy(false);
   };
-  useEffect(() => { if (again && acct.user) { setAgain(false); create(); } }, [again, !!acct.user]);
+  useWhenTrue(again && acct.user, () => { setAgain(false); create(); });
   const url = made && siteLink("#pair/" + made);
   const text = `${name.trim() || "我"}想和你看看合盘：你填好自己的出生信息，就能直接看到我们俩的合盘。`;
   const [sheet, setSheet] = useState(false);
@@ -481,7 +455,7 @@ function PairInvite({ id, data, rep, open, go }) {
       if (e.status === 404) { pairForget(id); setSt({ phase: "missing" }); } else setSt({ phase: "error", msg: e.message });
     }
   };
-  useEffect(() => { setSt({ phase: "loading" }); load(); }, [id]);
+  useMount(load);
   const join = async () => {
     setErr(null);
     setBusy(true);
@@ -492,7 +466,7 @@ function PairInvite({ id, data, rep, open, go }) {
     } catch (e) { setErr(e.message); if (e.status === 409) load(); }
     setBusy(false);
   };
-  useEffect(() => { if (again && acct.user) { setAgain(false); join(); } }, [again, !!acct.user]);
+  useWhenTrue(again && acct.user, () => { setAgain(false); join(); });
   const remove = async () => {
     if (!confirm("删除这个邀请？对方填的内容也会一起删除，两个人都看不到了。")) return;
     try { await pairApi(`/${id}/delete`, { token: st.rec.token }); pairForget(id); open(null); } catch (e) { setErr(e.message); }
@@ -629,11 +603,7 @@ const inviteIdOf = (hash) => (hash.match(/^#pair\/([\w-]{16,40})$/) || [])[1] ||
 
 function PairPage({ data, rep, go }) {
   const [hash, setHash] = useState(location.hash);
-  useEffect(() => {
-    const f = () => setHash(location.hash);
-    addEventListener("popstate", f); addEventListener("hashchange", f);
-    return () => { removeEventListener("popstate", f); removeEventListener("hashchange", f); };
-  }, []);
+  useListen(window, ["popstate", "hashchange"], () => setHash(location.hash));
   const id = inviteIdOf(hash);
   const open = (to) => { history.pushState(null, "", to ? "#pair/" + to : "#pair"); setHash(location.hash); scrollTo({ top: 0 }); };
   return html`<section id="pair">
