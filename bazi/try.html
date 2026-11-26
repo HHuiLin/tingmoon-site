@@ -4481,7 +4481,7 @@ function LifeShop({ data, rep, go, chartKey }) {
 function LifeBlock({ b }) {
   if (b.basis) return null;
   return html`<${React.Fragment}>
-    ${b.h && html`<h4>${b.h}${b.now && html`<span className="cap">现在</span>`}</h4>`}
+    ${b.h && html`<h4><${Rich} s=${b.h} />${b.now && html`<span className="cap">现在</span>`}</h4>`}
     ${b.text && paras(b.text).map((x, i) => html`<p key=${i}><${Rich} s=${x} /></p>`)}
   <//>`;
 }
@@ -4728,8 +4728,7 @@ function PaidBook({ data, paid }) {
   return html`<${React.Fragment}>
     ${full.combos?.length > 0 && html`<div className="full-theme">
       ${full.combos.map((c) => html`<div className="cb" key=${c.name}>
-        <h4>${c.name}</h4>
-        <p>${c.what}</p>
+        <h4><${Term} t=${c.name} /></h4>
         <p>${c.life}</p>
       </div>`)}
     </div>`}
@@ -6233,6 +6232,13 @@ const TERMS = {
   "相合": "两个字相合，传统上表示亲近、和谐。",
   "六合": "地支里子丑、寅亥、卯戌、辰酉、巳申、午未这六对相合，传统上表示亲近、和谐。",
   "食神制杀": "食神克七杀。命盘里两样都有，表示手上的办法和从容，把压力变成做得完的事。",
+  "伤官见官": "伤官和正官同时出现在天干上。想说就说、想改就改的一面，和守规矩、顾体面的一面放在一起。",
+  "官杀混杂": "正官和七杀同时出现在天干上。规矩和压力从不同方向一起来。",
+  "枭神夺食": "偏印压着食神。想得多、顾虑多，享受和表达的兴致常被压下去。",
+  "比劫夺财": "比肩、劫财多，又有财星。身边同辈多，财富常被分走。",
+  "财多身弱": "财星多，日主又偏弱。机会多，自己的力气接得住的有限。",
+  "食伤生财": "食神、伤官连着财星。手艺和点子能变成收入。",
+  "财官相生": "财星连着官星。财富和位置互相带动。",
   "伤官配印": "正印克伤官。命盘里两样都有，表示有学识、有人提醒，想说的话说得有分寸。",
   "杀印相生": "七杀生印星，印星生日主。表示压力转成学到的东西，有压力的时候也有人教你、帮你。",
   "官印相生": "正官生印星，印星生日主。表示做事有章法，有人教你、认可你。",

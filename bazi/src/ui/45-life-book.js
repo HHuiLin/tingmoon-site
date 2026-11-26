@@ -66,7 +66,7 @@ function LifeShop({ data, rep, go, chartKey }) {
 function LifeBlock({ b }) {
   if (b.basis) return null;
   return html`<${React.Fragment}>
-    ${b.h && html`<h4>${b.h}${b.now && html`<span className="cap">现在</span>`}</h4>`}
+    ${b.h && html`<h4><${Rich} s=${b.h} />${b.now && html`<span className="cap">现在</span>`}</h4>`}
     ${b.text && paras(b.text).map((x, i) => html`<p key=${i}><${Rich} s=${x} /></p>`)}
   <//>`;
 }

@@ -75,8 +75,7 @@ function PaidBook({ data, paid }) {
   return html`<${React.Fragment}>
     ${full.combos?.length > 0 && html`<div className="full-theme">
       ${full.combos.map((c) => html`<div className="cb" key=${c.name}>
-        <h4>${c.name}</h4>
-        <p>${c.what}</p>
+        <h4><${Term} t=${c.name} /></h4>
         <p>${c.life}</p>
       </div>`)}
     </div>`}
