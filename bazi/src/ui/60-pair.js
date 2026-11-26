@@ -1,16 +1,6 @@
-// ---------------------------------------------------------------------------
-// 合盘（#pair）：两个人的四柱放在一起，一项一项对比，并说清楚谁是谁、谁照顾谁。内容和算法在 engine/pair.js。
-// 两种来源：
-//   1. TA 在身边：在这台手机上把 TA 的出生信息填全（日期、时分秒、性别、出生地），马上看。TA 的信息只在浏览器里算，不上传；记在这台设备上，下次打开还在。
-//   2. TA 不在身边：发一个链接给 TA。链接里只有一个随机编号；TA 打开后登录、填好自己的出生信息，点“加入”，两个人就都能看合盘，
-//      不用再填对方的信息。服务器只存四柱、性别、大运，不存生日和出生地，30 天后删除（functions/api/pair/[[path]].js）。
-//   加入以后，两个人能看到对方的四柱和合盘结果，看不到生日、出生地：加入前页面上写明了。
-// 发起人和加入的人各拿一个凭证，只存在各自的浏览器里（localStorage），服务器只存凭证的摘要
-// ---------------------------------------------------------------------------
 const PAIR_STORE = "bazi-pair-v1";
 const pairLoad = () => { try { const j = JSON.parse(localStorage.getItem(PAIR_STORE)); return Array.isArray(j) ? j : []; } catch { return []; } };
 const pairSave = (list) => { try { localStorage.setItem(PAIR_STORE, JSON.stringify(list.slice(0, 100))); } catch {} };
-// “TA 在身边”填的那个人：也记在这台设备上（只在浏览器里，不上传），下次打开直接显示；点“再看一个人”只是回到首页，记录留在“我的合盘”里
 const TA_KEY = "bazi-pair-ta-v1";
 const taLoad = () => {
   try {
@@ -42,7 +32,6 @@ function usePairTa() {
 }
 const pairRemember =(rec) => pairSave([rec, ...pairLoad().filter((x) => x.id !== rec.id)]);
 const pairForget = (id) => pairSave(pairLoad().filter((x) => x.id !== id));
-// 当面填的合盘也进“我的合盘”。记下当时用的是谁的命盘，这台设备上换了命盘后，旧记录里的“你”也不会变成另一个人
 const sameBirth = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const birthText = (i) => `${i.calendar === "solar" ? "" : "农历 "}${i.year} 年 ${i.month} 月 ${i.day} 日`;
 function useRememberTa(ta, relation, data) {
@@ -53,7 +42,6 @@ function useRememberTa(ta, relation, data) {
     pairRemember({ id: "ta:" + JSON.stringify([me, ta.input]), ta: true, input: ta.input, me, name: ta.name?.trim() || "", relation, at: Date.now() });
   }, [taSig, ta?.name, relation, meSig]);
 }
-// 打开的是旧记录、当时用的是另一份命盘时，这一页的“你”按当时那份算
 function pairMeOf(ta, data, rep) {
   if (!ta?.me || sameBirth(ta.me, data.input)) return { data, rep };
   try {
@@ -65,7 +53,6 @@ const pillarKey = (chart) => ["year", "month", "day", "hour"].map((k) => {
   const p = chart?.pillars?.[k];
   return p ? p.gan + p.zhi : "-";
 }).join("");
-// 合盘接口：POST 时带上设备凭证，服务器凭它认出买过的合盘
 const pairApi = (path, body) => api("pair" + path, body === undefined ? undefined : { ...body, holder: payHolder() });
 const PAIR_REL_LABEL = Object.fromEntries(PAIR_RELATIONS.map((r) => [r.value, r.label]));
 const personOfData = (data, rep, name) => ({ name, rep, sex: data.input.sex, birthYear: data.result.solarDate.year });
@@ -73,7 +60,6 @@ const personOfChart = (chart, name) => ({ name, rep: repOfChart(chart), sex: cha
 const EL_VAR = { 木: "wood", 火: "fire", 土: "earth", 金: "metal", 水: "water" };
 const REL_CLASS = { 合: "he", 半合: "he", 同: "tong", 冲: "chong", 刑: "chong", 害: "chong", 破: "chong", 生: "sheng", 管: "guan" };
 
-// 关系只在合盘首页选：合盘按这个关系写，打开过详细解读后服务器把这一对定下来，结果页不再给换关系的按钮
 function PairRelation({ relation, onChange }) {
   const label = "你们是什么关系";
   return html`<div className="pm-rel">
@@ -85,13 +71,11 @@ function PairRelation({ relation, onChange }) {
   </div>`;
 }
 
-// 一对字之间的关系标记：点开看这一对具体是什么，再加一句这种关系的通用解释
 function RelBadge({ r, nm }) {
   const dir = r.dir ? (r.kind === "生" ? (r.dir === "ab" ? "是你这边在滋养对方那边。" : "是对方这边在滋养你这边。") : r.dir === "ab" ? "是你这边更常管着对方那边。" : "是对方这边更常管着你这边。") : "";
   return html`<${Tip} className=${"rel rel-" + REL_CLASS[r.kind]} title=${r.name} text=${nm(dir) + TERMS[r.kind]}>${r.kind}<//>`;
 }
 
-// 两个人的命盘各一张：十神、天干、地支、地支里的主要十神，和主页的命盘同一套叫法
 function PairCharts({ me, ta, tn }) {
   const one = (p, who) => html`<div className="pm-chart" key=${who}>
     <p className="pm-chart-h">${who}</p>
@@ -106,7 +90,6 @@ function PairCharts({ me, ta, tn }) {
   return html`<div className="pm-charts">${one(me, "你")}${one(ta, tn)}</div>`;
 }
 
-// 左右对比条：中间是名字，左边是你、右边是 TA，条的长度按占比
 function PairBars({ rows, tn }) {
   const max = Math.max(1, ...rows.flatMap((r) => [r.a, r.b]));
   const tag = (t) => t && html`<i className=${"pm-tag " + (t === "最强" ? "hi" : "lo")}>${t}</i>`;
@@ -122,11 +105,8 @@ function PairBars({ rows, tn }) {
   </div>`;
 }
 
-// 合盘的详细解读是付费内容，在服务器上生成（paid/pair-full.js）。页面里直接算的只有：搭配类型、一句话、两个人的命盘。
-// req(relation, peek)：向服务器要详细解读（本机填的两个人发两张命盘；邀请里的两个人发凭证）；keyOf()：两张命盘的摘要，用来认出买过的
-// 服务器回的 relation 是这一对定下来的关系，和页面上的不一样时用 onLock 对齐（换了设备、清过记录再选别的关系）
 function usePairFull({ req, keyOf, relation, reset, tn, said, onLock }) {
-  const sync = (j) => { if (onLock && j?.relation && j.relation !== relation) onLock(j.relation); };
+  const alignRelation = (j) => { if (onLock && j?.relation && j.relation !== relation) onLock(j.relation); };
   const [d, setD] = useState(null);
   const [state, setState] = useState("idle");
   const peekGen = useRef(0);
@@ -137,27 +117,25 @@ function usePairFull({ req, keyOf, relation, reset, tn, said, onLock }) {
     try {
       const j = await req(rel);
       if (j?.peek) { setState("idle"); return; }
-      sync(j);
+      alignRelation(j);
       setD(j.detail);
       setState("idle");
     } catch (e) {
       setState(e.message || "详细合盘没有加载出来，刷新页面再试一次");
     }
   };
-  // 没解锁也先要开头几句。新的一句到了再换，不要先清掉，不然会闪成假横线。
   useEffect(() => {
     const gen = ++peekGen.current;
     let stop = false;
     req(relation, true).then((j) => {
       if (stop || gen !== peekGen.current || j?.peek !== true) return;
-      sync(j);
+      alignRelation(j);
       const lines = (j.detail?.lines || []).map(pairNamer(tn || "TA")).filter(Boolean);
       const titles = (j.detail?.titles || []).map(pairNamer(tn || "TA")).filter(Boolean);
       if (lines.length) publishPeek("pair", { lines, said, size: j.detail?.size, titles });
     }).catch(() => {});
     return () => { stop = true; };
   }, [reset, relation, tn]);
-  // 关系和服务器对齐后重新取一次
   useEffect(() => { if (d) load(relation); }, [relation]);
   useEffect(() => {
     let stale = false;
@@ -170,12 +148,10 @@ function usePairFull({ req, keyOf, relation, reset, tn, said, onLock }) {
   return { d, state, load };
 }
 
-// 没解锁时看到的：四柱、五行、大运，下面是合盘长文的购买。近期关系在合盘最上面（NearBlock）
 function PairOpen({ me, ta, tn }) {
   const els = ["木", "火", "土", "金", "水"];
   const pct = (rep, e) => Math.round((rep.wuxing.find((x) => x.element === e)?.share || 0) * 100);
   const rows = els.map((e) => ({ key: e, a: pct(me.rep, e), b: pct(ta.rep, e), color: `var(--${EL_VAR[e]})`, mid: html`<${El} e=${e} />` }));
-  // 四柱不再单列：上面“两个人的命盘”已经是同一份天干地支，两张表放在一起是重复
   return html`<${React.Fragment}>
     <div className="pm-sec">
       <h3>五行</h3>
@@ -202,12 +178,8 @@ function PairLocked({ full, onBuy }) {
   </div>`;
 }
 
-// 引擎里写的是“TA ”（前后可能带空格），换成对方的称呼，连空格一起去掉：“在 TA 身边”→“在小林身边”
 const pairNamer = (tn) => (s) => (tn === "TA" ? String(s) : String(s).replace(/ ?TA ?/g, tn));
 
-// 下面每一块是合盘结果里的一节：拿到整理好的数据 d、对方的称呼 tn、换称呼的函数 nm，只管显示
-
-// “谁是谁”卡片已删：日主像什么、对方是你的哪种十神，“你们怎么看对方”里已经写了；格局在对照表的综合对比里。
 function PairRoles({ d, tn, nm }) {
   const row = (title, r, label) => html`<div className="pm-role">
     <p className="pm-role-k">${title}<span className="pm-role-who">${label[r.who === "both" ? 2 : r.who[0] === "a" ? 0 : 1]}</span></p>
@@ -260,7 +232,6 @@ function PairWuxing({ d, tn, nm }) {
   </div>`;
 }
 
-// 五行谁补谁是正文，放在文字里；条形图在对照表里
 function PairWuxingNotes({ d, nm }) {
   if (!d.wuxingNotes.length) return null;
   return html`<div className="pm-sec">
@@ -277,7 +248,6 @@ function PairGods({ d, tn }) {
   </div>`;
 }
 
-
 function PairReading({ d, nm }) {
   return html`<div className="pm-sec">
     <h3>相处解读</h3>
@@ -288,7 +258,6 @@ function PairReading({ d, nm }) {
   </div>`;
 }
 
-// 在一起会遇到的事：按关系写的两个场景。素材没审定时服务器不发，这一块就不出现
 function PairScenes({ d, nm }) {
   if (!d.scenes?.length) return null;
   return html`<div className="pm-sec">
@@ -300,7 +269,6 @@ function PairScenes({ d, nm }) {
   </div>`;
 }
 
-// 依据：原来每一节各带一个折叠，现在合成一处，放在对照表里，按章节排
 function PairBasis({ d, nm }) {
   const groups = [
     ["谁照顾谁、谁拿主意", [...d.roles.care.why, ...d.roles.lead.why]],
@@ -316,7 +284,6 @@ function PairBasis({ d, nm }) {
   </div>`;
 }
 
-// 现在走到哪一步、今年对两个人各是什么，是正文；两个人的整排大运放进对照表
 function PairLuckNow({ d, nm }) {
   return html`<div className="pm-sec">
     <h3>一起走的路</h3>
@@ -339,7 +306,6 @@ function PairLuck({ d, tn, nm }) {
   </div>`;
 }
 
-// 一周七格：记号的颜色和形状都表示这一天的相处，点开某天才显示文字，默认今天
 const NEAR_TONE = { good: "靠近", calm: "平常", rough: "摩擦" };
 const bjToday = () => { const t = new Date(Date.now() + 8 * 3600e3); return `${t.getUTCMonth() + 1} 月 ${t.getUTCDate()} 日`; };
 function NearDays({ days, nm }) {
@@ -358,7 +324,6 @@ function NearDays({ days, nm }) {
   <//>`;
 }
 
-// 上周、本周、下周放进同一张卡，顶上用 beUI Tabs 的弹簧下划线切换，默认本周；换周时内容按 beUI 的 TabsContent 淡入上移 4px
 function NearWeeks({ weeks, nm }) {
   const [pick, setPick] = useState(weeks.some((w) => w.label === "本周") ? "本周" : weeks[0]?.label);
   const w = weeks.find((x) => x.label === pick) || weeks[0];
@@ -410,17 +375,15 @@ function NearBody({ charts, relation, tn = "TA", reset = "" }) {
   return html`<${NearWeeks} weeks=${weeks} nm=${pairNamer(tn)} />`;
 }
 
-// 付费内容解锁后的全部章节
-// 先读文字，再对照：文字在前，所有表、条形图和依据收进末尾一处“对照表”。
-// 里面的小标记和术语点开是浮层，点在里面不该把整张表收起来，所以挡住 Basis 的“点里面就收起”。
 function PairFull({ d, tn, nm }) {
+  const keepTableOpen = (e) => e.stopPropagation();
   return html`<${React.Fragment}>
     <${PairRoles} d=${d} tn=${tn} nm=${nm} />
     <${PairReading} d=${d} nm=${nm} />
     <${PairScenes} d=${d} nm=${nm} />
     <${PairWuxingNotes} d=${d} nm=${nm} />
     <${PairLuckNow} d=${d} nm=${nm} />
-    <${Basis} label="对照表"><div onClick=${(e) => e.stopPropagation()}>
+    <${Basis} label="对照表"><div onClick=${keepTableOpen}>
       <${PairOverview} d=${d} tn=${tn} nm=${nm} />
       <${PairPillars} d=${d} tn=${tn} nm=${nm} />
       <${PairWuxing} d=${d} tn=${tn} nm=${nm} />
@@ -432,13 +395,12 @@ function PairFull({ d, tn, nm }) {
 }
 
 function PairResult({ me, ta, relation, onLock, feedbackInput, req, keyOf, top, children }) {
-  // 这一对是谁：用四柱拼成的字符串认，邀请页每次渲染都会新建 me、ta 对象，不能直接拿它们当“变了没有”的依据
-  const sig = [me, ta].map((x) => x.rep.table.map((t) => (t.unknown ? "-" : t.gan + t.zhi)).join("")).join("|");
-  const base = useMemo(() => pairMatch(me.rep, ta.rep, relation), [sig, relation]);
+  const pillarsSig = [me, ta].map((x) => x.rep.table.map((t) => (t.unknown ? "-" : t.gan + t.zhi)).join("")).join("|");
+  const base = useMemo(() => pairMatch(me.rep, ta.rep, relation), [pillarsSig, relation]);
   const tn = ta.name || "TA";
   const nm = pairNamer(tn);
   const said = [nm(base.line), freeSaid(me.rep), freeSaid(ta.rep)].filter(Boolean).join("\n");
-  const full = usePairFull({ req, keyOf, relation, reset: sig, tn, said, onLock });
+  const full = usePairFull({ req, keyOf, relation, reset: pillarsSig, tn, said, onLock });
   return html`<div className="pm-result">
     ${top}
     <div className="pm-head">
@@ -460,7 +422,6 @@ function PairResult({ me, ta, relation, onLock, feedbackInput, req, keyOf, top, 
   </div>`;
 }
 
-// 先发起邀请：选关系、写称呼，拿到链接和一句写好的话
 function InviteCreate({ data, rep, relation, open }) {
   const acct = useContext(AcctCtx);
   const [name, setName] = useState(() => { try { return localStorage.getItem("bazi-pair-name") || ""; } catch { return ""; } });
@@ -499,7 +460,6 @@ function InviteCreate({ data, rep, relation, open }) {
   </div>`;
 }
 
-// 打开一个邀请链接（#pair/编号）：我是发起的人 → 看等没等到；我是加入过的人 → 直接看合盘；都不是 → 登录、填自己的、点“加入”
 function PairInvite({ id, data, rep, open, go }) {
   const acct = useContext(AcctCtx);
   const [st, setSt] = useState({ phase: "loading" });
@@ -576,9 +536,7 @@ function PairInvite({ id, data, rep, open, go }) {
     </div>`;
   }
 
-  // result
   const j = st.j, mineSide = j.who === "a" ? j.a : j.b, other = j.who === "a" ? j.b : j.a;
-  // 对方没填称呼时，服务器给的是“你的朋友”“对方”这类默认的；这里允许自己起一个，只存在这台设备上，下次进来还在
   const alias = st.rec.alias || "";
   const saveAlias = (v) => { const rec = { ...st.rec, alias: v.trim().slice(0, 10) }; pairRemember(rec); setSt({ ...st, rec }); };
   return html`<${React.Fragment}><${NearBlock} charts=${{ a: mineSide.chart, b: other.chart }} relation=${j.relation} tn=${alias || other.name} reset=${id + (alias || other.name)} />
@@ -597,10 +555,9 @@ function PairInvite({ id, data, rep, open, go }) {
   <//><//>`;
 }
 
-// 没有邀请编号时的合盘首页：选关系，选“TA 在身边”还是“TA 不在身边”
 function PairHere({ data, rep, open, go }) {
   const { ta, relation, saveTa, saveRel } = usePairTa();
-  const [mode, setMode] = useState(null); // here：TA 在身边，直接填；link：发链接
+  const [mode, setMode] = useState(null);
   const [, redraw] = useState(0);
   useRememberTa(ta, relation, data);
   const mine = pairLoad();
@@ -661,14 +618,14 @@ function PairList({ list, open, openTa, removeTa, meNow }) {
   </div>`;
 }
 
-// 近期关系放在合盘最上面：每周更新，回来看的人先看到它；下面的合盘长文读一遍就够。
-// 当面填的和打开的邀请都用这一块。关系在合盘首页选，换人回合盘首页
 function NearBlock({ charts, relation, tn, reset }) {
   return html`<div id="near" className="near-part">
     <h3>你和${tn}的近期关系</h3>
     <${NearBody} charts=${charts} relation=${relation} tn=${tn} reset=${reset} />
   </div>`;
 }
+
+const inviteIdOf = (hash) => (hash.match(/^#pair\/([\w-]{16,40})$/) || [])[1] || null;
 
 function PairPage({ data, rep, go }) {
   const [hash, setHash] = useState(location.hash);
@@ -677,7 +634,7 @@ function PairPage({ data, rep, go }) {
     addEventListener("popstate", f); addEventListener("hashchange", f);
     return () => { removeEventListener("popstate", f); removeEventListener("hashchange", f); };
   }, []);
-  const id = (hash.match(/^#pair\/([\w-]{16,40})$/) || [])[1] || null;
+  const id = inviteIdOf(hash);
   const open = (to) => { history.pushState(null, "", to ? "#pair/" + to : "#pair"); setHash(location.hash); scrollTo({ top: 0 }); };
   return html`<section id="pair">
     <h2>合盘</h2>

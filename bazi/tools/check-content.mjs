@@ -1,5 +1,3 @@
-// 素材检查：node tools/check-content.mjs，问题列在屏幕上，有问题退出码就是 1。npm test 里叫 content。
-// 比重合率前去掉干支、日期和数字，防止靠换几个字冒充不同的内容。
 import { fileURLToPath } from "node:url";
 import { paiPan } from "../engine/bazi.js";
 import { buildReport } from "../engine/report.js";
@@ -10,8 +8,8 @@ export const OVERLAP_MAX = 0.4;
 const CHARTS = 500;
 const SEASONS = ["春天", "夏天", "秋天", "冬天", "早春", "盛夏", "深秋", "寒冬", "立春", "雨水", "惊蛰", "春分", "清明", "谷雨", "立夏", "小满", "芒种", "夏至", "小暑", "大暑", "立秋", "处暑", "白露", "秋分", "寒露", "霜降", "立冬", "小雪", "大雪", "冬至", "小寒", "大寒"];
 
-const STRIP = /[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]|[甲乙丙丁戊己庚辛壬癸][木火土金水]|\d+|[一二三四五六七八九十]+月[一二三四五六七八九十]*日?/g;
-const sentences = (s) => s.replace(STRIP, "").split(/[。！？\n]+/).map((x) => x.replace(/[，、：；“”\s]/g, "")).filter((x) => x.length >= 4);
+const GANZHI_DATES_AND_NUMBERS = /[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]|[甲乙丙丁戊己庚辛壬癸][木火土金水]|\d+|[一二三四五六七八九十]+月[一二三四五六七八九十]*日?/g;
+const sentences = (s) => s.replace(GANZHI_DATES_AND_NUMBERS, "").split(/[。！？\n]+/).map((x) => x.replace(/[，、：；“”\s]/g, "")).filter((x) => x.length >= 4);
 
 const textOf = (e) => e.body || "";
 
@@ -87,7 +85,8 @@ export function checkContent(layers = LAYERS, charts = makeCharts()) {
         sum += same / Math.min(a.chars, b.chars);
         cnt += 1;
       }
-      if (layer.fixed?.includes(chapter)) continue; // 所有人读同一份的固定页，不算重合
+      const sameForEveryone = layer.fixed?.includes(chapter);
+      if (sameForEveryone) continue;
       const rate = cnt ? sum / cnt : 0;
       notes.push(`${layer.title} · ${chapter}：两盘重合 ${(rate * 100).toFixed(1)}%`);
       if (rate > OVERLAP_MAX) push("重合超过 40%", `${layer.title} · ${chapter} ${(rate * 100).toFixed(1)}%`);

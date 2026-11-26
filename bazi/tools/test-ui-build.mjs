@@ -1,5 +1,3 @@
-// 检查 try.html 是不是由 src/ 里的小文件拼出来的最新版：node tools/test-ui-build.mjs
-// 失败说明有人直接改了 try.html 里拼进去的那一段，或者改了 src/ 却忘了运行 node tools/build-ui.mjs
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,11 +13,9 @@ for (const [dir, ext, what] of [["src/styles", ".css", "样式"], ["src/ui", ".j
   ok(`${what}拆成了多个文件，文件名前面有序号`, files.length >= 2 && files.every((f) => /^\d\d-/.test(f)));
   ok(`每个${what}文件都不是空的，且以换行结尾`, files.every((f) => { const t = readFileSync(join(root, dir, f), "utf8"); return t.trim() !== "" && t.endsWith("\n"); }));
 }
-ok("try.html 是最新的（src/ 拼出来和它一样）", !buildUi({ check: true }).changed);
-// 山水图的地址若留在样式表里，浏览器打开页面就会下载，不管那一块有没有画出来。
-// 这条对不上时：样式表里又能搜到 share/shanshui，或真正画出来的那一块不再自己带这张图。
+ok("try.html 是最新的（src/ 拼出来和它一样；不是就运行 node tools/build-ui.mjs，不直接改 try.html）", !buildUi({ check: true }).changed);
 const css = readdirSync(join(root, "src/styles")).filter((f) => f.endsWith(".css")).map((f) => readFileSync(join(root, "src/styles", f), "utf8")).join("\n");
-ok("样式表里没有山水图地址", !/shanshui(?:-card)?\.webp/.test(css));
+ok("样式表里没有山水图地址（留在样式表里，打开页面就会下载）", !/shanshui(?:-card)?\.webp/.test(css));
 const shan = readFileSync(join(root, "src/ui/10-account.js"), "utf8");
 const summary = readFileSync(join(root, "src/ui/40-report.js"), "utf8");
 const buy = readFileSync(join(root, "src/ui/15-buy.js"), "utf8");
@@ -40,11 +36,10 @@ const controls = readFileSync(join(root, "src/ui/03-controls.js"), "utf8");
 const dyStep = summary.slice(summary.indexOf("function DyStep("), summary.indexOf("function Stages("));
 ok("大运每段的标题读得出年龄、干支和十神，能点开时也一样", /const label = `\$\{d\.ages/.test(summary) && /<\$\{Fold\} className="dy-fold"[^>]*label=\$\{label\}/.test(dyStep) && /<h3 aria-label=\$\{label\}>/.test(dyStep) && /aria-label=\$\{label\} aria-expanded/.test(controls));
 const themesUi = readFileSync(join(root, "src/ui/50-themes-paid.js"), "utf8");
-// 每段大运只出现一次：付费内容放进时间线里的那一段，全部大运不再在下面另列一组；大运流年页的“这步大运”只放合冲关系
-ok("每段大运在页面上只出现一次", /<\$\{DyStep\}/.test(summary) && /<\$\{StageBody\} s=\$\{stage\}/.test(summary) && !/full-stages|stages\.map/.test(themesUi)
+ok("每段大运在页面上只出现一次：付费内容放进时间线，不另列一组，大运流年页只放合冲关系", /<\$\{DyStep\}/.test(summary) && /<\$\{StageBody\} s=\$\{stage\}/.test(summary) && !/full-stages|stages\.map/.test(themesUi)
   && !/dy-paid|f=\$\{dyF\}/.test(readFileSync(join(root, "src/ui/80-luck.js"), "utf8")));
 ok("长的节收起来：四主题、这个月的四块用手风琴，今年只摊开这个月", /<\$\{Accordion\} first=\$\{THEMES\[0\]\.key\}/.test(themesUi) && /看全年 \$\{m\.list\.length\} 个月/.test(themesUi) && /<\$\{MonthBody\} rep=\$\{rep\} s=\$\{s\} fold \/>/.test(summary));
-ok("缓一缓排在十神后面、大运前面", /<\$\{Voices\}[^\n]*\n[^\n]*\n\s*<\$\{Comfort\}[^\n]*\n\s*<\$\{Stages\}/.test(app));
+ok("缓一缓排在十神后面、大运前面", /<\$\{Voices\}[^\n]*\n\s*<\$\{Comfort\}[^\n]*\n\s*<\$\{Stages\}/.test(app));
 ok("缓一缓不放购买按钮，不写说明句，热线在这一节里", !/BuyRow|pay-open/.test(themesUi.slice(themesUi.indexOf("function Comfort("))) && !/马上能做的小事|喜用神说法不一/.test(themesUi) && /cf-help">[^<]*热线 <a href="tel:12356">/.test(themesUi));
 ok("打印时收起来的段落全部展开", /\.fold-panel \{ height: auto !important/.test(css));
 ok("等正文时不在页面文字里放占位的话", !/>正在写</.test(ui) && /function Wait\(\)/.test(ui) && /\.wait \{/.test(css));
@@ -59,11 +54,9 @@ ok("手机和电脑的区块顺序相同，样式里不调换大块位置", !/\\
 ok("关系只在合盘首页选，结果页不能换", (pair.match(/<\$\{PairRelation\}/g) || []).length === 1 && !/onRelation/.test(pair) && /onLock=\$\{saveRel\}/.test(pair));
 ok("当面填的合盘进我的合盘，记下当时的命盘", /function useRememberTa/.test(pair) && /useRememberTa\(ta, relation, data\)/.test(pair) && /openTa=\$\{openTa\}/.test(pair));
 ok("退出时清掉当面填的合盘记录", /filter\(\(x\) => !x\.ta\)/.test(readFileSync(join(root, "src/ui/10-account.js"), "utf8")));
-// 2026-11-19：朱色只留给标题。折叠行和术语虚线不用朱色；四个主题、一生命书每章的依据各合成一处
 const terms = readFileSync(join(root, "src/ui/20-terms.js"), "utf8");
 const life = readFileSync(join(root, "src/ui/45-life-book.js"), "utf8");
 const rule = (sel) => (css.match(new RegExp("^" + sel.replace(/[.]/g, "\\.") + " \\{[^}]*\\}", "m")) || [""])[0];
-// 2026-11-24：折叠全站只有 03-controls.js 的 Fold 一种（看依据、手风琴、大运每段），不再各写一套
 ok("折叠行和术语虚线不用朱色", rule(".acc .fold-head") && !/copper/.test(rule(".acc .fold-head")) && rule(".fold-head > .fold-chev") && !/copper/.test(rule(".fold-head > .fold-chev")) && !/dashed var\(--copper\)/.test(rule(".term")));
 ok("折叠行整行能点，高度够手指点", /width: 100%/.test(rule(".fold-head")) && /min-height: 44px/.test(rule(".acc .fold-head")));
 ok("折叠按钮和内容用 aria-controls 连起来", /aria-controls=\$\{id \+ "p"\}/.test(controls) && /role="region" aria-labelledby=\$\{id \+ "h"\}/.test(controls));
@@ -77,31 +70,24 @@ ok("颜色方位数字行业收在折叠里", /label="看颜色、方位、数�
 ok("年书是单独标签，跟在一生后面", /title: "一生" \}, \{ key: "book", title: "年书" \}/.test(app) && /p\.key !== "book" \|\| yearBook/.test(app) && !/年书/.test(app.slice(app.indexOf("<header"), app.indexOf("</header>"))));
 ok("今天的购买卡不挡在四柱前面", /only="text"/.test(app) && /only="buy"/.test(app));
 ok("年书便宜时原价划线放在现价前面，名字下面写预售截止和第二本价", /function packNote\(/.test(buy) && /<s>\$\{yuan\(was\)\}<\/s>/.test(buy) && /预售到 \$\{m\} 月 \$\{d\} 日/.test(buy) && !/原价 \$\{yuan\(sku\.fen\)\}/.test(buy));
-// 年书名字下面也写第二本的价格；家人包名字写“几张盘”，下面写每张合多少，免得读成买几份送人（2026-11-22）
-ok("年书写第二本价，家人包写几张盘、每张多少", /第二本起 \$\{yuan\(sku\.second\)\}/.test(buy) && /每张 \$\{yuan\(/.test(buy) && CATALOG.family3.name.startsWith("3 张盘") && CATALOG.family5.name.startsWith("5 张盘"));
-// 2026-11-20：字号、圆角只用 assets/sheji.css 里的几级（--fs-*、--r-*）。对不上时会列出是哪一条；
-// 换成最近的一级，确实要新的一级就加进 sheji.css，不在页面文件里写数字。
-// 例外：十二地支环（.cycle）是 SVG 画布单位；性格卡的大印字（.sum-seal）是装饰；body 定基准 16px；
-// 随屏宽变的标题用 clamp()；圆形写 50%；圆角套在一起时（付款弹窗、选择器）用 --r-*、--shell、--r-inner、--seg-* 算，不另写像素（最低 4px、减边线 1px 除外）。
+ok("年书写第二本价，家人包写几张盘、每张多少（免得读成买几份送人）", /第二本起 \$\{yuan\(sku\.second\)\}/.test(buy) && /每张 \$\{yuan\(/.test(buy) && CATALOG.family3.name.startsWith("3 张盘") && CATALOG.family5.name.startsWith("5 张盘"));
+const fontSizeOnScale = (sel, v) => /^var\(--fs-[a-z0-9]+\)$/.test(v) || /^clamp\(/.test(v) || /\.cycle\b|\.sum-seal\b/.test(sel) || (sel === "body" && v === "16px");
+const nestedRadiusFromTokens = (v) => /^(calc|max)\(/.test(v) && /var\(--(seg-|r-)/.test(v) && !/\b(?!4px)\d+px/.test(v.replace(/\b1px\b/g, ""));
+const radiusOnScale = (v) => nestedRadiusFromTokens(v) || v.split(/\s+/).every((p) => /^(0|50%|var\(--r-[a-z]+\)|var\(--r-inner\)|var\(--shell\))$/.test(p));
 const outOfScale = [];
-// 00-base.css 是打底（浏览器默认样式抹平），字号是百分比这类相对写法，不算
-const scaled = readdirSync(join(root, "src/styles")).filter((f) => f.endsWith(".css") && f !== "00-base.css").map((f) => readFileSync(join(root, "src/styles", f), "utf8")).join("\n");
-for (const m of scaled.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+const stylesExceptBaseReset = readdirSync(join(root, "src/styles")).filter((f) => f.endsWith(".css") && f !== "00-base.css").map((f) => readFileSync(join(root, "src/styles", f), "utf8")).join("\n");
+for (const m of stylesExceptBaseReset.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
   const sel = m[1].trim();
   for (const d of m[2].matchAll(/(?<![-\w])(font-size|border-radius):\s*([^;]+?)\s*(?:!important)?\s*(?:;|$)/g)) {
     const [, prop, v] = d;
-    const fine = prop === "font-size"
-      ? /^var\(--fs-[a-z0-9]+\)$/.test(v) || /^clamp\(/.test(v) || /\.cycle\b|\.sum-seal\b/.test(sel) || (sel === "body" && v === "16px")
-      : (/^(calc|max)\(/.test(v) && /var\(--(seg-|r-)/.test(v) && !/\b(?!4px)\d+px/.test(v.replace(/\b1px\b/g, ""))) || v.split(/\s+/).every((p) => /^(0|50%|var\(--r-[a-z]+\)|var\(--r-inner\)|var\(--shell\))$/.test(p));
+    const fine = prop === "font-size" ? fontSizeOnScale(sel, v) : radiusOnScale(v);
     if (!fine) outOfScale.push(`${sel.split("\n").pop()} { ${prop}: ${v} }`);
   }
 }
 if (outOfScale.length) console.log("  清单以外的值：\n  " + outOfScale.join("\n  "));
 ok("字号、圆角只用 sheji.css 里的几级", outOfScale.length === 0);
-// 2026-11-24：动效的时长和曲线只用 sheji.css 的 --dur-*、--ease-* 和 35-motion.js 算的 --spring-*（照 beUI）。
-// 一直转的（infinite，加载圈、骨架闪光）是进度，用 linear，不算；transition: none、0s 的延迟（visibility 跟着收）不算。
 const looseMotion = [];
-for (const m of scaled.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+for (const m of stylesExceptBaseReset.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
   for (const d of m[2].matchAll(/(?<![-\w])(transition|animation)(-duration|-delay|-timing-function)?:\s*([^;]+?)\s*(?:!important)?\s*(?:;|$)/g)) {
     const v = d[3];
     if (v === "none" || /\binfinite\b/.test(v)) continue;
@@ -111,14 +97,11 @@ for (const m of scaled.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]*)\{([^{
 }
 if (looseMotion.length) console.log("  写死的时长或曲线：\n  " + looseMotion.join("\n  "));
 ok("动效的时长和曲线只用 sheji.css 和弹簧变量", looseMotion.length === 0);
-// 35-motion.js 里是弹簧本身的参数（照 beUI），不算
-const uiNoSpring = readdirSync(join(root, "src/ui")).filter((f) => f.endsWith(".js") && f !== "35-motion.js").map((f) => readFileSync(join(root, "src/ui", f), "utf8")).join("\n");
-const animateCalls = uiNoSpring.replace(/\/\/[^\n]*/g, "").match(/\{ duration: \d+|easing: "(?!linear)[^"]*"/g) || [];
+const uiExceptSpringParams = readdirSync(join(root, "src/ui")).filter((f) => f.endsWith(".js") && f !== "35-motion.js").map((f) => readFileSync(join(root, "src/ui", f), "utf8")).join("\n");
+const animateCalls = uiExceptSpringParams.replace(/\/\/[^\n]*/g, "").match(/\{ duration: \d+|easing: "(?!linear)[^"]*"/g) || [];
 ok("脚本里的 animate() 也读 sheji.css 的时长和曲线", animateCalls.length === 0);
-// 2026-11-24：间距、层级、屏宽也只用定好的几级。间距是 sheji.css 的 --sp-*（负的外边距是几何、1px 是细线，照写）；
-// 层级跨块的用 01-layout.css 的 --z-*，一块里面叠放写 0、1、2；屏宽只有 420、599/600、1024 三档（媒体查询里用不了变量），脚本里用 00-setup.js 的 MQ
 const looseSpace = [], looseZ = [];
-for (const m of scaled.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+for (const m of stylesExceptBaseReset.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
   const sel = m[1].trim().split("\n").pop();
   for (const d of m[2].matchAll(/(?<![-\w])((?:padding|margin)(?:-[a-z-]+)?|gap|row-gap|column-gap):\s*([^;]+?)\s*(?:!important)?\s*(?:;|$)/g)) {
     if (/(?<![\w.-])(?!1px|0px)\d+px/.test(d[2])) looseSpace.push(`${sel} { ${d[1]}: ${d[2]} }`);
@@ -129,14 +112,12 @@ if (looseSpace.length) console.log("  写死的间距：\n  " + looseSpace.join(
 ok("间距只用 sheji.css 的 --sp-*", looseSpace.length === 0);
 if (looseZ.length) console.log("  层级：\n  " + looseZ.join("\n  "));
 ok("跨块的层级只用 --z-*", looseZ.length === 0);
-const widths = [...scaled.matchAll(/@media[^{]*?\((?:max|min)-width:\s*(\d+)px\)/g)].map((x) => x[1]);
+const widths = [...stylesExceptBaseReset.matchAll(/@media[^{]*?\((?:max|min)-width:\s*(\d+)px\)/g)].map((x) => x[1]);
 ok("屏宽只分三档：420、599/600、1024", widths.length > 0 && widths.every((w) => ["420", "599", "600", "1024"].includes(w)));
 ok("脚本里的屏宽也用这三档", !/matchMedia\("\((?:max|min)-width|useMedia\("\((?:max|min)-width/.test(ui));
-// 2026-11-21：Ant Design 换成了 src/ui/03-controls.js 里自己的组件。页面不再加载它，vendor/ 里也没有它的文件
 const pageSrc = readFileSync(join(root, "try.html"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/<!--[\s\S]*?-->/g, "").replace(/\/\/[^\n]*/g, "");
 ok("页面不再加载 Ant Design", !/antd/i.test(pageSrc) && !readdirSync(join(root, "vendor")).some((f) => /antd/.test(f)));
 ok("付款弹窗里不再拿 --card 当圆角（--card 是卡片底色）", !/--card:\s*(max|calc|\d)/.test(css) && !/border-radius:[^;]*var\(--card\)/.test(css));
-// 2026-11-24：省市区表不打包进页面，第一次选出生地才下载；地址带内容指纹，和 engine/regions.js 对得上
 {
   const { createHash } = await import("node:crypto");
   const { REGIONS } = await import("../engine/regions.js");

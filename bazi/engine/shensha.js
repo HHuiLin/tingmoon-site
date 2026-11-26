@@ -1,6 +1,3 @@
-// 神煞 + 干支之间的合、冲、刑、害、破。
-// 神煞流派很多，这里只收最常见的 14 个，查法都用通行口诀；干支关系只看命盘四柱之间，不含大运流年。
-
 import { GAN, ZHI, GAN_WUXING, ZHI_WUXING } from "./bazi-core.js";
 
 const KEYS = ["year", "month", "day", "hour"];
@@ -8,7 +5,6 @@ const POS = { year: "年", month: "月", day: "日", hour: "时" };
 const ganEl = (g) => GAN_WUXING[GAN.indexOf(g)];
 const zhiEl = (z) => ZHI_WUXING[ZHI.indexOf(z)];
 
-// 三合局：申子辰水、寅午戌火、巳酉丑金、亥卯未木。桃花、驿马、华盖、将星都按这个分组查
 const SANHE = [["申子辰", "水"], ["寅午戌", "火"], ["巳酉丑", "金"], ["亥卯未", "木"]];
 const groupOf = (z) => SANHE.find(([g]) => g.includes(z))[0];
 const BY_GROUP = {
@@ -17,32 +13,25 @@ const BY_GROUP = {
   华盖: { 申子辰: "辰", 寅午戌: "戌", 巳酉丑: "丑", 亥卯未: "未" },
   将星: { 申子辰: "子", 寅午戌: "午", 巳酉丑: "酉", 亥卯未: "卯" },
 };
-// 按日干（天乙、太极也看年干）查地支
 const BY_GAN = {
   天乙贵人: { 甲: "丑未", 戊: "丑未", 乙: "子申", 己: "子申", 丙: "亥酉", 丁: "亥酉", 壬: "卯巳", 癸: "卯巳", 庚: "寅午", 辛: "寅午" },
   太极贵人: { 甲: "子午", 乙: "子午", 丙: "卯酉", 丁: "卯酉", 戊: "辰戌丑未", 己: "辰戌丑未", 庚: "寅亥", 辛: "寅亥", 壬: "巳申", 癸: "巳申" },
   文昌贵人: { 甲: "巳", 乙: "午", 丙: "申", 丁: "酉", 戊: "申", 己: "酉", 庚: "亥", 辛: "子", 壬: "寅", 癸: "卯" },
   禄神: { 甲: "寅", 乙: "卯", 丙: "巳", 丁: "午", 戊: "巳", 己: "午", 庚: "申", 辛: "酉", 壬: "亥", 癸: "子" },
-  // 羊刃只取阳干（阴干的羊刃各派说法不一）
   羊刃: { 甲: "卯", 丙: "午", 戊: "午", 庚: "酉", 壬: "子" },
 };
-// 按月支查：天德可能是天干也可能是地支，月德都是天干
 const TIANDE = { 寅: "丁", 卯: "申", 辰: "壬", 巳: "辛", 午: "亥", 未: "甲", 申: "癸", 酉: "寅", 戌: "丙", 亥: "乙", 子: "巳", 丑: "庚" };
 const YUEDE = { 申子辰: "壬", 寅午戌: "丙", 巳酉丑: "庚", 亥卯未: "甲" };
-// 红鸾：按年支
 const HONGLUAN = { 子: "卯", 丑: "寅", 寅: "丑", 卯: "子", 辰: "亥", 巳: "戌", 午: "酉", 未: "申", 申: "未", 酉: "午", 戌: "巳", 亥: "辰" };
 const KUIGANG = ["庚辰", "庚戌", "壬辰", "戊戌"];
 
-// 显示顺序：吉神在前
 export const SHENSHA_ORDER = ["天乙贵人", "天德贵人", "月德贵人", "太极贵人", "文昌贵人", "禄神", "将星", "华盖", "驿马", "桃花", "红鸾", "羊刃", "魁罡", "空亡"];
 
-// 日柱所在旬里轮空的两个地支
 function kongwang(gan, zhi) {
   const start = (ZHI.indexOf(zhi) - GAN.indexOf(gan) + 12) % 12;
   return ZHI[(start + 10) % 12] + ZHI[(start + 11) % 12];
 }
 
-/** 每一柱上的神煞：{ year: [...], month: [...], day: [...], hour: [...] } */
 export function shensha(pillars) {
   const p = pillars;
   const out = Object.fromEntries(KEYS.map((k) => [k, new Set()]));
@@ -71,9 +60,6 @@ export function shensha(pillars) {
   return Object.fromEntries(KEYS.map((k) => [k, p[k] ? SHENSHA_ORDER.filter((n) => out[k].has(n)) : null]));
 }
 
-// ---------------------------------------------------------------------------
-// 干支关系
-// ---------------------------------------------------------------------------
 const GAN_HE = { 甲己: "土", 乙庚: "金", 丙辛: "水", 丁壬: "木", 戊癸: "火" };
 const GAN_CHONG = ["甲庚", "乙辛", "丙壬", "丁癸"];
 const ZHI_HE = { 子丑: "土", 寅亥: "木", 卯戌: "火", 辰酉: "金", 巳申: "水", 午未: "土" };
@@ -84,14 +70,9 @@ const XING = [["寅巳申", "无恩之刑"], ["丑戌未", "恃势之刑"], ["�
 const ZIXING = "辰午酉亥";
 const SANHUI = [["寅卯辰", "木"], ["巳午未", "火"], ["申酉戌", "金"], ["亥子丑", "水"]];
 
-// 返回口诀里的标准写法（如“午未”而不是“未午”），没有就返回空
 const pairIn = (list, a, b) => list.find((s) => s === a + b || s === b + a) || "";
 const pairKey = (obj, a, b) => pairIn(Object.keys(obj), a, b);
 
-/**
- * 两柱（各有 gan、zhi）之间的天干合冲、地支合冲刑害破。四柱互相看，和大运、流年看命盘，用的是同一份规则。
- * 每项：{ part: "干"|"支", kind, name, hua?, huaOk?, sub? }
- */
 function pairRelations(a, b, monthEl) {
   const out = [];
   let m;
@@ -108,10 +89,6 @@ function pairRelations(a, b, monthEl) {
   return out;
 }
 
-/**
- * 一堆地支凑成三合、半合（有中间那个字才算半合）、三会。must 不为空时，只要带这个字的组合（大运流年用：必须是它凑齐的）。
- * 每项：{ kind, name, el, members }，members 是参与的地支
- */
 function groupRelations(zhis, must) {
   const out = [];
   const wanted = (g) => !must || g.includes(must);
@@ -126,10 +103,6 @@ function groupRelations(zhis, must) {
   return out;
 }
 
-/**
- * 四柱之间的干支关系。每项：{ part: "干"|"支", kind, name, where, near, hua? }
- * kind：合 / 冲 / 刑 / 害 / 破 / 三合 / 半合 / 三会
- */
 export function ganzhiRelations(pillars) {
   const ks = KEYS.filter((k) => pillars[k]);
   const monthEl = zhiEl(pillars.month.zhi);
@@ -140,18 +113,11 @@ export function ganzhiRelations(pillars) {
     for (const r of pairRelations(pillars[ks[i]], pillars[ks[j]], monthEl)) out.push({ ...r, where, near: j - i === 1 });
   }
 
-  // 参与的几柱，按年月日时的顺序写
   const posOf = (set) => ks.filter((k) => set.includes(pillars[k].zhi)).map((k) => POS[k]).join("");
   for (const { members, ...r } of groupRelations(ks.map((k) => pillars[k].zhi))) out.push({ part: "支", ...r, where: posOf(members), near: true });
   return out;
 }
 
-/**
- * 一组干支（大运 / 流年 / 流月）和命盘四柱（以及可选的另一组，比如流年再看大运）之间的关系。
- * subject: "癸未"；others: [{ key: "year"|"month"|"day"|"hour"|"dayun"|"liunian", gan, zhi }]
- * 每项：{ part: "干"|"支"|"柱", kind, name, key, hua?, huaOk?, el? }
- * 柱：伏吟（和那一柱一模一样）、反吟（天克地冲）。三合、三会只算因为这一组才凑齐的，key 记 "all"。
- */
 export function luckRelations(subject, others, monthZhi) {
   const me = { gan: subject[0], zhi: subject[1] };
   const monthEl = zhiEl(monthZhi);
@@ -169,13 +135,6 @@ export function luckRelations(subject, others, monthZhi) {
   return out;
 }
 
-// ---------------------------------------------------------------------------
-// 全部神煞（45 个）：完整命盘的神煞一行按柱列全，每一种在 engine/terms.js 都有解释；
-// 付费的“你命盘里的神煞”（paid/plate-full.js）只写上面 SHENSHA_ORDER 里的 14 个常见的；别的只参与解读（性格、感情、合盘的判断）。
-// 流派很多，这里每个只取一种最通行的查法；元辰按“阳男阴女 / 阴男阳女”，需要性别，不传就跳过；
-// 勾绞各派对“前三位、后三位”的说法不一，这里取：阳男阴女勾在年支后三位、绞在前三位，阴男阳女反过来。
-// 没做：五行正印（查法各书不一）。
-// ---------------------------------------------------------------------------
 const zAt = (z, d) => ZHI[(ZHI.indexOf(z) + d + 120) % 12];
 const MAP_Z = (s) => Object.fromEntries(s.split(" ").map((x) => [x[0], x[1]]));
 const JINYU = MAP_Z("甲辰 乙巳 丙未 丁申 戊未 己申 庚戌 辛亥 壬丑 癸寅");
@@ -207,7 +166,6 @@ export const SHENSHA_ALL = ["天乙贵人", "天德贵人", "文昌贵人", "月
   "红鸾", "天喜", "三奇贵人", "福星贵人", "十灵日", "天赦日", "拱禄", "六秀日", "桃花", "华盖", "劫煞", "亡神", "魁罡", "金神", "羊刃", "灾煞", "孤辰", "寡宿", "红艳", "流霞", "元辰", "六厄",
   "空亡", "阴差阳错", "天罗地网", "勾绞", "十恶大败", "童子", "孤鸾"];
 
-/** 全部神煞，每一柱一组：{ year: [...], month: [...], day: [...], hour: [...] }。sex（男/女）只用于元辰、勾绞 */
 export function shenshaAll(pillars, sex) {
   const p = pillars, ks = KEYS.filter((k) => p[k]);
   const out = Object.fromEntries(KEYS.map((k) => [k, new Set()]));
@@ -231,13 +189,11 @@ export function shenshaAll(pillars, sex) {
   zOn("六厄", LIUE[yZ]);
   zOn("天喜", zAt(HONGLUAN[yZ], 6));
   zOn("天医", zAt(mZ, -1));
-  // 元辰、勾绞：看年干阴阳和性别
   if (sex === "男" || sex === "女") {
     const yang = GAN.indexOf(yG) % 2 === 0, same = (yang && sex === "男") || (!yang && sex === "女");
     zOn("元辰", zAt(yZ, same ? 7 : 5));
     zOn("勾绞", zAt(yZ, same ? 3 : -3) + zAt(yZ, same ? -3 : 3));
   }
-  // 天德合、月德合：天德、月德的合伴
   const td = TIANDE[mZ], yd = YUEDE[groupOf(mZ)];
   const heG = (g) => Object.keys(GAN_HE).map((s) => (s[0] === g ? s[1] : s[1] === g ? s[0] : null)).find(Boolean);
   const heZ = (z) => Object.keys(ZHI_HE).map((s) => (s[0] === z ? s[1] : s[1] === z ? s[0] : null)).find(Boolean);
@@ -246,27 +202,22 @@ export function shenshaAll(pillars, sex) {
     if (GAN.includes(td) ? q.gan === heG(td) : q.zhi === heZ(td)) mark(k, "天德合");
     if (q.gan === heG(yd)) mark(k, "月德合");
   });
-  // 德秀：该月的“德”“秀”两组天干在四柱天干里都出现才算
   const [de, xiu] = DEXIU[groupOf(mZ)], stems = ks.map((k) => p[k].gan);
   if ([...de].some((g) => stems.includes(g)) && [...xiu].some((g) => stems.includes(g))) ks.forEach((k) => { if (de.includes(p[k].gan) || xiu.includes(p[k].gan)) mark(k, "德秀贵人"); });
-  // 三奇：年月日或月日时三个天干正好按顺序是一组
   for (let i = 0; i + 2 < KEYS.length; i++) {
     const t = KEYS.slice(i, i + 3);
     if (t.every((k) => p[k]) && SANQI.includes(t.map((k) => p[k].gan).join(""))) t.forEach((k) => mark(k, "三奇贵人"));
   }
-  // 日柱类
   for (const [name, list] of Object.entries(DAY_SETS)) if (list.includes(dGz)) mark("day", name);
   const season = Object.keys(TIANSHE).find((g) => g.includes(mZ));
   if (season && TIANSHE[season] === dGz) mark("day", "天赦日");
   if (p.hour && GONGLU.some(([d, h]) => d === dGz && h === gzOf("hour"))) { mark("day", "拱禄"); mark("hour", "拱禄"); }
   ["day", "hour"].forEach((k) => { if (p[k] && JINSHEN_SET.includes(gzOf(k))) mark(k, "金神"); });
-  // 天罗（戌亥）、地网（辰巳）：四柱地支里两个字都有才算
   const zs = ks.map((k) => p[k].zhi);
   if (zs.includes("戌") && zs.includes("亥")) zOn("天罗地网", "戌亥");
   if (zs.includes("辰") && zs.includes("巳")) zOn("天罗地网", "辰巳");
-  // 童子：春秋生人日支或时支见寅子，冬夏生人见卯未辰（只看季节，不看纳音）
-  const spring = "寅卯辰申酉戌".includes(mZ);
-  ["day", "hour"].forEach((k) => { if (p[k] && (spring ? "寅子" : "卯未辰").includes(p[k].zhi)) mark(k, "童子"); });
+  const springOrAutumn = "寅卯辰申酉戌".includes(mZ);
+  ["day", "hour"].forEach((k) => { if (p[k] && (springOrAutumn ? "寅子" : "卯未辰").includes(p[k].zhi)) mark(k, "童子"); });
 
   return Object.fromEntries(KEYS.map((k) => [k, p[k] ? SHENSHA_ALL.filter((n) => out[k].has(n)) : null]));
 }

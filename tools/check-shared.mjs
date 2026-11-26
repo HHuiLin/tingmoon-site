@@ -1,8 +1,3 @@
-// 主站和八字站在同一个仓库里，有几样东西两边都要用，必须保持一致。这里逐样对一遍，不一致就说清楚怎么补：
-//   1. 账号组件：assets/zhanghao.{js,css}（源文件）和 bazi/vendor/ 里的那份
-//   2. 微信号：assets/lianxi.js 的 WEIXIN 和 bazi/wrangler.jsonc 的 SUPPORT_WECHAT
-//   3. 书房书单：assets/shufang.json 和 bazi/server/shelf-books.js
-//   4. 纸、墨、朱：只写在 assets/sheji.css，页面里不要再抄一套色值
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
@@ -24,16 +19,14 @@ if (!wx || wx !== wx2) bad.push(`微信号不一致：lianxi.js 是 ${wx}，bazi
 
 const shu = JSON.parse(read("assets/shufang.json")).shu;
 const want = Object.fromEntries(shu.map((b) => [b.id, b.ming]));
-// 书号表是生成的 ES 模块，这里按文本读，不用 import（根目录没有 type: module，import 会报警告）
 const BOOKS = Object.fromEntries([...read("bazi/server/shelf-books.js").matchAll(/"([a-z0-9-]+)":\s*"([^"]+)"/g)].map((m) => [m[1], m[2]]));
 const a = JSON.stringify(Object.entries(want).sort()), b = JSON.stringify(Object.entries(BOOKS).sort());
 if (a !== b) bad.push("书房书单和八字站服务器上的书号对不上：在 bazi/ 里跑 node tools/sync-shelf-books.mjs，再部署八字站");
 
-// 灯下那一行是浅色纸色的变体，不算“浅色、深色”那三份
-const sheji = read("assets/sheji.css").replace(/^\.dengxia \{[^}]*\}\n/m, "");
+const DENGXIA_RULE = /^\.dengxia \{[^}]*\}\n/m;
+const sheji = read("assets/sheji.css").replace(DENGXIA_RULE, "");
 const papers = [...sheji.matchAll(/--paper:\s*(#[0-9A-Fa-f]{6})/g)].map((m) => m[1]);
 const zhu = [...sheji.matchAll(/--zhu:\s*(#[0-9A-Fa-f]{6})/g)].map((m) => m[1]);
-// 两遍深色逐个变量比，不只比纸色和朱色：改了一遍漏了另一遍，跟随系统和手动选深色会是两种颜色
 const darkBlocks = [...sheji.matchAll(/color-scheme: dark;([^}]*)\}/g)].map((m) => m[1].replace(/\s+/g, " ").trim());
 if (papers.length !== 3 || zhu.length !== 3 || darkBlocks.length !== 2 || darkBlocks[0] !== darkBlocks[1]) {
   bad.push("assets/sheji.css 的深色要写两遍（跟随系统、手动选深色），并且每个变量都一样");

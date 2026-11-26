@@ -1,4 +1,3 @@
-  /* —— 一年二十四篇 · 手卷 —— */
   const C = { 天: "var(--tian)", 心: "var(--xin)", 身: "var(--shen)" };
   const JI = [["春", "#C9D6C1"], ["夏", "#E3D3B0"], ["秋", "#E2CFB8"], ["冬", "#CBD3DA"]];
   const juan = $("juan"), zhi = $("juan-zhi"), nei = $("juan-nei"), ka = $("jq-ka"), sheng = $("sheng");
@@ -32,12 +31,11 @@
       b.addEventListener("click", () => { fang(i, true); $("dangling-qu").scrollIntoView({ block: "start" }); });
       xia.append(b);
     }
-    // 手机上折扇旁边的前后节气（桌面隐藏）
-    const lian = yuan("div", "jq-lian");
+    const prevNextOnMobile = yuan("div", "jq-lian");
     const lj = (k, zuo) => { const b = yuan("button", null, zuo ? `‹ ${JQ[k][0]}` : `${JQ[k][0]} ›`); b.type = "button"; b.addEventListener("click", () => xuan(k)); return b; };
-    if (i > 0) lian.append(lj(i - 1, true));
-    if (i < 23) lian.append(lj(i + 1, false));
-    xia.append(lian); ka.append(xia);
+    if (i > 0) prevNextOnMobile.append(lj(i - 1, true));
+    if (i < 23) prevNextOnMobile.append(lj(i + 1, false));
+    xia.append(prevNextOnMobile); ka.append(xia);
     anniu.forEach((x, k) => { x.classList.toggle("xuan", k === i); x.setAttribute("aria-pressed", k === i); });
     shanXuan(i);
     if (!jing && ka.dataset.zai) ka.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.16, 1, .3, 1)" });

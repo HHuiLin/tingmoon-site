@@ -1,4 +1,3 @@
-  /* 三本书 */
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
   th, td { padding: 13px 14px; border-bottom: 1px solid var(--line-soft); text-align: left; vertical-align: top; }
   th { font: 400 12px/1.4 var(--sans); letter-spacing: .2em; color: var(--ink-mute); }
@@ -7,7 +6,6 @@
   .fenqi { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; font: 400 14.5px/1.9 var(--serif); color: var(--ink-soft); }
   .fenqi b { font-weight: 500; color: var(--ink); }
 
-  /* 收尾：一句提醒 */
   .liuyan { text-align: center; padding: 0 24px 112px; }
   .liuyan .tixing { margin: 0; font: 400 13px/2 var(--serif); letter-spacing: .14em; color: var(--ink-mute); }
   .btn {
@@ -42,7 +40,6 @@
     .jq-ka, .rili-hang, .rili-bi { margin-left: 0; max-width: none; text-align: left; }
   }
   @media (max-width: 720px) {
-    /* 手机上竖排太难读：册页改横排，界行改成横线 */
     .ce-ye { padding: 16px; }
     .ce-kuang { direction: ltr; padding: 6px 18px; }
     .ce-nei { writing-mode: horizontal-tb; height: auto; line-height: 2.2;

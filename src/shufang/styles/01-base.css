@@ -19,7 +19,6 @@
     src: local("Noto Serif SC Medium"), local("Source Han Serif SC Medium"), local("Noto Serif CJK SC Medium"), url("assets/song-500.33f0b3b9.woff2") format("woff2");
   }
   :root {
-    /* 书架上每本书的高度，所有尺寸都从它算出来。纸墨在 assets/sheji.css。 */
     --H: clamp(250px, min(40vh, 30vw), 420px);
     --D: calc(var(--H) * .64);
   }

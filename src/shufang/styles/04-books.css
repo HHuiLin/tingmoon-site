@@ -1,6 +1,3 @@
-  /* ——— 书架：一排书脊站在一道很淡的托面上，当前这本抽出来、转身亮出封面 ———
-     所有位置都从书的高度 --H 算，所以任何屏幕上构图一样。舞台里的位置（自上而下）：
-     分类标签 0 → 书架 56 → 书脚 96+H → 书名 136+H */
   .tai { position: relative; z-index: 1; height: calc(var(--H) + 256px); margin-top: 22px; overflow-x: clip; }
   .jx {
     position: absolute; left: 0; right: 0; top: 56px; height: calc(var(--H) + 80px); z-index: 1;
@@ -8,7 +5,6 @@
   }
   .stage { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
   .probe { position: absolute; left: 0; top: 0; width: 0; height: var(--H); visibility: hidden; pointer-events: none; }
-  /* 托面：不做木板、不围框，一层浅浅的纸色台面，前沿一根细线，底下一抹影子，两头淡进纸里 */
   .ban {
     position: absolute; left: 0; right: 0; top: calc(96px + var(--H) - 3px); z-index: 0; height: 22px; margin: 0 8px;
     border-bottom: 1px solid rgba(var(--ink-rgb), .34);
@@ -18,19 +14,15 @@
     mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
   }
 
-  /* 一本书是一个长方体：正面是书脊，右侧面是封面。整本向左转 90 度，封面就对着你 */
   .tape { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; will-change: transform; cursor: pointer; }
   .sp, .cv { position: absolute; top: calc(var(--H) / -2); height: var(--H); backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: var(--r-xs); }
   .sp { width: var(--ws); left: calc(var(--ws) / -2); transform: translateZ(calc(var(--D) / 2)); }
   .cv { width: var(--D); left: calc(var(--D) / -2); transform: rotateY(90deg) translateZ(calc(var(--ws) / 2)); box-shadow: 0 30px 60px -28px rgba(20, 16, 10, calc(var(--o, 0) * .55)); }
-  /* 光：书转过来时，书脊暗下去，封面亮起来，像光从侧面照过 */
   .sp::after, .cv::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #000; pointer-events: none; }
   .sp::after { opacity: calc(var(--o, 0) * .55); }
   .cv::after { opacity: calc((1 - var(--o, 0)) * .5); }
-  /* 新上架：上次来过之后放上来的书，书顶上方一个朱色小点 */
   .xd { position: absolute; left: 50%; top: -15px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--zhaojian); opacity: .85; }
 
-  /* 书脊：圆背，左边受光、右边背光（颜色、装帧沿用原来书架上的画法，字号跟着书高放大） */
   .jm {
     position: absolute; inset: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center;
     background-color: var(--se); color: var(--zi); border-radius: var(--r-xs);
@@ -49,7 +41,6 @@
     position: absolute; z-index: 1; bottom: 7%; writing-mode: vertical-rl; white-space: nowrap;
     font: 400 calc(min(10, var(--d0) * .36) * var(--k, 2) * 1px)/1 var(--serif); letter-spacing: .2em; opacity: .78;
   }
-  /* 精装：布纹，上下各两道烫线 */
   .zh-jing .jm {
     background-image:
       linear-gradient(var(--zi), var(--zi)), linear-gradient(var(--zi), var(--zi)), linear-gradient(var(--zi), var(--zi)), linear-gradient(var(--zi), var(--zi)),
@@ -58,9 +49,7 @@
     background-position: 0 5%, 0 6.3%, 0 93.7%, 0 95%, 0 0, 0 0;
     background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat, repeat;
   }
-  /* 平装：纸面，顶上一小块点缀色 */
   .zh-ping .jm::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 7%; background: var(--dian); opacity: .85; }
-  /* 线装：立着时看到的是书口——一层层纸边，两侧夹着封面的细边，中间插一张写了书名的书签 */
   .zh-xian .jm {
     background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--se) 58%, #F1EADB) 0 1px, color-mix(in srgb, var(--se) 66%, #E2D9C6) 1px 2px);
     box-shadow: inset 0 0 0 999px rgba(36, 34, 31, var(--an, 0)), inset 3px 0 0 var(--se), inset -3px 0 0 var(--se), 3px 0 5px -2px rgba(36, 34, 31, .3);
@@ -74,7 +63,6 @@
     font-weight: 400; font-size: calc(min(12.5, var(--d0) * .58) * var(--k, 2) * 1px); letter-spacing: .2em;
   }
 
-  /* —— 封面（字号跟着封面宽度走，书架上和详情里都是同一套画法）—— */
   .fm { position: absolute; inset: 0; overflow: hidden; background-color: var(--se); color: var(--zi); text-align: left; font-size: calc(var(--D) / 10);
     background-image: radial-gradient(ellipse at 38% 30%, rgba(255, 255, 255, .07), transparent 62%), radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(0, 0, 0, .1)); }
   .fm::before {
@@ -82,7 +70,6 @@
     background: linear-gradient(90deg, rgba(0, 0, 0, .2), transparent .35em, rgba(255, 255, 255, .09) .55em, rgba(0, 0, 0, .05) .8em, transparent 1.1em),
                 linear-gradient(160deg, rgba(255, 255, 255, .12), transparent 42%, rgba(0, 0, 0, .1));
   }
-  /* 线装：书口在左、订线在右，左上贴一条题签 */
   .zh-xian .fm { background-image: radial-gradient(rgba(255, 255, 255, .07) .04em, transparent .05em); background-size: .28em .28em; }
   .zh-xian .fm::before { background: linear-gradient(270deg, rgba(0, 0, 0, .16), transparent 1.4em), linear-gradient(160deg, rgba(255, 255, 255, .1), transparent 45%, rgba(0, 0, 0, .1)); }
   .zh-xian .fm::after {
@@ -99,7 +86,6 @@
       linear-gradient(var(--x), var(--x)) .38em 88.5% / .8em .05em no-repeat,
       linear-gradient(var(--x), var(--x)) .38em 0 / .05em 100% no-repeat;
   }
-  /* 题签：不再贴米白底块，而是在封面本色上压出一道竖框——底色比封面略深一点点，字用封面字色，细双线描边，像压印上去的 */
   .tiqian {
     position: absolute; left: .95em; top: .95em; z-index: 1; width: 1.85em; height: 60%;
     display: flex; align-items: flex-start; justify-content: center; padding-top: .55em;
@@ -109,7 +95,6 @@
                 inset 0 .08em .2em rgba(0, 0, 0, .12);
     text-shadow: 0 1px 0 rgba(255, 255, 255, .14);
   }
-  /* 精装：布面纹理，双线框，烫铜色书名 */
   .zh-jing .fm {
     background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, .045) 0 1px, transparent 1px 3px),
                       repeating-linear-gradient(-45deg, rgba(0, 0, 0, .06) 0 1px, transparent 1px 3px);
@@ -122,13 +107,10 @@
   }
   .zh-jing .bt::after { content: ""; display: block; width: 1.4em; height: 1px; margin: .7em auto 0; background: currentColor; opacity: .6; }
   .zh-jing .zz { position: absolute; left: 1.2em; right: .75em; bottom: 1.9em; text-align: center; font: 400 .6em/1 var(--serif); letter-spacing: .3em; text-indent: .3em; opacity: .85; }
-  /* 平装：纸面，大字书名，一块点缀色 */
   .zh-ping .fm { background-image: radial-gradient(rgba(var(--tex-rgb), .05) .04em, transparent .05em); background-size: .24em .24em; }
   .zh-ping .bt { position: absolute; left: 1.8em; right: 1.3em; top: 1.5em; font: 500 1.05em/1.45 var(--serif); letter-spacing: .14em; text-wrap: balance; }
   .zh-ping .bt::after { content: ""; display: block; width: 1.6em; height: 1px; margin-top: .75em; background: currentColor; opacity: .35; }
-  /* 细框：沿封面内缘一圈极淡的线，左边让开订口 */
   .zh-ping .fm::after { content: ""; position: absolute; inset: .8em .8em .8em 1.35em; border: 1px solid rgba(var(--tex-rgb), .16); pointer-events: none; }
   .zh-ping .zz { position: absolute; left: 1.8em; bottom: 1.55em; font: 400 .58em/1 var(--sans); letter-spacing: .2em; opacity: .7; }
-  /* 色带暂时不要（2026-11-05 阿霖说不好看）：先不画，页面里的 .kuai 元素留着，以后换新设计时再用 */
   .kuai { display: none; }
 

@@ -1,4 +1,3 @@
-/* 填写信息的表单：标题和小开关同一行；没有命盘时整页只有这一块，居中 */
 .fl-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-12); margin-bottom: var(--sp-8); }
 .fl { font-weight: 600; color: var(--ink); }
 .fl small { display: block; font-weight: 400; font-size: var(--fs-sm); color: var(--ink-3); line-height: 1.4; }
@@ -6,7 +5,6 @@
 .fl-row .cf-chip { min-width: 3.2rem; }
 .layout.intro { max-width: 28rem; margin: 0 auto; display: block; padding-top: var(--sp-8); animation: intro-in var(--dur-drawer) var(--ease-out) both; }
 .layout.intro main { display: none; }
-/* 还没有命盘时，页面底部铺一幅山水（和命盘封面是同一幅画，只当遮罩，墨色跟着日夜变）；表单盖在它上面 */
 .intro-ss { position: fixed; left: 0; right: 0; bottom: -6vh; height: min(58vh, 520px); z-index: 0; opacity: .5; pointer-events: none; animation: intro-ss-in calc(var(--dur-scene) * 2) var(--ease-out) var(--dur-fast) both; }
 .intro-ss .shanshui { height: 100%; }
 .wrap { position: relative; z-index: 1; }
@@ -24,7 +22,6 @@
 @keyframes skel-sh { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @keyframes skel-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .skel-b, .layout.intro, .skel { animation: none; } }
-/* 生辰解析卡片：圆里是这个位置的字（按五行上色），下面一块浅底写十神的意思，再是正文 */
 .pc-list { display: grid; gap: var(--sp-12); margin-top: var(--sp-16); }
 .pc { padding: var(--sp-16); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); }
 .pc-head { display: flex; align-items: center; gap: var(--sp-12); }
@@ -52,7 +49,6 @@
 .pm-wt { margin-top: var(--sp-8); font-size: var(--fs-md); }
 .pm-week.locked .pm-blur { filter: blur(5px); user-select: none; color: var(--ink-2); margin-top: var(--sp-4); }
 .pm-lock { font-family: var(--sans); font-weight: 400; font-size: var(--fs-xs); color: var(--copper); border: 1px solid color-mix(in srgb, var(--copper) 40%, var(--line)); border-radius: var(--r-full); padding: 1px var(--sp-8); }
-/* 发给朋友：卡片右上角一个小字按钮，不占正文的高度 */
 .share-mark { position: absolute; top: 10px; right: 10px; z-index: 1; font: inherit; font-size: var(--fs-sm); color: var(--copper); background: var(--surface); background: color-mix(in srgb, var(--surface) 80%, transparent);
   border: 1px solid color-mix(in srgb, var(--copper) 35%, var(--line)); border-radius: var(--r-full); padding: var(--sp-4) var(--sp-12); cursor: pointer; }
 .share-mark:hover { background: var(--copper-soft); }
@@ -63,7 +59,6 @@
 .share-pick { margin: var(--sp-4) 0 var(--sp-12); }
 .share-img { display: flex; justify-content: center; }
 .share-img img { width: 100%; max-width: 320px; aspect-ratio: 3 / 4; border-radius: var(--r-sm); border: 1px solid var(--line); -webkit-touch-callout: default; }
-/* 分享图生成之前：和骨架屏同一种等待条（09-feedback-skeleton.css 的 .wait），只是换成图的大小 */
 .wait.share-wait { width: 100%; max-width: 320px; height: auto; margin: 0 auto; aspect-ratio: 3 / 4; border-radius: var(--r-md); }
 .share-go { margin: var(--sp-16) auto 0; max-width: 320px; display: grid; gap: var(--sp-8); }
 .share-tip { margin-top: var(--sp-12); text-align: center; color: var(--copper); font-weight: 600; }
@@ -78,7 +73,6 @@
 .cf { display: grid; gap: var(--sp-20); margin-top: var(--sp-16); }
 .cf-block h3 { margin-bottom: var(--sp-2); }
 .cf-list { margin: var(--sp-8) 0 0; display: grid; gap: var(--sp-12); }
-/* 热线：和页脚那一句同样的字号和颜色 */
 .cf-help { margin-top: var(--sp-20); font-size: var(--fs-sm); color: var(--ink-3); line-height: 1.8; }
 .cf-help a { color: var(--copper); font-weight: 600; }
 .cf-list > div { display: grid; grid-template-columns: 1.6em minmax(0, 1fr); gap: var(--sp-12); }
@@ -88,11 +82,9 @@
 .lock { margin-top: var(--sp-16); padding: var(--sp-20); border-radius: var(--r-md); border: 1px dashed var(--line); border: 1px dashed color-mix(in srgb, var(--copper) 45%, var(--line)); background: color-mix(in srgb, var(--copper-soft) 45%, var(--surface)); }
 .lock h3 { font-size: var(--fs-read); margin-bottom: var(--sp-8); }
 .lock ul { margin: 0 0 var(--sp-12); padding-left: 1.2em; color: var(--ink-2); line-height: 1.9; }
-/* 山水：图只当遮罩，墨色用现有的中墨，底色就是页面自己的；不接鼠标 */
 .shanshui { width: 100%; background: var(--ink-2); pointer-events: none; }
 .lock { position: relative; overflow: hidden; padding-bottom: calc(var(--sp-96) + var(--sp-48)); }
 .lock-ss { position: absolute; left: 0; right: 0; bottom: 0; height: 140px; opacity: .75; }
-/* 本机出图页 /#haibao */
 .haibao { max-width: 72rem; margin: 0 auto; padding: var(--sp-32) var(--sp-16) var(--sp-64); }
 .haibao-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--sp-24); }
 .haibao figure { margin: 0; }

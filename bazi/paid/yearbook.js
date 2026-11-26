@@ -1,6 +1,3 @@
-// 模块 sample：年书的样章，免费，跟着当下这个节气月走。
-// 这个月的组合没有文字或没审定时返回 null，页面仍显示原来的这个月。少年没有年书，也返回 null。
-// 成年（18–59 岁）读成年版，60 岁及以上读长者版：素材 id 前面多一个 elder.，标题和版式一样。
 import { liuyueOf } from "../engine/luck.js";
 import { liunianYearOf } from "../engine/bazi.js";
 import { usToBeijing } from "../engine/bazi-core.js";
@@ -15,11 +12,9 @@ const DAY_US = 86400e6;
 const BOOK_YEAR = 2027;
 const md = (m) => `${m.month} 月 ${m.day} 日`;
 const dayBefore = (us) => usToBeijing(us - DAY_US);
-// 能读年书的年龄段写在 CATALOG.yearBook.ages，页面也读这一份
 const reads = (chart) => CATALOG.yearBook.ages.includes(ageBand(chart.birthYear, chart.currentYear));
 const prefixOf = (chart) => bookPrefix({ age: chart.currentYear - chart.birthYear });
 
-// 一个月的版式：样章和整本共用。pre 是 "" 或 "elder."
 function monthPage(rep, m, nextStartUs, opts, pre) {
   const day = rep.table.find((t) => t.key === "day");
   const [gan, zhi] = gzGods(day.gan, m.gz);
@@ -29,7 +24,6 @@ function monthPage(rep, m, nextStartUs, opts, pre) {
     const e = contentEntry(`${pre}${base}.${key}`, opts);
     return e && { key, title, body: e.body };
   });
-  // 节气：这个月的“节”和“气”的日期，加一句当季起居。成年版和长者版共用一条，按月支取
   const jq = contentEntry(`yb.jq.${m.gz[1]}`, opts);
   if (!one || !jq || blocks.some((b) => !b)) return null;
   return { gz: m.gz, range: `${md(m)} – ${md(dayBefore(nextStartUs))}`, one: one.body, blocks,
@@ -37,8 +31,8 @@ function monthPage(rep, m, nextStartUs, opts, pre) {
 }
 
 const han = (s) => (String(s || "").match(/[一-鿿]/g) || []).length;
+const withoutYearGodLine = (text) => text.split(/(?<=。)/).filter((s) => !/^丁(对你是|和你相同)/.test(s.trim())).join("");
 
-// 整本（价目在 engine/catalog.js）。全部文字都审定过才返回内容（ready 为真），少年没有这一本。
 export function yearbookFull(rep, sex, chart, { preview = false } = {}) {
   if (!reads(chart)) return { ready: false };
   const opts = { preview };
@@ -49,7 +43,6 @@ export function yearbookFull(rep, sex, chart, { preview = false } = {}) {
   const startOf = (i) => (months[i] || after).startUs;
   const pages = months.map((m, i) => monthPage(rep, m, startOf(i + 1), opts, pre));
   if (pages.some((p) => !p)) return { ready: false };
-  // 关键节点不另成一章：放进它开始的那个月，读到那个月就知道这个月和别的月哪里不同。跨两个月的标出起止日期
   let nodeMissing = false;
   for (const n of bookNodes(rep)) {
     const a = months.findIndex((m) => m.gz === n.months[0]);
@@ -59,9 +52,8 @@ export function yearbookFull(rep, sex, chart, { preview = false } = {}) {
     pages[a].node = { text: body, range: a === b ? null : `${md(months[a])} – ${md(dayBefore(startOf(b + 1)))}` };
   }
   const day = rep.table.find((t) => t.key === "day");
-  // 流年的十神放在“这一年”的标题旁（点开看解释），正文里报十神的那一句不再读
   const gods = [...new Set(gzGods(day.gan, "丁未"))];
-  const overview = 全年总论.map(text).map((x, i) => (i ? x : x.split(/(?<=。)/).filter((s) => !/^丁(对你是|和你相同)/.test(s.trim())).join("")));
+  const overview = 全年总论.map(text).map((x, i) => (i ? x : withoutYearGodLine(x)));
   const step = 这一年在这步大运里.map(text);
   if (nodeMissing || overview.some((x) => !x) || step.some((x) => !x)) return { ready: false };
   const lines = [...overview, ...pages.slice(0, 3).map((m) => m.one)].map(firstSay).filter(Boolean);
@@ -74,7 +66,6 @@ export function yearbookSize(full) {
   for (const m of full.months) { bits.push(m.node?.text, m.one, m.jq?.text); for (const b of m.blocks) bits.push(b.body); }
   return { yearBook: bits.reduce((n, x) => n + han(x), 0) };
 }
-// 没买时的遮挡照买了以后的页面排：第一章露一句试读，其余各章只列章名。章名是固定的几章，不按命盘写，不含付费正文
 const YB_MONTHS = liuyueOf(BOOK_YEAR);
 const YB_TITLES = ["这一年", `${YB_MONTHS[0].gz}月到${YB_MONTHS[YB_MONTHS.length - 1].gz}月`];
 export const yearbookPeek = (full) => ({ lines: full?.lines || [], titles: full?.ready ? YB_TITLES : [] });

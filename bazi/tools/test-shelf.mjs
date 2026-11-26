@@ -1,6 +1,3 @@
-// 测书房的读后感和讨论区：先读后写、机器把关、同感、举报折叠、回复一层、删除、封人、后台。用 Miniflare 的内存 D1。
-// 用法：node tools/test-shelf.mjs
-
 import { ok, done, testDb, root, codes, clearCodes } from "./test-kit.mjs";
 import { onRequest as account } from "../functions/api/account/[action].js";
 import { onRequest as shelf } from "../functions/api/shelf/[action].js";
@@ -32,8 +29,7 @@ const get = async (book, cookie, extra = "") => {
 };
 const ADMIN = { authorization: "Bearer test-admin" };
 
-// 机器把关（纯规则）
-ok("太短被退回", screen("note", "好", env).verdict === "reject");
+ok("机器把关：太短被退回", screen("note", "好", env).verdict === "reject");
 ok("太长被退回", screen("note", "字".repeat(141), env).verdict === "reject");
 ok("刷屏被退回", screen("note", "哈哈哈哈哈哈哈哈哈", env).verdict === "reject");
 ok("留联系方式进待看", screen("note", "写得真好，加我微信聊聊", env).verdict === "hold");
@@ -45,12 +41,10 @@ ok("正常的一句直接过", screen("note", "读到后半本才明白，前面
 ok("昵称带联系方式被退回", screen("nick", "加我微信", env).verdict === "reject");
 ok("全角空格、零宽字符被清掉", screen("note", "读​完　之后想了很久", env).text === "读完 之后想了很久");
 
-// 读不用登录
 const empty = await get("fusheng");
 ok("不登录也能读，现在是空的", empty.status === 200 && empty.json.notes.length === 0 && empty.json.me === null);
 ok("书号乱写被拒", (await get("../x")).status === 400);
 
-// 写要登录、要先读过
 const a = await signup("a@example.test"), b = await signup("b@example.test"), c = await signup("c@example.test"), d = await signup("d@example.test"), owner = await signup("owner@example.test");
 ok("没登录不能写", (await post("note", { book: "fusheng", body: "读后感写在这里" })).status === 401);
 ok("没点“我读过”不能写读后感", (await post("note", { book: "fusheng", body: "读后感写在这里" }, a)).status === 403);
@@ -62,7 +56,6 @@ ok("同一本只能写一条", (await post("note", { book: "fusheng", body: "我
 ok("别人抄一样的被拒", (await post("read", { book: "fusheng" }, b), (await post("note", { book: "fusheng", body: "前半本越是琐碎的甜，后半本越让人心疼。" }, b)).status === 409));
 ok("取消“我读过”要先删读后感", (await post("read", { book: "fusheng", on: false }, a)).status === 409);
 
-// 待看：只有自己看得见
 const nb = await post("note", { book: "fusheng", body: "写得好，欢迎加我微信一起聊" }, b);
 ok("留联系方式的进待看", nb.status === 200 && nb.json.review === true);
 ok("别人看不到待看的", (await get("fusheng", c)).json.notes.every((n) => n.id !== nb.json.id));
@@ -70,10 +63,16 @@ const mineB = (await get("fusheng", b)).json.notes.find((n) => n.id === nb.json.
 ok("自己看得到“审核中”", mineB?.review === true && mineB.mine === true);
 ok("后台能看到待看", (await post("admin-queue", {}, null, env, ADMIN)).json.items.some((i) => i.id === nb.json.id));
 ok("后台口令不对不能看", (await post("admin-queue", {}, null, env, { authorization: "Bearer nope" })).status === 403);
+{
+  const split = { ...env, SHELF_ADMIN_TOKEN: "shelf-only" };
+  const grant = await account({ request: new Request(`${BASE}/api/account/grant`, { method: "POST", body: JSON.stringify({ orderId: "TM0000" }), headers: { "content-type": "application/json", authorization: "Bearer shelf-only" } }), env: split, params: { action: "grant" } });
+  ok("设了书房口令后，书房口令能进书房后台", (await post("admin-queue", {}, null, split, { authorization: "Bearer shelf-only" })).status === 200);
+  ok("设了书房口令后，开通口令进不了书房后台", (await post("admin-queue", {}, null, split, ADMIN)).status === 403);
+  ok("书房口令开不了订单", grant.status === 403);
+}
 ok("后台通过", (await post("admin-set", { target: "n:" + nb.json.id, status: "ok" }, null, env, ADMIN)).status === 200);
 ok("通过后别人看得到", (await get("fusheng", c)).json.notes.some((n) => n.id === nb.json.id));
 
-// 同感
 await post("read", { book: "fusheng" }, c);
 const like = await post("like", { target: "n:" + n1.json.id }, b);
 ok("点同感 +1", like.json.liked === true && like.json.likes === 1);
@@ -84,7 +83,6 @@ const ranked = (await get("fusheng", d)).json.notes;
 ok("同感多的排前面", ranked[0].id === n1.json.id && ranked[0].likes === 2);
 ok("liked 只对自己标亮", (await get("fusheng", b)).json.notes.find((n) => n.id === n1.json.id).liked === true && ranked[0].liked === false);
 
-// 举报：3 个不同的人折叠
 ok("不能举报自己", (await post("report", { target: "n:" + n1.json.id }, a)).status === 400);
 await post("report", { target: "n:" + n1.json.id }, b); await post("report", { target: "n:" + n1.json.id }, b);
 ok("同一个人举报两次只算一次", (await get("fusheng", d)).json.notes.some((n) => n.id === n1.json.id));
@@ -93,9 +91,8 @@ const fold = await post("report", { target: "n:" + n1.json.id }, d);
 ok("满 3 个不同的人，自动折叠", fold.json.hidden === true && !(await get("fusheng", d)).json.notes.some((n) => n.id === n1.json.id));
 ok("后台再通过能恢复，且清掉举报", (await post("admin-set", { target: "n:" + n1.json.id, status: "ok" }, null, env, ADMIN)).status === 200 && (await get("fusheng", d)).json.notes.some((n) => n.id === n1.json.id));
 
-// 讨论：不用读过也能聊；回复只一层
 const c1 = await post("comment", { book: "fusheng", body: "布衣菜饭，可乐终身，这句我现在才算懂一半。" }, d);
-ok("发讨论", c1.status === 200);
+ok("发讨论不用先读过", c1.status === 200);
 const r1 = await post("comment", { book: "fusheng", body: "我也是，懂的那一半是搬家那年。", parent: c1.json.id }, owner);
 ok("回复", r1.status === 200);
 ok("回复的回复被拒（只一层）", (await post("comment", { book: "fusheng", body: "再回一层试试看", parent: r1.json.id }, a)).status === 404);
@@ -110,7 +107,6 @@ ok("最新：新的在前", (await get("fusheng", a, "&sort=new")).json.comments
 ok("讨论里留联系方式进待看", (await post("comment", { book: "fusheng", body: "加我微信吧，我发你资料" }, a)).json.review === true);
 ok("连发一样的被拒", (await post("comment", { book: "fusheng", body: "有人读到坎坷记愁那卷吗？读不下去。" }, b)).status === 409);
 
-// 消息：回复、同感、通过审核、被折叠
 const nget = async (path, cookie) => { const r = await shelf({ request: new Request(`${BASE}/api/shelf/${path}`, { headers: cookie ? { cookie } : {} }), env, params: { action: path } }); return { status: r.status, json: await r.json() }; };
 ok("没登录时消息数是 0", (await nget("notice-count")).json.unread === 0);
 ok("没登录不能看消息列表", (await nget("notices")).status === 401);
@@ -128,25 +124,22 @@ const oneId = nd.items.find((i) => i.kind === "reply").id;
 ok("点开一条，标成已看", (await post("notice-read", { id: oneId }, d)).json.unread === nd.unread - 1);
 ok("别人的消息我标不了", (await post("notice-read", { id: oneId }, a)).json.unread === na.unread);
 ok("全部已读", (await post("notice-read", { all: true }, d)).json.unread === 0 && (await nget("notice-count", d)).json.unread === 0);
-await post("like", { target: "c:" + c1.json.id }, a); // 取消再点：数字涨了才重新标成没看过
+await post("like", { target: "c:" + c1.json.id }, a);
 ok("取消同感，同感消息跟着撤掉", !(await nget("notices", d)).json.items.some((i) => i.kind === "like"));
 await post("like", { target: "c:" + c1.json.id }, a);
-ok("再点同感，又有新消息", (await nget("notice-count", d)).json.unread === 1);
+ok("取消后再点同感，数字涨了才重新标成没看过", (await nget("notice-count", d)).json.unread === 1);
 ok("机器拿不准的回复先不通知", await (async () => { const before = (await nget("notice-count", d)).json.unread; await post("comment", { book: "fusheng", body: "加我微信聊聊，我发你好书", parent: c1.json.id }, a); return (await nget("notice-count", d)).json.unread === before; })());
 ok("书号不在书单里被拒", (await post("read", { book: "no-such-book" }, a)).status === 400);
 
-// 删除
 ok("不能删别人的", (await post("comment-del", { id: c1.json.id }, a)).status === 404);
 ok("删顶层，回复一起删", (await post("comment-del", { id: c1.json.id }, d)).status === 200 && !(await get("fusheng", a)).json.comments.some((x) => x.id === c1.json.id));
 ok("删自己的读后感", (await post("note-del", { id: n1.json.id }, a)).status === 200 && !(await get("fusheng", d)).json.notes.some((n) => n.id === n1.json.id));
 ok("删掉之后能重写", (await post("note", { book: "fusheng", body: "重新写一条自己的话好了。" }, a)).status === 200);
 
-// 昵称
 ok("改昵称", (await post("nick", { nick: "晚风集" }, a)).json.nick === "晚风集");
 ok("昵称里放联系方式被拒", (await post("nick", { nick: "加我微信" }, a)).status === 400);
 ok("新昵称出现在读后感上", (await get("fusheng", d)).json.notes.some((n) => n.nick === "晚风集"));
 
-// 封人
 const uidD = (await DB.prepare("SELECT id FROM users WHERE email = ?").bind("d@example.test").first()).id;
 await post("read", { book: "taoan" }, d);
 const dc = await post("comment", { book: "fusheng", body: "这条是被封之前发的话。" }, d);
@@ -156,13 +149,11 @@ ok("被封的不能再发言", (await post("comment", { book: "fusheng", body: "
 ok("被封的人，之前发的也藏起来", !(await get("fusheng", a)).json.comments.some((x) => x.id === dc.json.id));
 ok("不封的人不受影响", (await post("comment", { book: "fusheng", body: "我还能正常说话，对吧。" }, a)).status === 200);
 
-// 防刷：读后感每天最多 5 条
 const lim = await signup("limit@example.test");
 let last;
 for (const [i, bk] of Object.keys(BOOKS).slice(0, 7).entries()) { await post("read", { book: bk }, lim); last = await post("note", { book: bk, body: `这是第${i}本书的读后感，一句话。` }, lim); }
 ok("读后感每天最多 5 条", last.status === 429);
 
-// 后台删除顶层讨论时，底下的回复一并删掉
 {
   const top = await post("comment", { book: "taoan", body: "这一篇写雪夜看湖，读着很安静。" }, a);
   const sub = await post("comment", { book: "taoan", body: "我也很喜欢这一段。", parent: top.json.id }, b);
@@ -170,7 +161,6 @@ ok("读后感每天最多 5 条", last.status === 429);
     && !(await DB.prepare("SELECT 1 FROM shelf_comments WHERE id = ?").bind(sub.json.id).first()));
 }
 
-// 没开放账号时不能写
 ok("账号没开放时写不了", (await post("comment", { book: "fusheng", body: "没开放的时候试试看" }, a, { DB })).status === 403);
 
 await done(mf);

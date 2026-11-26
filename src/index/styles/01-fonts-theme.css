@@ -4,7 +4,6 @@
     src: url("assets/mashanzheng-sub.6dcb510e.woff2") format("woff2");
     unicode-range: U+4E34, U+542C, U+6162, U+6708;
   }
-  /* 宋体：本机有思源宋体就直接用，没有再下载只含本页用字的小字体（tools/make-fonts.py 生成） */
   /* 宋体 400：开始（由 tools/split-fonts.py 生成，不要手改） */
   @font-face {
     font-family: "临听月宋"; font-weight: 400; font-display: swap;
@@ -20,7 +19,6 @@
     font-family: "临听月宋"; font-weight: 500 600; font-display: swap;
     src: local("Noto Serif SC Medium"), local("Source Han Serif SC Medium"), local("Noto Serif CJK SC Medium"), url("assets/song-500.33f0b3b9.woff2") format("woff2");
   }
-  /* 纸、墨、朱和明暗切换在 assets/sheji.css，打包时拼在这段前面。下面只留这一页自己的夜色。 */
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme]).dengxia body::after { display: none; }
     :root:not([data-theme]) body::before { opacity: .35; }
@@ -44,7 +42,6 @@
     font: 16px/1.8 var(--sans);
     -webkit-font-smoothing: antialiased;
     overflow-x: clip;
-    /* 中文排版细节（赫蹏 / Han.css 的讲究）：行首标点挤压、中西文之间自动留空、按词断行、句末标点可以悬挂 */
     text-spacing-trim: trim-start;
     text-autospace: normal;
     word-break: auto-phrase;

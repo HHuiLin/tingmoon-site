@@ -1,6 +1,3 @@
-// 测账号：注册、登录、锁定、重设密码、改密码、改邮箱，以及旧的次数、积分、邀请接口已经删掉。用 Miniflare 的内存 D1，不碰本地数据。
-// 用法：node tools/test-account.mjs（在 tools/ 能找到 miniflare 的地方跑）
-
 import { ok, log, done, testDb, codes, clearCodes, notices, CHART } from "./test-kit.mjs";
 import { onRequest } from "../functions/api/account/[action].js";
 import { ORDER_RE, randomOrderId } from "../paid/order-id.js";
@@ -23,14 +20,12 @@ const read = async (module, extra, cookie, e = env) => {
 
 const email = "someone@example.test", pass = "test-pass-1234";
 
-// 没开放时：和现在的线上一样
 const closed = await hit("me", undefined, null, { DB });
 ok("没开开关时 me 返回 open: false", closed.json.open === false);
 ok("没开开关时不能注册", (await hit("send-code", { email, purpose: "register" }, null, { DB })).status === 403);
 ok("没开开关时完整版要按项目开通", (await read("themes", {}, null, { DB })).json.need === "sku");
 ok("没开开关时没有选难事这项", (await read("scene", { scene: "x" }, null, { DB })).status === 404);
 
-// 注册
 ok("没有选难事这项内容", (await read("scene", { scene: "x" })).status === 404);
 await hit("send-code", { email, purpose: "register" });
 ok("发出了验证码", codes.length === 1);
@@ -46,11 +41,9 @@ const me = await hit("me", undefined, c);
 ok("me 认出这个人，只回邮箱", me.json.user?.email === email && Object.keys(me.json.user).join() === "email" && !("packs" in me.json) && !("costs" in me.json));
 ok("注册过的邮箱再发验证码不发信，回复一样", (await DB.prepare("DELETE FROM email_codes").run(), clearCodes(), await hit("send-code", { email, purpose: "register" })).status === 200 && codes.length === 0);
 
-// 旧的次数、积分、会员、邀请换次数都删了：接口没有了，看完整版只认按项目开通
-ok("看完整版不看登录，没开通回 need: sku", (await read("themes", {}, c)).json.need === "sku" && (await read("themes", { spend: true }, c)).json.need === "sku");
+ok("旧的次数、积分、会员已删：看完整版不看登录，没开通回 need: sku", (await read("themes", {}, c)).json.need === "sku" && (await read("themes", { spend: true }, c)).json.need === "sku");
 for (const action of ["order", "order-paid", "order-cancel", "invite-redeem", "dev-pay"]) ok(`旧接口 ${action} 已删除`, (await hit(action, {}, c)).status === 404);
 
-// 退出、登录、锁定、重设密码
 ok("退出成功", (await hit("logout", {}, c)).status === 200);
 ok("退出后旧令牌失效", (await hit("me", undefined, c)).json.user === null);
 for (let i = 0; i < 4; i++) ok(`第 ${i + 1} 次密码错不能登录`, (await hit("login", { email, password: "wrong-password" })).status === 401);
@@ -67,19 +60,16 @@ ok("重设后其他设备退出", (await hit("me", undefined, c2)).json.user ===
 ok("新密码能登录", (await hit("login", { email, password: "new-pass-5678" })).status === 200);
 
 const adminHit = (action, body, token = "test-admin") => hit(action, body, null, env, { authorization: `Bearer ${token}` });
-// 订单号会不会重复：直接抽 5000 个号来查，不用写进库。下单、查单在 test-sku-pay.mjs
 const drawn = new Set(Array.from({ length: 5000 }, () => randomOrderId()));
 ok("连抽 5000 个订单号不重复，格式都对", drawn.size === 5000 && [...drawn].every((id) => ORDER_RE.test(id)));
 ok("开通页要口令", (await adminHit("admin-orders", {}, "nope")).status === 403);
 ok("没有的订单号查不到", (await adminHit("admin-order", { orderId: "TM000000000" })).json.order === null);
 ok("开通页只列不登录付款的订单", Array.isArray((await adminHit("admin-orders", {})).json.orders));
 
-// 发信没配好：开关开着也当没开，免得所有人都收不到验证码、网站锁死
-ok("开了开关但没配发信时不算开放", (await hit("me", undefined, null, { DB, ACCOUNT_OPEN: "1" })).json.open === false);
+ok("开了开关但没配发信时不算开放，免得所有人都收不到验证码", (await hit("me", undefined, null, { DB, ACCOUNT_OPEN: "1" })).json.open === false);
 ok("配好发信才算开放", (await hit("me", undefined, null, { DB, ACCOUNT_OPEN: "1", RESEND_API_KEY: "x", MAIL_FROM: "a@b.test" })).json.open === true);
 ok("没配发信时也没有选难事这项", (await read("scene", { scene: "x" }, null, { DB, ACCOUNT_OPEN: "1" })).status === 404);
 
-// ---- 账号设置：改密码、改邮箱 ----
 {
   await DB.prepare("DELETE FROM email_codes").run(); clearCodes();
   const e1 = "set1@example.test", e2 = "set2@example.test", p1 = "old-pass-1234", p2 = "new-pass-5678";
@@ -112,7 +102,6 @@ ok("没配发信时也没有选难事这项", (await read("scene", { scene: "x" 
   ok("改成别人已注册的邮箱：不发信，回复一样", (clearCodes(), await hit("change-email-code", { email: "other@example.test", password: p2 }, c1)).status === 200 && codes.length === 0);
 }
 
-// ---- 登录失败按邮箱计数：注册过没有都一样，探测不出来；通知邮件；退出其他设备 ----
 {
   await DB.prepare("DELETE FROM email_codes").run(); clearCodes();
   notices.length = 0;
@@ -132,17 +121,33 @@ ok("没配发信时也没有选难事这项", (await read("scene", { scene: "x" 
   ok("退出其他设备：踢掉别的，留下当前", lo.status === 200 && lo.json.count >= 1 && (await hit("me", undefined, d1)).json.user !== null && (await hit("me", undefined, d2)).json.user === null);
   const cp = await hit("change-password", { old: pw + "x", password: pw + "y" }, d1);
   ok("改密码给邮箱发了提醒", cp.status === 200 && notices.some((n) => n.includes("修改了密码")));
-  // 改邮箱的验证码和注册验证码各算各的：新邮箱刚收过注册码，改邮箱照样能发码；两种码不能互相顶替
   const NEW = "enum1new@example.test";
   ok("新邮箱先收到一张注册验证码", (await hit("send-code", { email: NEW, purpose: "register" })).status === 200 && codes.length > 0);
   const regCode = codes.pop();
-  ok("一分钟内仍能发改邮箱的验证码", (await hit("change-email-code", { email: NEW, password: pw + "y" }, cp.cookie)).status === 200 && codes.length > 0);
+  ok("改邮箱的验证码和注册码各算各的：一分钟内仍能发改邮箱的验证码", (await hit("change-email-code", { email: NEW, password: pw + "y" }, cp.cookie)).status === 200 && codes.length > 0);
   const mailCode = codes.pop();
   ok("注册验证码不能拿来改邮箱", regCode === mailCode || (await hit("change-email", { email: NEW, code: regCode, password: pw + "y" }, cp.cookie)).status === 400);
   ok("改邮箱的验证码不能拿来注册", regCode === mailCode || (await hit("register", { email: NEW, code: mailCode, password: "other-pass-1234", agree: true })).status === 400);
   ok("改邮箱成功，新邮箱能登录", (await hit("change-email", { email: NEW, code: mailCode, password: pw + "y" }, cp.cookie)).status === 200
     && (await hit("login", { email: NEW, password: pw + "y" })).status === 200);
   ok("改邮箱给旧邮箱发了提醒，且新邮箱只露一部分", notices.some((n) => n.startsWith(`[本机通知] ${reg}`) && n.includes("en***@example.test")) && !notices.some((n) => n.includes("enum1new@")));
+}
+
+{
+  const { passOk, sendCode } = await import("../paid/account.js");
+  const subtle = globalThis.crypto.subtle;
+  const realDerive = subtle.deriveBits;
+  let runs = 0;
+  subtle.deriveBits = function (...args) { runs++; return realDerive.apply(this, args); };
+  const missing = await passOk(null, "whatever-pass-1");
+  delete subtle.deriveBits;
+  ok("邮箱不存在时也算一遍密码摘要，响应快慢看不出谁注册过", missing === false && runs === 1);
+  const realFetch = globalThis.fetch;
+  const mails = [];
+  globalThis.fetch = async (url, init) => { mails.push(JSON.parse(init.body)); return new Response('{"id":"x"}', { status: 200 }); };
+  const err = await sendCode({ DB, RESEND_API_KEY: "k", MAIL_FROM: "白话命书 <a@b.test>" }, "subject-check@example.test", "register");
+  globalThis.fetch = realFetch;
+  ok("验证码邮件的主题带网站名，不只是一串数字", err === null && /^白话命书验证码：\d{6}$/.test(mails[0]?.subject || ""));
 }
 
 await done(mf);

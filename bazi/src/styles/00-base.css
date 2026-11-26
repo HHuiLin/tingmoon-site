@@ -1,6 +1,4 @@
-/* 打底：浏览器默认样式里会打架的几处先抹平，排在所有样式最前面。
-   2026-11-21 以前用的是 Ant Design 5.24.9 自带的 reset.css（MIT 协议），换掉组件库时把这页用得到的几条留下来。
-   这里的字号是相对写法（百分比），不算字号级，bazi/tools/test-ui-build.mjs 不查这个文件。 */
+/*! 前几条重置规则沿用自 Ant Design 5.24.9 的 reset.css，MIT License，Copyright (c) 2015-present Ant UED, https://xtech.antfin.com/ */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { width: 100%; height: 100%; }
 html { line-height: 1.15; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }

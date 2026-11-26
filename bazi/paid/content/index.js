@@ -1,15 +1,7 @@
-// 素材库：写好的固定文字都放在这个文件夹，只在服务器上，不发到网站。
-// 每条 { id, body, src, ok }：id 就是索引，代码按命盘算出 id 取文字，文字里不写判断；ok 是人工审定标记，没审定的不上线。
-// 可选 allow：人工放行的词，比如真的在说吃饭的“吃”。
-// 加一层素材：在这里登记一项，pick 按命盘返回 { 章节: [id, ...] }。检查规则见 tools/check-content.mjs。
-// release 打开后，这一层用到的每个 id 都要有文字且已审定，否则 npm test 不通过。
-
-import { FAMILY_OF, ageBand as _ageBand, chongWith, familyStrength, gzGods, heWith, signals } from "../../engine/themes.js";
+import { FAMILY_OF, chongWith, familyStrength, gzGods, heWith, signals } from "../../engine/themes.js";
 import { KE, ganEl, zhiEl } from "../../engine/report.js";
 import { liuyueOf } from "../../engine/luck.js";
 import { GAN, ZHI, dayGz } from "../../engine/bazi-core.js";
-// id 规则：rizhu.<日柱>；yueling.<日干>.<月支>，喜用段 yueling.xiyong.<月令十神>.<强|弱>，文字里的 {喜用} 由报告填入；
-// shishen.<柱>.<十神>；life.<话题>.<分组>，每组三段，段落之间空一行，第一段可以露给没买的人看。
 import rizhu from "./rizhu.json" with { type: "json" };
 import yueling from "./yueling.json" with { type: "json" };
 import shishen from "./shishen.json" with { type: "json" };
@@ -20,24 +12,13 @@ import elder from "./elder.json" with { type: "json" };
 import dayun from "./dayun.json" with { type: "json" };
 import zonglun from "./zonglun.json" with { type: "json" };
 import today from "./today.json" with { type: "json" };
-// 事业、财富、感情、人际四块的正文：theme.<块>.<事实>，一句或两句一条，按命盘挑出几条接成一段。主题页和一生命书都读这一层。
 import theme from "./theme.json" with { type: "json" };
-// 合盘：pair.zhu.<年柱|月柱|时柱>.<十神>（{A} 是看的人，{B} 是被看的人）；
-// pair.scene.<关系>.<搭配>.<1|2>（多照顾、多拿主意的搭配里 {X} 是更多做的那一方，{Y} 是另一方）。
 import pairZhu from "./pair-zhu.json" with { type: "json" };
 import pairScene from "./pair-scene.json" with { type: "json" };
-// 第二期：pair.zhi.<日支>（{A} 是这个日支的主人）、pair.zhirel.<关系>.<伴侣|朋友|家人|同事>；
-// pair.lead.<关系>.<strong|light|both>（{X} 是拿主意更多的一方）；
-// pair.step.<十神>.<关系>（{A} 是走这步大运的人，{B} 是另一位）、pair.year.<类型>.<关系>；pair.scene.<关系>.<搭配>.<3|4>。
 import pairZhi from "./pair-zhi.json" with { type: "json" };
 import pairCare from "./pair-care.json" with { type: "json" };
 import pairLuck from "./pair-luck.json" with { type: "json" };
 import pairScene2 from "./pair-scene2.json" with { type: "json" };
-// 第三期（2026-11-20，待审）：谁照顾谁按真实原因取文字，pair.care2.core.<sheng|yin|bu|qiang>、pair.care2.scene.<原因>.<关系>、
-// pair.care2.none|mutual(.<关系>)、pair.care2.why.<原因>、pair.care2.light（{X} 是照顾得多的一方，其余花括号由代码按命盘填）；
-// 五行改用喜用来算，pair.wx2.yong.<五行>（{A} 喜这一行，{B} 有）、pair.wx2.ji.<五行>（{A} 不喜，{B} 很足）；
-// pair.point.<he|chong|same|sheng|guan>：“你们各是什么样”最后一句，这一对最主要的一处（{X} 是生的、管的那一方）；
-// pair.rizhu2.<天干><天干>：日主搭配新版，不写难处和建议（{X} 是天干排前面那位）。
 import pairReason from "./pair-reason.json" with { type: "json" };
 
 const cell = (rep, key) => rep.table.find((t) => t.key === key);
@@ -93,7 +74,6 @@ function pickLife(rep, { age } = {}) {
   return out;
 }
 
-// 八步大运：主体按干神和支神取，最后一段按支神和这步大运中点的年龄段取。
 function pickDayun(rep) {
   const day = cell(rep, "day");
   return { 一生的路: rep.dayun.flatMap((d) => {
@@ -104,13 +84,10 @@ function pickDayun(rep) {
   }) };
 }
 
-// 2027 丁未年的 12 个月。成年版（18–59 岁）读 month 和 yearbook 两层，长者版（60 岁及以上）读 elder 的两层，
-// id 前面多一个 elder.，十神的取法和成年版一样。关键节点两版共用。少年没有年书。
 const BOOK_YEAR = 2027;
 const adult = (ctx) => ctx?.age === undefined || (ctx.age >= 18 && ctx.age < 60);
 const old = (ctx) => ctx?.age >= 60;
 const elderPart = (p) => elder.filter((e) => e.id.startsWith(p));
-// 长者版只给写到“工作”“主业”的几组另写了每月一句，其余沿用成年版的
 const ELDER_ONE = new Set(elderPart("elder.month.").filter((e) => e.id.endsWith(".one")).map((e) => e.id));
 export const monthOneId = (pre, base) => (ELDER_ONE.has(`${pre}${base}.one`) ? `${pre}${base}.one` : `${base}.one`);
 function bookMonths(rep) {
@@ -136,7 +113,6 @@ function pickElderMonths(rep, ctx) {
   }) };
 }
 
-// 关键节点读 4 段：2 段变动，2 段助力。一本里同一段不出现两次。
 function pickNodes(rep) {
   const list = bookMonths(rep);
   const day = cell(rep, "day"), mz = cell(rep, "month").zhi, yz = cell(rep, "year").zhi;
@@ -170,14 +146,12 @@ function pickNodes(rep) {
 }
 export const bookNodes = pickNodes;
 
-// 全年总论和这一年在这步大运里：两版取法相同，pre 是 "" 或 "elder."
 function bookCore(rep, pre) {
   const day = cell(rep, "day");
   const yearFam = FAMILY_OF[gzGods(day.gan, "丁未")[1]];
   const out = { 全年总论: [`${pre}yb.year.${day.gan}`, `${pre}yb.strength.${rep.xiyong.verdict}`] };
   if (rep.nowStep) {
     const stepFam = FAMILY_OF[gzGods(day.gan, rep.nowStep.gz)[1]];
-    // 这步大运整体怎么样在一生命书和大运页上讲；年书只读“这一年在这步大运里”，不讲第二遍
     out.这一年在这步大运里 = [`${pre}yb.pair.${stepFam}.${yearFam}`];
   }
   return out;
@@ -191,14 +165,12 @@ function pickElderBook(rep, ctx) {
   if (!old(ctx)) return {};
   return bookCore(rep, "elder.");
 }
-// 整本用：这个年龄读哪一版（pre）和两章的 id
 export const bookPrefix = (ctx) => (old(ctx) ? "elder." : "");
 export function bookIds(rep, ctx) {
   const pre = bookPrefix(ctx);
   return { pre, ...bookCore(rep, pre) };
 }
 
-// 今天：一候、干神配支神（每天一问 2026-11-22 删掉）。全年读的部分不比重合；干神支神另按同一周比。审定后把 TODAY_RELEASE 打开。
 const TODAY_RELEASE = true;
 const todayPart = (p) => today.filter((e) => e.id.startsWith(p));
 const allIds = (p) => () => ({ 全年: todayPart(p).map((e) => e.id) });
@@ -210,14 +182,9 @@ function pickTodayGod(rep) {
   return { 全年: ids(GZ60), 同一周: ids(WEEK_2027) };
 }
 
-// 合盘三层：第一期，2026-11-14 审定，133 条 ok 都是 true，release 已打开：每条都要有文字且已审定。
-// 以后新加的条目先写 ok: false；有一条没审定，检查脚本就不通过，这时关掉 release 或补审。
-// 这三层要两个人的盘才能选，这里用“全取”登记，检查脚本只查用词、标签和整段重复。
 const PAIR_RELEASE = true;
 const pairAll = (rows) => () => ({ 全部: rows.map((e) => e.id) });
 
-// 四块各读哪几条，顺序就是接成一段的顺序。sex 不知道时（检查脚本）两种都取，伴侣星男看财、女看官杀。
-// 人际的同辈（peer）只在主题页读，一生命书的同辈在“朋友”里讲。
 export function themeIds(rep, sex) {
   if (!sex) {
     const [m, f] = [themeIds(rep, "男"), themeIds(rep, "女")];
@@ -226,7 +193,6 @@ export function themeIds(rep, sex) {
   const s = signals(rep, sex), f = s.fam, c = f.财, st = f[s.spouse];
   const strong = rep.xiyong.verdict === "身强" || rep.xiyong.verdict === "中和偏强";
   const t = (k) => `theme.${k}`;
-  // 只写这张盘突出的地方：某一类“多”，或者“适中”又是喜用，才算突出；人人都有一点的不写
   const big = (x) => f[x].level === "多" || (f[x].level === "适中" && f[x].fav);
   const has = (x) => f[x].level === "多" || f[x].level === "适中";
   const career = [t(`career.god.${s.geju.god}`)];
@@ -240,7 +206,6 @@ export function themeIds(rep, sex) {
   if (c.level === "无") wealth.push(t(f.食伤.score ? "wealth.none.食伤" : "wealth.none"));
   else {
     wealth.push(t(`wealth.kind.${c.zheng >= 1 && c.pian >= 1 ? "两" : c.zheng >= c.pian ? "正" : "偏"}`));
-    // 财星只落在一两处才说在哪；四柱都有，就不说
     if (c.where.length <= 2) wealth.push(t(`wealth.pos.${c.where.includes("日支") ? "日支" : c.where[0]}`));
     if (big("食伤")) wealth.push(t("wealth.shishang"));
     if (strong) wealth.push(t(c.level === "多" ? "wealth.carry.强多" : "wealth.carry.强"));
@@ -274,12 +239,10 @@ export function themeIds(rep, sex) {
 export const LAYERS = {
   pairZhu: { title: "合盘 · 三柱十神", entries: pairZhu, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairZhu) },
   pairScene: { title: "合盘 · 相处场景", entries: pairScene, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairScene) },
-  // 第二期四层：2026-11-14 审定，185 条 ok 都是 true，release 已打开。以后新加的条目先写 ok: false，再关掉这一层的 release 或补审。
   pairZhi: { title: "合盘 · 日支", entries: pairZhi, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairZhi) },
   pairCare: { title: "合盘 · 谁拿主意", entries: pairCare, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairCare) },
   pairLuck: { title: "合盘 · 大运和流年", entries: pairLuck, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairLuck) },
   pairScene2: { title: "合盘 · 相处场景（后两个）", entries: pairScene2, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairScene2) },
-  // 第三期：2026-11-20 审定，105 条 ok 都是 true，release 已打开。旧版的照顾、五行、日主（pair.care、pair.wx、pair.rizhu）2026-11-22 删掉
   pairReason: { title: "合盘 · 照顾的原因、喜用五行和日主新版", entries: pairReason, release: PAIR_RELEASE, fixed: ["全部"], pick: pairAll(pairReason) },
   rizhu: {
     title: "60 日柱", entries: rizhu, release: true,
@@ -307,7 +270,6 @@ export const LAYERS = {
 
 const INDEX = new Map(Object.values(LAYERS).flatMap((l) => l.entries.map((e) => [e.id, e])));
 
-// 线上取文字只走这里：没审定的条目当作没有。preview 只在本机预览时打开。
 export const contentEntry = (id, { preview = false } = {}) => {
   const e = INDEX.get(id);
   return e && (e.ok || preview) ? e : null;

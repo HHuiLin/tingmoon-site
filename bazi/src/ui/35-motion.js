@@ -1,25 +1,15 @@
-// ---------------------------------------------------------------------------
-// 动效：按 beUI（beui.dev，源码 github.com/starc007/ui-components，MIT 协议，Copyright (c) 2026 Saurabh Chauhan）的组件和弹簧参数移植。
-// 站点不用 Motion 和 Tailwind，弹簧曲线换算成 CSS linear()，随页面打包。正文不动，只有控件、标题、目录和指示条有动效。
-// 系统设置了减少动效时全部跳过。各组件照 beUI 的哪个文件、用了哪些数，写在用到的地方（多在 03-controls.js）。
-// ---------------------------------------------------------------------------
+/*! 动效：按 beUI（beui.dev，源码 github.com/starc007/ui-components，MIT 协议，Copyright (c) 2026 Saurabh Chauhan）的组件和弹簧参数移植。 */
 const SPRING = {
-  // beUI lib/ease.ts 的 SPRING_PRESS：按钮、勾选框这类能按的东西，按下和松开
   press: { stiffness: 500, damping: 30, mass: 0.6 },
-  // beUI components/motion/tabs.tsx 的指示条：选择器滑块、页面标签和章节标签的下划线。不回弹
   tabs: { stiffness: 245, damping: 36, mass: 1.2 },
-  // beUI lib/ease.ts 的 SPRING_LAYOUT：折叠展开、形状换位置（过阻尼，不回弹）
   layout: { stiffness: 360, damping: 32, mass: 0.6 },
-  // beUI lib/ease.ts 的 SPRING_PANEL：点出来的面板、弹窗
   panel: { stiffness: 420, damping: 40, mass: 0.5 },
-  // beUI components/motion/popover.tsx：解释框打开、收起
   popOpen: { duration: 0.3, bounce: 0.15 },
   popClose: { duration: 0.21, bounce: 0.15 },
   text: { stiffness: 140, damping: 26, mass: 1.2 },
   open: { duration: 0.58, bounce: 0.08 },
   close: { duration: 0.46, bounce: 0 },
 };
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const springMemo = new Map();
 function spring(cfg) {
   if (springMemo.has(cfg)) return springMemo.get(cfg);
@@ -46,8 +36,6 @@ function spring(cfg) {
   return out;
 }
 
-// 弹簧换成 CSS 变量，样式表里的过渡也用同一条曲线（00-controls.css 的按钮、勾选框、选择器、页面标签，折叠展开、面板）。
-// 样式表里写 var(--spring-layout, var(--ease-move)) 这样带后备的，脚本还没跑时也有曲线
 for (const k of ["press", "tabs", "layout", "panel"]) {
   const cfg = SPRING[k];
   const s = spring(cfg);
@@ -55,12 +43,11 @@ for (const k of ["press", "tabs", "layout", "panel"]) {
   document.documentElement.style.setProperty(`--spring-${k}-dur`, s.duration + "ms");
 }
 
-// beUI Text Animation：逐字浮现。inView 时等滚到才开始。
 function TextReveal({ as = "span", text, className, inView = false }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || calm()) return;
+    if (!el || reduced()) return;
     const play = () => {
       el.classList.remove("rise-wait");
       el.querySelectorAll("i").forEach((c, n) => c.animate(
@@ -79,14 +66,12 @@ function TextReveal({ as = "span", text, className, inView = false }) {
     [...text].map((c, n) => html`<i key=${n} aria-hidden="true">${c}</i>`));
 }
 
-// beUI Bouncy Accordion：同时只开一项，高度走弹簧。
-// 展开、收起时高度走弹簧。面板收起时靠样式 height: 0; visibility: hidden，里面只放一个子元素。03-controls.js 的 Fold 用它
 function useFold(panel, on) {
   const first = useRef(true);
   useLayoutEffect(() => {
     if (first.current) { first.current = false; return; }
     const el = panel.current;
-    if (!el || calm()) return;
+    if (!el || reduced()) return;
     const h = `${el.firstElementChild.offsetHeight}px`;
     el.animate(
       on ? [{ height: "0px", visibility: "visible" }, { height: h, visibility: "visible" }] : [{ height: h, visibility: "visible" }, { height: "0px", visibility: "visible" }],
@@ -94,19 +79,16 @@ function useFold(panel, on) {
     );
   }, [on]);
 }
-// 手风琴：同时只开一项，每一项是一个 Fold
 function Accordion({ items, first }) {
   const [open, setOpen] = useState(first ?? null);
   return html`<div className="sa">${items.map((item) => html`<${Fold} key=${item.id} className="sa-row" heading head=${html`<span>${item.title}</span>`}
     on=${open === item.id} onToggle=${() => setOpen(open === item.id ? null : item.id)}>${item.body}<//>`)}</div>`;
 }
 
-// beUI Tabs 的弹簧指示条，这里用作章节导航。量位置用 03-controls.js 的 useSlide（选择器、页面标签也用它），
-// 这里只把滑动换成弹簧：章节是读的内容，动得慢一点；选择器和页面标签是一点就走的 --ease-move
 function SpringTabs({ items, value, onPick, label }) {
   const wrap = useRef(null);
   const [box, ready] = useSlide(wrap, "[aria-current='true']", value);
-  const glide = ready && !calm() ? spring(SPRING.tabs) : null;
+  const glide = ready && !reduced() ? spring(SPRING.tabs) : null;
   return html`<nav className="st" ref=${wrap} aria-label=${label}>
     <span className="st-bar" aria-hidden="true" style=${box ? { width: box.w + "px", transform: `translateX(${box.x}px)`,
       transition: glide ? `transform ${glide.duration}ms ${glide.easing}, width ${glide.duration}ms ${glide.easing}` : undefined } : { width: 0 }}></span>
@@ -114,23 +96,22 @@ function SpringTabs({ items, value, onPick, label }) {
   </nav>`;
 }
 
-// beUI Bottom Sheet 和 Drawer：手机从下面上来，可以往下拖关掉；宽屏从右边进来。用原生 dialog，焦点和 Esc 由浏览器管。
-// 照 beUI components/motion/bottom-sheet.tsx：进出都是 .5 秒的 drawer 曲线；往下拖超过 120 像素，或往下甩得快（每秒 600 像素以上）就关掉。
 const DRAWER = () => ({ duration: cssMs("--dur-drawer"), easing: cssEase("--ease-drawer") });
 const sheetOff = () => (matchMedia(MQ.wide).matches ? "translateX(100%)" : "translateY(100%)");
 function SpringSheet({ open, onClose, onGone, label, children }) {
   const ref = useRef(null);
   const drag = useRef(null);
+  const closeDragPx = 120, closeFlickPxPerMs = 0.6;
   useLayoutEffect(() => {
     const d = ref.current;
     if (open && !d.open) {
       d.classList.remove("out");
       d.showModal();
-      if (!calm()) d.animate([{ transform: sheetOff() }, { transform: "none" }], DRAWER());
+      if (!reduced()) d.animate([{ transform: sheetOff() }, { transform: "none" }], DRAWER());
     } else if (!open && d.open) {
       d.classList.add("out");
       const end = () => { d.style.transform = ""; d.close(); onGone?.(); };
-      if (calm()) { end(); return; }
+      if (reduced()) { end(); return; }
       const from = getComputedStyle(d).transform;
       d.animate([{ transform: from === "none" ? "none" : from }, { transform: sheetOff() }], { ...DRAWER(), fill: "forwards" }).finished.then((a) => { end(); a.cancel(); });
     }
@@ -141,10 +122,10 @@ function SpringSheet({ open, onClose, onGone, label, children }) {
     if (!drag.current) return;
     const dy = e.clientY - drag.current.y, v = dy / Math.max(1, e.timeStamp - drag.current.t);
     drag.current = null;
-    if (dy > 120 || v > 0.6) { onClose(); return; }
+    if (dy > closeDragPx || v > closeFlickPxPerMs) { onClose(); return; }
     const from = ref.current.style.transform;
     ref.current.style.transform = "";
-    if (from && !calm()) ref.current.animate([{ transform: from }, { transform: "none" }], DRAWER());
+    if (from && !reduced()) ref.current.animate([{ transform: from }, { transform: "none" }], DRAWER());
   };
   return html`<dialog className="sh no-print" ref=${ref} aria-label=${label}
     onCancel=${(e) => { e.preventDefault(); onClose(); }} onClick=${(e) => { if (e.target === ref.current) onClose(); }}>

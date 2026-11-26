@@ -1,10 +1,7 @@
-/* 手指点的屏幕：看到的样子不变，只把能点到的范围向外加大到约 40px（太小容易点歪）。用 ::after 透明垫一圈（有 1px 边框的按钮，垫的范围从边框里面算起，所以数字比实际多 1）；电脑鼠标不受影响 */
 @media (pointer: coarse) {
   .bar-back, .cf-chip { position: relative; }
   .bar-back::after { content: ""; position: absolute; inset: -4px -6px; }
   .cf-chip::after { content: ""; position: absolute; inset: -4px -3px; }
-  /* 每节末尾的“对得上”三个按钮（24px 高）、顶栏的百科和定价、发给朋友、付费按钮、四个标签：同样只垫大能点的范围 */
-  /* 发给朋友和付费按钮本来就是绝对定位，不能改成 relative，垫的那一圈照样跟着它们 */
   .fb-opts .bu-btn, .bar-buy, .pt-tab { position: relative; }
   .fb-opts .bu-btn { overflow: visible; }
   .fb-opts .bu-btn::after { content: ""; position: absolute; inset: -9px -1px; }

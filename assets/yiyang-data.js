@@ -1,9 +1,4 @@
-/* 颐养的内容：二十四节气对照表 + 已经写好的文章。颐养页和首页的颐养卡片都读这里。
-   加一篇新文章：在下面 WEN 里加一项（键是节气名），按霜降那篇的格子填；
-   原文只能用技能 yiyang-framework 核对表里“已核对”的句子。
-   改完记得跑 python tools/make-fonts.py；节气题目改了，也跑 python tools/make-ics.py（那边有一份同样的题目）。 */
 window.YIYANG = {
-  // 从立春开始一圈：节气、抽屉、原文、出处、题目
   JQ: [
     ["立春", "顺时", "春三月，此谓发陈", "《素问·四气调神大论》", "春天的第一件事：把门打开"],
     ["雨水", "调神", "以使志生，生而勿杀", "《素问·四气调神大论》", "春天的心，要让它长"],
@@ -31,7 +26,6 @@ window.YIYANG = {
     ["大寒", "饮食", "冬多咸，去寒就温", "《礼记·内则》；《素问·四气调神大论》", "最冷的时候，吃点暖的"],
   ],
   CENG: { 顺时: "天", 调神: "心", 起居: "身", 饮食: "身", 动形: "身" },
-  // 写好的文章（键是节气名）。原文写完整的那句，页面上竖着引
   WEN: {
     霜降: {
       ju: "秋三月……早卧早起，与鸡俱兴，使志安宁。",
@@ -275,12 +269,12 @@ window.YIYANG = {
     },
   },
 };
-/* 今天在哪个节气（从立春数起的序号）；以及颐养“当令”该放哪一篇：这个节气写了就放它，没写就往前找最近写好的一篇 */
 window.YIYANG.dang = (jin = new Date()) => {
   const Y = window.YIYANG, d = new Date(jin); d.setHours(0, 0, 0, 0);
-  // 现在在哪个节气：从全站共用的节气数据里取（assets/jieqi.js）。它从小寒数起，颐养从立春数起，换算一下
-  const xian = (window.Jieqi.dang(d)[0] + 22) % 24;
-  let pian = xian;
-  for (let k = 0; k < 24 && !Y.WEN[Y.JQ[pian][0]]; k++) pian = (pian + 23) % 24;
-  return { xian, pian: Y.WEN[Y.JQ[pian][0]] ? pian : -1 };
+  const XIAOHAN_TO_LICHUN_OFFSET = 22;
+  const written = (i) => Y.WEN[Y.JQ[i][0]];
+  const xian = (window.Jieqi.dang(d)[0] + XIAOHAN_TO_LICHUN_OFFSET) % 24;
+  let latestWritten = xian;
+  for (let k = 0; k < 24 && !written(latestWritten); k++) latestWritten = (latestWritten + 23) % 24;
+  return { xian, pian: written(latestWritten) ? latestWritten : -1 };
 };

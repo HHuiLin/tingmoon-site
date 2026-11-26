@@ -1,6 +1,3 @@
-// 不登录的付款：下单、客人说付了、取消、核对后开通、撤回、用订单号换设备。
-// 价钱只认 engine/catalog.js，页面和这里读同一份。
-// 每台浏览器有自己的凭证，服务器只存摘要。换设备时凭订单号认领同一组购买，不用再买一次。
 import { overLimit } from "./account.js";
 import { allocOrderId, normOrderId } from "./order-id.js";
 import { CATALOG, LEGACY, LADDER, DEVICES, priceOf, saleOpen } from "../engine/catalog.js";
@@ -16,7 +13,6 @@ const sha256 = async (text) => [...new Uint8Array(await crypto.subtle.digest("SH
 export const holderOk = (h) => typeof h === "string" && /^[0-9a-f]{32}$/.test(h);
 export const keyOk = (k) => k == null || k === "" || (typeof k === "string" && /^[0-9a-f]{64}$/.test(k));
 
-// 这台浏览器认的是哪一组购买。没认领过，就是它自己下的那组。
 export async function holderPurse(env, holder) {
   if (!holderOk(holder)) return null;
   const hash = await sha256(holder);
@@ -24,8 +20,6 @@ export async function holderPurse(env, holder) {
   return { hash, purse: link?.purse || hash };
 }
 
-// 会员从开通那天起算，续费接在还没到期的后面。和页面上的天数一致。
-// 现在这段是正在生效的那一档。后面排着的，要等前面到期才算。
 function memberState(rows, now = Date.now()) {
   let until = 0;
   let sku = "";
@@ -44,7 +38,6 @@ function memberState(rows, now = Date.now()) {
   return { until, sku, start, id, old };
 }
 
-// 把一组购买（订单、家人包用掉的名额、留的邮箱）从 from 搬到 to。并组和换组名都用它。
 const movePurse = (env, from, to) => [
   env.DB.prepare("UPDATE sku_orders SET holder_hash = ? WHERE holder_hash = ?").bind(to, from),
   env.DB.prepare("INSERT INTO sku_slots (holder_hash, chart_key, order_id, created_at) SELECT ?, chart_key, order_id, created_at FROM sku_slots WHERE holder_hash = ? ON CONFLICT(holder_hash, chart_key) DO NOTHING").bind(to, from),
@@ -53,7 +46,6 @@ const movePurse = (env, from, to) => [
   env.DB.prepare("DELETE FROM sku_contacts WHERE holder_hash = ?").bind(from),
 ];
 
-// 凭一张已开通的订单，把这台设备并进那一组。原来的设备还能看，之后两边新买的也在一起。
 async function joinPurse(env, who, orderPurse) {
   if (!who || who.purse === orderPurse) return;
   await env.DB.batch([
@@ -61,19 +53,12 @@ async function joinPurse(env, who, orderPurse) {
     ...movePurse(env, who.purse, orderPurse),
     env.DB.prepare("UPDATE sku_links SET purse = ? WHERE purse = ?").bind(orderPurse, who.purse),
   ]);
-  await seatSafe(() => env.DB.prepare("UPDATE sku_seats SET purse = ? WHERE purse = ? AND out_at IS NULL").bind(orderPurse, who.purse).run());
+  await seatsOptional(() => env.DB.prepare("UPDATE sku_seats SET purse = ? WHERE purse = ? AND out_at IS NULL").bind(orderPurse, who.purse).run());
 }
-// sku_seats 是 0022 加的。线上忘了跑迁移时不能连找回都坏掉：设备数先不限，照常并进来
-async function seatSafe(fn, fallback) {
+async function seatsOptional(fn, fallback) {
   try { return await fn(); } catch (e) { console.error("设备记录没写上，先放行", String(e).slice(0, 120)); return fallback; }
 }
 
-// ---- 一组购买同时最多在 DEVICE_MAX 台设备上看 ----
-// 一组里的设备：下单的那台（它的摘要就是组名），加上凭订单号、兑换码并进来的（sku_links）。
-// 新设备并进来超过上限时，最早打开的那台退出，不用人工清。退出的设备要看，再输一次订单号或兑换码，
-// 这时又会顶掉另一台。几个人轮流共用一张订单会一直互相顶掉；另外每张订单每天最多并进 SEAT_DAY 次（按订单号算，组名会变）。
-// 每台设备什么时候并进来的记在 sku_seats；没有记录的老设备算最早的，下单那台按第一张订单的时间算。
-// 下单那台要退出时，组名换成留下的那台设备，下单那台就只剩它自己的空组（renamePurse）。
 export const DEVICE_MAX = DEVICES;
 export const SEAT_DAY = 4;
 
@@ -97,7 +82,6 @@ async function renamePurse(env, from, to) {
   ]);
 }
 
-// 这台设备坐进 purse 这一组；超出上限就让最早的退出。返回最后的组名（下单那台退出时会变）和退出了几台。
 async function takeSeat(env, hash, purse) {
   const t = iso();
   await env.DB.prepare("INSERT INTO sku_seats (holder_hash, purse, at, out_at) VALUES (?, ?, ?, NULL) ON CONFLICT(holder_hash) DO UPDATE SET purse = excluded.purse, at = excluded.at, out_at = NULL").bind(hash, purse, t).run();
@@ -143,7 +127,6 @@ export async function createSkuOrder(env, { sku, chartKey, holder }) {
   const second = CATALOG[sku].second ? !!(await env.DB.prepare("SELECT 1 AS n FROM sku_orders WHERE holder_hash = ? AND sku = ? AND status = 'paid' AND IFNULL(chart_key, '') <> IFNULL(?, '')").bind(who.purse, sku, chartKey || null).first()) : false;
   const owned = LADDER.includes(sku) && chartKey ? await paidSkus(env, holder, chartKey) : [];
   const fen = priceOf(sku, { nowMs: now, second, owned });
-  // 家人包买的是次数，用的时候才选命盘，不绑在下单时这一张上。
   const key = SKU_PACKS[sku].slots ? null : chartKey || null;
   const hash = who.purse;
   if (await overLimit(env, "sku-order-h", who.hash, 10)) return { status: 429, error: "操作太频繁，过一会儿再试" };
@@ -166,7 +149,6 @@ export async function createSkuOrder(env, { sku, chartKey, holder }) {
   return { status: 500, error: "没生成订单号，再试一次" };
 }
 
-// 同一个商品有几种价时，告诉机器人这是哪一种，核对金额时不用再算。
 export function priceNote(sku, fen) {
   const p = CATALOG[sku];
   if (!p) return "";
@@ -199,8 +181,6 @@ async function notify(env, row) {
   if (jobs.length) await Promise.allSettled(jobs);
 }
 
-// 付款后等核对时给的 Telegram 链接：带上订单号和签名，机器人认出是这笔订单，不用再做验证题。
-// 签名用和机器人共用的 BAZI_BOT_SECRET；没设就只给普通链接。Telegram 的 start 参数最多 64 个字符。
 export async function askLink(env, orderId) {
   const base = env.SUPPORT_URL || "https://t.me/LinTingMoon_bot";
   if (!env.BAZI_BOT_SECRET || !/^TM[0-9A-Z]{6,30}$/.test(orderId)) return base;
@@ -243,7 +223,6 @@ export async function pendingSkuOrders(env) {
   return results.map(adminView);
 }
 
-// 这台浏览器已经开通的项目。会员不绑命盘，过期不算；其余只认这张命盘。
 export async function paidSkus(env, holder, chartKey) {
   const who = await holderPurse(env, holder);
   if (!who) return [];
@@ -256,7 +235,6 @@ export async function paidSkus(env, holder, chartKey) {
   return [...new Set(skus)];
 }
 
-// 这台浏览器有没有买过这些项目里的一个。chartKeys 给出才按命盘对，不给就只认人。
 export async function holderHasPaid(env, holder, skus, chartKeys) {
   const who = await holderPurse(env, holder);
   if (!who || !Array.isArray(skus) || !skus.length) return false;
@@ -277,7 +255,6 @@ export async function holderHasPaid(env, holder, skus, chartKeys) {
   return member.includes(mem.sku);
 }
 
-// 打开页面时对一下：这台设备已经开通了什么。会员给到期时间，单次按命盘记。
 export async function skuMine(env, { holder } = {}) {
   const who = await holderPurse(env, holder);
   if (!who) return { status: 400, error: "格式不对" };
@@ -295,13 +272,10 @@ export async function skuMine(env, { holder } = {}) {
   const tierName = { month: "month", yearMember: "year" };
   const tier = mem.until > Date.now() && mem.sku ? (mem.old ? "monthOld" : tierName[mem.sku] || "") : "";
   const slotsTotal = results.reduce((n, r) => n + (SKU_PACKS[r.sku]?.slots || 0), 0);
-  // 这台设备因为别的设备并进来而退出了：页面上告诉一次怎么找回。自己又买了东西就不用再说
-  const seat = results.length ? null : await seatSafe(() => env.DB.prepare("SELECT out_at FROM sku_seats WHERE holder_hash = ?").bind(who.hash).first(), null);
+  const seat = results.length ? null : await seatsOptional(() => env.DB.prepare("SELECT out_at FROM sku_seats WHERE holder_hash = ?").bind(who.hash).first(), null);
   return { mine: { memberUntil: mem.until, tier, slotsLeft: Math.max(0, slotsTotal - used.results.length), slotsTotal, charts, pairs, bookGift: bookGiftLeft(results), outAt: seat?.out_at || null } };
 }
 
-// 付了钱的年会员含本人年书一本（catalog.js 的 MEMBER_PERKS），用的时候选哪张盘。同一组购买只送一次；领到的是一张 0 元的已开通订单。
-// 不按金额认：年会员改价以后，之前按原价买的照样能领
 const bookGiftLeft = (rows) => rows.some((r) => r.sku === "yearMember" && r.amount_fen > 0) && !rows.some((r) => r.sku === "yearBook" && r.amount_fen === 0);
 export async function spendBookGift(env, { holder, chartKey }) {
   const who = await holderPurse(env, holder);
@@ -313,7 +287,6 @@ export async function spendBookGift(env, { holder, chartKey }) {
   const id = await allocOrderId(env);
   if (!id) return { status: 500, error: "没生成订单号，再试一次" };
   const t = iso();
-  // 条件写入：并发点两次领书时，只有第一次满足条件，不会领出两本 0 元年书
   const r = await env.DB.prepare(
     `INSERT INTO sku_orders (id, holder_hash, sku, amount_fen, chart_key, status, created_at, paid_at)
      SELECT ?1, ?2, 'yearBook', 0, ?3, 'paid', ?4, ?4
@@ -324,7 +297,6 @@ export async function spendBookGift(env, { holder, chartKey }) {
   return skuMine(env, { holder });
 }
 
-// 家人包：用一张额度，换这张盘的全部大运。不设期限，用过的一直能看，同一张不重复扣。
 export async function spendSlot(env, { holder, chartKey }) {
   const who = await holderPurse(env, holder);
   if (!who || !keyOk(chartKey) || !chartKey) return { status: 400, error: "格式不对" };
@@ -339,7 +311,6 @@ export async function spendSlot(env, { holder, chartKey }) {
   for (const order of results) {
     const cap = SKU_PACKS[order.sku].slots;
     if ((usedOf[order.id] || 0) >= cap) continue;
-    // 条件写入：按该订单已用额度实时核对，并发点不同命盘不会超过总名额
     const r = await env.DB.prepare(
       `INSERT OR IGNORE INTO sku_slots (holder_hash, chart_key, order_id, created_at)
        SELECT ?1, ?2, ?3, ?4
@@ -351,7 +322,6 @@ export async function spendSlot(env, { holder, chartKey }) {
   return { status: 402, error: "家人包用完了" };
 }
 
-// 付款时自愿留的邮箱，只用来发开通、到期和节气提醒。传空就是不要了，直接删掉。
 const MAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export async function saveSkuEmail(env, { holder, email }) {
   const who = await holderPurse(env, holder);
@@ -368,9 +338,6 @@ export async function saveSkuEmail(env, { holder, email }) {
   return { ok: true, saved: true };
 }
 
-// 新用户前 7 天看完整的“今天”。第一次来的日期记在服务器上（按设备凭证的摘要），改浏览器里的日期不管用。
-// 清掉浏览器数据会换一个凭证，等于一台新设备，不登录拦不住；所以每个来源每天能开始的新试用有上限，脚本没法成批地换凭证。
-// 表还没建（忘了跑 0020）或数据库出错时放行：宁可多给几天，也不让“今天”整块打不开。
 export const TRIAL_DAYS = 7;
 const TRIAL_NEW_MAX = 20;
 const bjDay = (ms) => new Date(ms + 8 * 3600e3).toISOString().slice(0, 10);
@@ -391,8 +358,6 @@ export async function trialOpen(env, holder, ip) {
   } catch (e) { console.error("试用天数没查到，先放行", String(e).slice(0, 120)); return { ok: true }; }
 }
 
-// 有新设备并进来时，给付款时留的邮箱发一封提醒。没留邮箱就不发；发不出去不影响找回。
-// 用兑换码找回时不写码本身：邮件可能被别人看到，码和订单号一样能拿来找回。
 async function mailJoined(env, purse, orderId, kicked) {
   const row = await env.DB.prepare("SELECT email FROM sku_contacts WHERE holder_hash = ?").bind(purse).first();
   if (!row?.email) return false;
@@ -415,20 +380,16 @@ async function mailJoined(env, purse, orderId, kicked) {
   } catch { return false; }
 }
 
-// 人工清设备：只留下单的那一台，其余凭订单号并进来的都要重新找回。
-// 设备自己会顶掉最早的那台，这个只在怀疑订单号被人拿去用时清一次。
 export async function resetDevices(env, orderId) {
   const id = normSkuId(orderId);
   const row = id && await env.DB.prepare("SELECT holder_hash FROM sku_orders WHERE id = ?").bind(id).first();
   if (!row) return null;
   const t = iso();
-  await seatSafe(() => env.DB.prepare("UPDATE sku_seats SET out_at = ? WHERE holder_hash IN (SELECT holder_hash FROM sku_links WHERE purse = ?)").bind(t, row.holder_hash).run());
+  await seatsOptional(() => env.DB.prepare("UPDATE sku_seats SET out_at = ? WHERE holder_hash IN (SELECT holder_hash FROM sku_links WHERE purse = ?)").bind(t, row.holder_hash).run());
   const r = await env.DB.prepare("DELETE FROM sku_links WHERE purse = ?").bind(row.holder_hash).run();
   return { reset: true, removed: r.meta.changes };
 }
 
-// 订单号就是换设备的收据。查得到状态；已经开通的，把这台设备认进那一组购买。
-// 超过 DEVICE_MAX 台时最早打开的那台退出（takeSeat），kicked 告诉页面退出了几台。
 export async function lookupSkuOrder(env, { id, holder }, { bg } = {}) {
   const oid = normSkuId(id);
   if (!oid || !holderOk(holder)) return { status: 400, error: "格式不对" };
@@ -440,7 +401,7 @@ export async function lookupSkuOrder(env, { id, holder }, { bg } = {}) {
     if (who.purse !== row.holder_hash) {
       if (await overLimit(env, "seat-join", row.id, SEAT_DAY, DAY)) return { status: 409, error: `今天已经换了 ${SEAT_DAY} 次设备，明天可以再换。着急的话，把订单号发给我。` };
       await joinPurse(env, who, row.holder_hash);
-      const seat = await seatSafe(() => takeSeat(env, who.hash, row.holder_hash), { purse: row.holder_hash, kicked: 0 });
+      const seat = await seatsOptional(() => takeSeat(env, who.hash, row.holder_hash), { purse: row.holder_hash, kicked: 0 });
       kicked = seat.kicked;
       const p = mailJoined(env, seat.purse, row.id, kicked);
       if (bg) bg(p); else await p;
@@ -464,7 +425,6 @@ export async function grantSkuOrder(env, orderId) {
   return r.meta.changes === 1;
 }
 
-// 开通后给机器人看的：商品名；会员另给到期时间（毫秒），续费排在后面的按排好的算。
 export async function skuGrantInfo(env, orderId) {
   const id = normSkuId(orderId);
   const row = id && await env.DB.prepare("SELECT id, sku, holder_hash, status FROM sku_orders WHERE id = ?").bind(id).first();
@@ -482,7 +442,6 @@ export async function skuGrantInfo(env, orderId) {
   return info;
 }
 
-// 开通后给付款时留的邮箱发一封提醒。没留邮箱就不发；发不出去不影响开通。
 const bjDate = (ms) => { const d = new Date(ms + 8 * 3600e3); return `${d.getUTCFullYear()} 年 ${d.getUTCMonth() + 1} 月 ${d.getUTCDate()} 日`; };
 export async function mailGranted(env, orderId, info = {}) {
   const id = normSkuId(orderId);
@@ -508,7 +467,6 @@ export async function mailGranted(env, orderId, info = {}) {
   } catch (e) { console.error("开通邮件没发出去", String(e).slice(0, 120)); return false; }
 }
 
-// 没开通的单：关掉。已开通的单：撤回，客人那边会收回。钱要在支付宝里退。
 export async function closeSkuOrder(env, orderId) {
   const id = normSkuId(orderId);
   if (!id) return null;

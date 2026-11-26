@@ -1,8 +1,3 @@
-// 慢字体检查：模拟“字体很久才下载完”，确认颐养页的“当令”册页不会塌成一条细边。
-// 为什么：2026-11-05 有访客在 Edge 上、网速慢时，册页外框被量成 8 像素宽，要等字体下完才恢复；这个问题在本机（字体秒到）永远看不到。
-// 怎么做：开一个本机小服务器，把 .woff2 字体故意拖慢 6 秒；用电脑上的 Edge 或 Chrome（无界面）打开颐养页，
-//   在字体还没到的时候量一次册页，字体到了以后再量一次，两次都要是正常宽度。
-// 没找到 Edge / Chrome 就跳过（不算失败）。用法：node tools/test-slow-font.mjs；换站点文件夹测：SITE_ROOT=某个文件夹 node tools/test-slow-font.mjs
 import http from "node:http";
 import { readFile, stat, mkdtemp, rm } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -10,6 +5,11 @@ import { join, extname, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+
+if (process.argv.length > 2) {
+  console.error("用法：node tools/test-slow-font.mjs；换站点文件夹测：SITE_ROOT=某个文件夹 node tools/test-slow-font.mjs");
+  process.exit(2);
+}
 
 const ROOT = resolve(process.env.SITE_ROOT || fileURLToPath(new URL("..", import.meta.url)));
 const DELAY = 6000;
@@ -63,7 +63,6 @@ const MEASURE = `(() => { const w = (s) => { const e = document.querySelector(s)
 let m1 = null;
 for (let i = 0; i < 40; i++) { await sleep(200); m1 = await evalJs(MEASURE); if (m1 && m1.kids > 0) break; }
 if (!m1 || !m1.kids) await done(1, "失败  慢字体检查：颐养页没有排出“当令”册页内容（量到：" + JSON.stringify(m1) + "）");
-// 此时字体还在下载（被拖慢了 6 秒）
 const wasLoading = m1.fonts === "loading";
 const ok = (m) => m.nei > 200 && m.kuang >= m.nei * 0.9 && m.ye >= m.kuang;
 const bad = [];

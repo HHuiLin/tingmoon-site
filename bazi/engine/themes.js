@@ -1,12 +1,6 @@
-// 四个生活主题（事业、财运、感情、人际）的命盘信号 + 免费版的一句话。
-// 这个文件会公开发到网站上（试算页直接读），所以只放免费内容；
-// 付费的完整版在 paid/ 里，只在服务器上运行（见 paid/registry.js）。
-// 语气规矩：只说倾向和建议，不说好坏、不打包票；不写健康和离婚、灾祸这类判断。
-
 import { GAN, ZHI, CANGGAN, shishenOf } from "./bazi-core.js";
-import { ganEl, zhiEl, SHENG, KE, ELEMENTS, showShishen } from "./report.js";
+import { ganEl, zhiEl, SHENG, KE, ELEMENTS, CANG_WEIGHTS, showShishen } from "./report.js";
 
-// 十神归成五类
 export const FAMILY_OF = {
   比肩: "比劫", 劫财: "比劫", 食神: "食伤", 伤官: "食伤", 正财: "财", 偏财: "财",
   正官: "官杀", 七杀: "官杀", 正印: "印", 偏印: "印",
@@ -15,13 +9,9 @@ export const FAMILY_PLAIN = {
   比劫: "同类（比劫）", 食伤: "你的产出（食伤）", 财: "财星", 官杀: "约束你的力量（官杀）", 印: "照顾你的力量（印）",
 };
 const POS = { year: "年柱", month: "月柱", day: "日支", hour: "时柱" };
-// 传统上每一柱大致对应的人生阶段和关系
+const ZHENG_SIDE = ["正财", "正官", "正印", "食神", "比肩"];
 export const POS_MEAN = { 年柱: "早年和家里", 月柱: "工作和收入", 日支: "你自己和伴侣", 时柱: "中年以后和晚辈" };
 
-/**
- * 每一类十神在命盘里有多少、出现在哪：天干算 1 份，地支藏干本气 1 份、中气半份、余气三成。
- * 日柱天干是你自己，不算。返回 { 财: { score, level, el, fav, zheng, pian, tou: [位置], where: [位置] }, ... }
- */
 export function familyStrength(rep) {
   const me = rep.me;
   const shengMe = ELEMENTS.find((e) => SHENG[e] === me);
@@ -32,15 +22,14 @@ export function familyStrength(rep) {
   const add = (name, w, pos, isStem) => {
     const f = out[FAMILY_OF[name]];
     f.score += w;
-    // 每类里阳阴两个：正财/正官/正印/食神/比肩 算“正”的一边
-    if (["正财", "正官", "正印", "食神", "比肩"].includes(name)) f.zheng += w; else f.pian += w;
+    if (ZHENG_SIDE.includes(name)) f.zheng += w; else f.pian += w;
     if (isStem && !f.tou.includes(pos)) f.tou.push(pos);
     if (!f.where.includes(pos)) f.where.push(pos);
   };
   for (const t of rep.table) {
     if (t.unknown) continue;
     if (t.key !== "day") add(t.shishen, 1, POS[t.key], true);
-    t.cangShishen.forEach((n, i) => add(n, [1, 0.5, 0.3][i], POS[t.key], false));
+    t.cangShishen.forEach((n, i) => add(n, CANG_WEIGHTS[i], POS[t.key], false));
   }
   for (const [f, v] of Object.entries(out)) {
     v.el = EL[f];
@@ -50,7 +39,6 @@ export function familyStrength(rep) {
   return out;
 }
 
-// 感情看的“星”：传统上男命看财星，女命看官杀
 export const spouseFamily = (sex) => (sex === "男" ? "财" : "官杀");
 
 export function signals(rep, sex) {
@@ -69,11 +57,7 @@ export function signals(rep, sex) {
   };
 }
 
-// ---------------------------------------------------------------------------
-// 免费版：每个主题一句倾向 + 一条“命盘里看的是什么”
-// ---------------------------------------------------------------------------
 
-// 格局定事业的底色
 const CAREER_STYLE = {
   正官: "你适合在有章法的平台里，一步步做到被信任的位置。",
   七杀: "你适合有挑战的位置，开拓、管理、拍板的事最能发挥你。",
@@ -87,7 +71,6 @@ const CAREER_STYLE = {
   劫财: "你适合讲输赢、讲实力的事业，也适合和人合伙一起闯。",
 };
 
-// 每个主题再补一句平时的样子。做法读者想得到，不再另写“可以试试”。
 const CAREER_DAY = {
   正官: ["平时你多半是交代的事一定办妥的那个人，别人放心把事交给你。"],
   七杀: ["平时越是没人敢接的活，你越容易被放到前面，也越能做出样子。"],
@@ -137,7 +120,6 @@ function wealthFree(s) {
   };
 }
 
-// 日支（配偶宫）里的十神，传统上看伴侣和相处的样子
 export const PALACE = {
   比肩: "伴侣像朋友，相处平等，各有主见",
   劫财: "伴侣有个性、有冲劲，相处时彼此多留空间",
@@ -151,7 +133,6 @@ export const PALACE = {
   偏印: "伴侣有独特的想法，彼此都需要一点独处空间",
 };
 
-// 配偶宫的十神：你在关系里最需要什么。做法读者想得到，不再另写“可以试试”。
 export const PALACE_NEED = {
   比肩: ["你在关系里最需要被当成平等的人，有商有量。"],
   劫财: ["你在关系里需要一点自己的空间，太黏反而不自在。"],
@@ -205,7 +186,6 @@ export const THEMES = [
 ];
 
 export function themesFree(rep, sex) {
-  // 命盘极端、没有喜用神时，四个主题照样能看（它们按十神多少来，不靠喜用神）
   const s = signals(rep, sex);
   return {
     career: careerFree(s),
@@ -216,11 +196,6 @@ export function themesFree(rep, sex) {
   };
 }
 
-// ---------------------------------------------------------------------------
-// 难的时候：很多人是在不顺的时候来看命盘的，想找一点安慰和方向。
-// 这里按格局说“你容易被什么卡住、卡住时先做什么”，按喜用神说“什么能让你缓过来”，
-// 再看现在这段大运处在哪。只陪着想，不下结论；不说“你会好起来”“多半是一时的”这种打包票的话。
-// ---------------------------------------------------------------------------
 export const STUCK = {
   正官: { stuck: "你通常卡在“怕做错、怕让人失望”。事情出了岔子，你常先怪自己。", ease: "把“一定要做好”换成“先做完”。把担心的事写下来，挑一件今天能做的，做完就算数。" },
   七杀: { stuck: "你通常卡在“不能停”。压力再大也不想示弱，累了也很少停下来。", ease: "给自己放一天假。担得住不代表要一直担着，找一个信得过的人，把最重的那件事说出来。" },
@@ -234,7 +209,6 @@ export const STUCK = {
   劫财: { stuck: "你通常卡在“想赢”。事情没做成、被人比下去时，那股劲没地方放。", ease: "先给那股劲找个去处：运动出一身汗，或者做一件马上能看到结果的事。平静下来，再定下一步。" },
 };
 
-// 喜用神对应的缓过来的办法：传统五行的意象，落到能做的小事上
 export const RESTORE = {
   木: ["去有树、有草的地方走一走", "早点起床，晒晒早上的太阳", "学一点新东西，看一本书", "养一盆植物，看它慢慢长"],
   火: ["晒太阳，或者去运动出一身汗", "和喜欢的人见面，说说话", "把房间弄亮一点，换个暖色的灯", "做一件让自己开心的小事"],
@@ -246,20 +220,12 @@ export const RESTORE = {
 export function comfortFree(rep) {
   const god = rep.geju.god;
   const fav = rep.xiyong.elements;
-  // 命盘太极端、没有喜用神时，用日主自己的五行来挑
   const els = fav.length ? fav : [rep.me];
   const restore = els.map((e) => ({ element: e, list: RESTORE[e] }));
-  // 现在这段大运的标签和下一段，只写在下面的大运时间线里，这一节不再重复
   return { ...STUCK[god], restore, fromXiyong: fav.length > 0 };
 }
 
-// ---------------------------------------------------------------------------
-// 你性格里的 10 种倾向：把十神当成 10 种性格倾向，命盘里哪种多，你就越习惯用那种方式想事、做事。
-// 想法参考 peggy-daddy/shishen-skill（MIT 许可）的“十神议事厅”；人设和文字按本站语气重写，不用它的梗和重话。
-// 分量按 10 种十神各自算（不归成 5 类）：天干 1 份，地支藏干本气 1 份、中气半份、余气三成；日柱天干是你自己，不算。
-// ---------------------------------------------------------------------------
 export const GOD_ORDER = ["比肩", "劫财", "食神", "伤官", "正财", "偏财", "正官", "七杀", "正印", "偏印"];
-// tag：这种倾向的短说法（说习惯，不说“某某样的人”）；good / over：用得好时、用过头时
 export const VOICES = {
   比肩: { tag: "靠自己", good: "独立、有主见，事情交给你很放心", over: "事情都自己做，忙不过来也很少找人帮" },
   劫财: { tag: "不服输", good: "行动快、敢开口，认准的事能拼到底", over: "想到就花、就定，账放到后面再算" },
@@ -272,14 +238,13 @@ export const VOICES = {
   正印: { tag: "会照顾人", good: "温暖、包容，身边的人愿意靠近你", over: "习惯等身边的人帮着安排，自己动得晚" },
   偏印: { tag: "爱琢磨", good: "悟性高、想得深，常有别人想不到的角度", over: "想得多、做得少，常常一个人想很久" },
 };
-// 分四档，叫法和全站讲十神多少一致：多（≥ 2 份）、适中（1–2 份）、少（不到 1 份）、无（命盘里没有）
 export const VOLUME = ["无", "少", "适中", "多"];
 export function godVoices(rep) {
   const score = Object.fromEntries(GOD_ORDER.map((g) => [g, 0]));
   for (const t of rep.table) {
     if (t.unknown) continue;
     if (t.key !== "day") score[t.shishen] += 1;
-    t.cangShishen.forEach((n, i) => { score[n] += [1, 0.5, 0.3][i]; });
+    t.cangShishen.forEach((n, i) => { score[n] += CANG_WEIGHTS[i]; });
   }
   return GOD_ORDER.map((g) => {
     const v = score[g];
@@ -288,8 +253,6 @@ export function godVoices(rep) {
   }).sort((a, b) => b.score - a.score || GOD_ORDER.indexOf(a.god) - GOD_ORDER.indexOf(b.god));
 }
 
-// 遇到难事可以选的几种：标题公开（页面上要列出来让人选），每种难事下的话在服务器上（paid/themes-full.js）。
-// 按年龄段给：不满 18 岁不谈换工作、感情；60 岁以上不谈求职
 export const SCENE_ASK = {
   job: "想换工作，又怕换错", love: "感情卡住了", money: "手头紧，心里慌", family: "和家里人闹别扭",
   tired: "什么都不想做，提不起劲", study: "学习压力大，不想学", friends: "和朋友闹别扭", idle: "闲下来，不知道做点什么",
@@ -301,12 +264,10 @@ export const SCENE_KEYS = {
 };
 export const ageBand = (birthYear, currentYear) => { const a = currentYear - birthYear; return a < 18 ? "kid" : a >= 60 ? "old" : "adult"; };
 
-// 大运地支和日支（配偶宫）相合、相冲：给大运和感情用
 const LIUHE = ["子丑", "寅亥", "卯戌", "辰酉", "巳申", "午未"];
 export const heWith = (a, b) => LIUHE.includes(a + b) || LIUHE.includes(b + a);
 export const chongWith = (a, b) => Math.abs(ZHI.indexOf(a) - ZHI.indexOf(b)) === 6;
 
-// 一组干支对日主的两个十神（天干、地支本气），分开给：天干管前 5 年，地支管后 5 年
 export function gzGods(dayGan, gz) {
   const d = GAN.indexOf(dayGan);
   return [showShishen(shishenOf(d, GAN.indexOf(gz[0]))), showShishen(shishenOf(d, GAN.indexOf(CANGGAN[gz[1]][0])))];

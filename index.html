@@ -11,11 +11,9 @@
 <meta name="theme-color" content="#14120F" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 <script>try{var t=localStorage.getItem("tm-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
-<!-- 网站图标：朱文印“听”。新浏览器用矢量版，老浏览器和手机桌面用图片版 -->
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<!-- 分享卡片：链接发到 Telegram、微博、X 等地方时显示的标题、一句话和大图 -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="临听月">
 <meta property="og:locale" content="zh_CN">
@@ -27,20 +25,15 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="临听月：一滴墨在宣纸上洇开，旁边是“听”字和几圈涟漪">
 <meta name="twitter:card" content="summary_large_image">
-<!-- 微信抓链接时会把图裁成小方块，所以单独给一张方形图 -->
 <meta itemprop="name" content="临听月 · 慢慢听">
 <meta itemprop="description" content="先安静下来，再听一听：听自己，听书里的人，听一点道理。">
 <meta itemprop="image" content="https://linyii.xin/icon-512.png">
 <script>
   document.documentElement.classList.add("js");
-  // 保险：页面加载完 2.5 秒后，脚本还没走到“移步换景”（说明中途出错了），就撤掉 js 标记，所有内容直接显示，不留空白
-  addEventListener("load", () => setTimeout(() => { if (!document.documentElement.classList.contains("lz-ok")) document.documentElement.classList.remove("js"); }, 2500));
-  // 浏览器会不会做“换页动画”，会的话换页交给它（见 assets/liuzhuan.css）
-  if (window.CSSViewTransitionRule) document.documentElement.classList.add("lz-vt");
-  // 灯下：晚上 7 点到早上 6 点自动换成暖一点的纸色。网址后面加 ?deng=1 或 ?deng=0 可以手动看两种样子
-  (() => {
-    const q = new URLSearchParams(location.search).get("deng"), h = new Date().getHours();
-    if (q === "1" || (q !== "0" && (h >= 19 || h < 6))) document.documentElement.classList.add("dengxia");
+  addEventListener("load", function showEverythingIfYiBuNeverRan() { setTimeout(() => { if (!document.documentElement.classList.contains("lz-ok")) document.documentElement.classList.remove("js"); }, 2500); });
+  (function dengxiaAfterDark() {
+    const forcedDeng = new URLSearchParams(location.search).get("deng"), h = new Date().getHours();
+    if (forcedDeng === "1" || (forcedDeng !== "0" && (h >= 19 || h < 6))) document.documentElement.classList.add("dengxia");
   })();
 </script>
 <link rel="stylesheet" href="assets/liuzhuan.css?v=2">
@@ -51,16 +44,6 @@
 <link rel="stylesheet" href="assets/hezuo.css?v=4">
 <style>
 /* 样式打包：开始（由 tools/build-ui.mjs 生成，不要手改；样式在 src/index/styles/ 里改） */
-/* 临听月的纸、墨、朱、字体、字号和圆角。主站、八字站都从这一份读。
-   改颜色只改这里，然后在仓库根目录跑一次 node tools/build-ui.mjs。八字站会一起拼好。
-   旧名字照样能用：--surface、--ink-2、--ink-3、--copper、--zhaojian 都指向上面的颜色。
-   深色写两遍（跟随系统、手动选深色），两遍要一样，tools/check-shared.mjs 在检查。 */
-
-/* 字号和圆角（2026-11-20）。八字站的样式只用这几级，bazi/tools/test-ui-build.mjs 在检查；
-   原来写过约 40 种字号、十来种圆角，相近的并到最近的一级。
-   字号：xs 表格和小标签，sm 注释，md 按钮和次要文字，base 黑体正文，read 宋体读的正文，
-   lg 节标题和强调数字，xl 页标题，2xl 章标题和大金额，3xl 封面大字。
-   圆角：xs 细条和小记号，sm 输入框、小块，md 卡片、按钮，lg 从底部升起的面板和弹窗外框，full 胶囊。圆形写 50%。 */
 :root {
   --fs-xs: .72rem;
   --fs-sm: .8rem;
@@ -76,17 +59,6 @@
   --r-md: 10px;
   --r-lg: 16px;
   --r-full: 999px;
-  /* 动效（2026-11-24）。曲线、时长、弹簧照 beUI（beui.dev/docs/motion-patterns 和源码 lib/ease.ts）。
-     八字站的过渡和动画只用这几个，bazi/tools/test-ui-build.mjs 在检查；一直转的（加载、骨架闪光）是进度，用 linear，不算。
-     曲线：out 进场和退场（beUI EASE_OUT），一点就动、慢慢停稳；in-out 已经在屏上的东西挪位置（beUI EASE_IN_OUT）；
-           drawer 从底部升起的面板（beUI EASE_DRAWER）；move 悬停变色这类小过渡；unfold 电脑上居中弹窗从中间展开。
-     时长（beUI 的时长表：按下 100–160ms，浮层 125–200ms，下拉 150–250ms，弹窗和抽屉 200–500ms，界面动效默认不超过 300ms）：
-           exit 退场和松手（beUI 内容切换退场 .12 秒），fast 悬停、变色、按下，swap 内容切换进场、浮层（beUI .18 秒），
-           reveal 内容出现（beUI .22 秒），base 背后那层淡入、图标摆动（beUI .28 秒），unfold 居中弹窗，drawer 底部面板，
-           scene 只在少见的时刻用（进页面、付款成功），可以乘倍数；step 是一组东西错开出现时每个晚多少，最多错开五个。
-     弹簧：按下、选择器滑块、标签下划线、折叠展开、面板，在八字站 src/ui/35-motion.js 按 beUI 的 SPRING_* 算好，
-           写成 --spring-press、--spring-tabs、--spring-layout、--spring-panel 和对应的 -dur。
-     减少动效：留下透明度和颜色的变化，去掉位移、缩放和回弹（beUI 的减少动效做法）。 */
   --ease-out: cubic-bezier(.16, 1, .3, 1);
   --ease-in-out: cubic-bezier(.77, 0, .175, 1);
   --ease-drawer: cubic-bezier(.32, .72, 0, 1);
@@ -101,9 +73,6 @@
   --dur-drawer: .5s;
   --dur-scene: .6s;
   --dur-step: 40ms;
-  /* 间距（2026-11-24）：内边距、外边距、间隔只用这几级，按 4px 走，2 和 6 留给紧凑的小控件。
-     原来写过 30 来种像素，相近的并到最近的一级（一样近取大的）。负的外边距是几何（居中、出血），照写像素；1px 是细线。
-     八字站 bazi/tools/test-ui-build.mjs 在检查。 */
   --sp-2: 2px;
   --sp-4: 4px;
   --sp-6: 6px;
@@ -117,7 +86,6 @@
   --sp-48: 48px;
   --sp-64: 64px;
   --sp-96: 96px;
-  /* 阴影和遮罩的底色：比墨色深一点的冷灰，只用来调透明度 */
   --shade-rgb: 20, 24, 22;
 }
 
@@ -157,7 +125,6 @@
 }
 
 :root[data-theme="light"] { color-scheme: light; }
-/* 灯下：天黑以后纸色暖一点，不变成深色。三个站共用 */
 .dengxia { --paper: #EDE4D3; --paper-rgb: 237, 228, 211; --card: #F7F0E2; }
 
 @media (prefers-color-scheme: dark) {
@@ -212,7 +179,6 @@
   }
 }
 
-/* 右上角浅色 / 深色 / 跟随系统。三个站的切换用同一份。 */
 .tm-qie { position: relative; display: inline-flex; align-items: center; padding: 2px; margin: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); -webkit-tap-highlight-color: transparent; }
 .tm-qie-kuai { position: absolute; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent); pointer-events: none; transition: transform .42s cubic-bezier(.4, 0, .2, 1), width .42s cubic-bezier(.4, 0, .2, 1); }
 .tm-qie button { position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--ink-mute); cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -230,7 +196,6 @@ nav .tm-qie { margin-left: 2px; }
     src: url("assets/mashanzheng-sub.6dcb510e.woff2") format("woff2");
     unicode-range: U+4E34, U+542C, U+6162, U+6708;
   }
-  /* 宋体：本机有思源宋体就直接用，没有再下载只含本页用字的小字体（tools/make-fonts.py 生成） */
   /* 宋体 400：开始（由 tools/split-fonts.py 生成，不要手改） */
   @font-face {
     font-family: "临听月宋"; font-weight: 400; font-display: swap;
@@ -246,7 +211,6 @@ nav .tm-qie { margin-left: 2px; }
     font-family: "临听月宋"; font-weight: 500 600; font-display: swap;
     src: local("Noto Serif SC Medium"), local("Source Han Serif SC Medium"), local("Noto Serif CJK SC Medium"), url("assets/song-500.33f0b3b9.woff2") format("woff2");
   }
-  /* 纸、墨、朱和明暗切换在 assets/sheji.css，打包时拼在这段前面。下面只留这一页自己的夜色。 */
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme]).dengxia body::after { display: none; }
     :root:not([data-theme]) body::before { opacity: .35; }
@@ -270,14 +234,12 @@ nav .tm-qie { margin-left: 2px; }
     font: 16px/1.8 var(--sans);
     -webkit-font-smoothing: antialiased;
     overflow-x: clip;
-    /* 中文排版细节（赫蹏 / Han.css 的讲究）：行首标点挤压、中西文之间自动留空、按词断行、句末标点可以悬挂 */
     text-spacing-trim: trim-start;
     text-autospace: normal;
     word-break: auto-phrase;
     line-break: strict;
     hanging-punctuation: allow-end;
   }
-  /* 很淡的纸纹 */
   body::before {
     content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .5;
     background-image:
@@ -289,7 +251,6 @@ nav .tm-qie { margin-left: 2px; }
   a { color: inherit; }
   .wrap { position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; padding: 0 24px; }
 
-  /* 门牌 */
   header {
     position: sticky; top: 0; z-index: 10;
     background: rgba(var(--paper-rgb), .82);
@@ -304,16 +265,12 @@ nav .tm-qie { margin-left: 2px; }
     border: 1.5px solid var(--zhaojian); border-radius: var(--r-xs); transform: rotate(-3deg);
     color: var(--zhaojian); font: 400 14px/1 "临听月楷", var(--serif);
   }
-  /* 导航退到背景里：小字、淡色、字距开 */
   nav { display: flex; align-items: center; gap: 36px; font-size: 12.5px; letter-spacing: .18em; }
   nav a { text-decoration: none; color: var(--ink-soft); opacity: .86; transition: opacity .2s; }
   nav a:hover { opacity: 1; }
   nav .off { color: var(--ink-mute); opacity: .5; cursor: default; }
 
-  /* 第一屏 · 门 */
   .gate { min-height: calc(100vh - 60px); display: grid; align-content: center; padding-top: 80px; padding-bottom: 100px; position: relative; }
-  /* 烘云托月（assets/yue.js）：云是白底的视频，和纸色相乘，白天、灯下都接得上；月亮和水纹现场画。
-     第一屏不能自成一层，否则云只能和自己相乘，透不出下面的纸 */
   .gate { z-index: auto; }
   .yun-tai, .yue-wei, .shui {
     position: absolute; top: 0; bottom: 0; left: calc((100% - 100vw) / 2); width: 100vw; pointer-events: none;
@@ -322,7 +279,6 @@ nav .tm-qie { margin-left: 2px; }
   .shui { z-index: -1; height: 100%; display: block; }
   .yue-wei { z-index: 1; container-type: size; --mx: .7; --my: .34; }
   .yun-tai { --mx: .7; --my: .34; }
-  /* 画面是 16:9，月亮在画面的 (70%, 34%)。把这一点摆到第一屏的 --mx、--my 上，不管怎么裁，云和月都对得上 */
   .yue-wu {
     --kuan: max(100cqw, calc(100cqh * 16 / 9));
     position: absolute; width: var(--kuan); aspect-ratio: 16 / 9;
@@ -330,7 +286,6 @@ nav .tm-qie { margin-left: 2px; }
     top: calc(100cqh * var(--my) - var(--kuan) * 9 / 16 * .34);
   }
   .yun-tai video { display: block; width: 100%; height: 100%; }
-  /* 月亮：可以拖、可以点。半径占画面高度的 11.8% */
   .yue {
     position: absolute; left: 70%; top: 34%; width: 13.675%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none;
     transform: translate(-50%, -50%); pointer-events: auto; cursor: grab; touch-action: pan-y; -webkit-tap-highlight-color: transparent;
@@ -341,7 +296,6 @@ nav .tm-qie { margin-left: 2px; }
   .yue canvas { display: block; width: 100%; height: 100%; }
   .yue.tui { background: #F5F1E8; cursor: default; }
   .yue:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 6px; }
-  /* 调月相的小面板：贴着月亮下方，没有框，只有一层很薄的纸色 */
   .yue-ban {
     position: absolute; left: 70%; top: calc(34% + var(--kuan) * .0768 + 14px); width: 276px; margin-left: -138px; padding: 10px 14px 12px;
     pointer-events: auto; border-radius: var(--r-xs); background: rgba(var(--paper-rgb), .78);
@@ -362,7 +316,6 @@ nav .tm-qie { margin-left: 2px; }
   .yue-hui[hidden] { visibility: hidden; display: inline; }
   .yue-hui:hover { color: var(--ink); border-color: var(--zhaojian); }
   .yue-hui:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 3px; }
-  /* 竖排落款 */
   .vert {
     position: absolute; left: 43%; top: 13%;
     display: flex; flex-direction: column; align-items: center; gap: 10px;
@@ -370,10 +323,8 @@ nav .tm-qie { margin-left: 2px; }
   }
   .vert span:first-child { writing-mode: vertical-rl; font: 400 19px/1.35 "临听月楷", var(--serif); letter-spacing: .15em; color: var(--ink-soft); }
   .vert .seal { width: 20px; height: 20px; font-size: 12.5px; }
-  /* 三候展开时，那一块会伸到竖排字下面：让竖排字先淡出去，收起再回来，不压在一起（用 filter，不碰入场动画用的 opacity） */
   .vert { transition: filter .45s var(--e-chu); }
   .gate:has(.shiling[aria-expanded="true"]) .vert { filter: opacity(0); }
-  /* 时令：大字上面一行小字，按今天的节气写“这几天听什么”（安缦式的“小标签 + 大标题”） */
   .shiling-wei { position: relative; z-index: 3; margin: 0 0 30px; }
   .shiling {
     display: flex; align-items: center; gap: 12px; min-height: 1.6em; padding: 0; border: 0; background: none; cursor: pointer;
@@ -384,11 +335,7 @@ nav .tm-qie { margin-left: 2px; }
   .shiling i { width: 18px; height: 1px; background: var(--zhaojian); opacity: .7; }
   .shiling span { transition: color .25s; }
   .shiling i { transition: width .45s var(--e-chu), opacity .3s; }
-  /* 能点的小巧思：句末三个小墨点，就是这个节气的“三候”。这几天是哪一候，哪个点是朱色并轻轻呼吸；
-     鼠标放上去，朱线拉长、三点散开，像在说“后面还有” */
   .sandian { display: inline-flex; align-items: center; gap: 5px; transition: gap .35s var(--e-chu); }
-  /* 看一眼就知道能点：句末收成一枚小药丸“●●● 三候 ⌄”，细线圈、淡底，鼠标放上去底色加深、箭头往下点一下，点开后箭头翻上去；
-     手感照 BoardUI 的 Button（按下缩到 .98，按下 .15 秒、松开 .42 秒回弹），颜色仍是本页的墨和朱 */
   .chip {
     display: inline-flex; align-items: center; gap: 8px; margin-left: 6px; padding: 3px 10px 3px 11px; border-radius: var(--r-full); font-style: normal;
     border: 1px solid rgba(var(--ink-rgb), .26); background: rgba(var(--card-rgb), .55);
@@ -408,7 +355,6 @@ nav .tm-qie { margin-left: 2px; }
   .shiling:hover i, .shiling[aria-expanded="true"] i { width: 30px; opacity: 1; }
   .shiling:hover .sandian, .shiling[aria-expanded="true"] .sandian { gap: 6px; }
   .shiling:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 6px; }
-  /* 展开：不要框，像书页边的批注小字，在这行下面慢慢舒展开；收起时整块折回去 */
   .jieqi-ka {
     display: grid; grid-template-rows: 0fr; opacity: 0;
     transition: grid-template-rows .55s var(--e-chu), opacity .4s ease, margin .55s var(--e-chu);
@@ -439,14 +385,12 @@ nav .tm-qie { margin-left: 2px; }
   .ka-bi[hidden] { display: none; }
   .ka-bi a, .ka-bi button { display: inline; margin: 0 14px 0 0; padding: 0 0 1px; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: var(--ink); cursor: pointer; text-decoration: none; }
   .ka-bi a:hover, .ka-bi button:hover { border-bottom-color: var(--ink-soft); }
-  /* 上次来过：再来时，按钮下面淡淡一行，说这之后网站添了什么。只记在访客自己的浏览器里 */
   .huilai { margin: 26px 0 0; font: 400 13px/1.8 var(--serif); letter-spacing: .1em; color: var(--ink-mute); position: relative; }
   .huilai[hidden] { display: none; }
   .huilai a { color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
   .huilai a:hover { color: var(--ink); border-color: var(--ink-soft); }
   .huilai a:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
   .huilai:not([hidden]) { animation: fuxian .8s var(--e-chu) 1.7s both; }
-  /* 雨声开关：默认关着，放在首屏左下角，很小 */
   .yusheng {
     position: absolute; left: 24px; bottom: 36px; z-index: 2;
     display: none; align-items: center; gap: 10px; padding: 6px 0;
@@ -468,7 +412,6 @@ nav .tm-qie { margin-left: 2px; }
     margin: 0 0 34px; font: 500 clamp(44px, 8vw, 88px)/1.15 var(--serif); letter-spacing: .18em;
     position: relative;
   }
-  /* 重点在“听”：临、月淡下去，声波落进下面的水里 */
   .gate h1 .dim { color: var(--line); }
   .gate h1 .ting { position: relative; display: inline-block; }
   .gate p.lead { margin: 0 0 22px; max-width: 26em; font: 400 clamp(17px, 2vw, 20px)/1.9 var(--serif); color: var(--ink-soft); position: relative; }
@@ -486,8 +429,6 @@ nav .tm-qie { margin-left: 2px; }
     transition: background .2s, border-color .2s;
   }
   .btn:hover { background: rgba(var(--ink-rgb), .05); border-color: var(--ink-soft); }
-  /* 按钮的手感照 BoardUI 的 Button：按下缩到 .98（按下 .15 秒、松开 .42 秒回弹），键盘聚焦有一圈细线；
-     次按钮（ghost）没有边线，只在鼠标放上去时浮出一层淡底和细线，和主按钮同高同宽的内边距，两个并排时不过分显眼 */
   .btn { transition: background .2s, border-color .2s, transform .42s cubic-bezier(.4, 0, .2, 1); -webkit-tap-highlight-color: transparent; }
   .btn:active { transform: scale(.98); transition-duration: .2s, .2s, .15s; }
   .btn:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
@@ -497,13 +438,9 @@ nav .tm-qie { margin-left: 2px; }
   #zhaojian { scroll-margin-top: 40px; }
   .link:hover { border-color: var(--ink-soft); }
 
-  /* 屋 */
-  /* 屋与屋之间：一笔干笔代替直线 */
-  /* 天头地脚：上留白比下留白大，像线装书的版面；侘寂：三道分隔线各画各的，不重复 */
   section.room { padding: 136px 0 112px; background: url("assets/brush.svg") center top / calc(160px * var(--bi, 1)) 14px no-repeat; }
   main > section.room:nth-of-type(2) { background-image: url("assets/brush2.svg"); background-size: calc(176px * var(--bi, 1)) 15px; }
   main > section.room:nth-of-type(3) { background-image: url("assets/brush3.svg"); background-size: calc(140px * var(--bi, 1)) 13px; background-position: calc(50% + 14px) top; }
-  /* 疏可走马，密不透风：首屏极疏，屋里的标题和内容挨得紧一点 */
   .room-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
   .room-head h2 { margin: 0; font: 500 30px/1.2 var(--serif); letter-spacing: .2em; }
   .room-head .dot {
@@ -515,7 +452,6 @@ nav .tm-qie { margin-left: 2px; }
 
   .grid { display: grid; grid-template-columns: minmax(0, 680px); gap: 20px; }
 
-  /* 当前主推：浅色卡，靠留白、细线和右下的卦爻区分 */
   .feature {
     position: relative; overflow: hidden; color: var(--ink); text-decoration: none;
     background: var(--paper); border: 1px solid rgba(var(--ink-rgb), .14); border-radius: var(--r-xs);
@@ -523,8 +459,6 @@ nav .tm-qie { margin-left: 2px; }
     display: flex; flex-direction: column; justify-content: space-between;
     transition: border-color .2s, box-shadow .2s;
   }
-  /* 四柱记号（assets/sizhu.js）：年月日时四柱，日主朱框；底下一条大运刻度。靠右下，不碰左边的字。
-     排过自己的命盘显示自己的，没排过显示示例。--u 是整体缩放，窄屏收小 */
   .feature .yao { --u: .8; position: absolute; z-index: 0; right: 36px; bottom: 30px; width: calc(232px * var(--u)); pointer-events: none; }
   .sz-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(6px * var(--u)); }
   .sz-col { display: grid; justify-items: center; padding: calc(8px * var(--u)) 0 calc(7px * var(--u)); border: 1px solid rgba(var(--ink-rgb), .24); border-radius: var(--r-xs); line-height: 1.35;
@@ -533,13 +467,12 @@ nav .tm-qie { margin-left: 2px; }
     transition-delay: calc(var(--i) * 90ms); }
   .sz-col.me { border-color: rgba(var(--ink-rgb), .24); }
   .sz.is-in .sz-col { opacity: 1; transform: none; filter: none; }
-  .sz.is-in .sz-col.me { border-color: var(--zhaojian); transition-delay: 520ms; } /* 日主最后圈上朱框 */
+  .sz.is-in .sz-col.me { border-color: var(--zhaojian); transition-delay: 520ms; }
   .sz-l, .sz-s { font: normal max(10px, calc(11px * var(--u)))/1.5 var(--sans); color: var(--ink-mute); letter-spacing: .04em; }
   .sz-col.me .sz-l, .sz-col.me .sz-s:first-of-type { color: var(--zhaojian); }
   .sz-g, .sz-z { font: 500 calc(30px * var(--u))/1.3 var(--serif); color: var(--ink-soft); }
   .sz-col.me .sz-g { color: var(--zhaojian); }
   .sz-z { width: 70%; margin-top: calc(4px * var(--u)); padding-top: calc(4px * var(--u)); border-top: 1px solid rgba(var(--ink-rgb), .16); text-align: center; }
-  /* 五行上色：和八字站命盘同一套色（木青绿、火红、土棕、金黄铜、水蓝）；日主那一柱的字也按五行，只有框和小标签是朱色 */
   .sz { --wx-wood: var(--wood); --wx-fire: var(--fire); --wx-earth: var(--earth); --wx-metal: var(--metal); --wx-water: var(--water); }
   .sz .e-木 { color: var(--wx-wood); } .sz .e-火 { color: var(--wx-fire); } .sz .e-土 { color: var(--wx-earth); } .sz .e-金 { color: var(--wx-metal); } .sz .e-水 { color: var(--wx-water); }
   .sz-col.me .sz-g.e-木 { color: var(--wx-wood); } .sz-col.me .sz-g.e-火 { color: var(--wx-fire); } .sz-col.me .sz-g.e-土 { color: var(--wx-earth); } .sz-col.me .sz-g.e-金 { color: var(--wx-metal); } .sz-col.me .sz-g.e-水 { color: var(--wx-water); }
@@ -579,8 +512,6 @@ nav .tm-qie { margin-left: 2px; }
   .card p { margin: 0; color: var(--ink-mute); font-size: 15px; text-wrap: pretty; }
   .card .soon { margin-top: 24px; font-size: 13px; color: var(--ink-mute); letter-spacing: .15em; }
   .card.dashed { background: transparent; border-style: dashed; border-color: var(--line); }
-  /* 开了门的屋：和照见的八字卡是一家——浅纸、细线框、顶上一道色、底下两个字。
-     每张的记号各不相同：八字是卦爻，书房是一小排书脊，颐养是一段节气圈。颜色也各用自己屋的色 */
   .men {
     --c: var(--ink-soft);
     position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
@@ -603,7 +534,6 @@ nav .tm-qie { margin-left: 2px; }
     transition: color .2s, border-color .2s;
   }
   .men:hover .go, .men:focus-visible .go { color: var(--c); }
-  /* 书房的记号：右下角一小排书脊立在一条细线上；鼠标放上去，其中一本往上抽出一截 */
   .men-shu { --c: var(--shufang); }
   .men-ji { position: absolute; right: 30px; bottom: 34px; display: flex; align-items: flex-end; gap: 2px; padding-bottom: 1px;
     border-bottom: 1px solid rgba(var(--ink-rgb), .28); pointer-events: none; }
@@ -611,7 +541,6 @@ nav .tm-qie { margin-left: 2px; }
     box-shadow: inset 1px 0 0 rgba(255, 255, 255, .18), inset -1px 0 0 rgba(0, 0, 0, .14);
     transition: transform .4s var(--e-chu); }
   .men-shu:hover .men-ji i:nth-child(6), .men-shu:focus-visible .men-ji i:nth-child(6) { transform: translateY(-12px); }
-  /* 颐养的记号：右上角露出一段二十四节气圈，朱点是现在，轻轻呼吸；鼠标放上去，圈转过一个节气 */
   .men-yang { --c: var(--yiyang); }
   .men-lun { position: absolute; right: -70px; top: -70px; width: 240px; height: 240px; pointer-events: none;
     transition: transform .9s var(--e-chu); }
@@ -621,15 +550,12 @@ nav .tm-qie { margin-left: 2px; }
   .rooms-later { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
   .later { padding: 0; }
   .later .room-head { margin-bottom: 20px; }
-  /* 两间屋并排时卡片一样高 */
   .later { display: flex; flex-direction: column; }
   .later > .men { flex: 1; }
 
-  /* 关于 */
   .about { display: grid; grid-template-columns: 220px 1fr; gap: 40px; }
   .about p { margin: 0 0 14px; font: 400 18px/2 var(--serif); color: var(--ink-soft); max-width: 30em; text-wrap: pretty; }
 
-  /* 留言 */
   .note { text-align: center; padding: 132px 0 148px; }
   .note .lx { max-width: 720px; margin: 0 auto; }
 
@@ -637,14 +563,12 @@ nav .tm-qie { margin-left: 2px; }
   footer .wrap { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
   footer .nasa { font-size: 11.5px; letter-spacing: .02em; opacity: .8; }
   footer .luokuan { display: flex; align-items: center; gap: 16px; }
-  /* 右下角朱印落款：朱文（红字、细框），边缘用滤镜做一点磨损 */
   .zhuyin {
     display: inline-flex; flex-direction: column; align-items: center; padding: 6px 5px;
     border: 1.4px solid rgba(168, 69, 58, .9); border-radius: var(--r-xs); transform: rotate(-2deg);
     font: 400 15px/1.12 "临听月楷", var(--serif); color: rgba(168, 69, 58, .92);
     filter: url(#mohen); position: relative; cursor: default;
   }
-  /* 印章盖下去：鼠标放上去（手机上按住），印往下一按，印泥在四周轻轻晕开一圈 */
   .zhuyin::after {
     content: ""; position: absolute; inset: -3px; border-radius: var(--r-xs); pointer-events: none;
     box-shadow: 0 0 0 1px rgba(168, 69, 58, .28), 0 0 6px rgba(168, 69, 58, .18); opacity: 0;
@@ -655,15 +579,12 @@ nav .tm-qie { margin-left: 2px; }
   @keyframes niyin { 0%, 30% { opacity: 0; transform: scale(.96); } 45% { opacity: 1; } 100% { opacity: 0; transform: scale(1.12); } }
 
 
-  /* 灯下：天黑以后，纸色暖一点、墨也偏暖，左上角像有一盏灯照着。不变成深色 */
   .dengxia body::after {
     content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
     background: radial-gradient(ellipse 70% 60% at 12% 0%, rgba(255, 208, 140, .16), transparent 70%),
                 radial-gradient(ellipse 120% 90% at 50% 120%, rgba(120, 90, 50, .06), transparent 70%);
   }
 
-  /* 推门 · 序破急：墨珠落下的同时，“听”先从纸里洇出来（序），临、月随后，
-     引言和按钮渐快（破），竖排落款最后干脆一落（急） */
   @keyframes fuxian { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
   @keyframes luo { from { opacity: 0; transform: translateY(-6px) scale(1.04); } to { opacity: 1; transform: none; } }
   @keyframes yinchu { from { opacity: 0; filter: blur(14px); transform: scale(1.04); } to { opacity: 1; filter: blur(0); transform: none; } }
@@ -676,7 +597,6 @@ nav .tm-qie { margin-left: 2px; }
   .vert { animation: luo .32s var(--e-chu) 2.25s both; }
   .gate.yuan .sandian u.xian { animation-play-state: paused; }
 
-  /* 移步换景：滑到哪间屋，屋名和内容才慢慢浮现（没有脚本时直接显示） */
   .js .jian { opacity: 0; transform: translateY(14px); transition: opacity 1.1s ease, transform 1.1s var(--e-chu); }
   .js .jian.dao { opacity: 1; transform: none; }
   .js .jian.luo { opacity: 1; transform: none; transition: none; }
@@ -688,22 +608,18 @@ nav .tm-qie { margin-left: 2px; }
     .js .jian { opacity: 1; transform: none; transition: none; }
   }
 
-  /* 手机 */
   @media (max-width: 760px) {
     .wrap { padding: 0 16px; }
     nav { gap: 16px; font-size: 13px; }
     nav .off { display: none; }
     .gate { min-height: auto; padding-top: 72px; padding-bottom: 80px; }
-    /* 手机上字占满宽度：月亮挪到按钮右下方，云只留在月亮周围，不压字 */
     .yun-tai, .yue-wei { --mx: .8; --my: .76; }
-    /* 月亮的大小、离第一屏底边的距离都固定，不按百分比：“三候”展开、第一屏变高时，月亮和云不跟着变大，也不会盖到“往下逛逛” */
     .yue-wu { --kuan: 814px; top: calc(100cqh - 88px - var(--kuan) * 9 / 16 * .34); }
     .yun-tai video {
       -webkit-mask-image: radial-gradient(ellipse 28% 33% at 70% 34%, #000 40%, transparent 100%);
       mask-image: radial-gradient(ellipse 28% 33% at 70% 34%, #000 40%, transparent 100%);
     }
     .yue-ban { width: 244px; margin-left: -190px; }
-    /* 面板展开时把下面的屋名往下让，不压字 */
     .gate { transition: margin-bottom .6s var(--e-chu); }
     .gate:has(.yue[aria-expanded="true"]) { margin-bottom: 108px; }
     .vert { display: none; }
@@ -716,12 +632,11 @@ nav .tm-qie { margin-left: 2px; }
     .men { padding: 28px 24px 26px; min-height: 280px; }
     .men::after { left: 24px; }
     .men h3 { font-size: 22px; }
-    .men-lun { right: -116px; top: -116px; } /* 窄屏卡片窄，圈再往角里收，朱点别压到字 */
+    .men-lun { right: -116px; top: -116px; }
     .men p { max-width: 14em; }
     .about { gap: 12px; }
     .feature { padding: 30px 24px 28px; min-height: 300px; }
     .feature h3 { font-size: 28px; }
-    /* 窄屏卡片窄、字在上面：记号不再叠在右下，改成排在文字和“去测一测”之间，靠右 */
     .feature .yao { --u: .9; position: relative; right: auto; bottom: auto; order: 1; align-self: flex-end; margin: 22px 0 0; width: min(100%, 250px); }
     .feature .go { order: 2; }
     .card { padding: 24px; min-height: 0; }
@@ -729,7 +644,6 @@ nav .tm-qie { margin-left: 2px; }
     .note { padding: 80px 0 90px; }
   }
 
-  /* 页头一行放不下就先收间距，绝不折行：折成两行，文字就和右边的明暗按钮对不齐（小屏手机、调大了字号的手机会遇到） */
   .mark { flex: none; white-space: nowrap; }
   nav { flex: none; white-space: nowrap; }
   nav a { white-space: nowrap; }
@@ -745,7 +659,6 @@ nav .tm-qie { margin-left: 2px; }
     .seal { width: 20px; height: 20px; font-size: 12.5px; }
   }
 
-  /* 手指点的屏幕（顶部导航四个字自己已有 ::before 垫了点击范围，不用管）：小链接外观不变，只把能点到的范围向外加大到约 40px 高（不够 40px 容易点歪）。用 ::after 透明垫一圈 */
   @media (pointer: coarse) {
     .shiling, .ka-qu { position: relative; }
     .shiling::after, .ka-qu::after, .yusheng::after { content: ""; position: absolute; }
@@ -778,13 +691,11 @@ nav .tm-qie { margin-left: 2px; }
 </header>
 
 <main id="top">
-  <!-- 合作位 · 题签条（放在第一屏最上面）：没有合作时淡淡的，鼠标放上去才正常显示 -->
   <div class="hz-qian hz-kong" data-hezuo="qian" aria-hidden="true">
     <span class="hz-yin">合作</span>
     <div class="hz-view"><div class="hz-track"></div></div>
   </div>
 
-  <!-- 第一屏 · 门 -->
   <div class="wrap gate">
     <div class="yun-tai" aria-hidden="true"><div class="yue-wu"><video src="assets/yue/yun.mp4" poster="assets/yue/yun.jpg" muted loop playsinline disablepictureinpicture preload="none" tabindex="-1"></video></div></div>
     <canvas class="shui" aria-hidden="true"></canvas>
@@ -817,7 +728,6 @@ nav .tm-qie { margin-left: 2px; }
     </button>
   </div>
 
-  <!-- 照见 · 已开门 -->
   <section class="room" id="zhaojian">
     <div class="wrap">
       <div class="room-head jian">
@@ -836,7 +746,6 @@ nav .tm-qie { margin-left: 2px; }
     </div>
   </section>
 
-  <!-- 书房、颐养都开门了 -->
   <section class="room">
     <div class="wrap rooms-later">
       <div class="later jian" id="shufang">
@@ -871,7 +780,6 @@ nav .tm-qie { margin-left: 2px; }
     </div>
   </section>
 
-  <!-- 关于 -->
   <section class="room" id="about">
     <div class="wrap about">
       <div class="room-head jian"><h2>关于</h2></div>
@@ -884,7 +792,6 @@ nav .tm-qie { margin-left: 2px; }
     </div>
   </section>
 
-  <!-- 留言 -->
   <section class="room note">
     <div class="wrap">
       <div class="lx lx-card jian ci">
@@ -907,7 +814,6 @@ nav .tm-qie { margin-left: 2px; }
   </div>
 </footer>
 
-<!-- 印章磨损滤镜：边缘轻轻抖一下，像真刻的章 -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <filter id="mohen" x="-10%" y="-10%" width="120%" height="120%">
     <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n"/>
@@ -936,9 +842,6 @@ nav .tm-qie { margin-left: 2px; }
 (() => {
   const jing = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* 时令：按今天的节气，写一句“这几天听什么”；点开能看三候和下一个节气。
-     节气日期读 assets/jieqi.js（数据由八字站的精确引擎算好，见 tools/make-jieqi.mjs），这里不自己算。
-     每项：名字、公式常数、这几天听什么、三候（《逸周书·时训解》的七十二候）、这几天开什么声音 */
   const JIEQI = [
     ["小寒", "听炉火噼啪", "雁北乡|鹊始巢|雉始雊", "huo"], ["大寒", "听冰封的河", "鸡始乳|征鸟厉疾|水泽腹坚", "huo"],
     ["立春", "听冰下有水", "东风解冻|蛰虫始振|鱼陟负冰", "feng"], ["雨水", "听雨落进泥里", "獭祭鱼|候雁北|草木萌动", "yu"],
@@ -953,9 +856,9 @@ nav .tm-qie { margin-left: 2px; }
     ["立冬", "听万物收起来", "水始冰|地始冻|雉入大水为蜃", "huo"], ["小雪", "听雪还没落", "虹藏不见|天气上升地气下降|闭塞而成冬", "huo"],
     ["大雪", "听雪压竹枝", "鹖鴠不鸣|虎始交|荔挺出", "huo"], ["冬至", "听最长的一夜", "蚯蚓结|麋角解|水泉动", "huo"],
   ];
-  /* 节气日期、今日干支：都从 assets/jieqi.js 取（数据由八字站的精确引擎算好，见 tools/make-jieqi.mjs），这里不再自己算 */
   const jin = new Date(); jin.setHours(0, 0, 0, 0);
   const [ji, kai] = Jieqi.dang(jin);
+  const [jieMing, tingShenme, sanHouText, shengLei] = JIEQI[ji];
   const di = Math.round((jin - kai) / 864e5) + 1;
   const [xiaJi, xiaRi] = Jieqi.xia(jin);
   const shengYu = Math.round((xiaRi - jin) / 864e5);
@@ -963,19 +866,17 @@ nav .tm-qie { margin-left: 2px; }
   const ganzhi = Jieqi.ganzhi(jin);
   const shiling = document.getElementById("shiling"), ka = document.getElementById("jieqi-ka");
   const sanDian = [0, 1, 2].map(k => `<u${k === hou ? ' class="xian"' : ""}></u>`).join("");
-  shiling.innerHTML = `<b>${JIEQI[ji][0]}</b><i></i><span>${JIEQI[ji][1]}</span><em class="chip"><em class="sandian">${sanDian}</em><small>三候</small><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></em>`;
-  shiling.setAttribute("aria-label", `${JIEQI[ji][0]}，${JIEQI[ji][1]}。展开看三候`);
+  shiling.innerHTML = `<b>${jieMing}</b><i></i><span>${tingShenme}</span><em class="chip"><em class="sandian">${sanDian}</em><small>三候</small><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></em>`;
+  shiling.setAttribute("aria-label", `${jieMing}，${tingShenme}。展开看三候`);
   shiling.title = "这个节气的三候";
-  /* 节气日历：电脑上用“订阅”（以后自动更新）。
-     iPhone 用普通链接直接打开日历文件，Safari 会弹“添加到日历”（订阅链接在部分 iPhone 上会变成下载）。
-     安卓不能一点就加进日历：点了先弹说明，由人决定要不要下载。本机预览没有 https，也走普通链接 */
   const UA = navigator.userAgent, anZhuo = /Android/i.test(UA);
   const pingGuo = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const riLi = anZhuo || pingGuo || location.protocol !== "https:"
-    ? { href: "jieqi.ics", an: anZhuo }
-    : { href: `webcal://${location.host}/jieqi.ics`, an: false };
+  const webcalSubscribeWorks = !anZhuo && !pingGuo && location.protocol === "https:";
+  const riLi = webcalSubscribeWorks
+    ? { href: `webcal://${location.host}/jieqi.ics`, explainBeforeDownload: false }
+    : { href: "jieqi.ics", explainBeforeDownload: anZhuo };
   ka.innerHTML = `<div>
-    <ol class="ka-hou" title="一个节气十五天左右，古人再分成三候，每候五天，各记一种天地间的变化">${JIEQI[ji][2].split("|").map((h, k) =>
+    <ol class="ka-hou" title="一个节气十五天左右，古人再分成三候，每候五天，各记一种天地间的变化">${sanHouText.split("|").map((h, k) =>
       `<li${k === hou ? ' class="xian" aria-current="true"' : ""}><em>${["初候", "二候", "三候"][k]}</em>${h}</li>`).join("")}</ol>
     <p class="ka-xia">第 ${di} 天 · 今天是${ganzhi}日 · 离<b>${JIEQI[xiaJi][0]}</b>还有 ${shengYu} 天<span class="bu">（${xiaRi.getMonth() + 1} 月 ${xiaRi.getDate()} 日）</span></p>
     <a class="ka-qu" href="https://bazi.linyii.xin">${ganzhi}日对你是什么样的一天？去测八字看看 <i>→</i></a>
@@ -987,7 +888,7 @@ nav .tm-qie { margin-left: 2px; }
     ka.classList.toggle("kai", zhang); ka.inert = !zhang; ka.setAttribute("aria-hidden", !zhang);
   };
   kaiKa(false);
-  if (riLi.an) { // 安卓：先说清楚会发生什么，再让人决定要不要下载
+  if (riLi.explainBeforeDownload) {
     const rl = ka.querySelector(".ka-rili"), bi = document.createElement("p");
     bi.className = "ka-bi"; bi.hidden = true;
     bi.innerHTML = '安卓手机不能一点就加进日历：要先下载一个日历文件，再点开它、选“日历”导入。<a href="jieqi.ics" download>下载日历文件</a><button type="button">先不了</button>';
@@ -999,7 +900,6 @@ nav .tm-qie { margin-left: 2px; }
   document.addEventListener("click", ev => { if (zhanKai && !ka.contains(ev.target)) kaiKa(false); });
   document.addEventListener("keydown", ev => { if (ev.key === "Escape" && zhanKai) { kaiKa(false); shiling.focus(); } });
 
-  /* 颐养卡：跟着节气换。这个节气写好了就放这一篇；还没写就预告这一篇，提一句最近写好的 */
   if (window.YIYANG) {
     const Y = window.YIYANG, { xian, pian } = Y.dang(jin), [m, , ju, chu, ti] = Y.JQ[xian];
     const tag = document.getElementById("my-tag"), h = document.getElementById("my-ti"), p = document.getElementById("my-ju");
@@ -1010,21 +910,19 @@ nav .tm-qie { margin-left: 2px; }
     } else {
       p.textContent = pian >= 0 ? `这一篇还在写，先读《${Y.JQ[pian][4]}》` : "这一篇还在写";
     }
-    // 右上角那段节气圈：24 个点，三层三种淡彩，朱点是现在。颜色读 assets/sheji.css，浅色深色一起变。
-    const lun = document.getElementById("men-lun"), ns = "http://www.w3.org/2000/svg", SE = { 天: "var(--yiyang)", 心: "var(--xin)", 身: "var(--shufang)" };
+    const jieqiRing = document.getElementById("men-lun"), ns = "http://www.w3.org/2000/svg", SE = { 天: "var(--yiyang)", 心: "var(--xin)", 身: "var(--shufang)" };
     const yuan = (a, cls) => { const c = document.createElementNS(ns, "circle"); for (const k in a) c.setAttribute(k, a[k]); if (cls) c.setAttribute("class", cls); return c; };
-    lun.append(yuan({ r: 92, fill: "none", stroke: "currentColor", "stroke-opacity": .12 }));
+    jieqiRing.append(yuan({ r: 92, fill: "none", stroke: "currentColor", "stroke-opacity": .12 }));
     Y.JQ.forEach(([mm, ct], i) => {
       const a = (i - xian) * 15 * Math.PI / 180 + Math.PI * .75, x = Math.cos(a) * 92, y = Math.sin(a) * 92;
-      if (i === xian) lun.append(yuan({ cx: x, cy: y, r: 5, fill: "var(--zhu)", opacity: .5 }, "hx"));
+      if (i === xian) jieqiRing.append(yuan({ cx: x, cy: y, r: 5, fill: "var(--zhu)", opacity: .5 }, "hx"));
       const c = yuan({ cx: x, cy: y, r: i === xian ? 4.5 : 3, opacity: i === xian ? 1 : Y.WEN[mm] ? .9 : .45 });
       c.style.fill = i === xian ? "var(--zhu)" : SE[Y.CENG[ct]];
-      lun.append(c);
+      jieqiRing.append(c);
     });
   }
 
-  /* 上次来过：记下这次来的日子（只存在访客自己的浏览器里）；再来时，如果这之后网站添了东西，按钮下面淡淡说一句 */
-  (async () => {
+  const noteWhatsNewSinceLastVisit = async () => {
     const ri = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const jinRi = ri(jin);
     let shang = null;
@@ -1034,9 +932,8 @@ nav .tm-qie { margin-left: 2px; }
     try {
       const r = await fetch("assets/gengxin.json");
       if (r.ok) xin = ((await r.json()).xin || []).filter(x => x && x.ri > shang && x.ri <= jinRi && x.wen);
-    } catch (e) { return; } // 取不到就什么都不说，不打扰
+    } catch (e) { return; }
     if (!xin.length) return;
-    // 上次来是哪个节气；还在同一个节气就说几天前
     const [y, m, d] = shang.split("-").map(Number), na = new Date(y, m - 1, d);
     const shangJi = Jieqi.dang(na)[0];
     const tian = Math.round((jin - na) / 864e5);
@@ -1046,28 +943,25 @@ nav .tm-qie { margin-left: 2px; }
     const a = Object.assign(document.createElement("a"), { href: /^[a-z0-9._#/-]+$/i.test(di.dizhi || "") ? di.dizhi : "#zhaojian", textContent: di.wen + (xin.length > 1 ? " 等" : "") + " →" });
     p.append(a);
     p.hidden = false;
-  })();
+  };
+  noteWhatsNewSinceLastVisit();
 
-  /* 移步换景：滑到哪间屋，哪间屋才浮现（assets/yibu.js） */
   window.tmYiBu("0px 0px -12% 0px");
 
-  /* 声音跟着节气换：春到初夏是雨，盛夏是雷雨，立春和秋天是风，冬天是炉火。
-     全部用浏览器现场合成，不下载任何音频 */
   const SHENG = { yu: "雨声", lei: "雷雨声", feng: "风声", huo: "炉火声" };
-  const zhong = JIEQI[ji][3], ming = SHENG[zhong];
+  const zhong = shengLei, ming = SHENG[zhong];
   let yin = null;
   const kaiSheng = lei => {
     const ac = new (window.AudioContext || window.webkitAudioContext)();
     if (ac.state === "suspended") ac.resume();
     const zong = ac.createGain(); zong.gain.value = 0; zong.connect(ac.destination);
     const ji = [], hou = (fn, ms) => ji.push(setTimeout(fn, ms));
-    // 噪声底子：粉噪声沙沙，褐噪声闷闷的
-    const zao = (miao, he) => {
+    const noise = (miao, brown) => {
       const len = Math.floor(ac.sampleRate * miao), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
       let b0 = 0, b1 = 0, b2 = 0, last = 0;
       for (let i = 0; i < len; i++) {
         const w = Math.random() * 2 - 1;
-        if (he) { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; }
+        if (brown) { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; }
         else { b0 = 0.997 * b0 + w * 0.029; b1 = 0.985 * b1 + w * 0.032; b2 = 0.95 * b2 + w * 0.048; d[i] = (b0 + b1 + b2 + w * 0.02) * 0.6; }
       }
       return buf;
@@ -1081,49 +975,46 @@ nav .tm-qie { margin-left: 2px; }
     let mubiao = 0.22;
 
     if (lei === "yu" || lei === "lei") {
-      // 沙沙的雨 + 偶尔一滴落在檐上；盛夏再加远处的雷
-      xun(zao(3), lv("highpass", 500), lv("lowpass", 3800), zy(lei === "lei" ? 0.75 : 0.55));
-      const di1 = () => {
+      xun(noise(3), lv("highpass", 500), lv("lowpass", 3800), zy(lei === "lei" ? 0.75 : 0.55));
+      const dropOnEaves = () => {
         const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
         o.type = "sine"; o.frequency.setValueAtTime(1400 + Math.random() * 1600, t);
         o.frequency.exponentialRampToValueAtTime(600, t + 0.08);
         g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05 + Math.random() * 0.05, t + 0.005);
         g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
         o.connect(g).connect(zong); o.start(t); o.stop(t + 0.15);
-        hou(di1, 180 + Math.random() * 900);
+        hou(dropOnEaves, 180 + Math.random() * 900);
       };
-      di1();
+      dropOnEaves();
       if (lei === "lei") {
-        const leiBuf = zao(4, true);
-        const leisheng = () => {
+        const leiBuf = noise(4, true);
+        const distantThunder = () => {
           const t = ac.currentTime, s = ac.createBufferSource(), g = ac.createGain();
           s.buffer = leiBuf; g.gain.setValueAtTime(0, t);
           g.gain.linearRampToValueAtTime(0.7 + Math.random() * 0.4, t + 0.25 + Math.random() * 0.4);
           g.gain.exponentialRampToValueAtTime(0.001, t + 3.6);
           s.connect(lv("lowpass", 160)).connect(g).connect(zong); s.start(t); s.stop(t + 3.8);
-          hou(leisheng, 9000 + Math.random() * 14000);
+          hou(distantThunder, 9000 + Math.random() * 14000);
         };
-        hou(leisheng, 2500);
+        hou(distantThunder, 2500);
       }
     } else if (lei === "feng") {
-      // 风：一段噪声穿过一个慢慢移动的“窄口”，时强时弱，像风过屋檐
-      const kou = lv("bandpass", 420, 0.9), qiang = zy(0.6);
-      xun(zao(4), kou, qiang);
-      xun(zao(3), lv("highpass", 2200), zy(0.05));
-      const zhuan = () => {
+      const movingGap = lv("bandpass", 420, 0.9), qiang = zy(0.6);
+      xun(noise(4), movingGap, qiang);
+      xun(noise(3), lv("highpass", 2200), zy(0.05));
+      const shiftWind = () => {
         const t = ac.currentTime;
-        kou.frequency.setTargetAtTime(240 + Math.random() * 700, t, 1.4);
+        movingGap.frequency.setTargetAtTime(240 + Math.random() * 700, t, 1.4);
         qiang.gain.setTargetAtTime(0.3 + Math.random() * 0.7, t, 1.2);
-        hou(zhuan, 2200 + Math.random() * 3000);
+        hou(shiftWind, 2200 + Math.random() * 3000);
       };
-      zhuan();
+      shiftWind();
       mubiao = 0.26;
     } else {
-      // 炉火：低低的呼呼声 + 噼啪的炭火
-      xun(zao(4, true), lv("lowpass", 380), zy(0.5));
+      xun(noise(4, true), lv("lowpass", 380), zy(0.5));
       const pa = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.04), ac.sampleRate), pd = pa.getChannelData(0);
       for (let i = 0; i < pd.length; i++) pd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / pd.length, 3);
-      const pi = () => {
+      const crackle = () => {
         const n = Math.random() < 0.25 ? 2 + Math.floor(Math.random() * 2) : 1;
         for (let k = 0; k < n; k++) {
           const t = ac.currentTime + k * (0.02 + Math.random() * 0.05), s = ac.createBufferSource(), g = ac.createGain();
@@ -1131,16 +1022,15 @@ nav .tm-qie { margin-left: 2px; }
           g.gain.value = 0.08 + Math.random() * 0.3;
           s.connect(lv("highpass", 1200 + Math.random() * 1500)).connect(g).connect(zong); s.start(t);
         }
-        hou(pi, 60 + Math.random() * 520);
+        hou(crackle, 60 + Math.random() * 520);
       };
-      pi();
+      crackle();
       mubiao = 0.3;
     }
     zong.gain.linearRampToValueAtTime(mubiao, ac.currentTime + 1.8);
     return { ac, zong, ting: () => ji.forEach(clearTimeout) };
   };
-  // 点一下首屏，响一声很轻的磬（只在声音开着时）
-  const qing = () => {
+  const strikeQingIfSoundOn = () => {
     if (!yin) return;
     const { ac, zong } = yin, t = ac.currentTime;
     [[528, 0.05], [792, 0.022], [1320, 0.01]].forEach(([f, v]) => {
@@ -1174,25 +1064,24 @@ nav .tm-qie { margin-left: 2px; }
     new IntersectionObserver(([e]) => document.querySelector(".gate").classList.toggle("yuan", !e.isIntersecting)).observe(document.querySelector(".gate"));
   }
 
-  /* 静静待一会儿：停在首屏二十秒不动，再落一滴墨，浮出一句话。只出现一次 */
   const menJ = document.querySelector(".gate");
+  const STILL_ON_GATE_MS = 20000;
   let dengDai;
-  const chongLai = () => {
+  const restartStillnessTimer = () => {
     clearTimeout(dengDai);
     if (menJ.classList.contains("jing")) return;
     dengDai = setTimeout(() => {
       if (scrollY < menJ.offsetHeight * 0.4 && document.visibilityState === "visible") {
         menJ.classList.add("jing");
         if (window.shuiBo) window.shuiBo();
-        ["pointermove", "scroll", "keydown", "touchstart"].forEach(t => removeEventListener(t, chongLai));
-      } else chongLai();
-    }, 20000);
+        ["pointermove", "scroll", "keydown", "touchstart"].forEach(t => removeEventListener(t, restartStillnessTimer));
+      } else restartStillnessTimer();
+    }, STILL_ON_GATE_MS);
   };
-  ["pointermove", "scroll", "keydown", "touchstart"].forEach(t => addEventListener(t, chongLai, { passive: true }));
-  chongLai();
+  ["pointermove", "scroll", "keydown", "touchstart"].forEach(t => addEventListener(t, restartStillnessTimer, { passive: true }));
+  restartStillnessTimer();
 
-  /* 在空白处点一下：涟漪交给整站共用的 moyi.js，这里只在雨声开着时敲一声磬 */
-  document.addEventListener("lz-dian", qing);
+  document.addEventListener("lz-dian", strikeQingIfSoundOn);
 })();
 // 脚本打包：结束
 </script>

@@ -1,18 +1,11 @@
-/* 今年 */
 .year-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-4) var(--sp-16); }
 .year-head .big { font-family: var(--serif); font-weight: 500; font-size: var(--fs-3xl); letter-spacing: .1em; }
 
-/* 命盘表 */
 .chart .gzc { font-family: var(--serif); font-weight: 500; font-size: var(--fs-lg); }
 .chart td.me-col { background: var(--copper-soft); }
-/* 命盘细节的折叠面板：纸色底细边框，标题朱色，右边 + / − */
-/* 两页切换：没显示的那页藏起来（压过手机上的 display: contents）；显示出来时各节淡入、轻轻上移。
-   动画加在每一节上而不是外层，因为手机示例模式下外层是 display: contents，没有自己的框，动画不生效 */
 .page[hidden] { display: none !important; }
-/* 换页时各节淡入、往上升 4px，.18 秒（照 beUI tabs.tsx 的内容面板） */
 .page > section { animation: page-in var(--dur-swap) var(--ease-out); }
 @keyframes page-in { from { opacity: 0; transform: translateY(4px); } }
-/* 小打磨：反馈原因、完整版出现时淡入；转盘看不见时暂停；手机上点入口卡片、选择行有按下去的反馈 */
 .fb-why, .fb-done, .full-theme { animation: page-in var(--dur-swap) var(--ease-out); }
 .cycle svg.paused .disc { animation-play-state: paused; }
 .to-chart a, .pick-row { transition: transform var(--dur-fast) var(--ease-move), background-color var(--dur-fast) var(--ease-move); }
@@ -21,7 +14,6 @@
 @media (prefers-reduced-motion: reduce) { .fb-why, .fb-done, .full-theme { animation: none; } .to-chart a, .pick-row { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .page > section { animation: none; } }
 
-/* 第一页最底下去完整命盘的入口：一整行可点 */
 .to-chart a { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2) var(--sp-12); padding: var(--sp-16) var(--sp-16); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: inherit; text-decoration: none; }
 .to-chart a:hover .to-chart-title { opacity: .8; }
 .to-chart-title { font-family: var(--serif); font-weight: 500; color: var(--copper); letter-spacing: .06em; }
@@ -34,14 +26,12 @@
 .chart .cg-line b { font-family: var(--serif); font-weight: 500; }
 .chart .cg-line i { font-style: normal; font-size: var(--fs-xs); color: var(--ink-2); }
 .chart .sha .term, .chart .sha span { font-size: var(--fs-sm); color: var(--ink-2); white-space: nowrap; }
-/* 手机：左边行名一栏收窄，让四柱多点地方，四个字的神煞名不折行 */
 @media (max-width: 599px) {
   .chart .rowhead-col { width: 46px; }
   .chart th.rowhead { font-size: var(--fs-xs); }
   .chart .sha .term { font-size: var(--fs-xs); letter-spacing: -.02em; }
 }
 .chart .none { color: var(--ink-3); }
-/* 大运流年页：三排可横向滑动的格子（大运 / 流年 / 流月），选中的那格朱色浅底，“现在”那格带小标 */
 .lk-block { margin-top: var(--sp-24); }
 .lk-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2) var(--sp-12); margin-bottom: var(--sp-8); font-size: var(--fs-base); letter-spacing: .1em; }
 .lk-strip { display: flex; gap: var(--sp-6); overflow-x: auto; padding: var(--sp-24) 1px var(--sp-8); -webkit-overflow-scrolling: touch; }
@@ -60,14 +50,12 @@
 @media (prefers-reduced-motion: reduce) { .lk-cell { transition: none; } }
 @media (max-width: 599px) { .lk-cell { width: 64px; } .lk-gz { font-size: var(--fs-lg); } }
 
-/* 解析：每一层一块，标题下一句白话、几行细节、再列和命盘的关系 */
 .lk-read { margin-top: var(--sp-32); padding-top: var(--sp-20); border-top: 1px solid var(--line); }
 .lk-read .gz-title { margin-bottom: var(--sp-4); }
 .lk-say { margin-top: var(--sp-12); }
 .lk-sub-h { margin: var(--sp-20) 0 var(--sp-4); }
 
 
-/* 干支关系：左边一个小标签（合用朱，冲刑害破用灰），右边名字 + 一句白话 */
 .gz-analysis { margin-top: var(--sp-32); }
 .gz-title { margin-bottom: var(--sp-6); }
 .gz-group { margin-top: var(--sp-20); }
@@ -82,7 +70,6 @@
 .gz-rels li { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: var(--sp-12); align-items: start; padding-block: var(--sp-12); border-bottom: 1px solid var(--line); }
 .rel-tag { justify-self: center; align-self: center; display: inline-flex; align-items: center; justify-content: center; min-width: 2.6em; padding: 1px var(--sp-8); border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; line-height: 1.7; text-align: center; }
 .rel-tag.good { color: var(--copper); background: var(--copper-soft); }
-/* 冲、刑、害、破用中性灰，不用红色：红色像在报警，和大运标签“不用红绿”一致 */
 .rel-tag.clash { color: var(--ink-2); background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
 .gz-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2) var(--sp-12); }
 .gz-name b { font-family: var(--serif); font-size: var(--fs-read); font-weight: 500; letter-spacing: .06em; }

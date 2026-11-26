@@ -1,4 +1,3 @@
-// 不登录的付款单：下单、备注用的订单号、取消、说付了、人工开通、撤回。
 import { ok, done, testDb, root } from "./test-kit.mjs";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -32,12 +31,10 @@ const chart = "a".repeat(64);
 const src = readFileSync(join(root, "src/ui/15-buy.js"), "utf8");
 ok("页面和服务器共用一份价目", src.includes("const SKUS = CATALOG") && Object.entries(SKU_PACKS).every(([id, p]) => CATALOG[id].fen === p.fen && CATALOG[id].name === p.name));
 ok("定价里可以查订单", src.includes("兑换或找回") && src.includes("sku-lookup") && src.includes("sku-mine") && src.includes("换设备时，用订单号找回。同时最多 ${DEVICES} 台设备能看。"));
-// 付款后等核对：关掉窗口、关掉网页再打开，开通后都要看到“已开通”那一屏
 ok("等核对的单存在浏览器里，可以同时等几张", src.includes("localStorage.setItem(PAY_WAIT") && src.includes("const waitAdd") && !src.includes("sessionStorage.setItem(PAY_WAIT"));
 ok("窗口关着时开通，打开窗口停在已开通", /onPaidShow\([\s\S]{0,80}done:\s*order/.test(readFileSync(join(root, "src/ui/10-account.js"), "utf8")) && /setPhase\(\s*shown\s*\?\s*"done"/.test(src));
 ok("已开通那一屏看过就不再查这张单", src.includes('if (phase === "done" && slip?.id) waitDrop(slip.id)'));
 {
-  // 网页查单的次数，一小时内不能超过服务器给 sku-status 的次数，否则等开通时反而查不到
   const gapSrc = src.match(/const askGap = (\(w\) => \{[^\n]+\});/)?.[1];
   const askGap = gapSrc && new Function(`return ${gapSrc}`)();
   const room = Number(readFileSync(join(root, "functions/api/account/[action].js"), "utf8").match(/action === "sku-status" \? (\d+)/)?.[1]);
@@ -46,7 +43,7 @@ ok("已开通那一屏看过就不再查这张单", src.includes('if (phase === 
     const realNow = Date.now;
     try { for (let t = 0, at = 0; t < 3600e3; polls++) { Date.now = () => at + t; t += askGap({ at }); } } finally { Date.now = realNow; }
   }
-  ok("等核对一小时，查单次数在服务器限制以内", polls > 0 && room > 0 && polls * 3 <= room);
+  ok("等核对一小时，网页查单次数在服务器给 sku-status 的限制以内，等开通时查得到", polls > 0 && room > 0 && polls * 3 <= room);
 }
 ok("正式页面用上清楚", src.includes('const wall = wallHost() ? picked : "gate"'));
 const botFile = fileURLToPath(new URL("../../../lintingmoon-contact/src/bazi.js", import.meta.url));
@@ -84,8 +81,7 @@ ok("说付了就不能自己取消", (await hit("sku-cancel", { id: id2, holder 
 ok("没口令看不到待核对的单", (await hit("admin-orders", {}, { e: { DB } })).status === 403);
 const list = await hit("admin-orders", {}, { auth: env.ADMIN_TOKEN, e: env });
 ok("开通页看得到这张单", list.status === 200 && list.json.orders.some((o) => o.id === id2 && o.claimedAt && o.fen === 1990));
-// admin.html 用 name 显示买的是什么；单次购买的单没有 title，原来读 title 显示成“undefined”
-ok("开通页的单带着名称", list.json.orders.length > 0 && list.json.orders.every((o) => typeof o.name === "string" && o.name && !/undefined/.test(o.name)));
+ok("开通页的单带着名称（单次购买的单没有 title，不能显示成 undefined）", list.json.orders.length > 0 && list.json.orders.every((o) => typeof o.name === "string" && o.name && !/undefined/.test(o.name)));
 ok("开通页只读名称，不读旧单的 title", /o\.name \|\| o\.sku/.test(readFileSync(new URL("../admin.html", import.meta.url), "utf8")) && !/o\.title/.test(readFileSync(new URL("../admin.html", import.meta.url), "utf8")));
 ok("开通后客人查到已开通", (await hit("grant", { orderId: id2 }, { auth: env.ADMIN_TOKEN })).json.granted === true && (await hit("sku-status", { id: id2, holder })).json.order?.status === "paid");
 ok("撤回后客人查到已撤回", (await hit("revoke", { orderId: id2 }, { auth: env.ADMIN_TOKEN })).json.revoked === true && (await hit("sku-status", { id: id2, holder })).json.order?.status === "revoked");
@@ -93,9 +89,8 @@ ok("撤回后客人查到已撤回", (await hit("revoke", { orderId: id2 }, { au
 const fresh = (await hit("sku-order", { sku: "month", holder }, { e: { DB } })).json.order;
 ok("没对上可以关掉", (await hit("revoke", { orderId: fresh.id }, { auth: env.ADMIN_TOKEN })).json.closed === true && (await hit("sku-status", { id: fresh.id, holder }, { e: { DB } })).status === 404);
 
-// 旧的次数、积分、邀请那几张表已经删掉（migrations/0025）
 for (const t of ["orders", "credit_log", "unlocks", "extra_credits", "member_periods", "order_claims", "order_revokes", "invites", "invite_codes", "invite_redeems", "welcome_gifts"]) {
-  ok(`旧表 ${t} 已删`, !(await DB.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").bind(t).first()));
+  ok(`旧表 ${t} 已删（migrations/0025）`, !(await DB.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").bind(t).first()));
 }
 ok("users 表没有次数这一列", !(await DB.prepare("SELECT 1 FROM pragma_table_info('users') WHERE name = 'credits'").first()));
 
@@ -139,7 +134,6 @@ const decadeId = (await hit("sku-order", { sku: "decade", holder: other, chartKe
 ok("换设备之后新买的，原来的设备也能认", (await hit("grant", { orderId: decadeId }, { auth: env.ADMIN_TOKEN })).json.granted === true && await holderHasPaid({ DB }, holder, ["decade"], [mine]));
 const bookId = (await hit("sku-order", { sku: "book", holder: phone, chartKey: mine }, { e: { DB } })).json.order.id;
 await hit("grant", { orderId: bookId }, { auth: env.ADMIN_TOKEN });
-// 同一组购买同时最多 DEVICE_MAX 台。这时 holder（下单）和 other 两台在组里；phone 自己买过全部大运
 const third = await hit("sku-lookup", { id: themeId, holder: phone });
 ok("第三台找回：两组并在一起，最早打开的下单那台退出", third.json.order?.status === "paid" && third.json.kicked === 1 && await holderHasPaid({ DB }, phone, ["themes"], [mine]) && await holderHasPaid({ DB }, other, ["book"], [mine]) && !(await holderHasPaid({ DB }, holder, ["themes"], [mine])));
 ok("退出的设备打开页面时知道自己退出了，组里的不会", typeof (await hit("sku-mine", { holder })).json.mine?.outAt === "string" && (await hit("sku-mine", { holder: phone })).json.mine?.outAt === null);
@@ -154,14 +148,12 @@ const legal = readFileSync(join(root, "legal.html"), "utf8");
 ok("退出的设备打开网页时，弹出“兑换或找回”并说明原因", src.includes("这台设备已经退出：同时最多 ${DEVICES} 台设备能看。可以用订单号或兑换码找回。") && /onOutShow\([\s\S]{0,80}out:\s*true/.test(acctSrc) && /setFind\([^)]*out/.test(src));
 ok("找回时顶掉了别的设备，页面上说一句", src.includes("最早打开的那台设备已经退出。"));
 ok("条款里的设备数和代码一致", legal.includes(`同时最多 ${DEVICE_MAX} 台设备能看`) && legal.includes(`每天最多换 ${SEAT_DAY} 次设备`) && !legal.includes("5 台设备"));
-// 每张订单每天最多并进 SEAT_DAY 次；人工清设备。用另一张订单，不动上面这一组
 const dev = (n) => String(n).repeat(32);
-// 直接写一张已开通的单：下单接口每个来源每小时有次数上限，上面的用例已经用满
 const capId = "TM" + "CAP".repeat(4);
 await DB.prepare("INSERT INTO sku_orders (id, holder_hash, sku, amount_fen, chart_key, status, created_at, paid_at) VALUES (?, ?, 'plate', 990, ?, 'paid', ?, ?)").bind(capId, [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(dev(1))))].map((b) => b.toString(16).padStart(2, "0")).join(""), mine, new Date().toISOString(), new Date().toISOString()).run();
 for (let n = 2; n < 2 + SEAT_DAY; n++) await hit("sku-lookup", { id: capId, holder: dev(n) });
 const tooMany = await hit("sku-lookup", { id: capId, holder: dev(9) });
-ok("一天里换设备太多次，回固定代码", tooMany.status === 409 && tooMany.json.code === "device_limit" && !(await holderHasPaid({ DB }, dev(9), ["plate"], [mine])));
+ok(`每张订单每天最多并进 ${SEAT_DAY} 次，再换设备回固定代码`, tooMany.status === 409 && tooMany.json.code === "device_limit" && !(await holderHasPaid({ DB }, dev(9), ["plate"], [mine])));
 ok("清设备要口令", (await hit("reset-devices", { orderId: capId })).status === 403);
 const wiped = await hit("reset-devices", { orderId: capId }, { auth: env.ADMIN_TOKEN });
 const leftCap = (await Promise.all([1, 2, 3, 4, 5].map((n) => holderHasPaid({ DB }, dev(n), ["plate"], [mine])))).filter(Boolean).length;
@@ -245,25 +237,24 @@ const stranger = "34".repeat(16);
 const seen = await hit("sku-lookup", { id: drop.id, holder: stranger });
 ok("撤回的单查得到，但认领不了别的购买", seen.json.order?.status === "revoked" && !(await holderHasPaid({ DB }, stranger, ["themes"], [mine])));
 
-// 开通后给留了邮箱的人发信；没留就不发；邮件放在回复之后发
 {
-  const mh = "ef".repeat(16), sent = [], later = [];
+  const mh = "ef".repeat(16), sent = [], afterResponse = [];
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => { if (String(url).includes("resend")) { sent.push(JSON.parse(init.body)); return new Response("{}"); } return realFetch(url, init); };
   const me = { ...env, RESEND_API_KEY: "k", MAIL_FROM: "白话命书 <noreply@example.com>" };
-  const grantVia = (orderId) => onRequest({ request: new Request(`${BASE}/api/account/grant`, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + env.ADMIN_TOKEN }, body: JSON.stringify({ orderId }) }), env: me, params: { action: "grant" }, waitUntil: (p) => later.push(p) });
+  const grantVia = (orderId) => onRequest({ request: new Request(`${BASE}/api/account/grant`, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + env.ADMIN_TOKEN }, body: JSON.stringify({ orderId }) }), env: me, params: { action: "grant" }, waitUntil: (p) => afterResponse.push(p) });
   await DB.prepare("DELETE FROM rate_limits").run();
   const o1 = (await hit("sku-order", { sku: "themes", holder: mh, chartKey: chart }, { e: { DB } })).json.order;
   await hit("sku-paid", { id: o1.id, holder: mh }, { e: { DB } });
-  await grantVia(o1.id); await Promise.all(later.splice(0));
+  await grantVia(o1.id); await Promise.all(afterResponse.splice(0));
   ok("没留邮箱，开通时不发信", sent.length === 0);
   await hit("revoke", { orderId: o1.id }, { auth: env.ADMIN_TOKEN });
   await hit("sku-email", { holder: mh, email: "Me@Example.com" });
   const o2 = (await hit("sku-order", { sku: "themes", holder: mh, chartKey: chart }, { e: { DB } })).json.order;
   await hit("sku-paid", { id: o2.id, holder: mh }, { e: { DB } });
-  await grantVia(o2.id); await Promise.all(later.splice(0));
+  await grantVia(o2.id); await Promise.all(afterResponse.splice(0));
   ok("留了邮箱，开通后发一封开通邮件", sent.length === 1 && sent[0].to === "me@example.com" && sent[0].text.includes(o2.id) && sent[0].subject.includes("已开通"));
-  await grantVia(o2.id); await Promise.all(later.splice(0));
+  await grantVia(o2.id); await Promise.all(afterResponse.splice(0));
   ok("重复点开通不重复发信", sent.length === 1);
   globalThis.fetch = realFetch;
   await hit("sku-email", { holder: mh, email: "" });
@@ -271,7 +262,6 @@ ok("撤回的单查得到，但认领不了别的购买", seen.json.order?.statu
 const preview = await read({}, { DB, PAID_PREVIEW: "1" });
 ok("本机预览仍给完整版", preview.status === 200 && !!preview.json.content?.today && !!preview.json.content?.career?.basis);
 
-// 新用户前 7 天的“今天”：第一次来的日期记在服务器上
 const todayRead = async (holder, nowMs, ip) => {
   const r = await contentPost({
     request: new Request(`${BASE}/api/content/todayOpen`, { method: "POST", headers: { "content-type": "application/json", ...(ip ? { "x-tm-client-ip": ip } : {}) }, body: JSON.stringify({ ...CHART, ...(holder ? { holder } : {}) }) }),
@@ -290,7 +280,6 @@ let made = 0;
 for (let i = 0; i < 22; i++) if ((await todayRead(i.toString(16).padStart(32, "d"), T0, "203.0.113.9")).status === 200) made++;
 ok("同一个来源一天最多开始 20 个新试用", made === 20);
 
-// 并发领年书和用家人包：同一时间发多个请求，也不会领出两本或超用名额
 {
   const rh = "aa".repeat(16);
   const ym = (await hit("sku-order", { sku: "yearMember", holder: rh }, { e: { DB } })).json.order;
@@ -304,6 +293,23 @@ ok("同一个来源一天最多开始 20 个新试用", made === 20);
   const slots = await Promise.all(keys.map((k) => hit("sku-slot", { holder: rh, chartKey: k })));
   const slotRows = await DB.prepare("SELECT COUNT(*) AS n FROM sku_slots WHERE order_id = ?").bind(fm.id).first();
   ok("家人包并发扣额度不超过总名额", slots.filter((r) => r.status === 200).length === 3 && slotRows.n === 3);
+}
+
+{
+  const { trialOpen, lookupSkuOrder } = await import("../paid/sku-pay.js");
+  const broken = { DB: { prepare() { throw new Error("no such table: today_trials"); } } };
+  ok("没跑 0020 或数据库出错时，前 7 天的今天照常打开", (await trialOpen(broken, "e".repeat(32), "203.0.113.50")).ok === true);
+  const owner = "ee".repeat(16), phone2 = "ef".repeat(16), key = "e".repeat(64);
+  const o = (await hit("sku-order", { sku: "themes", holder: owner, chartKey: key }, { e: { DB } })).json.order;
+  await hit("grant", { orderId: o.id }, { auth: env.ADMIN_TOKEN });
+  const noSeats = { prepare: (sql) => { if (/sku_seats/.test(sql)) throw new Error("no such table: sku_seats"); return DB.prepare(sql); }, batch: (list) => DB.batch(list) };
+  const found = await lookupSkuOrder({ DB: noSeats }, { id: o.id, holder: phone2 });
+  ok("没跑 0022 时找回照常，设备数先不限", found.order?.status === "paid" && found.kicked === 0 && await holderHasPaid({ DB }, phone2, ["themes"], [key]));
+  const gh = "f1".repeat(16);
+  const gOrder = (await hit("sku-order", { sku: "yearMember", holder: gh }, { e: { DB } })).json.order;
+  await DB.prepare("UPDATE sku_orders SET amount_fen = 12345 WHERE id = ?").bind(gOrder.id).run();
+  await hit("grant", { orderId: gOrder.id }, { auth: env.ADMIN_TOKEN });
+  ok("年会员改价以后，按别的价买的照样能领年书", (await hit("sku-mine", { holder: gh })).json.mine?.bookGift === true);
 }
 
 await done(mf);

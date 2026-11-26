@@ -1,11 +1,9 @@
-/* 导出 PDF：只留正文，颜色由打印前切到的浅色主题决定。 */
 @media print {
   .bar, .page-tabs-in, .wall-pick, .no-print, footer { display: none !important; }
   .yb section { break-inside: auto; }
   .yb h2, .lb-ch > h2, .lb-sec h3, .lb-sec h4 { break-after: avoid; }
   .lb-ch { break-before: page; }
   .rise-wait { opacity: 1 !important; }
-  /* 屏幕上收起来的段落，打印和导出时全部展开 */
   .fold-panel { height: auto !important; visibility: visible !important; }
   .fold-chev { display: none; }
   .lb-sec.now::before { display: none; }

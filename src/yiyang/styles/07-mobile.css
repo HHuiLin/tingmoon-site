@@ -1,6 +1,3 @@
-  /* —— 手机：手卷换成一把折扇（桌面仍是手卷）——
-     二十四片扇叶，立春在右、大寒在左；拇指左右滑换节气，点扇叶也行。
-     动画只用一条缓动 var(--e-chu)，起步快、收尾慢，不回弹；上下的标题、小笺、日历都不变 */
   .h2-sub .sj { display: none; }
   .shan { display: none; }
   .shan-kai { transform-box: view-box; transform-origin: 187.5px 200px; }
@@ -61,7 +58,6 @@
     .liuyan { padding: 0 16px 84px; }
   }
 
-  /* 页头一行放不下就先收间距，绝不折行：折成两行，文字就和右边的明暗按钮对不齐（小屏手机、调大了字号的手机会遇到） */
   .mark { flex: none; white-space: nowrap; }
   nav { flex: none; white-space: nowrap; }
   nav a { white-space: nowrap; }

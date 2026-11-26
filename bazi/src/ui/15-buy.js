@@ -1,14 +1,8 @@
-// 命盘上的按钮、顶上的「定价」，都读 engine/catalog.js。
-// 高档含低档：全部大运含现在这段；现在这段含完整命盘、今年每个月、事业、财运、感情、人际。
-// 今年每个月、四主题不再单独卖。已经买过的还能看。再买高档时，按已付的钱补差价。
-// 月会员：只有今天和近期关系，不含完整命盘、十二个月、四主题、现在这段。30 天。
-// 年会员：今天、近期关系、今年每个月、年书一本。会员期内新功能先开放，页面上用 html[data-early] 认。
-// 家人包：一次买几张额度，一张换一张盘的「全部大运」。不设期限，用过的一直能看。合盘不含。
-const SKUS = CATALOG; // 价目在 engine/catalog.js，页面和服务器共用
-// 漏斗：只记“今天这一步发生过”，不带身份和命盘。同一台浏览器同一步每天只报一次。
+const SKUS = CATALOG;
 const FUNNEL_KEY = "bazi-funnel-v1";
 const LAST_SEEN = "bazi-last-seen";
 const FIRST_SEEN = "bazi-first-seen";
+const FIRST_SEEN_UNKNOWN = "old";
 const bjDay = (t = Date.now()) => new Date(t + 8 * 3600e3).toISOString().slice(0, 10);
 function track(e) {
   try {
@@ -21,12 +15,10 @@ function track(e) {
     fetch("/api/funnel", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ e }), keepalive: true }).catch(() => {});
   } catch {}
 }
-// 回访按“隔了多少天”分档，这台浏览器只留最后来的日期。
 (function funnelVisit() {
   try {
     const today = bjDay(), last = localStorage.getItem(LAST_SEEN);
-    // 这个键上线前来过的不算新用户，记成 old，读出来算不出天数
-    if (!localStorage.getItem(FIRST_SEEN)) localStorage.setItem(FIRST_SEEN, last ? "old" : today);
+    if (!localStorage.getItem(FIRST_SEEN)) localStorage.setItem(FIRST_SEEN, last ? FIRST_SEEN_UNKNOWN : today);
     if (last === today) return;
     localStorage.setItem(LAST_SEEN, today);
     if (!last) { track("new"); return; }
@@ -34,14 +26,11 @@ function track(e) {
     track(gap <= 7 ? "back_7" : gap <= 30 ? "back_30" : "back_old");
   } catch {}
 })();
-// 新用户前 7 天直接看完整的“今天”，第 8 天才出现价格。天数以服务器记的为准（paid/sku-pay.js 的 trialOpen），
-// 这里只是先看一眼，过了 7 天就不去问服务器
 const inFirstWeek = () => {
   try { const gap = (Date.parse(bjDay()) - Date.parse(localStorage.getItem(FIRST_SEEN))) / 86400000; return gap >= 0 && gap < 7; } catch { return false; }
 };
 const OWN_KEY = "bazi-own-v1";
-// 这里只是缓存。本机预览先清掉，避免上次留下的开通盖住这一次；接着再向服务器对。
-if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
+if (ON_LOCALHOST) {
   try { localStorage.removeItem(OWN_KEY); } catch {}
 }
 const ownBus = new Set();
@@ -49,12 +38,9 @@ const ownRead = () => { try { return JSON.parse(localStorage.getItem(OWN_KEY)) |
 const memberOn = (s) => (s.memberUntil || 0) > Date.now();
 const tierOf = (s) => (memberOn(s) ? (s.tier || "") : "");
 let ownStamp = 0;
-// 从缓存起步：打开页面后的第一次对账内容没变，就不再通知，付费正文和一生命书不用重新取一遍
 let ownLast = null;
 try { ownLast = localStorage.getItem(OWN_KEY); } catch {}
 document.documentElement.toggleAttribute("data-early", tierOf(ownRead()) === "year");
-// 内容没变就不通知。每次打开页面、切回页面都会向服务器对一次开通记录，
-// 以前对完不管变没变都通知，付费正文和一生命书跟着各重新取一遍，一次打开要取三遍，容易顶到内容接口的限流
 const ownWrite = (s) => {
   const text = JSON.stringify(s);
   if (text === ownLast) return;
@@ -70,7 +56,6 @@ function applyMine(mine) {
   const charts = mine.charts && typeof mine.charts === "object" ? mine.charts : {};
   const pairs = mine.pairs && typeof mine.pairs === "object" ? mine.pairs : {};
   ownWrite({ memberUntil: Number(mine.memberUntil) || 0, tier: mine.tier || "", slotsLeft: Number(mine.slotsLeft) || 0, slotsTotal: Number(mine.slotsTotal) || 0, charts, pairs, bookGift: !!mine.bookGift });
-  // 这台设备因为别的设备找回而退出了（同时最多 DEVICES 台）：打开一次“兑换或找回”，说清楚怎么回来。同一次退出只说一次
   if (typeof mine.outAt === "string" && outShow) {
     let seen = null;
     try { seen = localStorage.getItem(OUT_SEEN); localStorage.setItem(OUT_SEEN, mine.outAt); } catch {}
@@ -124,13 +109,10 @@ function grantOwn(id, key) {
   ownWrite(s);
 }
 
-// 正在看的这张盘。付款成功后从这里把正文取回来
 let paidReg = null;
 
 let liveKey = null;
-// 认出正在看哪张盘以后，让价钱按钮重画一次：补差价要按这张盘算，不然先显示原价
 const setLiveKey = (k) => { if (k === liveKey) return; liveKey = k; ownBus.forEach((fn) => fn()); };
-// 补差价：这张盘买过阶梯上的低档，高档按差价卖（规则在 engine/catalog.js 的 LADDER）。按钮上直接是差价，不解释
 const upFen = (id) => (liveKey ? priceOf(id, { owned: Object.keys(ownRead().charts?.[liveKey] || {}) }) : SKUS[id].fen);
 const upgradable = (id) => !!SKUS[id] && !SKUS[id].early && !SKUS[id].days && upFen(id) < SKUS[id].fen;
 const priceLabel = (id) => {
@@ -141,8 +123,6 @@ const priceLabel = (id) => {
   if (sku.early) return yuan(priceOf(id, { second: bookSecond() }));
   return yuan(sku.fen);
 };
-// 名字下面一行小字，只写价格：年书写预售截止日期和第二本的价格，家人包写每张盘合多少。
-// 年书比原价便宜时（预售、第二本），原价划线放在现价前面（wasFen），不用字说“原价”。
 function packNote(id) {
   const sku = SKUS[id];
   if (sku?.slots) return `家人包 · 每张 ${yuan(Math.round(sku.fen / sku.slots))}`;
@@ -155,13 +135,11 @@ function packNote(id) {
 }
 const wasFen = (id) => { const sku = SKUS[id]; return sku?.early && priceOf(id, { second: bookSecond() }) < sku.fen ? sku.fen : 0; };
 const bookSecond = () => Object.values(ownRead().charts || {}).some((c) => c.yearBook);
-const bookOnSale = () => ["localhost", "127.0.0.1"].includes(location.hostname) || saleOpen("yearBook");
-const lifeOnSale = () => ["localhost", "127.0.0.1"].includes(location.hostname) || saleOpen("life");
+const bookOnSale = () => ON_LOCALHOST || saleOpen("yearBook");
+const lifeOnSale = () => ON_LOCALHOST || saleOpen("life");
 
 const ONCE = ["plate", "year", "themes", "decade", "book", "life", "pair", "yearBook"];
-// 单次的阶梯：下面一档包含上面所有档。今年每个月、四主题买「现在这段大运」就有。
 const ladderNow = () => (lifeOnSale() ? ["plate", "decade", "book", "life"] : ["plate", "decade", "book"]);
-// 开通时从勾旁边散开的小纸屑。只这一下，颜色只用纸色、朱、墨色。
 const FLECK = [
   ["-18px", "-42px", "-28deg", "0ms"],
   ["24px", "-48px", "16deg", "30ms"],
@@ -185,7 +163,6 @@ function SkuPack({ id, on, pick, have, within, apart }) {
   </button>`;
 }
 
-// 会员：两列对照，有的项打勾。点列头选这一档。
 function MemberCompare({ pick, setPick }) {
   const ids = ["month", "yearMember"];
   return html`<div className="mem-grid">
@@ -202,35 +179,34 @@ function MemberCompare({ pick, setPick }) {
   </div>`;
 }
 
-// 付款不登录。这台浏览器留一串凭证，服务器只存它的摘要。换设备用订单号认领，见查订单。
 const PAY_HOLD = "bazi-pay-holder";
 const PAY_WAIT = "bazi-pay-wait";
+const newHolderHex = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
 function payHolder() {
   try {
     let h = localStorage.getItem(PAY_HOLD);
     if (!/^[0-9a-f]{32}$/.test(h || "")) {
-      h = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+      h = newHolderHex();
       localStorage.setItem(PAY_HOLD, h);
     }
     return h;
   } catch {
-    return [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    return newHolderHex();
   }
 }
-// 说付好了、还在等核对的单。存在这台浏览器里，关掉网页再打开也接着查，可以同时等几张。
-// “已开通”那一屏给人看过就删掉，不再查。
 const waitList = () => { try { const v = JSON.parse(localStorage.getItem(PAY_WAIT)); return Array.isArray(v) ? v.filter((w) => w && w.id) : []; } catch { return []; } };
 const waitSave = (list) => { try { if (list.length) localStorage.setItem(PAY_WAIT, JSON.stringify(list)); else localStorage.removeItem(PAY_WAIT); } catch {} };
 const waitAdd = (w) => waitSave([...waitList().filter((x) => x.id !== w.id), { ...w, at: Date.now() }].slice(-5));
 const waitDrop = (id) => waitSave(waitList().filter((x) => x.id !== id));
 const waitSet = (id, patch) => waitSave(waitList().map((x) => (x.id === id ? { ...x, ...patch } : x)));
-// 旧版本记在 sessionStorage 里，只有一张
-try {
-  const old = JSON.parse(sessionStorage.getItem(PAY_WAIT));
-  if (old?.id) waitAdd(old);
-  sessionStorage.removeItem(PAY_WAIT);
-} catch {}
-const WAIT_DAYS = 7; // 说付好了 7 天还没开通，不再在这台浏览器上查
+(function moveOldSessionWait() {
+  try {
+    const old = JSON.parse(sessionStorage.getItem(PAY_WAIT));
+    if (old?.id) waitAdd(old);
+    sessionStorage.removeItem(PAY_WAIT);
+  } catch {}
+})();
+const WAIT_DAYS = 7;
 function takeBack(id, key) {
   const s = ownRead();
   if (SKUS[id]?.days) { s.memberUntil = 0; s.tier = ""; }
@@ -243,16 +219,11 @@ function takeBack(id, key) {
   ownWrite(s);
 }
 let payHook = null;
-// 后台查到开通时调它。账号状态（10-account.js）登记：付款窗口关着，就打开窗口停在“已开通”。
-// 不放在付款窗口里登记：窗口没打开过时那个组件还不在页面上。
 let paidShow = null;
 function onPaidShow(fn) { paidShow = fn; }
 let settling = false;
-// 查得越久隔得越长：头 3 分钟每 4 秒，20 分钟内每 20 秒，之后每分钟。服务器按 IP 限次数，
-// 一直每 4 秒查，几分钟就被拦住，等真开通了反而查不到。回到这个网页时马上查一次。
 const lastAsk = new Map();
 const askGap = (w) => { const age = Date.now() - (w.at || 0); return age < 3 * 60e3 ? 4e3 : age < 20 * 60e3 ? 20e3 : 60e3; };
-// 挨张查等核对的单。返回 { 订单号: "paid" | "wait" | "pending" | "revoked" | "gone" | "err" }，没到时间的不查
 async function settleWait(force = false) {
   if (settling) return null;
   const list = waitList();
@@ -262,7 +233,6 @@ async function settleWait(force = false) {
   try {
     for (const w of list) {
       if (Date.now() - (w.at || 0) > WAIT_DAYS * 86400000) { waitDrop(w.id); continue; }
-      // 已经查到开通、只差给人看的，不用再问服务器
       if (w.order) { out[w.id] = "paid"; if (paidShow) paidShow(w.order); continue; }
       if (!force && Date.now() - (lastAsk.get(w.id) || 0) < askGap(w) - 500) continue;
       lastAsk.set(w.id, Date.now());
@@ -300,14 +270,13 @@ setInterval(() => { if (!document.hidden) settleWait(); }, 4000);
 syncOwn();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { syncOwn(); settleWait(true); } });
 
-// 预览里可以对比另外两套。正式页面固定用「上清楚」：第一句清楚，其余糊住。
 const WALLS = [
   { id: "gate", name: "上清楚" },
   { id: "band", name: "越往下越糊" },
   { id: "fog", name: "化进纸色" },
 ];
 const WALL_KEY = "bazi-wall-preview";
-const wallHost = () => location.hostname === "localhost" || location.hostname === "127.0.0.1";
+const wallHost = () => ON_LOCALHOST;
 const wallBus = new Set();
 const wallRead = () => {
   try { const v = sessionStorage.getItem(WALL_KEY); if (WALLS.some((w) => w.id === v)) return v; } catch {}
@@ -332,10 +301,8 @@ function PayBands({ layers }) {
     WebkitMaskImage: wallMask(layer.stops),
   }}></i>`)}</span>`;
 }
-// 正文还没到时的等待条。样子由样式生成，页面文字里不放“正在写”这类占位的话；读屏读到的是“正在加载”
 function Wait() { return html`<p className="wait" role="status" aria-label="正在加载"></p>`; }
 const peekBus = new Set();
-// 八字、合盘、近期关系各留各的开头。合成一份的话，后到的会把前一个盖成假横线。
 const peekNow = { chart: null, pair: null, month: null, plate: null, yearBook: null, life: null };
 function publishPeek(slot, full) { peekNow[slot] = full; peekBus.forEach((fn) => fn()); }
 function usePeek(slot) {
@@ -353,7 +320,6 @@ function splitLead(text) {
   }
   return s.length <= 28 ? { lead: s, more: "" } : { lead: s.slice(0, 28), more: s.slice(28) };
 }
-// 免费版已经讲过的意思。同一组里的词换个说法也算重复，遮挡里整句拿掉。
 const ECHO = [
   ["同辈", "朋友", "伙伴", "合伙", "比拼", "对手", "拼实力", "合作", "人脉"],
   ["开销", "花钱", "借贷", "钱包"],
@@ -412,7 +378,6 @@ function similarToFree(clause, said) {
   for (let i = 0; i <= han.length - 4; i++) if (said.includes(han.slice(i, i + 4))) return true;
   return ECHO.some((g) => g.some((w) => body.includes(w)) && g.some((w) => said.includes(w)));
 }
-// 一句里和免费版重复或相近的分句去掉。剩下不够一句，就整句不要。
 function unlike(text, said) {
   const raw = String(text || "");
   const label = (raw.match(/^(事业|感情|心态|财运|人际)：/) || [])[0] || "";
@@ -423,7 +388,6 @@ function unlike(text, said) {
   if (age && body && !body.startsWith(age.trim()) && !body.includes(age.trim())) body = age + body;
   return body.replace(/[^\u4e00-\u9fff]/g, "").length >= 8 ? body : "";
 }
-// 删掉半截括号，避免剩下「庚辰）：」这种残句。
 function tidyCut(body) {
   return body
     .replace(/[（(][^）)]*$/g, "")
@@ -443,7 +407,6 @@ function gateBlocks(id, full) {
   if (id === "decade") {
     const s = full.stages?.find((x) => x.now) || full.stages?.[0];
     if (!s) return null;
-    // 事业和上面的免费大运是同一层意思。先用感情、心态，事业只留免费没写过的分句。
     return pack([s.love && `感情：${s.love}`, s.mind && `心态：${s.mind}`, s.career && `事业：${s.career}`]);
   }
   if (id === "themes") {
@@ -457,7 +420,6 @@ function gateBlocks(id, full) {
     return pack((full.months?.list || []).slice(0, 5).map((row) => `${row.from}–${row.to}　${row.note || ""}`));
   }
   if (id === "book") {
-    // 每一段的事业和免费大运同一句意思。遮挡用感情，免费时间表上没有这层。
     return pack((full.stages || []).filter((s) => !s.now && (s.love || s.career)).slice(0, 4).map((s) => `${s.ages}　${s.love || s.career}`));
   }
   if (id === "pair" || id === "plate" || id === "yearBook" || id === "life") {
@@ -513,9 +475,6 @@ function PayFace({ n, wall }) {
   ]} /><span className="pay-wash"></span><//>`;
   return html`<${React.Fragment}>${lines}<span className="pay-glass"></span><//>`;
 }
-// 合盘和年书的遮挡照付费后的页面排：第一章小标题、试读、下面糊住；其余各章只列小标题，看得出买到的分成哪几章。
-// 小标题读屏也读得到。糊住的是占位句，不是真的正文，付费内容不发到没付款的页面上。
-// 每章都糊一段会拉到一千多像素高，按钮落在屏幕外，所以其余章只留标题。
 function PairToc({ titles, lead }) {
   return html`<div className="pay-ghost"><div className="pay-block pay-toc">
     <h4>${titles[0]}</h4>
@@ -524,7 +483,6 @@ function PairToc({ titles, lead }) {
     ${titles.length > 1 && html`<ul className="pay-toc-more">${titles.slice(1).map((t, i) => html`<li key=${i}><h4>${t}</h4></li>`)}</ul>`}
   </div></div>`;
 }
-// 试读：合盘给三句整句，年书只露一句。和免费版重复的整句不要，不在句子中间删分句，免得读成半句。
 function tocTrial(id, peek) {
   const said = peek.said || freeSaid(paidReg?.rep);
   const fresh = (peek.lines || []).filter((s) => !String(s).split(/(?<=[。；，])/).some((c) => c.trim() && similarToFree(c.trim(), said)));
@@ -537,7 +495,6 @@ function PayGhost({ id, wall, peek }) {
     if (blocks.length > 1) return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-cards">${blocks.map((block, n) => html`<b key=${n}><${GateFace} block=${block} /></b>`)}</div></div>`;
     return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-block"><${GateFace} block=${blocks[0]} /></div></div>`;
   }
-  // 正式页面不画假横线。句子还没到时先留一块空白，到了就上面清楚、下面糊住。
   if (wall === "gate") return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-block"></div></div>`;
   const face = (n) => html`<${PayFace} n=${n} wall=${wall} />`;
   if (id === "themes") return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-cards">${[0, 1, 2, 3].map((n) => html`<b key=${n}>${face(4)}</b>`)}</div></div>`;
@@ -566,7 +523,6 @@ function BuyRow({ id, owned, extra, row }) {
   const price = sku.days === 30 ? yuan(sku.fen) : priceLabel(skuId);
   const raw = Number(peek?.size?.[id === "today" || id === "month" ? "month" : id]);
   const chars = Number.isFinite(raw) && raw > 0 ? Math.round(raw) : 0;
-  // 年会员还有一本年书没领：年书算在年会员里，已经付过钱，按钮和别人的一样，只是不写价格
   const gift = id === "yearBook" && ownRead().bookGift;
   const label = left > 0 ? `用家人包 · 剩 ${left} 张` : `${sku.open || sku.name}${chars ? ` · ${chars} 字` : ""}${gift ? "" : ` · ${price}`}`;
   const spend = async () => {
@@ -582,7 +538,6 @@ function BuyRow({ id, owned, extra, row }) {
     setBusy(false);
   };
   const act = () => { if (left > 0 || gift) spend(); else acct.openBuy(skuId, extra); };
-  // row：阶梯的下一档，跟在上一档遮挡下面，不再铺第二块遮挡
   if (row) {
     const name = left > 0 ? `用家人包 · 剩 ${left} 张` : `${sku.open || sku.name}${chars ? ` · ${chars} 字` : ""}`;
     return html`<button type="button" className="sku-row" disabled=${busy || undefined} aria-label=${label} onClick=${act}>
@@ -639,19 +594,17 @@ function BuyDialog() {
   const onceOpen = () => ["decade", "book", "plate", "pair"].find((id) => id === "pair" || !have(id)) || "decade";
   useEffect(() => {
     const one = o && SKUS[o.id];
-    const shown = one && o.done; // 关着窗口时开通的单，直接给看“已开通”
-    setStep(shown ? 2 : 1); // 先选定价。确认以后才生成订单，点价钱不会直接出二维码
+    const shown = one && o.done;
+    setStep(shown ? 2 : 1);
     if (o && !shown) track("price_open");
     setMail(""); setMailOk(false);
     setTab(one && SKUS[o.id].days ? "member" : "once");
-    setPick(one ? o.id : onceOpen()); // 从某一行进来时，这一项先选上。定价打开时停在单次
+    setPick(one ? o.id : onceOpen());
     setDir("fwd"); setBusy(false); setPhase(shown ? "done" : "idle"); setErr(null); setSlip(shown ? o.done : null); setArm(false); setTip(null);
     setCancelled(null);
     setFind(!!o?.out); setQ(""); setFound(null); setAsk(null);
     clearTimeout(hold.current);
   }, [o?.id]);
-  // 选的这档已经有了，换到下一档没买的。只在第一步（选商品）换：付款这一步刚开通时这档也算“已有”，
-  // 换了会另开一张单，“已开通”那一屏就被顶掉（单次商品出过这个问题，会员不算单次所以没事）
   useEffect(() => { if (chartKey && step === 1) setPick((cur) => (have(cur) ? onceOpen() : cur)); }, [chartKey, tick, step]);
   useEffect(() => {
     if (step !== 2 || phase === "done") return;
@@ -695,8 +648,6 @@ function BuyDialog() {
   const switchTab = (t) => { setTab(t); setPick(t === "member" ? "month" : onceOpen()); };
   const finish = () => { clearTimeout(hold.current); acct.closeBuy(); };
   const orderState = (order) => order.status === "paid" ? "已开通" : order.status === "revoked" ? "已撤回" : order.claimedAt ? "已付款，等核对" : "待付款";
-  // 同一个框：TM 开头的是订单号，其余当兑换码。兑换码先问一次服务器是什么，确认后才用掉（paid/redeem.js）。
-  // 用过的兑换码再输一次，和订单号一样是找回。
   const look = async () => {
     const text = q.trim();
     if (!text) { setErr("填兑换码或订单号"); return; }
@@ -732,7 +683,6 @@ function BuyDialog() {
     } catch (e) { setAsk(null); setErr(e.message || "没有查到"); }
     setBusy(false);
   };
-  // 兑换前给人看的是哪张盘：出生年、性别、四柱。不知道时辰的盘没有时柱
   const chartLine = (c) => c && [`${c.birthYear} 年生`, c.sex, ["year", "month", "day", "hour"].map((k) => c.pillars[k] && c.pillars[k].gan + c.pillars[k].zhi).filter(Boolean).join(" ")].join(" · ");
   const pay = async () => {
     if (!slip) return;
@@ -758,7 +708,6 @@ function BuyDialog() {
     } catch (e) { setErr(e.message); setArm(false); }
     setBusy(false);
   };
-  // 微信是主要的联系方式（很多人打不开 Telegram），复制微信号，加好友时把订单号发过来
   const copyWechat = async () => {
     try { await navigator.clipboard.writeText(acct.supportWechat); setTip("已复制微信号。加我时把订单号发过来"); }
     catch { setTip(`微信号 ${acct.supportWechat}，加我时把订单号发过来`); }

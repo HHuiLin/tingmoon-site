@@ -1,4 +1,3 @@
-// 素材库和内容权限：真实素材过检查；检查规则本身能发现问题；页面和服务器的开通规则一致；新模块只登记不改接口。
 import { ok, done, testDb, root } from "./test-kit.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -21,27 +20,23 @@ import { approve, merge, parse, render } from "./content-md.mjs";
 import { repOfChart } from "../engine/pair.js";
 import { paiPan } from "../engine/bazi.js";
 import { lifeFull, lifeSize } from "../paid/life-book.js";
-import { voiceProblems, READING } from "./check-voice.mjs";
+import { voiceProblems, TEACHES_HOW_TO_READ } from "./check-voice.mjs";
 import { wordHits } from "../../tools/writing-rules.mjs";
 import { TERMS } from "../engine/terms.js";
 import { SHENSHA_ALL } from "../engine/shensha.js";
 
 
-// 真实素材
 const charts = makeCharts();
 const real = checkContent(undefined, charts);
 ok("真实素材没有问题", real.problems.length === 0, real.problems.join("\n"));
-// 临时把一条标为未审定，不依赖哪些素材已经审完
+const withReviewFlag = (entry, value, check) => { const was = entry.ok; entry.ok = value; try { check(); } finally { entry.ok = was; } };
 const sample = Object.values(LAYERS)[0].entries[0];
-const sampleOk = sample.ok;
-sample.ok = false;
-ok("没审定的条目取不到", reviewed(sample.id) === null);
-ok("没审定的条目本机预览能取到", contentEntry(sample.id, { preview: true }) === sample);
-sample.ok = true;
-ok("审定后的条目能取到", reviewed(sample.id) === sample);
-sample.ok = sampleOk;
+withReviewFlag(sample, false, () => {
+  ok("临时标成没审定的条目取不到", reviewed(sample.id) === null);
+  ok("没审定的条目本机预览能取到", contentEntry(sample.id, { preview: true }) === sample);
+});
+withReviewFlag(sample, true, () => ok("审定后的条目能取到", reviewed(sample.id) === sample));
 
-// 性格卡上的日柱第一句：60 条都能取到，只给第一句，没审定时不给
 const dayLineOf = (gz) => MODULES.dayLine.build(null, "男", { pillars: { day: { gan: gz[0], zhi: gz[1] } } });
 const dayEntries = LAYERS.rizhu.entries;
 ok("日柱第一句免费，不用开通", MODULES.dayLine.open === true && !MODULES.dayLine.forSkus);
@@ -50,12 +45,9 @@ ok("60 条日柱都只给第一句", dayEntries.length === 60 && dayEntries.ever
   const { first } = dayLineOf(gz);
   return first.startsWith(`${gz}日的人`) && first.endsWith("。") && first.split("。").length === 2 && e.body.startsWith(first) && first.length < e.body.length;
 }), dayEntries.map((e) => dayLineOf(e.id.slice("rizhu.".length)).first).join("\n"));
-const dayRow = dayEntries[0], dayRowOk = dayRow.ok;
-dayRow.ok = false;
-ok("没审定的日柱不给第一句", dayLineOf(dayRow.id.slice("rizhu.".length)).first === "");
-dayRow.ok = dayRowOk;
+const dayRow = dayEntries[0];
+withReviewFlag(dayRow, false, () => ok("没审定的日柱不给第一句", dayLineOf(dayRow.id.slice("rizhu.".length)).first === ""));
 
-// 检查规则
 const entry = (id, body, more = {}) => ({ id, body, src: "测试", ok: true, ...more });
 const layer = (entries, more = {}) => ({ t: { title: "测试", entries, release: true, pick: () => ({ 章: entries.map((e) => e.id).filter((id) => !id.startsWith("skip")) }), ...more } });
 const few = charts.slice(0, 6);
@@ -73,10 +65,8 @@ finds("缺文字", { t: { title: "测试", entries: [], release: false, pick: ()
 const sameEveryBook = checkContent(layer([entry("a", "每本都读到这句话，内容完全相同。")]), few).problems;
 ok("重合超过门槛能发现", sameEveryBook.some((p) => p.includes("重合超过")));
 
-// 开通规则：把改动前的写法留在这里，所有组合都要一样
 const once = ["plate", "year", "themes", "decade", "book"];
-// 2026-11-11 起新开的月会员只含今天和近期关系；之前按 ¥39.9 开通的（monthOld）照旧
-const old = (c, tier, id) => {
+const coversBeforeRefactor = (c, tier, id) => {
   const month = tier === "monthOld", legacy = tier === "year";
   if (id === "today" || id === "month") return month || legacy || tier === "month";
   if (id === "plate") return month || !!(c.plate || c.themes || c.decade || c.book);
@@ -94,7 +84,7 @@ for (let mask = 0; mask < 32; mask++) {
   const c = Object.fromEntries(once.filter((_, i) => mask & (1 << i)).map((k) => [k, 1]));
   for (const tier of ["free", "month", "monthOld", "year"]) {
     for (const id of [...once, "today", "month", "nothing"]) {
-      if (covers({ tier, charts: { k: c } }, "k", id) !== old(c, tier, id)) same = false;
+      if (covers({ tier, charts: { k: c } }, "k", id) !== coversBeforeRefactor(c, tier, id)) same = false;
     }
   }
 }
@@ -123,7 +113,6 @@ ok("服务器的开通规则和改动前完全一致", serverSame);
 const src = readFileSync(join(root, "functions/api/content/[module].js"), "utf8");
 ok("接口里不再写死模块名", !src.includes('params.module === "themes"') && !src.includes("themesFor"));
 
-// 新模块只登记
 const { mf, DB } = await testDb();
 const env = { DB, ADMIN_TOKEN: "test-admin" };
 MODULES.__test = { title: "测试模块", build: () => ({ whole: "全文" }), forSkus: (x, skus) => ({ whole: x.whole, skus }), peek: () => ({ first: "开头" }), size: () => 123 };
@@ -151,7 +140,6 @@ ok("本机预览给全文和字数", preview.status === 200 && preview.json.cont
 ok("没登记的模块还是 404", (await post("nothing")).status === 404);
 delete MODULES.__test;
 
-// 年书样章
 const pending = LAYERS.month.entries.find((e) => !e.ok);
 ok("没审定的流月取不到", !pending || contentEntry(pending.id) === null);
 const stems = ["甲子", "乙丑", "丙寅", "丁卯", "戊辰", "己巳", "庚午", "辛未", "壬申", "癸酉"];
@@ -185,14 +173,13 @@ const openEnv = { ...env, ACCOUNT_OPEN: "1", RESEND_API_KEY: "x", MAIL_FROM: "x@
 ok("开放登录后样章仍不用登录", (await post("sample", {}, openEnv)).status === 200);
 ok("选难事这项已经没有", (await post("scene", { scene: "work" }, openEnv)).status === 404 && !MODULES.scene);
 
-// 整本年书
 const bookOrder = (who, sku, e = env, k = key) => createSkuOrder(e, { sku, chartKey: k, holder: who });
 const at = (ms) => ({ ...env, TEST_NOW_MS: String(ms) });
 const bj = (d) => Date.parse(d + "T12:00:00+08:00");
 const B1 = "a1".repeat(16), B2 = "b2".repeat(16), B3 = "c3".repeat(16), B4 = "d4".repeat(16);
-// 年书 2026-11-19 起就能买，不等 2027-01-01；用另一个人下单，免得影响下面 B1 的预售价
-const preBook = await bookOrder("f6".repeat(16), "yearBook", at(bj("2026-11-20")));
-ok("年书现在就能下单，按预售价", preBook.order?.fen === 9800, JSON.stringify(preBook));
+const buyerOtherThanB1 = "f6".repeat(16);
+const preBook = await bookOrder(buyerOtherThanB1, "yearBook", at(bj("2026-11-20")));
+ok("年书 2026-11-19 起就能下单，不等 2027-01-01，按预售价", preBook.order?.fen === 9800, JSON.stringify(preBook));
 const early = await bookOrder(B1, "yearBook", at(bj("2027-02-03")));
 ok("截止日当天还是预售价", early.order?.fen === 9800, JSON.stringify(early));
 const normal = await bookOrder(B2, "yearBook", at(bj("2027-02-04")));
@@ -205,15 +192,12 @@ const fullDayun = [["丁卯", 5], ["戊辰", 15], ["己巳", 25], ["庚午", 35]
 const bookFull = await post("yearBook", { holder: B1, dayun: fullDayun });
 const bf = bookFull.json.content;
 ok("买过能读整本", bookFull.status === 200 && bf.ready === true && bf.months.length === 12 && bf.months.every((m) => m.blocks.length === 4) && bf.months.filter((m) => m.node?.text).length >= 2 && bf.months.filter((m) => m.node).length <= 4 && !bf.nodes && bf.overview.length === 2 && bf.step.length === 1 && bf.gods?.length >= 1 && !/丁(对你是|和你相同)/.test(bf.overview[0]) && !bf.start && !bf.ask && bf.months.every((m) => m.blocks.every((b) => !b.do && !b.skip)), JSON.stringify(bookFull.json).slice(0, 300));
-// 2026-11-22 起不读年初年中年底和“可以做、先别做”，不为凑字数补写，成年版每本约 7000 字
-// 2026-11-22 流月、关键节点去掉建议、按自然长度改写，用户定不为凑字数补写，成年版每本约 4800 字（差 5% 以内算够）
 ok("整本约 4800 字", bf.size.yearBook >= Math.round(4800 * 0.95) && bf.size.yearBook < 20000, String(bf.size.yearBook));
 const bookPeek = await post("yearBook", { holder: undefined, peek: true });
 ok("没买只有开头和字数", bookPeek.status === 200 && bookPeek.json.content.lines.length > 0 && bookPeek.json.content.lines.every((l) => l.length <= 48) && !bookPeek.json.content.months && bookPeek.json.content.size.yearBook > 0);
 ok("没买不给全文", (await post("yearBook", { holder: undefined })).json.need === "sku");
 ok("没买的遮挡列出章名，章名里没有正文", bookPeek.json.content.titles?.length === 2 && bookPeek.json.content.titles[1] === "壬寅月到癸丑月" && bookPeek.json.content.titles.every((t) => t.length <= 12), JSON.stringify(bookPeek.json.content.titles));
 ok("少年没有这一本", (await post("yearBook", { peek: true, birthYear: 2015, holder: undefined })).json.content.lines.length === 0);
-// 一生命书
 const lifeOpen = env;
 const L1 = "e1".repeat(16), L2 = "f2".repeat(16);
 ok("一生命书原价 ¥198", (await bookOrder(L1, "life", lifeOpen)).order?.fen === 19800);
@@ -221,7 +205,6 @@ const lifeBase = await bookOrder(L2, "book"); await grantSkuOrder(env, lifeBase.
 const lifeUp = await bookOrder(L2, "life", lifeOpen);
 ok("买过全部大运补差价 ¥138.1", lifeUp.order?.fen === 13810, JSON.stringify(lifeUp));
 ok("差价只算同一张盘", (await bookOrder(L2, "life", lifeOpen, "e5".repeat(32))).order?.fen === 19800);
-// 阶梯上每一档都能补差价：原价减去这张盘已买最高那一档的原价
 const U1 = "a7".repeat(16), U2 = "b7".repeat(16);
 const upPlate = await bookOrder(U1, "plate"); await grantSkuOrder(env, upPlate.order.id);
 ok("买过完整命盘，现在这段大运补差价 ¥20", (await bookOrder(U1, "decade")).order?.fen === 2000);
@@ -276,10 +259,7 @@ const lifeSample = (n) => {
   return picks;
 };
 const lifeSizes = lifeSample(500);
-// 字数只要“约多少字”，不写死（2026-11-20 定）：比目标少 5% 以内都算够。删讲名词这类改动会少几百字，不为凑数补空话。
-const about = (n) => Math.round(n * 0.95);
-// 长者版年书：60 岁以上的盘都能出书。2026-11-22 长者版流月去掉建议、按自然长度改写，每本约 4600 字。
-// 年纪超出已排出的大运时没有“这十年”和“这一年在这步大运里”两段，少 300 多字，单独看。
+const minForAbout = (n) => Math.round(n * 0.95);
 const elderBooks = (n) => {
   let seed = 20271101;
   const R = (k) => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed % k; };
@@ -298,10 +278,8 @@ const elderBooks = (n) => {
 const elderSet = elderBooks(1000);
 ok("1000 张 60 岁以上的盘都能出长者版年书", elderSet.every((b) => b.ready && b.elder));
 const elderStep = elderSet.filter((b) => b.step).map((b) => b.size);
-ok("还在大运里的长者版每本约 4600 字", Math.min(...elderStep) >= about(4600), String(Math.min(...elderStep)));
-ok("超出已排大运的长者版约 4400 字", Math.min(...elderSet.map((b) => b.size)) >= about(4400), String(Math.min(...elderSet.map((b) => b.size))));
-// 一本年书 12 个月，每一块（一句话、事业、财富、感情、健康）的开头前 3 个字，同一个最多出现 3 次。
-// 页面上每个月已有月份标题和日期，正文不用“这个月”开头；10 个日干、成年版和长者版各排一遍 2027 年。
+ok("还在大运里的长者版每本约 4600 字", Math.min(...elderStep) >= minForAbout(4600), String(Math.min(...elderStep)));
+ok("超出已排大运的长者版约 4400 字", Math.min(...elderSet.map((b) => b.size)) >= minForAbout(4400), String(Math.min(...elderSet.map((b) => b.size))));
 const openRepeats = [];
 for (const pre of ["", "elder."]) for (const g of "甲乙丙丁戊己庚辛壬癸") for (const field of ["one", "career", "wealth", "love", "health"]) {
   const seen = {};
@@ -314,43 +292,32 @@ for (const pre of ["", "elder."]) for (const g of "甲乙丙丁戊己庚辛壬�
   }
   for (const [head, ids] of Object.entries(seen)) if (ids.size > 3) openRepeats.push(`${pre || "成年"} ${g} ${field} “${head}” ${ids.size} 次`);
 }
-ok("每本年书同一块的开头最多重复 3 次", openRepeats.length === 0, openRepeats.join("\n"));
-// 年书正文不在结尾总结、许诺结果或者叫人回头看：“……才能长久”“十年结束时，你会……”“年底回来看看”。情形和做法说完就停。
+ok("每本年书每一块开头的前 3 个字最多重复 3 次（10 个日干、成年和长者版各排一遍 2027 年）", openRepeats.length === 0, openRepeats.join("\n"));
 const ENDING = /才能|才会|才敢|才容易|才踏实|才知道|反而|更有效|更容易被|会更|也会更|都会|就会|就能|你会发现|十年结束时|到了年底|留下了什么|会感谢|这一年的分寸|回来看|回来读|回头看|做了几回|就有了|更能让|最能让|是值得的|会轻松|心里会|心里就|心里才|自然看得到/;
 const bookLayers = [LAYERS.month, LAYERS.elderMonth, LAYERS.yearbook, LAYERS.elderBook];
 const badEndings = bookLayers.flatMap((l) => l.entries).filter((e) => ENDING.test(e.body.trim().split(/(?<=[。！？])/).filter((x) => x.trim()).pop() || "")).map((e) => e.id);
 ok("年书正文的结尾不总结、不许诺、不叫人回头看", badEndings.length === 0, badEndings.join(" "));
-// 合盘方案“动笔前先读”同样用在年书：建议用“可以”，不用“不要”“别”“必须”开头；不写“具体来说”这类过渡说明；不写“不是……是……”
 const bookSents = bookLayers.flatMap((l) => l.entries).flatMap((e) => e.body.replace(/\n/g, "").split(/(?<=[。！？])/).map((s) => [e.id, s.trim()]));
 const orders = bookSents.filter(([, s]) => /^(不要|别(?!人)|必须|务必|一定要|千万)/.test(s)).map(([id, s]) => `${id}：${s}`);
 ok("年书正文不用命令口气开头", orders.length === 0, orders.slice(0, 5).join("\n"));
 const fillers = bookSents.filter(([, s]) => /具体来说|具体可以这样做|总的来说|换句话说/.test(s) || /不是[^。；，]{0,20}，?(而是|是)/.test(s)).map(([id, s]) => `${id}：${s}`);
 ok("年书正文没有过渡说明和“不是……是……”", fillers.length === 0, fillers.slice(0, 5).join("\n"));
-// 正文验收（tools/check-voice.mjs）：每一句都要从命盘来，不留建议，不猜，不回看，不拿天气、吃饭、睡觉、聚会凑情形。
 ok("验收规则认得出无厘头的话", ["吃饭、聚会多，胃口也好。", "六月到八月最热，那段时间你在家待得久。", "拿不准的事，先和一两个信得过的人说一说，再定。", "你的命盘里自身的力量偏少。"].every((x) => voiceProblems(x).length > 0) && voiceProblems("同行、同学、和你情况差不多的朋友，来往比往年密。").length === 0);
-// 已经按这套规则改写完的素材，一句都不能报。改完一层就把 id 前缀加进来。
-const VOICE_DONE = ["yb.year.", "yb.strength.", "yb.pair.", "elder.yb.year.", "elder.yb.strength.", "elder.yb.pair.", "today.hou.", "zonglun.", "life.", "dayun.", "shishen.", "yueling.", "rizhu.", "pair.", "month.", "elder.month.", "yb.node.", "yb.jq."]; // 年书各层、七十二候、一生命书各层和合盘，2026-11-22 改写
-const voiceDone = Object.values(LAYERS).flatMap((l) => l.entries).filter((e) => VOICE_DONE.some((p) => e.id.startsWith(p))).flatMap((e) => voiceProblems(e.body, e.id).map((x) => `${e.id}｜${x.rule}｜${x.sentence}`));
+const REWRITTEN_PREFIXES = ["yb.year.", "yb.strength.", "yb.pair.", "elder.yb.year.", "elder.yb.strength.", "elder.yb.pair.", "today.hou.", "zonglun.", "life.", "dayun.", "shishen.", "yueling.", "rizhu.", "pair.", "month.", "elder.month.", "yb.node.", "yb.jq."];
+const voiceDone = Object.values(LAYERS).flatMap((l) => l.entries).filter((e) => REWRITTEN_PREFIXES.some((p) => e.id.startsWith(p))).flatMap((e) => voiceProblems(e.body, e.id).map((x) => `${e.id}｜${x.rule}｜${x.sentence}`));
 ok("改写完的素材通过正文验收", voiceDone.length === 0, voiceDone.slice(0, 5).join("\n"));
-// 还没改写的素材：不过关的条数只能变少（2026-11-22 全部付费素材 2192 条里有 1441 条不过关，改完“这一年”剩 1361 条，删掉合盘不显示的旧版日主、照顾、五行剩 1293 条，七十二候改写、每天一问删掉剩 1201 条，一生命书六层全部改写剩 802 条，合盘改完剩 682 条）。改完一批就把这个数调低
-// 词典是解释名词的，“盘里”这类说法照常用；只查不教人怎么看盘、不用“争”这类说法和身体感动词
-const termBad = Object.entries(TERMS).filter(([, v]) => v.split(/(?<=[。！？])/).some((s) => READING.test(s.trim())) || wordHits(v, { scope: "bazi" }).some((h) => h.rule === "对立的说法" || h.rule === "身体感动词")).map(([k]) => k);
+const termBad = Object.entries(TERMS).filter(([, v]) => v.split(/(?<=[。！？])/).some((s) => TEACHES_HOW_TO_READ.test(s.trim())) || wordHits(v, { scope: "bazi" }).some((h) => h.rule === "对立的说法" || h.rule === "身体感动词")).map(([k]) => k);
 ok("词典不教人怎么看盘、不用对立说法和身体感动词", termBad.length === 0, termBad.join("、"));
-// 完整命盘的神煞一行列出全部 45 种，每一种都要能点开看解释（2026-11-22 补齐）
 const shaNoTerm = SHENSHA_ALL.filter((n) => !TERMS[n]);
 ok("神煞每一种都有解释", shaNoTerm.length === 0, shaNoTerm.join("、"));
-const VOICE_LEFT = 39; // 只剩“今天”的干神配支神
+const VOICE_LEFT = 39;
 const voiceLeft = Object.values(LAYERS).flatMap((l) => l.entries).filter((e) => voiceProblems(e.body, e.id).length).length;
-ok("不过正文验收的素材只减不增", voiceLeft <= VOICE_LEFT, `现在 ${voiceLeft} 条，上限 ${VOICE_LEFT}`);
-// 年书素材里不再有“可以做”“先别做”，也不再有年初年中年底、年底一问和整步大运那一层（2026-11-22 删掉）
+ok("不过正文验收的素材只减不增（只剩“今天”的干神配支神）", voiceLeft <= VOICE_LEFT, `现在 ${voiceLeft} 条，上限 ${VOICE_LEFT}`);
 const leftover = [...LAYERS.month.entries, ...LAYERS.elderMonth.entries, ...LAYERS.yearbook.entries, ...LAYERS.elderBook.entries].filter((e) => e.do || e.skip || /^(elder\.)?yb\.(page|ask|decade)\./.test(e.id)).map((e) => e.id);
-ok("年书素材里没有不显示的条目和字段", leftover.length === 0, leftover.slice(0, 5).join(" "));
+ok("年书素材里没有不显示的条目和字段（可以做、先别做、年初年中年底、年底一问、整步大运）", leftover.length === 0, leftover.slice(0, 5).join(" "));
 const thisMonthHeads = [...LAYERS.month.entries, ...LAYERS.elderMonth.entries].filter((e) => /^(你?这个月|你?本月)/.test(e.body)).map((e) => e.id);
 ok("每月内容不用“这个月”开头", thisMonthHeads.length === 0, thisMonthHeads.slice(0, 5).join(" "));
-// 2026-11-22 起一生的路不重复事业感情、少年和长者的大运不再放成年人的正文，不为凑字数补写，所以按 1.4 万算；
-// 同一天事业、财富、人际改成一段正文，书里不再放感情，最少的一本约 1.31 万字，用户定按约 1.3 万算；
-// 同一天一生命书六层去掉建议、按自然长度改写，用户定不为凑字数补写，最少的一本约 8800 字，按约 9000 算
-ok("500 张知道时辰的盘每本约 9000 字", Math.min(...lifeSizes) >= about(9000), String(Math.min(...lifeSizes)));
+ok("500 张知道时辰的盘每本约 9000 字", Math.min(...lifeSizes) >= minForAbout(9000), String(Math.min(...lifeSizes)));
 ok("一生命书能打开低档内容", ["plate", "year", "themes", "decade", "book"].every((id) => opensWith(new Set(["life"]), id)) && !opensWith(new Set(["book"]), "life"));
 const member = await bookOrder(B3, "yearMember"); await grantSkuOrder(env, member.order.id);
 ok("年会员可以领一本", (await skuMine(env, { holder: B3 })).mine.bookGift === true);
@@ -359,12 +326,10 @@ ok("领到后这张盘能读，不能再领", gifted.mine.charts[key].yearBook =
 ok("第二张盘领不了", (await spendBookGift(env, { holder: B3, chartKey: key2 })).status === 402);
 ok("没买年会员领不了", (await spendBookGift(env, { holder: B4, chartKey: key })).status === 402);
 
-// 近期关系按身份写
 const weekA = repOfChart(CHART), weekB = repOfChart({ ...CHART, pillars: { ...CHART.pillars, day: { gan: "癸", zhi: "酉" } } });
 const reads = ["lover", "friend", "family", "work"].map((r) => pairWeeks(weekA, weekB, r, { year: 2026, month: 11, day: 10 }).map((w) => w.read).join(""));
 ok("四种身份的一周总结都不一样", new Set(reads).size === 4);
 
-// 接口错误的固定代码
 const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === "node_modules" || e.name === "content" ? [] : walk(join(d, e.name))) : e.name.endsWith(".js") ? [join(d, e.name)] : []));
 const literals = [...new Set(["functions", "paid", "server"].flatMap((d) => walk(join(root, d))).flatMap((f) => [...readFileSync(f, "utf8").matchAll(/error: "([^"]+)"/g)].map((m) => m[1])))];
 const noCode = literals.filter((x) => !ERROR_PREFIXES.some(([p]) => x.startsWith(p)));
@@ -373,7 +338,6 @@ ok("错误带代码，正常返回不变", withCode(429, { error: "操作太频�
 const coded = await post("plate", { holder: undefined });
 ok("接口实际返回代码", coded.json.code === "sku_required" && coded.json.need === "sku", JSON.stringify(coded.json));
 
-// 审稿工具
 for (const layer of Object.values(LAYERS)) {
   const back = merge(layer.entries, parse(render(layer.entries)));
   ok(`${layer.title} 导出再导入没有变化`, back.changed.length === 0, back.changed.slice(0, 3).join(" "));
@@ -386,7 +350,6 @@ try { merge(toEdit, [{ id: "没有这条", body: "x" }]); } catch { threw = true
 ok("对不上的条目不写入", threw);
 ok("可以只审定一部分", approve([{ id: "a.1", ok: false }, { id: "b.1", ok: false }], ["a."]).map((e) => e.ok).join() === "true,false");
 
-// 完整命盘搬到服务器
 const page =readFileSync(join(root, "try.html"), "utf8");
 ok("页面里搜不到完整命盘的解释", ["这一块里同辈多", "遇到难处别一个人担着", "两个天干互相吸引", "牵到日柱", "年干看小时候"].every((w) => !page.includes(w)));
 const platePeekRes = await post("plate", { peek: true, holder: undefined });
@@ -411,7 +374,6 @@ ok("只有年会员仍只给开头", !(await plateFor2(h4)).cards);
 const bookSize = (await post("themes", { holder })).json.content.size;
 ok("全部大运的字数已含完整命盘", bookSize.book > 0 && bookSize.book - full1.size.plate > 0 && full1.size.plate > 0);
 
-// 今天
 {
   const ids = (p) => [...LAYERS.todayHou.entries, ...LAYERS.todayGod.entries].filter((e) => e.id.startsWith(p));
   ok("七十二候和排盘引擎的名字一一对应", Phenology.NAMES.every((n) => contentEntry(`today.hou.${n}`, { preview: true })) && ids("today.hou.").length === 72);
@@ -422,5 +384,7 @@ ok("全部大运的字数已含完整命盘", bookSize.book > 0 && bookSize.book
   ok("每天都有节气，书都在书单里", year.every((t) => t.term && BOOKS[t.book.id] === t.book.name));
   ok("前 7 天用的开放模块已登记，不走付费", MODULES.todayOpen.open && MODULES.todayOpen.trial && !MODULES.todayOpen.forSkus);
 }
+
+ok("付费模块都带开通后、没开通和字数三样，试用模块都是免费模块", Object.values(MODULES).every((m) => typeof m.build === "function" && (m.open || [m.forSkus, m.peek, m.size].every((f) => typeof f === "function")) && (!m.trial || m.open)));
 
 await done(mf);

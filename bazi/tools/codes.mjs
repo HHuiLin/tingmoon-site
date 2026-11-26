@@ -1,18 +1,3 @@
-// 兑换码后台：生成、查、作废、对账。凭 ADMIN_TOKEN，和人工开通同一个口令。
-//
-//   node tools/codes.mjs make life 50 xhs-life-1     生成 50 个一生命书的码，批次名 xhs-life-1
-//   node tools/codes.mjs find ABCD-EFGH-JKMN          查一个码：哪一批、用没用、兑换出的订单号
-//   node tools/codes.mjs void ABCD-EFGH-JKMN 退款     作废一个没用过的码（平台上退了款）
-//   node tools/codes.mjs void-batch xhs-life-1 外泄   整批作废没用过的码
-//   node tools/codes.mjs stats                        每一批卖了多少、兑换了多少
-//
-// 运行后会问口令（ADMIN_TOKEN），输入时不显示。不要把口令写在命令里：会留在终端的历史记录里。
-// 也可以先设环境变量 ADMIN_TOKEN，脚本就不再问。日常用 Telegram 机器人私聊里的 /make、/code、/codes 更方便。
-//
-// 默认连线上 https://bazi.linyii.xin；本机测试加 --site http://localhost:8797（launch.json 的 bazi-pay，口令 local-pay-test）。
-// make 可以加 --price 200 改平台售价（元），不加就用 engine/catalog.js 里的 shop。
-// 码的原文只在生成这一次给出：写成两个文件，<批次>.codes.txt 一行一个（上传到平台的自动发货），<批次>.codes.csv 带商品和售价（自己留底）。
-// 两个文件都在 .gitignore 里，不要提交，也不要发到聊天里。
 import { writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { resolve, basename } from "node:path";
@@ -23,24 +8,30 @@ const flag = (name) => { const i = argv.indexOf(name); if (i < 0) return null; c
 const site = (flag("--site") || "https://bazi.linyii.xin").replace(/\/$/, "");
 const price = flag("--price");
 const [cmd, ...rest] = argv;
-// 口令只发到 https 的地址，本机测试例外：写错成 http 时不让口令在网上明文传
-if (!/^https:\/\/[^/]+$/.test(site) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(site)) { console.error(`地址要用 https：${site}`); process.exit(1); }
+const isHttpsSite = /^https:\/\/[^/]+$/.test(site);
+const isLocalSite = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(site);
+if (!isHttpsSite && !isLocalSite) { console.error(`地址要用 https，口令不走明文：${site}`); process.exit(1); }
 const yuan = (fen) => "¥" + (fen / 100).toFixed(fen % 100 ? (fen % 10 ? 2 : 1) : 0);
 const stop = (text) => { console.error(text); process.exit(1); };
 
-const usage = `用法：
-  node tools/codes.mjs make <商品> <数量> <批次名> [--price 元]
-  node tools/codes.mjs find <兑换码>
-  node tools/codes.mjs void <兑换码> [备注]
-  node tools/codes.mjs void-batch <批次名> [备注]
-  node tools/codes.mjs stats
+const usage = `兑换码后台：生成、查、作废、对账。日常用 Telegram 机器人私聊里的 /make、/code、/codes 更方便。
+
+用法：
+  node tools/codes.mjs make <商品> <数量> <批次名> [--price 元]   例：make life 50 xhs-life-1
+  node tools/codes.mjs find <兑换码>                              哪一批、用没用、兑换出的订单号
+  node tools/codes.mjs void <兑换码> [备注]                       作废一个没用过的码（平台上退了款）
+  node tools/codes.mjs void-batch <批次名> [备注]                 整批作废没用过的码
+  node tools/codes.mjs stats                                      每一批卖了多少、兑换了多少
 能做兑换码的商品：${CODE_SKUS.map((id) => `${id}（${CATALOG[id].name}）`).join("、")}
-运行后会问口令；本机加 --site http://localhost:8797`;
-if (!cmd || cmd === "help") stop(usage);
+
+口令是 ADMIN_TOKEN（和人工开通同一个）。运行后会问，输入时不显示；也可以先设环境变量 ADMIN_TOKEN。不要把口令写在命令里，会留在终端历史里。
+默认连 https://bazi.linyii.xin；本机测试加 --site http://localhost:8797（launch.json 的 bazi-pay，口令 local-pay-test）。
+--price 改平台售价（元），不加就用 engine/catalog.js 里的 shop。
+码的原文只在生成这一次给出：<批次>.codes.txt 一行一个（上传到平台的自动发货），<批次>.codes.csv 带商品和售价（自己留底）。两个文件都在 .gitignore 里，不要提交，也不要发到聊天里。`;
+if (!cmd || cmd === "help" || cmd === "--help") stop(usage);
 const token = process.env.ADMIN_TOKEN || await askToken();
 if (!token) stop("没有口令");
 
-// 问口令，输入的字不显示在屏幕上
 async function askToken() {
   if (!process.stdin.isTTY) return "";
   const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
@@ -66,7 +57,6 @@ if (cmd === "make") {
   if (!batch) stop(usage);
   const saleFen = price == null ? undefined : Math.round(Number(price) * 100);
   const j = await call("code-make", { sku, count, batch, saleFen });
-  // 批次名服务器校验过，这里再只取文件名部分：文件只会写在当前文件夹
   const base = resolve(process.cwd(), basename(j.batch));
   writeFileSync(`${base}.codes.txt`, j.codes.join("\n") + "\n");
   writeFileSync(`${base}.codes.csv`, "兑换码,商品,平台售价,批次\n" + j.codes.map((c) => `${c},${j.name},${j.saleFen / 100},${j.batch}`).join("\n") + "\n");

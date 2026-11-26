@@ -1,5 +1,4 @@
-  /* —— 摊开的书：左一页、右一页，铺在整个页面上，像真书。翻页是一张纸绕书脊转过去。不用框、不用深色块 —— */
-  .xz-zuo > .m { flex-shrink: 0; } /* 内容多时，别让标题、书名被挤扁、切掉 */
+  .xz-zuo > .m { flex-shrink: 0; }
   .xz-book { display: none; position: relative; }
   .xiang.shu-ye .xz-zuo, .xiang.shu-ye .xz-you { display: none; }
   dialog.xiang.shu-ye[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 86px 3vw 26px; }
@@ -10,14 +9,12 @@
   .bk-pages { position: absolute; inset: 0; }
   .bk-ji { position: absolute; left: 50%; top: 0; bottom: 0; width: 44px; margin-left: -22px; pointer-events: none; z-index: 400; background: linear-gradient(90deg, transparent, rgba(0, 0, 0, .08) 28%, rgba(0, 0, 0, .17) 48.5%, rgba(255, 255, 255, .07) 50%, rgba(0, 0, 0, .12) 52%, rgba(0, 0, 0, .06) 72%, transparent); mix-blend-mode: multiply; }
   .xz-book.dan .bk-ji { display: none; }
-  /* 整本书的影子 */
   .xz-book.liang .bk-pages::before { content: ""; position: absolute; inset: 1% 0 -2%; z-index: -1; box-shadow: 0 34px 56px -26px rgba(36, 34, 31, .42); }
   .xz-book.dan .bk-pages::before { content: ""; position: absolute; inset: 1% 0 -2%; z-index: -1; box-shadow: 0 28px 44px -24px rgba(36, 34, 31, .38); }
   .ye-base, .lf { position: absolute; top: 0; height: 100%; }
   .liang .ye-base { left: 0; width: 50%; z-index: 0; }
   .liang .lf { left: 50%; width: 50%; }
   .dan .lf { left: 0; width: 100%; }
-  /* 翻一页：一张纸绕书脊转过去，快而轻（0.75 秒）；转的时候正面慢慢暗下去、反面从暗处亮起来，像真纸 */
   .lf { transform-origin: 0 50%; transform-style: preserve-3d; transition: transform .75s cubic-bezier(.45, .05, .3, 1); }
   .liang .lf.tu { transform: rotateY(-180deg); }
   .dan .lf.tu { transform: rotateY(-100deg); opacity: 0; transition: transform .75s cubic-bezier(.45, .05, .3, 1), opacity .35s .4s; }
@@ -32,19 +29,15 @@
     background-color: color-mix(in srgb, var(--card) 90%, var(--ink));
     border: 1px solid rgba(var(--ink-rgb), .12);
   }
-  /* 右页：靠书脊那一侧（左边）深一点；左页反过来 */
   .ye-r { background-image: linear-gradient(90deg, rgba(var(--ink-rgb), .16), rgba(var(--ink-rgb), .06) 5%, transparent 15%), linear-gradient(270deg, rgba(var(--ink-rgb), .07), transparent 5%); border-left: 0; }
   .ye-l { background-image: linear-gradient(270deg, rgba(var(--ink-rgb), .16), rgba(var(--ink-rgb), .06) 5%, transparent 15%), linear-gradient(90deg, rgba(var(--ink-rgb), .07), transparent 5%); border-right: 0; }
   .dan .ye-r { border-left: 1px solid rgba(var(--ink-rgb), .12); background-image: linear-gradient(90deg, rgba(var(--ink-rgb), .16), rgba(var(--ink-rgb), .06) 4%, transparent 12%), linear-gradient(270deg, rgba(var(--ink-rgb), .07), transparent 5%); }
-  /* 纸纹：很淡的一层颗粒，让纸不是一块平的色；在字的下面 */
   .ye::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35; mix-blend-mode: multiply; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .25 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url%28%23n%29'/%3E%3C/svg%3E"); }
-  /* 书的厚度和封面：纸页两侧露出一叠纸边，下面垫着一块比纸大一圈的封面板；都在纸的外面，不挡字 */
   .xz-book::before { content: ""; position: absolute; inset: -7px -10px -10px; border-radius: var(--r-xs); background: color-mix(in srgb, var(--ink) 22%, var(--card)); box-shadow: inset 0 0 0 1px rgba(var(--ink-rgb), .2), 0 34px 56px -26px rgba(0, 0, 0, .5); pointer-events: none; }
   .xz-book::after { content: ""; position: absolute; inset: 2px -6px -3px; pointer-events: none; z-index: 1; background-repeat: no-repeat; background-size: 6px 100%, 6px 100%; background-position: left, right;
     background-image: repeating-linear-gradient(90deg, rgba(var(--ink-rgb), .34) 0 1px, color-mix(in srgb, var(--card) 88%, var(--ink)) 1px 2px), repeating-linear-gradient(270deg, rgba(var(--ink-rgb), .34) 0 1px, color-mix(in srgb, var(--card) 88%, var(--ink)) 1px 2px); }
   .xz-book.dan::before { inset: -6px -8px -9px -8px; }
   .xz-book.dan::after { background-size: 0 0, 6px 100%; }
-  /* 页里的字多了就能上下滑，滚动条不显示 */
   .ye-nei { height: 100%; box-sizing: border-box; padding: 7.5% 9% 12% 10%; overflow-y: auto; overscroll-behavior: contain; }
   .ye-l .ye-nei { padding: 7.5% 10% 12% 9%; }
   .pgno { position: absolute; bottom: 4.2%; left: 0; right: 0; text-align: center; font: 400 .8em/1 var(--serif); letter-spacing: .2em; color: var(--ink-mute); }
@@ -73,11 +66,10 @@
   .bk-nav button:hover { color: var(--ink); border-bottom-color: var(--ink-soft); }
   .bk-nav button:disabled { opacity: .3; cursor: default; }
   .bk-nav button:focus-visible, .pg-fan button:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 3px; }
-  /* 手机上这两颗原来只有 30 高，贴在书底，手指容易点到字。放到书页规则后面，才盖得过上面的 40×30 */
   @media (max-width: 767px) {
     .bk-nav { bottom: -56px; }
     .bk-nav button { width: 44px; height: 44px; }
   }
   .ye, .ye * { -webkit-user-select: none; user-select: none; }
   .ye textarea { -webkit-user-select: text; user-select: text; }
-  .ye .mi { transform: none; } /* 读后感、大家聊搬进书页后，不再等“字从遮罩里升起”的动画 */
+  .ye .mi { transform: none; }

@@ -1,7 +1,3 @@
-/* 全站账号（样式）：登录、注册、重设密码，登录后的“我的账号”。
-   颜色全走变量，各站在自己的页面里换色：
-   --zh-bg 卡底  --zh-ink 字  --zh-mute 淡字  --zh-line 线  --zh-accent 点缀（主站是朱，八字是铜）
-   不写的话取主站的 --card / --ink / --ink-mute / --line / --zhu */
 .zh-btn {
   font: inherit; font-size: 12.5px; letter-spacing: .18em; color: var(--ink-soft, var(--zh-ink, inherit)); opacity: .86;
   background: none; border: 0; padding: 0; cursor: pointer; transition: opacity .2s;
@@ -44,7 +40,7 @@
 .zh-f { display: grid; gap: 14px; margin-top: 4px; }
 .zh-f label { display: grid; gap: 4px; font-size: 13px; color: var(--zh-mute, var(--ink-mute, #6B655C)); letter-spacing: .1em; }
 .zh-f input[type=text], .zh-f input[type=email], .zh-f input[type=password], .zh-f input[type=tel] {
-  font: inherit; font-size: 16px; /* 16px：手机上不会自动放大 */ letter-spacing: normal; width: 100%; padding: 8px 10px; border-radius: 6px;
+  --zh-ios-no-zoom-fs: 16px; font: inherit; font-size: var(--zh-ios-no-zoom-fs); letter-spacing: normal; width: 100%; padding: 8px 10px; border-radius: 6px;
   border: 1px solid var(--zh-line, var(--line, #C9C2B6)); background: transparent; color: var(--zh-ink, var(--ink, #24221F)); outline: none; transition: border-color .2s;
 }
 .zh-f input:focus { border-color: var(--zh-accent, var(--zhu, #A8453A)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--zh-accent, var(--zhu)) 35%, transparent); }
@@ -54,7 +50,6 @@
 .zh-chk a, .zh-links a, .zh-lk { color: var(--zh-accent, var(--zhu, #A8453A)); }
 .zh-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 
-/* 按钮：细线框，不用实心深色块 */
 .zh-b {
   font: inherit; font-size: 14px; letter-spacing: .16em; padding: 8px 16px; border-radius: 6px; cursor: pointer; white-space: nowrap;
   border: 1px solid var(--zh-ink, var(--ink, #24221F)); background: transparent; color: var(--zh-ink, var(--ink, #24221F));
@@ -62,7 +57,6 @@
 }
 .zh-b:hover:not(:disabled) { background: rgba(127, 120, 105, .14); }
 .zh-b:active:not(:disabled) { transform: scale(.985); transition-duration: .15s; }
-/* 断网时的提示：前面一个信号小图，弧一格格闪灭、斜线划过、小点呼吸 */
 .zh-err.zh-duan { display: flex; align-items: center; gap: 10px; }
 .zh-tu { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; overflow: visible; }
 .zh-tu .d { fill: currentColor; stroke: none; transform-origin: 12px 19px; animation: zh-xi 2.2s ease-in-out infinite; }
@@ -74,7 +68,6 @@
 @keyframes zh-xi { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.5); } }
 @media (prefers-reduced-motion: reduce) { .zh-tu .h, .zh-tu .d { animation-duration: 4.4s; } .zh-tu .xie { animation: none; stroke-dashoffset: 0; } }
 .zh-b:disabled { opacity: .5; cursor: default; }
-/* 请求进行中：按钮里转一圈（弧在前、淡轨在后，颜色跟字走） */
 .zh-b.zh-busy { position: relative; opacity: .85; }
 .zh-b.zh-busy::before { content: ""; display: inline-block; width: 13px; height: 13px; margin: -2px 8px -2px 0; vertical-align: middle; box-sizing: border-box; border-radius: 50%; border: 1.5px solid currentColor; border-color: currentColor transparent transparent currentColor; opacity: .9; animation: zh-spin .8s linear infinite; }
 @keyframes zh-spin { to { transform: rotate(360deg); } }
@@ -87,7 +80,6 @@
 .zh-err { margin: 0; padding: 8px 12px; border-radius: 6px; font-size: 14px; color: var(--zh-accent, var(--zhu, #A8453A)); border: 1px solid var(--zh-accent, var(--zhu, #A8453A)); background: color-mix(in srgb, var(--zh-accent, var(--zhu)) 6%, transparent); }
 .zh-ok { margin: 0; font-size: 13px; color: var(--zh-mute, var(--ink-mute, #6B655C)); }
 
-/* 我的账号 */
 .zh-who { margin: 2px 0 0; overflow-wrap: anywhere; }
 .zh-sec { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--zh-line, var(--line, #C9C2B6)); }
 .zh-acts { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -103,7 +95,6 @@
 .zh-links { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; }
 .zh-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--zh-line, var(--line, #C9C2B6)); }
 
-/* 手机：从底部升起，和日期选择面板一致 */
 @media (max-width: 640px) {
   .zh-mask { align-items: flex-end; padding: 0; }
   .zh-card, .zh-card.wide { max-width: 520px; max-height: 90dvh; border-radius: 14px 14px 0 0; border-bottom: 0; padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px)); filter: none; transform: translateY(40px); }
@@ -120,7 +111,6 @@
 }
 @keyframes zh-note-in { from { opacity: 0; transform: translate(-50%, 6px); } }
 
-/* —— 角标和消息：数字计数（BoardUI 徽标的做法：几条写几，超过 99 写 99+），颜色是本站的朱；消息中心参考 BoardUI 的通知中心 —— */
 .zh-btn { position: relative; }
 .zh-dot {
   display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 5px; border-radius: 8px; box-sizing: border-box;

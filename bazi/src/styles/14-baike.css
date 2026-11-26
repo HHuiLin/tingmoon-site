@@ -1,11 +1,9 @@
-/* 百科（#baike）：七天和词典。手风琴、指示条的基础样式在 13-life-book.css（.sa、.st） */
 .bar-link { margin-left: auto; text-decoration: none; display: inline-flex; align-items: center; }
 .bar-link + .bar-acts { margin-left: 0; }
 .bar-link[aria-current] { background: var(--copper-soft); }
 #baike .st { max-width: 12rem; margin: var(--sp-4) 0 var(--sp-8); border-bottom: 1px solid var(--line-soft); }
 .bk-body { margin-top: var(--sp-16); }
 
-/* 七天 */
 .d7 { display: inline-flex; align-items: baseline; gap: var(--sp-16); font-size: var(--fs-read); letter-spacing: .04em; }
 .d7-n { color: var(--ink-3); }
 .d7.done { color: var(--ink-3); }
@@ -17,7 +15,6 @@
 .d7-own { margin-top: var(--sp-24); display: grid; gap: var(--sp-12); justify-items: start; }
 .d7-own p { margin: 0; color: var(--ink-2); }
 
-/* 词典 */
 .ci-find { position: sticky; top: var(--bar-h); z-index: var(--z-sticky-sub); display: block; padding: var(--sp-8) 0 var(--sp-12); background: var(--paper); }
 .ci-find input { box-sizing: border-box; width: 100%; height: 44px; padding: 0 var(--sp-16); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card); color: var(--ink); font: inherit; }
 .ci-find input:focus-visible { outline: 2px solid var(--copper); outline-offset: 1px; }
@@ -29,6 +26,5 @@
 .ci dd { margin: var(--sp-6) 0 0; line-height: 1.8; color: var(--ink-2); }
 .ci-none { color: var(--ink-3); }
 
-/* 报告里“看……怎么算”展开后末尾的“想系统学” */
 .basis-learn { margin: var(--sp-8) 0 0; }
 .basis-learn a { color: var(--copper); }

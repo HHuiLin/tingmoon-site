@@ -17,16 +17,6 @@
 * { scrollbar-width: none; -ms-overflow-style: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
 /* 设计：开始（由 tools/build-ui.mjs 从 assets/sheji.css 拼入，不要手改） */
-/* 临听月的纸、墨、朱、字体、字号和圆角。主站、八字站都从这一份读。
-   改颜色只改这里，然后在仓库根目录跑一次 node tools/build-ui.mjs。八字站会一起拼好。
-   旧名字照样能用：--surface、--ink-2、--ink-3、--copper、--zhaojian 都指向上面的颜色。
-   深色写两遍（跟随系统、手动选深色），两遍要一样，tools/check-shared.mjs 在检查。 */
-
-/* 字号和圆角（2026-11-20）。八字站的样式只用这几级，bazi/tools/test-ui-build.mjs 在检查；
-   原来写过约 40 种字号、十来种圆角，相近的并到最近的一级。
-   字号：xs 表格和小标签，sm 注释，md 按钮和次要文字，base 黑体正文，read 宋体读的正文，
-   lg 节标题和强调数字，xl 页标题，2xl 章标题和大金额，3xl 封面大字。
-   圆角：xs 细条和小记号，sm 输入框、小块，md 卡片、按钮，lg 从底部升起的面板和弹窗外框，full 胶囊。圆形写 50%。 */
 :root {
   --fs-xs: .72rem;
   --fs-sm: .8rem;
@@ -42,17 +32,6 @@
   --r-md: 10px;
   --r-lg: 16px;
   --r-full: 999px;
-  /* 动效（2026-11-24）。曲线、时长、弹簧照 beUI（beui.dev/docs/motion-patterns 和源码 lib/ease.ts）。
-     八字站的过渡和动画只用这几个，bazi/tools/test-ui-build.mjs 在检查；一直转的（加载、骨架闪光）是进度，用 linear，不算。
-     曲线：out 进场和退场（beUI EASE_OUT），一点就动、慢慢停稳；in-out 已经在屏上的东西挪位置（beUI EASE_IN_OUT）；
-           drawer 从底部升起的面板（beUI EASE_DRAWER）；move 悬停变色这类小过渡；unfold 电脑上居中弹窗从中间展开。
-     时长（beUI 的时长表：按下 100–160ms，浮层 125–200ms，下拉 150–250ms，弹窗和抽屉 200–500ms，界面动效默认不超过 300ms）：
-           exit 退场和松手（beUI 内容切换退场 .12 秒），fast 悬停、变色、按下，swap 内容切换进场、浮层（beUI .18 秒），
-           reveal 内容出现（beUI .22 秒），base 背后那层淡入、图标摆动（beUI .28 秒），unfold 居中弹窗，drawer 底部面板，
-           scene 只在少见的时刻用（进页面、付款成功），可以乘倍数；step 是一组东西错开出现时每个晚多少，最多错开五个。
-     弹簧：按下、选择器滑块、标签下划线、折叠展开、面板，在八字站 src/ui/35-motion.js 按 beUI 的 SPRING_* 算好，
-           写成 --spring-press、--spring-tabs、--spring-layout、--spring-panel 和对应的 -dur。
-     减少动效：留下透明度和颜色的变化，去掉位移、缩放和回弹（beUI 的减少动效做法）。 */
   --ease-out: cubic-bezier(.16, 1, .3, 1);
   --ease-in-out: cubic-bezier(.77, 0, .175, 1);
   --ease-drawer: cubic-bezier(.32, .72, 0, 1);
@@ -67,9 +46,6 @@
   --dur-drawer: .5s;
   --dur-scene: .6s;
   --dur-step: 40ms;
-  /* 间距（2026-11-24）：内边距、外边距、间隔只用这几级，按 4px 走，2 和 6 留给紧凑的小控件。
-     原来写过 30 来种像素，相近的并到最近的一级（一样近取大的）。负的外边距是几何（居中、出血），照写像素；1px 是细线。
-     八字站 bazi/tools/test-ui-build.mjs 在检查。 */
   --sp-2: 2px;
   --sp-4: 4px;
   --sp-6: 6px;
@@ -83,7 +59,6 @@
   --sp-48: 48px;
   --sp-64: 64px;
   --sp-96: 96px;
-  /* 阴影和遮罩的底色：比墨色深一点的冷灰，只用来调透明度 */
   --shade-rgb: 20, 24, 22;
 }
 
@@ -123,7 +98,6 @@
 }
 
 :root[data-theme="light"] { color-scheme: light; }
-/* 灯下：天黑以后纸色暖一点，不变成深色。三个站共用 */
 .dengxia { --paper: #EDE4D3; --paper-rgb: 237, 228, 211; --card: #F7F0E2; }
 
 @media (prefers-color-scheme: dark) {
@@ -178,7 +152,6 @@
   }
 }
 
-/* 右上角浅色 / 深色 / 跟随系统。三个站的切换用同一份。 */
 .tm-qie { position: relative; display: inline-flex; align-items: center; padding: 2px; margin: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); -webkit-tap-highlight-color: transparent; }
 .tm-qie-kuai { position: absolute; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent); pointer-events: none; transition: transform .42s cubic-bezier(.4, 0, .2, 1), width .42s cubic-bezier(.4, 0, .2, 1); }
 .tm-qie button { position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--ink-mute); cursor: pointer; -webkit-tap-highlight-color: transparent; }

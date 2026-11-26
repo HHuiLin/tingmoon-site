@@ -1,7 +1,3 @@
-/* 明暗：右上角三个图标，浅色、深色、跟随手机或电脑。色块滑到选中的那个，手机和电脑同一套。
-   选择记在 localStorage("tm-theme")：light、dark、system，同一个域名下的各页共用。
-   选「跟随」时不写 data-theme，系统到了晚上自动变深，这里也跟着变。
-   页面里画布的线色通过 window.tmDark() 取当前明暗。 */
 (() => {
   const K = "tm-theme", R = document.documentElement, MQ = matchMedia("(prefers-color-scheme: dark)");
   const ICON = {

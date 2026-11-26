@@ -1,6 +1,4 @@
-/* 反馈：每节末尾一行细线隔开，问题 + 三个选项；选了“对不上”再展开原因 */
 .fb { margin-top: var(--sp-20); padding-top: var(--sp-16); border-top: 1px dashed var(--line); }
-/* 封面里反馈下面紧跟出生信息那行，留出和性格卡片一样的间距 */
 #cover > .fb { margin-bottom: var(--sp-24); }
 .fb-q { font-size: var(--fs-md); color: var(--ink-2); margin-bottom: var(--sp-8); }
 .fb-opts { display: flex; flex-wrap: wrap; gap: var(--sp-8); }
@@ -11,9 +9,6 @@
 
 .foot { margin-top: var(--sp-48); padding-top: var(--sp-20); border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--ink-3); line-height: 1.8; display: grid; gap: var(--sp-6); }
 .foot a { color: var(--copper); font-weight: 600; }
-/* 第一次打开时的骨架屏：网页一到就显示，不用等脚本（要等脚本下载完才画，那时页面也快画好了）。
-   样子是圆角条加从左到右扫过的光泽（照 Ant Design Skeleton 的 active 效果做的）：圆角条 + 从左到右扫过的光泽；版式和真页面一样
-   （顶部两行栏 + 电脑左表单右报告 / 手机单栏）。React 画好后整块被替换掉 */
 .boot-bar { height: var(--bar-h); border-bottom: 1px solid var(--line); }
 .boot-wrap { max-width: var(--page); margin: 0 auto; padding: var(--sp-32) var(--sp-16); display: grid; gap: var(--sp-64); }
 .boot-col { display: grid; gap: var(--sp-16); align-content: start; }
@@ -26,7 +21,6 @@
 .boot-col i.card { height: 200px; border-radius: var(--r-md); margin-bottom: var(--sp-12); }
 .boot-side { display: none; }
 @keyframes boot-shine { from { background-position: 100% 50%; } to { background-position: 0 50%; } }
-/* 付费正文还没到时的等待条：和骨架屏同一种条，不写“正在写”这类占位的话 */
 .wait { width: 61%; margin: var(--sp-12) 0; }
 @media (prefers-reduced-motion: reduce) { .boot-col i, .wait { animation: none; } }
 .loading { margin-top: var(--sp-6); font-size: var(--fs-sm); color: var(--ink-3); }

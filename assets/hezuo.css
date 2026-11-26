@@ -1,5 +1,3 @@
-/* 合作位：首页的题签条（小程序、数字工具）和书房卡片里的书脊（电子书、课程）。脚本是 hezuo.js，内容在 hezuo.json。
-   没有合作时，顶上那条签藏起来（空着会占掉第一屏）。书房这本空书脊留在卡片上，靠在那排书的左边，淡一点。有内容时脚本去掉 hz-kong。 */
 .hz-qian, .hz-ji {
   --hz-card: var(--card, #FBF8F1);
   --hz-line: var(--line, #C9C2B6);
@@ -12,12 +10,9 @@
 .hz-qian.hz-kong { display: none; }
 .hz-ji.hz-kong { opacity: .45; }
 #shufang:hover .hz-ji.hz-kong, .hz-ji.hz-kong:hover { opacity: 1; }
-/* 空条不占高度时，第一屏仍按整屏算，不要再减掉那一条的高度 */
 .hz-qian.hz-kong + .gate { min-height: calc(100vh - 60px); }
 
-/* 题签条放在第一屏最上面：第一屏相应矮一条的高度，加起来还是正好一屏 */
 .hz-qian + .gate { min-height: calc(100vh - 60px - var(--hz-h, 52px)); }
-/* 题签条：像书册封面上的一条签，上下各两道细线，慢慢横着走 */
 .hz-qian { --hz-h: 52px; position: relative; display: flex; align-items: stretch; height: var(--hz-h); overflow: hidden; background-color: var(--hz-card);
   background-image: linear-gradient(var(--hz-line), var(--hz-line)), linear-gradient(var(--hz-line), var(--hz-line)), linear-gradient(var(--hz-line), var(--hz-line)), linear-gradient(var(--hz-line), var(--hz-line));
   background-size: 100% 1px; background-position: 0 0, 0 4px, 0 100%, 0 calc(100% - 4px); background-repeat: no-repeat; }
@@ -29,18 +24,15 @@
 .hz-track small { font: 12px var(--sans, sans-serif); letter-spacing: .12em; color: var(--hz-mute); }
 .hz-track b { font-weight: 500; }
 .hz-track span { color: var(--hz-mute); font-size: 14px; }
-/* 条目之间一枚小月牙 */
 .hz-track a::after { content: ""; position: absolute; right: 8px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; box-shadow: inset -3px 0 0 0 var(--hz-gold); opacity: .8; }
 .hz-track em { max-width: 0; overflow: hidden; opacity: 0; font: normal 12px var(--sans, sans-serif); letter-spacing: .15em; color: var(--hz-mute); transition: max-width .3s, opacity .3s; }
 .hz-track a:hover, .hz-track a:focus-visible { background: rgba(var(--ink-rgb, 36, 34, 31), .045); outline: none; }
 .hz-track a:hover b, .hz-track a:focus-visible b { border-bottom: 1px solid var(--hz-gold); }
 .hz-track a:hover em, .hz-track a:focus-visible em { max-width: 6em; opacity: 1; }
-/* 条目少、一份就放得下：不滚，也不要两头渐隐 */
 .hz-qian.hz-jing .hz-track { animation: none; }
 .hz-qian.hz-jing .hz-view { -webkit-mask: none; mask: none; }
 @keyframes hz-zou { to { transform: translateX(-50%); } }
 
-/* 书脊：书房卡片里，放在右下那排小书的左边，底线对齐 */
 #shufang { position: relative; }
 .hz-ji { position: absolute; z-index: 2; right: 167px; bottom: 34px; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 32px; height: 112px; padding: 7px 0 0;
   background: var(--hz-card); border: 1px solid var(--hz-line); border-bottom: 0; border-radius: var(--r-xs) var(--r-xs) 0 0; color: inherit; text-decoration: none; transition: transform .3s, opacity .3s; }
@@ -61,7 +53,6 @@ a.hz-ji:hover .hz-pop, a.hz-ji:focus-visible .hz-pop { opacity: 1; }
   .hz-track a { padding-right: 26px; font-size: 14px; }
   .hz-track span, .hz-track em { display: none; }
 }
-/* 系统设了“减少动态效果”：不滚（改成能手动左右拖），循环用的那一份不显示，书脊也不动 */
 @media (prefers-reduced-motion: reduce) {
   .hz-track { animation: none; }
   .hz-view { overflow-x: auto; }

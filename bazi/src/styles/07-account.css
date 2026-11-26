@@ -1,17 +1,10 @@
-/* 账号和额度 */
-/* 没付完的订单提示：放在选套餐页顶上 */
-/* 登录好了这类提示：贴在账号按钮下面，不从屏幕顶上冒出来 */
 .acct-note { position: absolute; right: 0; top: calc(100% + 8px); white-space: nowrap; padding: var(--sp-4) var(--sp-12); font-size: var(--fs-sm); color: var(--ink);
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); box-shadow: 0 6px 18px rgba(var(--shade-rgb), .14); animation: acct-note-in var(--dur-reveal) var(--ease-out); }
 @keyframes acct-note-in { from { opacity: 0; transform: translateY(-4px); } }
-/* 弹窗（03-controls.js 的 AcctDialog，浏览器自带的 dialog）：电脑上在屏幕正中，从点的那个位置展开，由模糊变清晰，关闭时反着来（参考 BoardUI 的 Modal）；
-   手机上和日期选择面板一样从底部升起，手指够得着。内容比屏幕高时只在弹窗里滚。背后那层和一生命书的底部面板（.sh）同一种 */
 .acct-modal { box-sizing: border-box; width: min(var(--dlg-w), calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 48px); margin: auto; padding: 0 var(--sp-24) var(--sp-20);
   border: 0; border-radius: var(--r-md); background: var(--card); color: var(--ink); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
   box-shadow: 0 12px 40px rgba(var(--shade-rgb), .16); }
 .acct-modal:focus-visible { outline: none; }
-/* 背后那层照 beUI：电脑上居中弹窗是一层很淡的纸色加轻微模糊，手机上从底部升起时纸色深一点（和一生命书的 .sh 一样）。
-   用纸色不用墨色：深色模式下纸色是深的，页面不会被刷白。淡入淡出在 03-controls.js 里跟着面板做 */
 .acct-modal::backdrop { background: color-mix(in srgb, var(--paper) 10%, transparent); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 html:has(.acct-modal[open]) { overflow: hidden; }
 @media (max-width: 599px) {
@@ -27,8 +20,6 @@ html:has(.acct-modal[open]) { overflow: hidden; }
 .acct-row { display: flex; justify-content: space-between; align-items: center; margin: -8px 0 var(--sp-16); }
 .acct-gift { margin: var(--sp-8) 0 0; padding: var(--sp-8) var(--sp-12); border: 1px dashed var(--copper); border-radius: var(--r-md); color: var(--copper); font-size: var(--fs-md); }
 .acct-back { margin: 0 0 var(--sp-12); }
-/* 付款两步：按钮、步骤条、切换动效。尺寸和按压手感照 BoardUI（Button：h36 r10 / h32 r8 / h24 r4；按下缩到 .98，按下 150ms 松开 420ms；
-   步骤内容 500ms 缓出、每行错开 40ms、带 3px 模糊升起）。颜色只用本页已有的变量 */
 
 
 .bu-panel { margin-top: var(--sp-16); display: grid; gap: var(--sp-12); outline: none; }
@@ -43,7 +34,6 @@ html:has(.acct-modal[open]) { overflow: hidden; }
 .bu-sum { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-12); padding: var(--sp-12) var(--sp-16); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper); }
 .bu-sum > span { display: grid; min-width: 0; }
 .bu-sum .acct-amount { white-space: nowrap; }
-/* 底部操作条：滚动时贴在弹窗底部，手指够得着 */
 .bu-bar { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-8); margin-top: var(--sp-4); padding: var(--sp-12) 0 calc(var(--sp-4) + env(safe-area-inset-bottom, 0px));
   background: var(--surface); border-top: 1px solid var(--line); }
 .bu-bar .bu-primary { margin-left: auto; min-width: 128px; }
@@ -61,8 +51,6 @@ html:has(.acct-modal[open]) { overflow: hidden; }
 .acct-num b { font-size: var(--fs-3xl); color: var(--copper); margin-right: var(--sp-2); font-variant-numeric: tabular-nums; }
 .acct-step { margin-top: var(--sp-20); }
 .acct-packs { display: grid; gap: var(--sp-16); margin-bottom: var(--sp-16); }
-/* 定价弹窗跟阅读页同一套：纸色底、浅色笺、浅朱字。不用实心色块，山水只淡淡压在角上。
-   圆角套在一起：内圆角 = 外圆角 − 留白 − 边线，最低 4px。胶囊用高度的一半。焦点环向外加。 */
 .acct-modal:has(.buy-dlg) {
   --shell: var(--r-lg); --inset: 16px; --edge: 0px; --pad-b: var(--inset);
   background: var(--paper); border-radius: var(--shell); padding: var(--inset); padding-bottom: var(--pad-b);
@@ -125,13 +113,10 @@ html:has(.acct-modal[open]) { overflow: hidden; }
   .buy-dlg .bu-sum { transition: none; }
   .buy-fleck { display: none; }
 }
-/* 底栏贴在弹窗最底下：sticky 只贴到弹窗的内边距上沿，下面那条内边距会露出滚动的档位（2026-11-22 修）。
-   所以往下伸过内边距（--pad-b），用自己的底色盖住，按钮位置不变 */
 .buy-dlg .bu-bar { margin-top: 0; padding: var(--sp-16) 0 calc(var(--sp-4) + var(--pad-b)); margin-bottom: calc(-1 * var(--pad-b)); bottom: calc(-1 * var(--pad-b)); gap: var(--sp-8); background: var(--paper); }
 .buy-dlg .acct-title { padding-right: 3.5em; }
 .acct-x { position: absolute; top: 12px; right: 12px; z-index: 2; padding: var(--sp-6) var(--sp-8); border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); font: inherit; font-family: var(--sans); font-size: var(--fs-md); font-weight: 600; line-height: 1.4; cursor: pointer; }
 .acct-x:focus-visible { outline: 2px solid var(--zhu); outline-offset: 2px; }
-/* 关闭按钮等面板展开得差不多了再出来（照 beUI 居中弹窗：晚 .16 秒，从 .8 放大，.2 秒） */
 .acct-x { animation: acct-x-in var(--dur-reveal) var(--ease-out) var(--dur-fast) backwards; }
 @keyframes acct-x-in { from { opacity: 0; transform: scale(.8); } }
 @media (prefers-reduced-motion: reduce) { .acct-x { animation: none; } }
@@ -178,7 +163,7 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 .acct-order code { font-size: var(--fs-md); color: var(--copper); user-select: all; }
 .acct-actions { display: flex; flex-wrap: wrap; gap: var(--sp-8); margin-top: var(--sp-12); }
 .acct-amount { font-family: var(--serif); font-size: var(--fs-lg); color: var(--copper); }
-.acct-qr { width: fit-content; max-width: 100%; margin: var(--sp-12) auto; padding: var(--sp-12); background: #fff; border-radius: var(--r-md); } /* 二维码一定要白底，夜间模式也一样，不然扫不出来 */
+.acct-qr { width: fit-content; max-width: 100%; margin: var(--sp-12) auto; padding: var(--sp-12); background: #fff; border-radius: var(--r-md); }
 .acct-qr img { display: block; width: 220px; max-width: 100%; height: auto; }.acct-contact span, .acct-contact a { margin-right: var(--sp-12); white-space: nowrap; }
 .acct-contact a { color: var(--copper); }
 .acct-contact code { color: var(--ink-2); user-select: all; }
@@ -192,7 +177,6 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 .acct-link { margin-top: var(--sp-8); padding: var(--sp-6) var(--sp-12); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--paper); overflow-wrap: anywhere; line-height: 1.5; }
 .acct-link code { font-size: var(--fs-md); color: var(--ink-2); user-select: all; }
 .full-theme { margin-top: var(--sp-32); padding-top: var(--sp-20); border-top: 1px solid var(--line); }
-/* 节标题、小标题的字号和颜色在 01-layout.css 的“标题层级”，这里只管间距 */
 .full-theme h3 { margin-bottom: var(--sp-4); }
 .full-theme h4 { margin: var(--sp-20) 0 var(--sp-2); }
 .full-theme ul { margin: 0; padding-left: 1.2em; line-height: 1.85; }
@@ -215,14 +199,12 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 .cb p + p { margin-top: var(--sp-2); }
 .full-theme .ft-deep { margin-top: var(--sp-8); color: var(--ink-2); }
 .full-theme .periods li b { font-family: var(--serif); letter-spacing: .08em; margin: 0 var(--sp-6); }
-/* 单次的阶梯：连成一摞，选下面一档时，上面被包含的几档一起染色。 */
 .buy-dlg .pack-ladder { display: grid; }
 .buy-dlg .pack-ladder .acct-pack { border-radius: 0; margin-top: -1px; }
 .buy-dlg .pack-ladder .acct-pack:first-child { border-radius: var(--r-inner) var(--r-inner) 0 0; margin-top: 0; }
 .buy-dlg .pack-ladder .acct-pack:last-child { border-radius: 0 0 var(--r-inner) var(--r-inner); }
 .buy-dlg .pack-ladder .acct-pack.pack-within { background: color-mix(in srgb, var(--copper-soft) 55%, var(--surface)); }
 .buy-dlg .pack-ladder .acct-pack[aria-checked="true"] { position: relative; z-index: 1; }
-/* 会员：列头和对照格用同一套列宽。 */
 .buy-dlg .mem-grid { display: grid; grid-template-columns: minmax(5.5em, 1fr) repeat(2, minmax(0, 1.3fr)); gap: 0 var(--sp-8); align-items: center; }
 .buy-dlg .mem-heads { display: contents; }
 .buy-dlg .mem-head { display: grid; gap: var(--sp-2); justify-items: center; padding: var(--sp-12) var(--sp-4); font: inherit; color: var(--ink); cursor: pointer; border: 1px solid var(--line); border-radius: var(--r-inner); background: var(--surface); }

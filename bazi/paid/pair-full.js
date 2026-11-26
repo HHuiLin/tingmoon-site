@@ -1,7 +1,3 @@
-// 合盘的详细解读（付费）：只在服务器上运行，不会发到网站上。
-// 两个人四柱一项一项对比，说清“谁是谁、谁照顾谁”，再加神煞里的缘分记号和近期（上周、本周、下周）的相处。
-// 入口：functions/api/pair/[[path]].js 检查权限后调用 pairDetail。
-
 import { GAN, ZHI, CANGGAN, shishenOf, dayNumber, liunianGz } from "../engine/bazi-core.js";
 import { ganEl, zhiEl, SHENG, KE, showShishen } from "../engine/report.js";
 import { godVoices, heWith, chongWith, GOD_ORDER } from "../engine/themes.js";
@@ -10,11 +6,8 @@ import { pairMatch, dayRelation, yongshenComplement, yongJi, elementPower } from
 import { firstSay } from "./peek.js";
 import { contentEntry } from "./content/index.js";
 
-// 合盘素材（paid/content/pair-*.json）里的 {X}{Y}、{A}{B} 换成“你”和“TA”，TA 和汉字之间补空格。
-// 没审定的条目取不到（本机预览除外，meta.preview），调用处就退回原来的文字，所以第一期审定前线上不变。
 const pairWords = (body, first, second) => gap(body.replace(/\{[XA]\}/g, first).replace(/\{[YB]\}/g, second));
 const pairEntry = (id, meta) => contentEntry(id, { preview: Boolean(meta && meta.preview) });
-// 同一节里两段话收尾的是同一句（比如两个人的日支一样，建议一样）时，后面的不再重复
 function dedupe(paras) {
   const seen = new Set();
   return paras.map((p) => (p.match(/[^。]+。?/g) || []).filter((s) => {
@@ -24,7 +17,6 @@ function dedupe(paras) {
     return true;
   }).join("")).filter(Boolean);
 }
-// 相处场景的两个小标题，按关系各两个，和素材里 pair.scene.<关系>.<搭配>.<1|2> 对应
 const SCENE_TITLE = {
   lover: ["有分歧之后", "共同的资金和花费", "各自的空间和家务", "见家人和以后的安排"],
   family: ["家里的事谁拿主意", "照顾和起居的分工", "有不同意见之后", "长大或变老之后"],
@@ -32,7 +24,6 @@ const SCENE_TITLE = {
   work: ["分工和功劳", "反馈怎么给", "汇报和决定权", "项目结束之后"],
 };
 
-// 年柱纳音：六十甲子两两一组，共 30 个名字
 const NAYIN = ["海中金", "炉中火", "大林木", "路旁土", "剑锋金", "山头火", "涧下水", "城头土", "白蜡金", "杨柳木",
   "井泉水", "屋上土", "霹雳火", "松柏木", "长流水", "沙中金", "山下火", "平地木", "壁上土", "金箔金",
   "覆灯火", "天河水", "大驿土", "钗钏金", "桑柘木", "大溪水", "沙中土", "天上火", "石榴木", "大海水"];
@@ -55,7 +46,6 @@ const SANHE = ["申子辰", "寅午戌", "巳酉丑", "亥卯未"];
 const has2 = (list, a, b) => list.includes(a + b) || list.includes(b + a);
 const keyOf = (obj, a, b) => Object.keys(obj).find((k) => k === a + b || k === b + a);
 
-// 两个天干：合 > 冲 > 同 > 生 > 管。dir：ab 是你这边对 TA 那边，ba 反过来
 export function ganRel(a, b) {
   const m = keyOf(G_HE, a, b);
   if (m) return { kind: "合", name: `${m}相合，合化${G_HE[m]}`, dir: null };
@@ -68,7 +58,6 @@ export function ganRel(a, b) {
   if (KE[ea] === eb) return { kind: "管", name: `${a}${ea}管着${b}${eb}`, dir: "ab" };
   return { kind: "管", name: `${b}${eb}管着${a}${ea}`, dir: "ba" };
 }
-// 两个地支：同 > 合 > 冲 > 半合 > 刑 > 害 > 破 > 生 > 管；kinds 把所有碰上的都列出来
 export function zhiRel(a, b) {
   const kinds = [];
   const m = keyOf(Z_HE, a, b);
@@ -96,7 +85,6 @@ export function zhiRel(a, b) {
   return { ...kinds[0], dir, kinds };
 }
 
-// 各项占比取整数，加起来正好 100（最大余数法）
 function percents(map) {
   const keys = Object.keys(map), total = keys.reduce((s, k) => s + map[k], 0) || 1;
   const raw = (k) => (map[k] / total) * 100;
@@ -110,8 +98,6 @@ const tagsOf = (map) => {
   return Object.fromEntries(Object.entries(map).map(([k, x]) => [k, hi === lo ? "" : x === hi ? "最强" : x === lo ? "最弱" : ""]));
 };
 
-// “TA 是你的某某”时，TA 带给你的感觉。说的是相处里的体会，不是性格好坏
-// 写成“在 X 身边，Y 容易……”的后半句，两个方向都能用
 const GOD_FEEL = {
   比肩: "把对方当成并肩的同伴",
   劫财: "想和对方一起闯，也都想自己带头",
@@ -126,7 +112,6 @@ const GOD_FEEL = {
 };
 const isStrong = (rep) => /强/.test(rep.xiyong.verdict), isWeak = (rep) => /弱/.test(rep.xiyong.verdict);
 
-// 日支（日常相处）、其余三柱（各看一方面），按碰上的关系各说一句
 const DAYZHI_TEXT = {
   合: "你们的日支相合，过日子的节奏容易合拍，很多事不用多说。",
   冲: "你们的日支相冲，作息、习惯和处理事情的节奏差别大，也能互相带动。",
@@ -140,12 +125,6 @@ const DAYZHI_TEXT = {
 };
 const PILLAR_NAME = { year: "年柱", month: "月柱", hour: "时柱" };
 
-// ---------------------------------------------------------------------------
-// 神煞里的缘分：你的记号落在 TA 身上，TA 的记号也要落回来看你。两边各留几条，不整份列出
-// ---------------------------------------------------------------------------
-// 先说相处里的情形，再说记号落在谁身上。on 是记号落上去的人，owner 是记号的主人。
-// 相邻两条交替：一条先写情形，下一条先写落点，避免每条都是同一个句式。
-// 两边都有同一个记号时用 BOTH，只说一次，两处落点写在同一句里。
 const MARK_ONE = {
   天乙贵人: (owner, on) => `${on}在${owner}遇到难处时帮忙`,
   太极贵人: (owner, on) => `聊到比较深的话题，${on}听得进去`,
@@ -210,7 +189,6 @@ function crossShensha(me, ta, sexMe, sexTa) {
     }
     return out;
   };
-  // 两边分开留，不把 TA 看你的那几条切掉。同一个记号只留最先对上的那一柱。
   const take = (list) => [...list.filter((x) => !BAD_MARK.has(x.name)).slice(0, 3), ...list.filter((x) => BAD_MARK.has(x.name)).slice(0, 1)];
   const mine = take(hits(me, ta, sexMe, "你", "TA"));
   const theirs = take(hits(ta, me, sexTa, "TA", "你"));
@@ -221,7 +199,6 @@ function crossShensha(me, ta, sexMe, sexTa) {
   const push = (h, posOnMe) => {
     if (used.has(h.name)) return;
     used.add(h.name);
-    // 同一个记号两边都有：情形只说一次，两处落点写在一起，不再换主语说两遍。
     const say = posOnMe ? MARK_BOTH[h.name] : MARK_ONE[h.name](h.owner, h.on);
     const where = posOnMe
       ? `你的${h.name}落在TA的${h.pos}，TA的${h.name}落在你的${posOnMe}`
@@ -236,10 +213,6 @@ function crossShensha(me, ta, sexMe, sexTa) {
   return lines;
 }
 
-// ---------------------------------------------------------------------------
-// 近期关系（上周、本周、下周）：每天的流日干支，和两个人的日柱合、冲、刑、害、破。
-// 会变，所以归会员；合盘长文是写定的，页面上不再把这一段放进去。
-// ---------------------------------------------------------------------------
 const gzOfDay = (dn) => { const i = (((dn + 17) % 60) + 60) % 60; return GAN[i % 10] + ZHI[i % 12]; };
 const WEEKDAY = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
 const GOOD_K = ["合", "半合"], ROUGH_K = ["冲", "刑", "害", "破"];
@@ -277,7 +250,6 @@ function daySide(gz, who, pillar) {
   if (b) bits.push(`地支${gz[1]}和${who}的${pillar.zhi}${KIND_WORD[b]}，${DAY_MEAN[b]}`);
   return { tone: b ? "rough" : g || gh ? "good" : "calm", s: bits.length ? bits.join("，") : `和${who}的日柱没有明显的合与冲` };
 }
-// 一周的总结按身份写。both、good、rough、none 是这一周的大致情况，后面几项接具体的日子。
 const WEEK_READ = {
   lover: {
     head: { good: "容易亲近的一周", rough: "需要多体谅的一周", calm: "平稳的一周" },
@@ -353,20 +325,10 @@ export function pairWeeks(me, ta, relation = "friend", now) {
   return recentWeeks(me, ta, n, relation);
 }
 
-// 没开通时只留每周一句，不带每一天、可以做、先别做。
 export function weeksPeek(weeks) {
   return (weeks || []).slice(0, 3).map((w) => ({ label: w.label, read: firstSay(w.read) }));
 }
 
-/**
- * 详细合盘。me、ta 是 buildReport 的结果；meta：{ a: { sex, birthYear }, b: { sex, birthYear } }（a 是你，b 是 TA）。
- * 返回页面要的全部内容，页面不用再算。
- */
-// ---------------------------------------------------------------------------
-// 谁照顾谁（第三期）：先找出这一对实际成立、分量最重的原因，再取这个原因的文字。
-// 依据和分数与上面 careA、careB 完全一致（日主相生 2.5，喜用补缺 1 或 2，日支是印 1，一强一弱 1），
-// 所以页面上“你照顾 TA / TA 照顾你 / 互相照顾”和正文不会说反。素材没审定时返回 null，退回原来的文字。
-// ---------------------------------------------------------------------------
 const REASON_ORDER = ["sheng", "bu", "yin", "qiang"];
 const fillIn = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
 function careReasons(x, y, dx, dy, help) {
@@ -383,7 +345,7 @@ function careByReason({ me, ta, dm, dt, comp, rk, meta, sum }) {
   const get = (id) => pairEntry(`pair.care2.${id}`, meta);
   const ra = careReasons(me, ta, dm, dt, comp.helpB), rb = careReasons(ta, me, dt, dm, comp.helpA);
   const sa = ra.reduce((n, r) => n + r.w, 0), sb = rb.reduce((n, r) => n + r.w, 0);
-  if (sa !== sum[0] || sb !== sum[1]) throw new Error("谁照顾谁：原因的分数和 careA、careB 对不上");
+  if (sa !== sum[0] || sb !== sum[1]) throw new Error("谁照顾谁：原因的分数和 careMe、careTa 对不上");
   const names = (xIsMe) => (xIsMe ? { X: "你", Y: "TA" } : { X: "TA", Y: "你" });
   const why = (r, xIsMe) => { const e = get(`why.${r.k}`); return e && fillIn(e.body, { ...r.v, ...names(xIsMe) }); };
   let parts;
@@ -402,8 +364,6 @@ function careByReason({ me, ta, dm, dt, comp, rk, meta, sum }) {
   return parts.every(Boolean) ? gap(parts.join("")) : null;
 }
 
-// 五行一节（第三期）：{A} 喜的五行在 {B} 命盘里有一些以上，写一段；{A} 不喜的五行在 {B} 命盘里很足，写一段。
-// 两个方向各最多两段，先写喜的。喜用神没有结论的命盘（五行很集中）不写。
 const LEVEL = { 3: "很足", 2: "有一些" };
 function wuxingByYong(me, ta, meta) {
   const notes = [], told = new Set();
@@ -415,7 +375,6 @@ function wuxingByYong(me, ta, meta) {
     for (const [kind, el, level] of [...yong, ...ji].slice(0, 2)) {
       const e = pairEntry(`pair.wx2.${kind}.${el}`, meta);
       if (!e) return null;
-      // 两个方向说到同一种五行（比如两个人都喜水、水都足）时，第二段只留第一句，不把后面的情形换个主语再说一遍
       const body = told.has(el) ? e.body.slice(0, e.body.indexOf("。") + 1) : e.body;
       told.add(el);
       notes.push(pairWords(fillIn(body, { level }), A, B));
@@ -424,8 +383,6 @@ function wuxingByYong(me, ta, meta) {
   return notes;
 }
 
-// 你们各是什么样（第三期）：最后用一句话收出这一对最主要的一处，按两个日主的关系取：合 > 冲 > 同 > 生 > 管。
-// 生、管的方向跟“谁照顾谁”“谁拿主意”的结论走；两边对不上时（极少）不写这一句，免得说反。
 function mainPoint({ dm, dt, me, ta, roles, meta }) {
   const rel = ganRel(dm.gan, dt.gan), dr = dayRelation(me.me, ta.me);
   const first = GAN.indexOf(dm.gan) <= GAN.indexOf(dt.gan);
@@ -450,33 +407,29 @@ function mainPoint({ dm, dt, me, ta, roles, meta }) {
 
 export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} }) {
   const base = pairMatch(me, ta, relation);
-  const rk = SCENE_TITLE[relation] ? relation : "friend"; // 素材按这四种关系取
+  const rk = SCENE_TITLE[relation] ? relation : "friend";
   const dm = me.table.find((t) => t.key === "day"), dt = ta.table.find((t) => t.key === "day");
   const elMe = me.me, elTa = ta.me;
   const rel = dayRelation(elMe, elTa);
-  const tGod = showShishen(shishenOf(GAN.indexOf(dm.gan), GAN.indexOf(dt.gan))); // TA 是你的
-  const iGod = showShishen(shishenOf(GAN.indexOf(dt.gan), GAN.indexOf(dm.gan))); // 你是 TA 的
+  const tGod = showShishen(shishenOf(GAN.indexOf(dm.gan), GAN.indexOf(dt.gan)));
+  const iGod = showShishen(shishenOf(GAN.indexOf(dt.gan), GAN.indexOf(dm.gan)));
   const dayGanRel = ganRel(dm.gan, dt.gan), dayZhiRel = zhiRel(dm.zhi, dt.zhi);
-  // 日支（配偶宫）里 TA 对你是哪种十神，反过来也看：日常里被对方哪一面触动
   const zhiGodOf = (rep, zhi) => showShishen(shishenOf(GAN.indexOf(rep.table.find((t) => t.key === "day").gan), GAN.indexOf(CANGGAN[zhi][0])));
   const tZhiGod = zhiGodOf(me, dt.zhi), iZhiGod = zhiGodOf(ta, dm.zhi);
 
-  // ---------- 谁照顾谁、谁拿主意 ----------
-  let careA = 0, careB = 0; // careA：你照顾 TA 的依据多少
+  let careMe = 0, careTa = 0;
   const careWhy = [];
-  // 日主之间的生养最直接，分量最重：别的依据持平时，也跟着它走
-  if (rel === "iCare") { careA += 2.5; careWhy.push(`你的日主${elMe}生 TA 的日主${elTa}（${elMe}养着${elTa}）。`); }
-  if (rel === "tCare") { careB += 2.5; careWhy.push(`TA 的日主${elTa}生你的日主${elMe}（${elTa}养着${elMe}）。`); }
-  if (["正印", "偏印"].includes(tZhiGod)) { careB += 1; careWhy.push(`TA 的日支对你来说是${tZhiGod}，日常里 TA 更像照顾你的那一边。`); }
-  if (["正印", "偏印"].includes(iZhiGod)) { careA += 1; careWhy.push(`你的日支对 TA 来说是${iZhiGod}，日常里你更像照顾 TA 的那一边。`); }
+  if (rel === "iCare") { careMe += 2.5; careWhy.push(`你的日主${elMe}生 TA 的日主${elTa}（${elMe}养着${elTa}）。`); }
+  if (rel === "tCare") { careTa += 2.5; careWhy.push(`TA 的日主${elTa}生你的日主${elMe}（${elTa}养着${elMe}）。`); }
+  if (["正印", "偏印"].includes(tZhiGod)) { careTa += 1; careWhy.push(`TA 的日支对你来说是${tZhiGod}，日常里 TA 更像照顾你的那一边。`); }
+  if (["正印", "偏印"].includes(iZhiGod)) { careMe += 1; careWhy.push(`你的日支对 TA 来说是${iZhiGod}，日常里你更像照顾 TA 的那一边。`); }
   const comp = yongshenComplement(me, ta);
-  if (comp.helpA) { careB += comp.helpA.weight; careWhy.push(`TA 命盘里，你需要的${comp.helpA.phrase}，TA 在补你。`); }
-  if (comp.helpB) { careA += comp.helpB.weight; careWhy.push(`你的命盘里，TA 需要的${comp.helpB.phrase}，你在补 TA。`); }
-  if (isStrong(me) && isWeak(ta)) { careA += 1; careWhy.push("你的命盘力量足，TA 的力量偏弱，你有余力多照顾一点。"); }
-  if (isStrong(ta) && isWeak(me)) { careB += 1; careWhy.push("TA 的命盘力量足，你的力量偏弱，TA 有余力多照顾一点。"); }
-  const careWho = careA - careB >= 2 ? "a" : careB - careA >= 2 ? "b" : careA > careB ? "a?" : careB > careA ? "b?" : "both";
-  // 第三期：同样的四种依据，带上具体的五行、天干、十神，按真实原因取文字，正文里不用“可能”
-  const careNew = careByReason({ me, ta, dm, dt, comp, rk, meta, sum: [careA, careB] });
+  if (comp.helpA) { careTa += comp.helpA.weight; careWhy.push(`TA 命盘里，你需要的${comp.helpA.phrase}，TA 在补你。`); }
+  if (comp.helpB) { careMe += comp.helpB.weight; careWhy.push(`你的命盘里，TA 需要的${comp.helpB.phrase}，你在补 TA。`); }
+  if (isStrong(me) && isWeak(ta)) { careMe += 1; careWhy.push("你的命盘力量足，TA 的力量偏弱，你有余力多照顾一点。"); }
+  if (isStrong(ta) && isWeak(me)) { careTa += 1; careWhy.push("TA 的命盘力量足，你的力量偏弱，TA 有余力多照顾一点。"); }
+  const careWho = careMe - careTa >= 2 ? "a" : careTa - careMe >= 2 ? "b" : careMe > careTa ? "a?" : careTa > careMe ? "b?" : "both";
+  const careNew = careByReason({ me, ta, dm, dt, comp, rk, meta, sum: [careMe, careTa] });
   const careText = {
     a: "更多是你在照顾 TA。你在这段关系里是托底的一方，别忘了也让 TA 照顾你一次。",
     "a?": "稍微多一点是你在照顾 TA，但差别不大，两个人都在付出。",
@@ -485,22 +438,21 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
     both: "你们谁也不是固定的照顾者，谁事情多，谁先歇一下，轮流来。",
   }[careWho];
 
-  let leadA = 0, leadB = 0;
+  let leadMe = 0, leadTa = 0;
   const leadWhy = [];
-  if (rel === "iPush") { leadA += 2; leadWhy.push(`你的日主${elMe}管着 TA 的日主${elTa}。`); }
-  if (rel === "tPush") { leadB += 2; leadWhy.push(`TA 的日主${elTa}管着你的日主${elMe}。`); }
-  if (isStrong(me) && !isStrong(ta)) { leadA += 1; leadWhy.push("你的命盘力量比 TA 足，遇事更有主见。"); }
-  if (isStrong(ta) && !isStrong(me)) { leadB += 1; leadWhy.push("TA 的命盘力量比你足，遇事更有主见。"); }
-  const leadWho = leadA > leadB ? "a" : leadB > leadA ? "b" : "both";
+  if (rel === "iPush") { leadMe += 2; leadWhy.push(`你的日主${elMe}管着 TA 的日主${elTa}。`); }
+  if (rel === "tPush") { leadTa += 2; leadWhy.push(`TA 的日主${elTa}管着你的日主${elMe}。`); }
+  if (isStrong(me) && !isStrong(ta)) { leadMe += 1; leadWhy.push("你的命盘力量比 TA 足，遇事更有主见。"); }
+  if (isStrong(ta) && !isStrong(me)) { leadTa += 1; leadWhy.push("TA 的命盘力量比你足，遇事更有主见。"); }
+  const leadWho = leadMe > leadTa ? "a" : leadTa > leadMe ? "b" : "both";
   const leadText = {
-    a: leadA - leadB >= 2 ? "更常拿主意的是你。TA 习惯跟着你的节奏，你定方向前先问问 TA 的想法。" : "稍微多一点是你拿主意，TA 也有自己的看法，别忘了问。",
-    b: leadB - leadA >= 2 ? "更常拿主意的是 TA。你习惯跟着 TA 的节奏，想要什么就直接说出来。" : "稍微多一点是 TA 拿主意，你也有自己的看法，别忘了说。",
+    a: leadMe - leadTa >= 2 ? "更常拿主意的是你。TA 习惯跟着你的节奏，你定方向前先问问 TA 的想法。" : "稍微多一点是你拿主意，TA 也有自己的看法，别忘了问。",
+    b: leadTa - leadMe >= 2 ? "更常拿主意的是 TA。你习惯跟着 TA 的节奏，想要什么就直接说出来。" : "稍微多一点是 TA 拿主意，你也有自己的看法，别忘了说。",
     both: "谁都能拿主意，没有固定的带头人。遇到大一点的事，可以各说一个办法，再一起选。",
   }[leadWho];
 
-  // 第二期：谁拿主意按“关系 × 强弱”取一段，{X} 是拿主意更多的那一方；没审定就用上面原来的话。谁照顾谁用第三期 careNew
   const who2 = (w) => (w.startsWith("a") ? ["你", "TA"] : ["TA", "你"]);
-  const leadE = pairEntry(`pair.lead.${rk}.${leadWho === "both" ? "both" : Math.abs(leadA - leadB) >= 2 ? "strong" : "light"}`, meta);
+  const leadE = pairEntry(`pair.lead.${rk}.${leadWho === "both" ? "both" : Math.abs(leadMe - leadTa) >= 2 ? "strong" : "light"}`, meta);
   const roles = {
     care: { who: careWho, text: careNew || careText, why: careWhy },
     lead: { who: leadWho, text: leadE ? pairWords(leadE.body, ...who2(leadWho)) : leadText, why: leadWhy },
@@ -509,7 +461,6 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
     tGod, iGod, tZhiGod, iZhiGod,
   };
 
-  // ---------- 综合对比 ----------
   const yang = (rep) => {
     let y = 0, n = 0;
     for (const t of rep.table) if (!t.unknown) { n += 2; y += GAN.indexOf(t.gan) % 2 === 0 ? 1 : 0; y += ZHI.indexOf(t.zhi) % 2 === 0 ? 1 : 0; }
@@ -537,7 +488,6 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
     { key: "生肖", a: `${yearMe.zhi}（${ZODIAC[ZHI.indexOf(yearMe.zhi)]}）`, b: `${yearTa.zhi}（${ZODIAC[ZHI.indexOf(yearTa.zhi)]}）`, rel: zodiacRel },
   ];
 
-  // ---------- 四柱对比 ----------
   const LABEL = { year: "年柱", month: "月柱", day: "日柱", hour: "时柱" };
   const hourOk = !me.table[3].unknown && !ta.table[3].unknown;
   const pillars = ["year", "month", "day", "hour"].map((k, i) => {
@@ -546,11 +496,9 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
     return { key: k, label: LABEL[k], a, b, ganRel: ganRel(a.gan, b.gan), zhiRel: zhiRel(a.zhi, b.zhi) };
   });
 
-  // ---------- 五行对比、十神对比 ----------
   const wuA = Object.fromEntries(me.wuxing.map((w) => [w.element, w.score])), wuB = Object.fromEntries(ta.wuxing.map((w) => [w.element, w.score]));
   const wuP = [percents(wuA), percents(wuB)], wuT = [tagsOf(wuP[0]), tagsOf(wuP[1])];
   const wuxing = ["木", "火", "土", "金", "水"].map((e) => ({ element: e, a: wuP[0][e], b: wuP[1][e], aTag: wuT[0][e], bTag: wuT[1][e] }));
-  // 第三期：五行一节改用喜用来算，和谁照顾谁、免费标题同一个标准。审定前退回下面按比例的写法。
   const wxNew = wuxingByYong(me, ta, meta);
   const wuxingNotes = wxNew || [];
   if (!wxNew) for (const w of me.wuxing) {
@@ -563,11 +511,8 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
   const gP = [percents(gA), percents(gB)], gT = [tagsOf(gP[0]), tagsOf(gP[1])];
   const gods = GOD_ORDER.map((g) => ({ god: g, a: gP[0][g], b: gP[1][g], aTag: gT[0][g], bTag: gT[1][g] }));
 
-  // ---------- 相处解读 ----------
   const sections = [];
-  // 第一章：两个日主放在一起写一段。天干按甲到癸排，排前面的是 {X}；同一个天干时 {X} 是你。
   const meFirst = GAN.indexOf(dm.gan) <= GAN.indexOf(dt.gan);
-  // 第三期新版（pair.rizhu2）只写两个人的样子和在一起的情形，难处交给最后一句 mainPoint；没审定时用下面按日主写的两句
   const ganPair = meFirst ? dm.gan + dt.gan : dt.gan + dm.gan;
   const rizhuE = pairEntry(`pair.rizhu2.${ganPair}`, meta);
   sections.push({
@@ -579,7 +524,6 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
     basis: [`日主：你${dm.gan}，TA ${dt.gan}。`, `两个日主的关系：${dayGanRel.name}。`],
   });
 
-  // 第二章：日支不同，各写一段，再写碰在一起的一段。日支是同一个字时，两段只差名字，合成“你们的日支都是…”，不换名再说一遍。
   const zhiA = pairEntry(`pair.zhi.${dm.zhi}`, meta), zhiB = pairEntry(`pair.zhi.${dt.zhi}`, meta), zhiR = pairEntry(`pair.zhirel.${dayZhiRel.kind}.${rk}`, meta);
   const shareZhi = (body, zhi) => gap(body.replace(`{A}的日支是${zhi}`, `你们的日支都是${zhi}`).replaceAll("{A}", "你们"));
   const dayParas = zhiA && zhiB && zhiR
@@ -589,7 +533,6 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
     : [DAYZHI_TEXT[dayZhiRel.kind], ...roles.daily];
   const dayBasis = [`日支：你${dm.zhi}，TA ${dt.zhi}，${dayZhiRel.name}。`, "日支看的是日常相处。"];
   const sexMe = meta.a && meta.a.sex, sexTa = meta.b && meta.b.sex;
-  // 伴侣星：正文只说落没落上。男命看财、女命看官，写在依据里。
   if (relation === "lover" && sexMe && sexTa && sexMe !== sexTa) {
     const star = (sex) => (sex === "男" ? ["正财", "偏财"] : ["正官", "七杀"]);
     const bits = [];
@@ -610,16 +553,11 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
     const gTa = showShishen(shishenOf(GAN.indexOf(dt.gan), GAN.indexOf(p.a.gan)));
     const zYou = zhiGodOf(me, p.b.zhi);
     const zTa = zhiGodOf(ta, p.a.zhi);
-    // 第三章：天干的十神按“哪一柱 × 哪个十神”各写一段，两个方向各取一段；地支的十神只留在依据里，
-    // 不再拿同一组短语把四个位置都说一遍。两段都有才用新的，缺一段就整节用原来的。
     const zhuYou = pairEntry(`pair.zhu.${nm}.${gYou}`, meta), zhuTa = pairEntry(`pair.zhu.${nm}.${gTa}`, meta);
     sections.push({
       key: p.key, title: `${TITLE[p.key]}（${nm}）`,
-      // 开头“你这边托着 TA 更多”、结尾“TA 更常定方向”两句不写：照顾和拿主意的方向只在“谁照顾谁、谁拿主意”里讲，
-      // 这里按每一柱天干生克算，约一半的配对会和那里说反。
       paras: zhuYou && zhuTa ? dedupe([
         pairWords(zhuYou.body, "你", "TA"),
-        // 两个人看对方的这一柱是同一个十神时，两段只差主语，只写一段，另一个方向用一句话带过
         gYou === gTa ? `反过来，你的${nm}对 TA 也是${gTa}。` : pairWords(zhuTa.body, "TA", "你"),
       ]) : [
         `TA 的${p.b.gan}对你是${gYou}：你容易${GOD_FEEL[gYou]}。`,
@@ -634,13 +572,12 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
   const shaLines = crossShensha(me, ta, meta.a && meta.a.sex, meta.b && meta.b.sex);
   sections.push({
     key: "sha", title: "命里的缘分记号（神煞）",
-    paras: dedupe(shaLines), // 红鸾两边都有时，“你们之间有婚恋的记号”只说一遍
+    paras: dedupe(shaLines),
     basis: ["只取最常见的查法，当作提示。先看你的记号落在 TA 身上，再看 TA 的记号落在你身上。"],
   });
   const tMe = vA.slice(0, 2), tTa = vB.slice(0, 2);
   const asWho = (who, text) => gap(who === "TA " ? text.replaceAll("你", "TA") : who === "你和 TA " ? text.replaceAll("你", "你们") : text);
   const told = new Set();
-  // 一种倾向的“用得好、用过头”只写一次：第二次出现时写“也是”，不留下没有下文的半句
   const voice = (who, v, rank) => {
     if (told.has(v.god)) return `${who}${rank}也是${v.god}（${v.tag}）。`;
     told.add(v.god);
@@ -649,7 +586,6 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
   const has = (v, i) => v && (i === 0 || v.score > 0);
   const mindParas = [];
   if (tMe[0].god === tTa[0].god) {
-    // 两个人同一位置是同一种倾向时合成一段，主语写“你和 TA”
     mindParas.push(voice("你和 TA ", tMe[0], "最重的"));
     if (has(tMe[1], 1) && has(tTa[1], 1) && tMe[1].god === tTa[1].god) mindParas.push(voice("你和 TA ", tMe[1], "其次"));
     else { if (has(tMe[1], 1)) mindParas.push(voice("你", tMe[1], "其次")); if (has(tTa[1], 1)) mindParas.push(voice("TA ", tTa[1], "其次")); }
@@ -658,7 +594,6 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
   }
   sections.push({ key: "mind", title: "性格倾向放一起看", paras: mindParas, basis: ["你的两种和 TA 的两种分开看。"] });
 
-  // ---------- 大运、流年 ----------
   const stepText = (rep, who) => {
     const s = rep.nowStep;
     if (!s) return `${who}还没起运。`;
@@ -673,8 +608,6 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
   const oldNow = [stepText(me, "你"), stepText(ta, "TA "),
     `今年（${me.year.year} 年）是${me.year.gz}年：对你的天干是${me.year.shishen.split(" · ")[0]}，对 TA 的天干是${ta.year.shishen.split(" · ")[0]}。`,
     yearCross(me, ta, "你", "TA 的"), yearCross(ta, me, "TA ", "你的")].filter(Boolean);
-  // 第五章：两个人现在各走哪一类运，再加今年起 5 年里最多 3 个值得提前说一声的年份。
-  // 年份按流年地支和两个人的日支来分：都相合、都有变动、一合一变、只有一方相合、只有一方有变动。不预言事件，只说适合怎么安排。
   const stepNew = (rep, a, b) => {
     const s = rep.nowStep;
     const e = s && pairEntry(`pair.step.${s.shishen.split(" · ")[0]}.${rk}`, meta);
@@ -702,7 +635,6 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
       const e = type && pairEntry(`pair.year.${type}.${rk}`, meta);
       if (e) out.push({ y, type, kind: type, text: `${y} 年（${gz}年）：${pairWords(e.body, first, second)}` });
     }
-    // 同一类型的年份只留最早的一个，不然两个年份读到同一句话（有的句子里没有“你”“TA”，主语一换也一样）
     const seen = new Set();
     const uniq = out.filter((x) => (seen.has(x.kind) ? false : (seen.add(x.kind), true)));
     return uniq.sort((p, q) => YEAR_ORDER.indexOf(p.type) - YEAR_ORDER.indexOf(q.type) || p.y - q.y).slice(0, 3).sort((p, q) => p.y - q.y).map((x) => x.text);
@@ -710,7 +642,6 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
   const stepA = stepNew(me, "你", "TA"), stepB = stepNew(ta, "TA", "你");
   const newNow = [stepA, stepB, ...yearNotes].filter(Boolean);
   const luck = {
-    // 新文字有就用；原来那几句（走的哪步运、今年的天干地支）放进 facts，在对照表里看
     now: stepA && stepB ? newNow : oldNow,
     facts: stepA && stepB ? oldNow : [],
     a: me.dayun.map((d) => ({ startAge: d.startAge, gz: d.gz, year: d.startYear ?? (((meta.a && meta.a.birthYear) || 0) + d.startAge), isNow: d.isNow })),
@@ -719,8 +650,6 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
 
   const now = meta.now || (() => { const t = new Date(Date.now() + 8 * 3600e3); return { year: t.getUTCFullYear(), month: t.getUTCMonth() + 1, day: t.getUTCDate() }; })();
   const weeks = recentWeeks(me, ta, now, relation);
-  // 第六章：在一起会遇到的事。按关系取四个场景（后两个第二期才审定，没审定就只有前两个），文字由搭配类型选；多照顾、多拿主意的搭配里，{X} 是做得更多的那一方。
-  // {X} 是做得更多的一方，用“谁照顾谁、谁拿主意”算出的方向，不再只看日主，两处不会说反
   const more = (who) => (who === "b" || who === "b?" ? ["TA", "你"] : ["你", "TA"]);
   const lead = base.type === "care" ? more(roles.care.who) : base.type === "push" ? more(roles.lead.who) : ["你", "TA"];
   const scenes = SCENE_TITLE[rk].map((title, i) => {
@@ -729,8 +658,6 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
   }).filter(Boolean);
   return {
     ...base,
-    // 合得来、容易卡住两节不再放进付费全文：里面每一条（日主、日支、喜用、十神倾向）都已归到各自那一节，
-    // 再写一遍就是重复，算法不同时还会说反。免费引擎 pairMatch 仍然算这两项，给标题选类型用。
     good: [],
     rub: [],
     tip: base.tip,
@@ -741,29 +668,21 @@ export function pairDetail(me, ta, relation = "friend", meta = { a: {}, b: {} })
   };
 }
 
-// 付费按钮上的字数：页面上读得到的正文，不含表格、条形图和依据。其他商品也是按汉字数。
 const han = (s) => (String(s || "").match(/[一-鿿]/g) || []).length;
 export function pairChars(d) {
   const bits = [d.roles.care.text, d.roles.lead.text, ...d.good, ...d.rub, d.tip, ...d.wuxingNotes, ...d.luck.now, ...d.sections.flatMap((s) => s.paras), ...(d.scenes || []).flatMap((s) => s.paras)];
   return bits.reduce((n, x) => n + han(x), 0);
 }
 
-// 没付款时试读三句，不带谁是谁、依据、大运和每一节的后文。
-// 原来取前三段各自的第一句，结果是“TA 是丁火，像灯火星光……”（免费页已经写过，页面上会去掉）和“你的日支是辰。”这类标签句，
-// 免费的人只读到半句。现在从第一章接着往下取整句：
-// - 跳过第一章的第一句：两个日主像什么，免费页写过；
-// - 跳过不到 10 个字的标签句，也跳过超过 60 字的长句，不从句子中间截；
-// - 一句取到句号为止，不在分号处断。
 const sentences = (text) => (String(text || "").match(/[^。！？]+[。！？]?/g) || []).map((s) => s.trim()).filter(Boolean);
-// titles：付费后“相处解读”和“在一起会遇到的事”的小标题。都是固定的几种，不按命盘写，免费也给，
-// 遮挡照付费后的样子排，付款前看得出这些字分成哪几章。只发标题，不发标题下的正文。
+const peekable = (t) => han(t) >= 10 && t.length <= 60;
 export function pairPeek(detail) {
   const lines = [];
   const size = { pair: detail?.roles ? pairChars(detail) : 0 };
   const titles = [...(detail?.sections || []), ...(detail?.scenes || [])].map((s) => s?.title).filter((t) => typeof t === "string" && t);
   (detail?.sections || []).some((s, si) => (s.paras || []).some((p, pi) => typeof p === "string" && sentences(p).some((t, k) => {
-    if (si === 0 && pi === 0 && k === 0) return false;
-    if (han(t) < 10 || t.length > 60) return false;
+    const opening = si === 0 && pi === 0 && k === 0;
+    if (opening || !peekable(t)) return false;
     lines.push(t);
     return lines.length >= 3;
   })));

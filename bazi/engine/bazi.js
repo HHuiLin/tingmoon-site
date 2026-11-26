@@ -1,26 +1,24 @@
-// 网页用的排盘入口：处理农历输入、夏令时、真太阳时，再交给 bazi-core.js 排盘。
-// 口径：年柱、月柱、起运按出生的真实时刻（节气是全国同一时刻）；
-//      日柱、时柱按出生地的真太阳时（时辰看的是当地太阳的位置）。
-
-import { computeCore, lunarToSolar, nearShichenBoundary, solarTermUs } from "./bazi-core.js";
+import { computeCore, lunarToSolar, nearShichenBoundary, solarTermUs, usToBeijing, LICHUN_LONGITUDE } from "./bazi-core.js";
 import { removeChinaDst, shiftMinutes, trueSolarTime } from "./solar-time.js";
 
 const pad = (n) => String(n).padStart(2, "0");
 const fmtClock = (c) => `${c.year}-${pad(c.month)}-${pad(c.day)} ${pad(c.hour)}:${pad(c.minute)}`;
+const BEIJING_TZ = 8;
 
-/**
- * input:
- *   calendar: "solar" | "lunar"
- *   year, month, day, leap(农历闰月)
- *   time: { hour, minute } | { shichen: "子" } | null
- *   sex: "男" | "女"
- *   city: { name, lon } | null
- *   now: { year }（不传就按今天算：流年从立春换，1 月 1 日到立春前仍算上一年）
- */
-// 今天属于哪一个流年。以前直接用公历年份，每年 1 月到立春前会提前一年显示下一年的流年
 export function liunianYearOf(ms = Date.now()) {
-  const y = new Date(ms + 8 * 3600e3).getUTCFullYear(); // 按北京时间
-  return ms * 1000 < solarTermUs(y, 315) ? y - 1 : y;
+  const y = usToBeijing(ms * 1000).year;
+  return ms * 1000 < solarTermUs(y, LICHUN_LONGITUDE) ? y - 1 : y;
+}
+
+function clockWithoutDst(wall, tz, dstAnswer) {
+  if (tz === BEIJING_TZ && (dstAnswer === undefined || dstAnswer === null)) return removeChinaDst(wall);
+  if (dstAnswer) return { clock: shiftMinutes(wall, -60), dst: true, ambiguous: false };
+  return { clock: wall, dst: false, ambiguous: false };
+}
+
+function timezoneLabel(tz) {
+  const a = Math.abs(tz), h = Math.floor(a), m = Math.round((a - h) * 60);
+  return `${tz > 0 ? "东" : "西"} ${h}${m ? ":" + String(m).padStart(2, "0") : ""} 区`;
 }
 
 export function paiPan(input) {
@@ -44,33 +42,18 @@ export function paiPan(input) {
     return { ...r, solarDate: date, correction, notes };
   }
 
-  // 1. 去掉夏令时，并换成北京标准时间
-  //    tz：出生地时区（东 8 区填 8，西 5 区填 -5）；dst：用户确认的“当时钟表是否拨快了 1 小时”。
-  //    东 8 区且没确认过，就按中国 1986–1991 年夏令时表自动判断。
-  const tz = input.tz === undefined || input.tz === null ? 8 : input.tz;
+  const tz = input.tz ?? BEIJING_TZ;
   const wall = { ...date, hour: time.hour, minute: time.minute };
-  let dst;
-  if (tz === 8 && (input.dst === undefined || input.dst === null)) {
-    dst = removeChinaDst(wall);
-  } else if (input.dst) {
-    dst = { clock: shiftMinutes(wall, -60), dst: true, ambiguous: false };
-  } else {
-    dst = { clock: wall, dst: false, ambiguous: false };
-  }
-  const std = tz === 8 ? dst.clock : shiftMinutes(dst.clock, (8 - tz) * 60);
+  const dst = clockWithoutDst(wall, tz, input.dst);
+  const std = tz === BEIJING_TZ ? dst.clock : shiftMinutes(dst.clock, (BEIJING_TZ - tz) * 60);
   if (dst.dst) {
-    notes.push(tz === 8 && input.dst === undefined
+    notes.push(tz === BEIJING_TZ && input.dst === undefined
       ? `${std.year} 年夏天中国实行夏令时，钟表比标准时间快 1 小时，已减去 1 小时。`
       : "按你的确认，出生时钟表拨快了 1 小时（夏令时），已减去 1 小时。");
     if (dst.ambiguous) notes.push("这个时间正好落在夏令时结束那天重复的 1 小时里，这里按夏令时算。如果不对，把出生时间往后改 1 小时再排一次。");
   }
-  if (tz !== 8) {
-    // 半点时区写成“东 5:30 区”，不写“5.5”
-    const a = Math.abs(tz), h = Math.floor(a), m = Math.round((a - h) * 60);
-    notes.push(`出生地在${tz > 0 ? "东" : "西"} ${h}${m ? ":" + String(m).padStart(2, "0") : ""} 区，已换算成北京时间再排盘。`);
-  }
+  if (tz !== BEIJING_TZ) notes.push(`出生地在${timezoneLabel(tz)}，已换算成北京时间再排盘。`);
 
-  // 2. 真太阳时
   let local = std;
   if (input.city) {
     const t = trueSolarTime(std, input.city.lon);

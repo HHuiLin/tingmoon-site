@@ -1,18 +1,17 @@
 import { execSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const BASELINE = `${root}/tools/comment-baseline.json`;
 
-const SKIP = [/^bazi\/(dist|vendor)\//, /^dist\//, /node_modules/, /^refs\//, /\.min\./, /tyme4ts/, /^tools\/comment-baseline\.json$/, /^\.claude\/skills\/[^/]+\/scripts\//];
+const SKIP = [/^bazi\/(dist|vendor)\//, /^dist\//, /node_modules/, /^refs\//, /\.min\./, /tyme4ts/, /^\.claude\/skills\/[^/]+\/scripts\//];
 
 const KEEP = [
   /https?:\/\//,
   /^\s*(eslint|@ts-|prettier-ignore|global\s|@license|@preserve|#\s*source(Mapping)?URL)/,
   /License|Copyright/,
-  /(打包|设计|词条)：(开始|结束)/,
+  /(打包|设计|词条|宋体 \d+)：(开始|结束)/,
+  /\bOFL\b/,
   /^\s*外部：/,
 ];
 
@@ -101,60 +100,22 @@ export function commentsOf(file, text) {
   return all.filter((c) => !generated.some(([a, b]) => c.index > a && c.index < b) && !KEEP.some((re) => re.test(c.text)) && c.text.trim());
 }
 
-const hashOf = (text) => createHash("sha1").update(text.replace(/\s+/g, " ").trim()).digest("hex").slice(0, 10);
-
 function scan() {
   const files = execSync("git ls-files --cached --others --exclude-standard", { cwd: root, encoding: "utf8" }).split("\n").filter((f) => /\.(m?js|css|html)$/.test(f) && !SKIP.some((re) => re.test(f)));
   const found = {};
   for (const file of files) {
     const text = readFileSync(`${root}/${file}`, "utf8");
-    const list = commentsOf(file, text).map((c) => ({ ...c, hash: hashOf(c.text), line: text.slice(0, c.index).split("\n").length }));
+    const list = commentsOf(file, text).map((c) => ({ ...c, line: text.slice(0, c.index).split("\n").length }));
     if (list.length) found[file] = list;
   }
   return found;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const mode = process.argv[2];
-  const found = scan();
-  let base = {};
-  try { base = JSON.parse(readFileSync(BASELINE, "utf8")); } catch {}
-
-  if (mode === "--init") {
-    const out = Object.fromEntries(Object.entries(found).map(([f, list]) => [f, list.map((c) => c.hash).sort()]));
-    writeFileSync(BASELINE, `${JSON.stringify(out, null, 1)}\n`);
-    console.log(`记下了 ${Object.values(out).flat().length} 条现有注释，分布在 ${Object.keys(out).length} 个文件`);
-    process.exit(0);
-  }
-
-  const added = [];
-  const shrunk = {};
-  for (const [file, list] of Object.entries(found)) {
-    const known = new Map();
-    for (const h of base[file] || []) known.set(h, (known.get(h) || 0) + 1);
-    for (const c of list) if (known.get(c.hash)) known.set(c.hash, known.get(c.hash) - 1); else added.push(c.line ? `${file}:${c.line}  ${c.text.trim().split("\n")[0].slice(0, 60)}` : file);
-  }
-  for (const [file, hashes] of Object.entries(base)) {
-    const now = new Map();
-    for (const c of found[file] || []) now.set(c.hash, (now.get(c.hash) || 0) + 1);
-    const kept = hashes.filter((h) => now.get(h) && now.set(h, now.get(h) - 1));
-    if (kept.length !== hashes.length) shrunk[file] = kept;
-  }
-
-  if (mode === "--shrink") {
-    for (const [file, kept] of Object.entries(shrunk)) if (kept.length) base[file] = kept; else delete base[file];
-    writeFileSync(BASELINE, `${JSON.stringify(base, null, 1)}\n`);
-    console.log(`底数减掉 ${Object.keys(shrunk).length} 个文件里已删的注释，还剩 ${Object.values(base).flat().length} 条`);
-    process.exit(0);
-  }
-
-  const left = Object.values(base).flat().length;
-  if (added.length) {
-    console.log(`新加了 ${added.length} 条注释。不写注释：代码要解释时改名字、拆函数，或者写一个测试；外部平台的限制写进测试，前因后果写进提交说明。`);
-    console.log("只有这几种能留：许可证、带链接的说明（问题单、文档）、工具指令（eslint、@ts-）、拼接标记，以及用“外部：”开头、说明我们改不了的第三方平台行为（浏览器、Cloudflare、ESA、微信）的注释。");
-    added.forEach((a) => console.log(`  ${a}`));
-  }
-  if (Object.keys(shrunk).length) console.log(`\n有 ${Object.keys(shrunk).length} 个文件删了注释，跑 node tools/check-comments.mjs --shrink 把底数调低（只会变少）`);
-  if (!added.length && !Object.keys(shrunk).length) console.log(`没有新注释。旧注释还剩 ${left} 条，只减不增，用 /no-comments 分批清`);
-  process.exit(added.length || Object.keys(shrunk).length ? 1 : 0);
+  const found = Object.entries(scan()).flatMap(([file, list]) => list.map((c) => `${file}:${c.line}  ${c.text.trim().split("\n")[0].slice(0, 60)}`));
+  if (!found.length) { console.log("没有注释"); process.exit(0); }
+  console.log(`有 ${found.length} 条注释。不写注释：代码要解释时改名字、拆函数，或者写一个测试；外部平台的限制写进测试，前因后果写进提交说明。`);
+  console.log("只有这几种能留：许可证（写成 /*! … */，压缩后才会留下）、带链接的说明（问题单、文档）、工具指令（eslint、@ts-）、拼接标记，以及用“外部：”开头、说明我们改不了的第三方平台行为（浏览器、Cloudflare、ESA、微信）的注释。");
+  found.forEach((f) => console.log(`  ${f}`));
+  process.exit(1);
 }

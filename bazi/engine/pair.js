@@ -1,10 +1,5 @@
-// 双人匹配度（免费版）：两张命盘放在一起，看是哪种搭配、合得来在哪、容易卡在哪。
-// 这个文件会公开发到网站上（试算页直接读），所以只放免费内容；合盘的详细解读（pairDetail）在 paid/pair-full.js，只在服务器上运行。
-// 只用日柱和五行比，不用时柱：很多人知道对方生日，但不知道几点出生。
-// 语气规矩同全站：不给分数、不说合不合适、不说好坏，只说两个人习惯上的差别和能做的一件事。
-
 import { GAN, ZHI, CANGGAN, shishenOf } from "./bazi-core.js";
-import { ganEl, zhiEl, SHENG, KE, showShishen, buildReport } from "./report.js";
+import { ganEl, zhiEl, SHENG, KE, SHARE_AT, showShishen, buildReport } from "./report.js";
 import { godVoices, heWith, chongWith, GOD_ORDER, VOICES } from "./themes.js";
 
 export const PAIR_RELATIONS = [
@@ -15,32 +10,27 @@ export const PAIR_RELATIONS = [
 const GAN_HE = ["甲己", "乙庚", "丙辛", "丁壬", "戊癸"];
 const ganHe = (a, b) => GAN_HE.includes(a + b) || GAN_HE.includes(b + a);
 
-// 一个五行在对方命盘里有多有力。沿用全站占比：28% 很多，21% 多，14% 适中，7% 少。
-// 天干透出这个五行，升一档。返回 3 强、2 中、1 弱、0 无。这个数只参与计算，不写到页面上。
 export function elementPower(rep, el) {
   const w = rep.wuxing.find((x) => x.element === el);
   if (!w) return 0;
-  const shown = (w.where || []).some((s) => s.includes("干"));
-  if (w.share >= 0.28 || (w.share >= 0.21 && shown)) return 3;
-  if (w.share >= 0.21 || (w.share >= 0.14 && shown)) return 2;
-  if (w.share >= 0.07) return 1;
+  const onStem = (w.where || []).some((s) => s.includes("干"));
+  if (w.share >= SHARE_AT.很多 || (w.share >= SHARE_AT.多 && onStem)) return 3;
+  if (w.share >= SHARE_AT.多 || (w.share >= SHARE_AT.适中 && onStem)) return 2;
+  if (w.share >= SHARE_AT.少) return 1;
   return 0;
 }
 
-// 喜用是现在这套扶抑已经取好的两个五行。忌是另外两个（生我、同我、我生、我管里没被选中的）。
-// 管我的那个五行（官杀）这一期不算，和单人页的喜用神保持一致。
 export function yongJi(rep) {
   const x = rep.xiyong;
   if (!x.elements.length) return null;
-  const pool = [x.shengMe, x.me, SHENG[x.me], KE[x.me]];
-  return { yong: x.elements, ji: pool.filter((e) => !x.elements.includes(e)) };
+  const allButGuanSha = [x.shengMe, x.me, SHENG[x.me], KE[x.me]];
+  return { yong: x.elements, ji: allButGuanSha.filter((e) => !x.elements.includes(e)) };
 }
 
 function powerSum(rep, list) {
   return list.reduce((sum, el) => sum + elementPower(rep, el), 0);
 }
 
-// 按强弱把五行说成“火很足、土有一些”。没有力量的不提。
 function powerPhrase(rep, list) {
   const word = { 3: "很足", 2: "有一些", 1: "有一点" };
   const parts = [];
@@ -51,10 +41,6 @@ function powerPhrase(rep, list) {
   return parts.join("、");
 }
 
-/**
- * 喜用互补。ab 是 TA 对你的净分（TA 在你喜用上的力量 − TA 在你要少靠的五行上的力量），ba 反过来。
- * rank 只用来看两边落在哪一档，不写到页面上。极端命盘（喜用神没结论）skip。
- */
 export function yongshenComplement(me, ta) {
   const mine = yongJi(me), theirs = yongJi(ta);
   if (!mine || !theirs) return { skip: true, ab: null, ba: null, rank: null, both: false, helpA: null, helpB: null, strain: null, basis: [] };
@@ -65,8 +51,8 @@ export function yongshenComplement(me, ta) {
     const phrase = powerPhrase(host, list);
     return phrase ? { phrase, weight: net >= 4 ? 2 : 1 } : null;
   };
-  const helpA = helpOf(ab, ta, mine.yong); // TA 补你
-  const helpB = helpOf(ba, me, theirs.yong); // 你补 TA
+  const helpA = helpOf(ab, ta, mine.yong);
+  const helpB = helpOf(ba, me, theirs.yong);
   const strainBits = [];
   if (ab <= -2) {
     const phrase = powerPhrase(ta, mine.ji);
@@ -92,7 +78,6 @@ export function yongshenComplement(me, ta) {
   return { skip: false, ab, ba, rank, both, helpA, helpB, strain: strainBits.join(""), basis };
 }
 
-// 日支相冲时，说清这一支是需要的，还是要少靠的。没冲、或是极端命盘，不另写。
 function dayZhiNote(rep, zhi, self) {
   const pack = yongJi(rep);
   if (!pack) return null;
@@ -115,18 +100,15 @@ function dayZhiNote(rep, zhi, self) {
   return `TA 的日支是${zhi}，属${el}，${el}是 TA 要少靠的。${el}会再分走 TA 的力量。意见不同时，这件事会先落到 TA 这里。`;
 }
 
-// 六种搭配：不分高低。line 是一句话。情形写在合得来、容易卡住里，不再另起一处写成“可以做的一件事”。
 export const PAIR_TYPES = {
   he: { line: "两个人见面容易亲近，话说得到一块。" },
   spark: { line: "作息和习惯差得开，也能互相带动。" },
-  // line 发给对方看也要读得通，所以不写“你”“TA”
   mutual: { line: "各自缺的那一块，正好在对方这里。" },
   care: { line: "一个多照顾对方，一个多被照顾。" },
   push: { line: "一个更常拿主意，一个更常跟着。" },
   same: { line: "想事情的方式很像，很多话不用解释。" },
 };
 
-// 日主之间是哪种关系（从“你”这边看 TA）：same 同类、tCare TA 生你、iCare 你生 TA、tPush TA 管你、iPush 你管 TA
 export function dayRelation(a, b) {
   if (a === b) return "same";
   if (SHENG[b] === a) return "tCare";
@@ -135,27 +117,20 @@ export function dayRelation(a, b) {
   return "iPush";
 }
 
-/**
- * 两张命盘比一比。me、ta 是 buildReport 的结果；relation 是 PAIR_RELATIONS 里的 value。
- * 返回 { type, line, good: [...], rub: [...], tip: "", basis: [...], hourUnknown }
- * good、rub 按重要程度排，页面上先给第一条
- */
 export function pairMatch(me, ta, relation = "friend") {
   const dm = me.table.find((t) => t.key === "day"), dt = ta.table.find((t) => t.key === "day");
   const elMe = me.me, elTa = ta.me;
   const rel = dayRelation(elMe, elTa);
-  const tGod = showShishen(shishenOf(GAN.indexOf(dm.gan), GAN.indexOf(dt.gan))); // TA 对你是哪种十神
-  const iGod = showShishen(shishenOf(GAN.indexOf(dt.gan), GAN.indexOf(dm.gan))); // 你对 TA 是哪种十神
+  const taGodForMe = showShishen(shishenOf(GAN.indexOf(dm.gan), GAN.indexOf(dt.gan)));
+  const myGodForTa = showShishen(shishenOf(GAN.indexOf(dt.gan), GAN.indexOf(dm.gan)));
   const he = ganHe(dm.gan, dt.gan);
   const zhiHe = heWith(dm.zhi, dt.zhi), zhiChong = chongWith(dm.zhi, dt.zhi), zhiSame = dm.zhi === dt.zhi;
-  // 喜用互补看力量，不只看过不过 21%。极端命盘喜用神没结论，这一项跳过。rank 不写到页面上。
   const comp = yongshenComplement(me, ta);
   const vMe = godVoices(me)[0], vTa = godVoices(ta)[0];
 
   const type = he ? "he" : zhiChong ? "spark" : comp.both ? "mutual"
     : rel === "same" ? "same" : rel.endsWith("Care") ? "care" : "push";
 
-  // 每条记下它来自哪种搭配，最后把和搭配类型对应的那条排到最前面
   const good = [], rub = [];
   if (he) good.push(["he", "你们的日主相合，见面就容易有亲近感，话也说得到一块。"]);
   if (zhiHe) good.push(["", "你们的日支相合，生活节奏、过日子的习惯容易合拍。"]);
@@ -170,7 +145,6 @@ export function pairMatch(me, ta, relation = "friend") {
   if (vMe.god === vTa.god) good.push(["", `你们最重的倾向都是${vMe.god}（${vMe.tag}），常常想到一块去。`]);
   else good.push(["", `你最重的倾向是${vMe.god}（${vMe.tag}），TA 是${vTa.god}（${vTa.tag}）。遇事两个人看的角度不同，正好能互相提醒。`]);
 
-  // “TA”后面跟汉字时要空一格，和全站写法一致
   const who = (ta) => (ta ? "TA " : "你");
   if (zhiChong) rub.push("你们的日支相冲，作息、习惯差别大。");
   if (zhiChong) {
@@ -188,7 +162,7 @@ export function pairMatch(me, ta, relation = "friend") {
 
   const basis = [
     `你的日柱是${dm.gan}${dm.zhi}（日主${elMe}），TA 的日柱是${dt.gan}${dt.zhi}（日主${elTa}）。`,
-    `TA 的日主对你来说是${tGod}，你的日主对 TA 来说是${iGod}。`,
+    `TA 的日主对你来说是${taGodForMe}，你的日主对 TA 来说是${myGodForTa}。`,
     he ? `${dm.gan}和${dt.gan}是天干五合。` : null,
     zhiHe ? `${dm.zhi}和${dt.zhi}是地支六合。` : zhiChong ? `${dm.zhi}和${dt.zhi}是地支六冲。` : zhiSame ? `日支都是${dm.zhi}。` : `${dm.zhi}和${dt.zhi}之间没有合、冲。`,
     me.xiyong.elements.length ? `你的喜用神是${me.xiyong.elements.join("、")}。` : "你的命盘五行很集中，喜用神说法不一，这一项没算。",
@@ -204,14 +178,6 @@ export function pairMatch(me, ta, relation = "friend") {
   };
 }
 
-// ===========================================================================
-// 详细合盘：两个人四柱放在一起，一项一项对比，并说清楚“谁是谁、谁照顾谁”。
-// 结构：谁是谁 → 综合对比 → 四柱对比 → 五行对比 → 十神对比 → 相处解读 → 大运对照
-// 文字里的“你”是看这页的人，“TA ”是另一位（页面再把“TA ”换成对方的称呼）。语气规矩同上：不给分数、不说好坏。
-// ===========================================================================
-
-// 浏览器发给服务器、服务器再发给对方的命盘（只有四柱、性别、大运、年份），还原成排盘结果的样子；十神在这里重新算，不信任浏览器发来的。
-// 大运的 startYear / startMonth / startDay 是真实起运日期，旧版本发来的没有，缺了就退回只按整岁算
 export function resultOfChart(c) {
   const d = GAN.indexOf(c.pillars.day.gan);
   const pillar = (q) => (q ? { gan: q.gan, zhi: q.zhi, shishen: shishenOf(d, GAN.indexOf(q.gan)) } : null);

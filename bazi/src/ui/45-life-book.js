@@ -1,8 +1,5 @@
-// ---------------------------------------------------------------------------
-// 一生命书：没买时是商品页，买了是阅读页。同一个网址 #life。
-// ---------------------------------------------------------------------------
 const LIFE_AT = "bazi-life-at-";
-const jumpTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" });
+const jumpTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" });
 
 function LifeCover({ rep }) {
   const day = rep.table.find((t) => t.key === "day");
@@ -20,18 +17,17 @@ function LifeCover({ rep }) {
   </div>`;
 }
 
-// 第一屏、报告页和商品页共用一次请求。开通状态变了才重新取。
-const lifeMemo = new WeakMap();
+const lifePeekRequests = new WeakMap();
 function useLifePeek(data, rep) {
   useOwnTick();
   const [peek, setPeek] = useState(null);
   const stamp = ownStamp;
   useEffect(() => {
     let stop = false;
-    let m = lifeMemo.get(rep);
+    let m = lifePeekRequests.get(rep);
     if (!m || m.stamp !== stamp) {
       m = { stamp, req: fetchContent("life", { ...chartOf(data, rep), peek: true, holder: payHolder() }, "一生命书") };
-      lifeMemo.set(rep, m);
+      lifePeekRequests.set(rep, m);
     }
     m.req.then((c) => {
       if (stop || !c?.ready) return;
@@ -43,7 +39,6 @@ function useLifePeek(data, rep) {
   return peek;
 }
 
-// 测算页上，买过低档的能读每题第一段。整本从「一生」标签进。
 function LifeTopics({ data, rep, paid }) {
   const peek = useLifePeek(data, rep);
   if (data.sample || !lifeOnSale() || !peek?.topics?.length || !paid.owned("decade") || !peek.topics[0].first) return null;
@@ -71,8 +66,6 @@ function LifeShop({ data, rep, go, chartKey }) {
   </div>`;
 }
 
-// 依据不在每一节里各挂一个，整章合成章末一处（LifeReader 里的 BasisAll）
-// 十神、日支这类术语点开看解释（和合盘一样用 Rich），正文里不再一句一句讲名词
 function LifeBlock({ b }) {
   if (b.basis) return null;
   return html`<${React.Fragment}>
@@ -97,7 +90,6 @@ function LifeReader({ data, rep, chartKey, tick }) {
     return () => { stop = true; };
   }, [chartKey, rep, tick]);
 
-  // 读到哪：滚动时更新进度条和章节，下次打开回到这一节。
   useEffect(() => {
     if (!book?.ready) return;
     const el = root.current;

@@ -143,6 +143,23 @@ curl -X POST https://bazi.linyii.xin/api/account/grant -H "authorization: Bearer
 - **没做的**：码没有有效期。
 
 
+## 素材库
+
+- 每条素材是 `{ id, body, src, ok }`，可以多一个 `allow`：人工放行的词，用在这条素材确实在说吃饭这类情况。
+- 加一层素材：在 `content/index.js` 的 `LAYERS` 里登记一项，`pick` 按命盘返回 `{ 章节: [id, ...] }`。
+- 新加的条目先写 `ok: false`。这一层的 `release` 打开时，只要有一条没审定，检查就不通过，这时关掉 `release` 或者补审。
+- id 规则：`rizhu.<日柱>`；`yueling.<日干>.<月支>`、`yueling.xiyong.<月令十神>.<强|弱>`（`{喜用}` 由代码填入）；`shishen.<柱>.<十神>`；`life.<话题>.<分组>`（每组三段，第一段给没买的人看）；`theme.<块>.<事实>`；合盘 `pair.zhu`、`pair.scene.<关系>.<搭配>.<1-4>`、`pair.zhi`、`pair.zhirel`、`pair.lead.<关系>.<strong|light|both>`、`pair.step`、`pair.year`、`pair.care2.*`、`pair.wx2.<yong|ji>.<五行>`、`pair.point.*`、`pair.rizhu2.<天干><天干>`。
+- 合盘文字里 `{A}`、`{X}` 是看的人或做得多的一方，`{B}`、`{Y}` 是另一方。
+- `registry.js` 的模块：`open` 是免费模块；`trial` 只在新设备前 7 天开放，请求要带 `holder`；付费模块要有 `build(rep, sex, chart)`、`forSkus`、`peek`、`size`（有测试）。
+
+## 其他约定
+
+- 补差价等于原价减去这张盘已买最高那一档的原价。
+- 年书 2026-11-19 起就能买，页面上写明是 2027 年的；少年没有年书。
+- 兑换码批次名最长 40 个字：机器人要把它放进按钮，按钮数据最多 64 字节。
+- 验证码邮件的主题和正文写网站名，正文说清是谁发的，不然容易进 QQ、163 邮箱的垃圾箱（主题格式有测试，进不进垃圾箱要实测）。
+- 引擎里的第三方许可证（tyme4ts、bazi-skill）、界面里的 beUI、山水图和样式里的 Ant Design 重置规则，都写成 `/*! … */`，压缩后才会留在发布的文件里。
+
 ## 以后可以加
 
 - 收款回调（要验签，不能只信浏览器）。

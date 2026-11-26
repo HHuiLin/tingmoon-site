@@ -1,5 +1,3 @@
-// 全站账号组件的源文件在仓库根目录的 assets/zhanghao.{js,css}（主站那一份），八字站要用同一份。
-// 这里把它复制到 vendor/（build-site 会连 vendor/ 一起发布）。改了组件后跑一次：node tools/sync-zhanghao.mjs
 import { copyFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";

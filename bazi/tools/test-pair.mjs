@@ -1,18 +1,20 @@
-// 双人匹配度测试：node --test tools/test-pair.mjs
-// 拿一批真实生日两两比，确认每种搭配都出得来、每份结果都有话可说、文字里没有分数和好坏判断。
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { paiPan } from "../engine/bazi.js";
 import { buildReport } from "../engine/report.js";
 import { pairMatch, PAIR_TYPES, PAIR_RELATIONS, elementPower, yongshenComplement } from "../engine/pair.js";
+import * as PAIR_ENGINE from "../engine/pair.js";
+import { pairDetail, pairPeek, pairChars, pairWeeks, weeksPeek, nayinOf, ganRel, zhiRel } from "../paid/pair-full.js";
+import { repOfChart } from "../engine/pair.js";
+import { LAYERS } from "../paid/content/index.js";
+import { GAN } from "../engine/bazi-core.js";
+import { dayRelation } from "../engine/pair.js";
 
 const now = { year: 2026 };
 const rep = (y, m, d, shichen = null, sex = "女") => {
   const r = paiPan({ calendar: "solar", year: y, month: m, day: d, time: shichen ? { shichen } : null, sex, now });
   return buildReport(r, r.solarDate.year, r.currentYear);
 };
-// 从 1960 年起每隔 37 天取一天，日柱能把 60 甲子轮遍
 const people = Array.from({ length: 120 }, (_, i) => {
   const t = new Date(Date.UTC(1960, 0, 1) + i * 37 * 86400e3);
   return rep(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate(), i % 3 ? "午" : null, i % 2 ? "男" : "女");
@@ -47,7 +49,6 @@ test("你和 TA 对调，搭配类型不变", () => {
 });
 
 test("具体例子：甲和己日主相合", () => {
-  // 从样本里找一个甲日、一个己日的人
   const jia = people.find((p) => p.table[2].gan === "甲"), ji = people.find((p) => p.table[2].gan === "己");
   const r = pairMatch(jia, ji, "lover");
   assert.equal(r.type, "he");
@@ -111,13 +112,6 @@ test("喜用互补按力量说人话，对调后方向跟着换", () => {
   assert.ok(spareHit > 0, "日支相冲，冲到要少靠的那一支时要写出来");
 });
 
-// ---------------------------------------------------------------------------
-// 详细合盘（pairDetail）
-// ---------------------------------------------------------------------------
-import * as PAIR_ENGINE from "../engine/pair.js";
-import { pairDetail, pairPeek, pairChars, pairWeeks, weeksPeek, nayinOf, ganRel, zhiRel } from "../paid/pair-full.js";
-import { repOfChart } from "../engine/pair.js";
-
 test("纳音：和常见对照表一致", () => {
   assert.equal(nayinOf("庚", "辰"), "白蜡金");
   assert.equal(nayinOf("甲", "申"), "井泉水");
@@ -142,7 +136,6 @@ test("干支关系：合、冲、生、管、同", () => {
   assert.equal(zhiRel("午", "卯").kind, "破");
 });
 
-// 一张参考合盘（常见 App 截图里的那一对）：男 庚辰 庚辰 癸卯 戊午，女 甲申 癸酉 辛卯 丙申
 const chartOf = (sex, y, m, d, h) => ({
   sex, pillars: { year: { gan: y[0], zhi: y[1] }, month: { gan: m[0], zhi: m[1] }, day: { gan: d[0], zhi: d[1] }, hour: h ? { gan: h[0], zhi: h[1] } : null },
   dayun: [{ gz: "辛巳", startAge: 7 }, { gz: "壬午", startAge: 17 }, { gz: "癸未", startAge: 27 }], birthYear: 2000, currentYear: 2026, currentGz: "丙午",
@@ -151,12 +144,12 @@ test("参考合盘：四柱对比的结果和常见 App 一致", () => {
   const a = repOfChart(chartOf("男", "庚辰", "庚辰", "癸卯", "戊午")), b = repOfChart(chartOf("女", "甲申", "癸酉", "辛卯", "丙申"));
   const r = pairDetail(a, b, "lover", { a: { sex: "男", birthYear: 2000 }, b: { sex: "女", birthYear: 2004 }, now: { year: 2026, month: 11, day: 4 } });
   const p = Object.fromEntries(r.pillars.map((x) => [x.key, x]));
-  assert.equal(p.year.ganRel.kind, "冲");   // 庚冲甲
-  assert.equal(p.year.zhiRel.kind, "半合"); // 辰申
-  assert.equal(p.month.ganRel.kind, "生");  // 庚生癸
-  assert.equal(p.month.zhiRel.kind, "合");  // 辰酉六合
-  assert.equal(p.day.zhiRel.kind, "同");    // 卯卯
-  assert.equal(p.hour.zhiRel.kind, "管");   // 午管申
+  assert.equal(p.year.ganRel.kind, "冲", "庚冲甲");
+  assert.equal(p.year.zhiRel.kind, "半合", "辰申");
+  assert.equal(p.month.ganRel.kind, "生", "庚生癸");
+  assert.equal(p.month.zhiRel.kind, "合", "辰酉六合");
+  assert.equal(p.day.zhiRel.kind, "同", "卯卯");
+  assert.equal(p.hour.zhiRel.kind, "管", "午管申");
   const o = Object.fromEntries(r.overview.map((x) => [x.key, x]));
   assert.equal(o["纳音"].a, "白蜡金"); assert.equal(o["纳音"].b, "井泉水");
   assert.equal(o["生肖"].rel.kind, "半合");
@@ -175,7 +168,7 @@ test("详细合盘：谁照顾谁、谁是谁都有答案，文字里没有分�
       assert.ok(["a", "b", "both"].includes(r.roles.lead.who));
       assert.ok(r.roles.care.text && r.roles.lead.text && r.roles.feel.length === 2 && r.roles.daily.length === 2);
       assert.ok(r.overview.length === 6 && r.pillars.length === 4 && r.wuxing.length === 5 && r.gods.length === 10);
-      assert.ok(r.sections.length >= 5 && r.luck.now.length >= 2); // 第二期审定后是两步大运加 0 到 3 个年份，原来是 3 句以上
+      assert.ok(r.sections.length >= 5 && r.luck.now.length >= 2, "两步大运加 0 到 3 个年份");
       assert.equal(r.sections.some((s) => s.key === "wuxing"), false, "五行谁补谁不在长文里再写一遍");
       const sha = r.sections.find((s) => s.key === "sha");
       const shaText = sha.paras.join("");
@@ -186,9 +179,7 @@ test("详细合盘：谁照顾谁、谁是谁都有答案，文字里没有分�
         if (!s || /没填出生时间/.test(s.paras[0])) continue;
         assert.ok(s.paras.length >= 1, key);
         assert.doesNotMatch(s.paras.join(""), /托着|定方向/, "照顾和拿主意的方向只在“谁照顾谁、谁拿主意”里讲");
-        // 三柱的十神：两个方向各一段，写成“对你来说是某某”“对 TA 来说是某某”（素材审定前是原来的“对你是……对 TA 是……”）
-        // 两个人看对方这一柱是同一个十神时，只写一段，另一个方向写“反过来，你的某柱对 TA 也是某某”
-        assert.match(s.paras.join(""), /对你(来说)?是.+(对 TA (来说)?是|反过来，你的.柱对 TA 也是)/);
+        assert.match(s.paras.join(""), /对你(来说)?是.+(对 TA (来说)?是|反过来，你的.柱对 TA 也是)/, "三柱的十神两个方向各一段；同一个十神只写一段，另一个方向写“反过来”");
       }
       const mind = r.sections.find((s) => s.key === "mind");
       assert.ok(mind.paras.length >= 2 && /用过头/.test(mind.paras.join("")) && mind.paras.every((p) => !/^(你|TA ?)(最重的|其次)是[^。]+。$/.test(p)));
@@ -206,16 +197,13 @@ test("遮挡只留开头几句，不带后文和每一天", () => {
   const r = pairDetail(people[0], people[1], "lover", { a: { sex: "男", birthYear: 1990 }, b: { sex: "女", birthYear: 1995 } });
   const p = pairPeek(r);
   const all = r.sections.flatMap((s) => s.paras);
-  // 按钮上的字数随遮挡一起发，和页面上读到的正文一致；不带正文本身
-  assert.deepEqual(Object.keys(p), ["lines", "size", "titles"]);
-  // 小标题和付费后一致，只有标题，不带正文
-  assert.deepEqual(p.titles, [...r.sections, ...(r.scenes || [])].map((s) => s.title));
+  assert.deepEqual(Object.keys(p), ["lines", "size", "titles"], "遮挡只带开头、字数和小标题，不带正文");
+  assert.deepEqual(p.titles, [...r.sections, ...(r.scenes || [])].map((s) => s.title), "小标题和付费后一致");
   assert.ok(p.titles.length >= 5 && p.titles.every((t) => typeof t === "string" && t.length <= 20));
   assert.equal(p.size.pair, pairChars(r));
   assert.ok(p.size.pair > 1000, `字数 ${p.size.pair}`);
   assert.ok(p.lines.length >= 1 && p.lines.length <= 3);
-  // 试读接着第一章往下取整句，跳过开头“两个日主像什么”那一句（免费页写过）
-  assert.ok(all[0].includes(p.lines[0]) && !all[0].startsWith(p.lines[0]), `试读第一句：${p.lines[0]}`);
+  assert.ok(all[0].includes(p.lines[0]) && !all[0].startsWith(p.lines[0]), `试读接着第一章往下取，跳过免费页写过的日主那一句：${p.lines[0]}`);
   assert.ok(all.length > p.lines.length);
   assert.equal(p.lines.includes(all.at(-1)), false);
   const w = weeksPeek(pairWeeks(people[0], people[1], "lover", { year: 2026, month: 11, day: 4 }));
@@ -242,10 +230,9 @@ test("没填出生时间：时柱这一项跳过，并写明", () => {
   assert.ok(r.sections.some((s) => s.key === "hour" && /没填出生时间/.test(s.paras[0])));
 });
 
-test("秒：立春那一分钟里，秒能分清节前节后", async () => {
+test("秒：立春落在某分钟中段（10–50 秒）的年份，同一分钟里立春前后 5 秒的年柱不同", async () => {
   const { paiPan } = await import("../engine/bazi.js");
   const { solarTermUs } = await import("../engine/bazi-core.js");
-  // 找一个立春落在某分钟中段（10–50 秒）的年份：同一分钟里，立春前 5 秒和后 5 秒的年柱要不一样
   for (let year = 2010; year <= 2040; year++) {
     const us = solarTermUs(year, 315), t = new Date(Math.floor((us + 8 * 3600e6) / 1000));
     const sec = t.getUTCSeconds();
@@ -262,7 +249,7 @@ test("近期三周、神煞缘分都有内容，今天在“本周”里", () =>
   const a = repOfChart(chartOf("男", "庚辰", "庚辰", "癸卯", "戊午")), b = repOfChart(chartOf("女", "甲申", "癸酉", "辛卯", "丙申"));
   const r = pairDetail(a, b, "lover", { a: { sex: "男", birthYear: 2000 }, b: { sex: "女", birthYear: 2004 }, now: { year: 2026, month: 11, day: 4 } });
   assert.deepEqual(r.weeks.map((w) => w.label), ["上周", "本周", "下周"]);
-  assert.equal(r.weeks[1].range, "11 月 2 日 – 11 月 8 日"); // 2026-11-04 是周三，本周一是 11 月 2 日
+  assert.equal(r.weeks[1].range, "11 月 2 日 – 11 月 8 日", "2026-11-04 是周三，本周一是 11 月 2 日");
   assert.ok(r.weeks.every((w) => w.head && w.tip && w.read && w.days.length === 7 && w.do.length === 2 && w.skip.length === 2));
   assert.ok(r.sections.some((s) => s.key === "sha" && s.paras.length >= 1));
   for (const w of r.weeks) for (const s of [w.head, w.tip, w.read, ...w.notes, ...w.do, ...w.skip, ...w.days.map((d) => d.line)]) assert.doesNotMatch(s, /相克|分手|离婚|凶/);
@@ -273,7 +260,7 @@ test("说对方的情况时，建议不写成自己的；照顾和推的建议�
   let directional = 0, taLines = 0;
   for (let i = 0; i < people.length; i++) for (const relation of relations) {
     const a = people[i], b = people[(i + 7) % people.length];
-    const d = pairMatch(a, b, relation), back = pairMatch(b, a, relation); // 免费引擎还在算合得来、容易卡住
+    const d = pairMatch(a, b, relation), back = pairMatch(b, a, relation);
     for (const s of d.rub) {
       if (!/TA 这边会先想一想|TA 常先动手|先落到 TA 这里|TA 要少靠/.test(s) || /你要少靠/.test(s)) continue;
       taLines++;
@@ -287,14 +274,6 @@ test("说对方的情况时，建议不写成自己的；照顾和推的建议�
   assert.ok(taLines > 0 && directional > 0);
 });
 
-// ---------------------------------------------------------------------------
-// 第一期合盘素材：日主搭配 55 篇、三柱十神 30 篇、相处场景 48 篇（paid/content/pair-*.json）
-// 没审定的线上不用，所以这里用 preview 打开；审定后 ok 改成 true，线上也走这条路
-// ---------------------------------------------------------------------------
-import { LAYERS } from "../paid/content/index.js";
-import { GAN } from "../engine/bazi-core.js";
-import { dayRelation } from "../engine/pair.js";
-
 test("合盘素材：每个天干搭配、每柱每个十神、每个关系每个搭配都有文字", () => {
   const ids = new Set(Object.values(LAYERS).flatMap((l) => l.entries.map((e) => e.id)));
   let n = 0;
@@ -302,11 +281,10 @@ test("合盘素材：每个天干搭配、每柱每个十神、每个关系每�
   assert.equal(n, 55);
   for (const p of ["年柱", "月柱", "时柱"]) for (const g of ["比肩", "劫财", "食神", "伤官", "正财", "偏财", "正官", "七杀", "正印", "偏印"]) assert.ok(ids.has(`pair.zhu.${p}.${g}`), `${p}${g}`);
   for (const r of ["lover", "friend", "family", "work"]) for (const t of Object.keys(PAIR_TYPES)) for (const k of [1, 2]) assert.ok(ids.has(`pair.scene.${r}.${t}.${k}`), `${r}.${t}.${k}`);
-  // 同一天干只有两个人都是它才会用到：没有 {X}，开头写“你们”；其余都带 {X}{Y}，不写“你们”
   for (const e of LAYERS.pairReason.entries.filter((x) => x.id.startsWith("pair.rizhu2."))) {
     const same = e.id.slice(-2)[0] === e.id.slice(-1);
-    assert.equal(e.body.includes("{X}"), !same, e.id);
-    assert.equal(e.body.startsWith("你们"), same, e.id);
+    assert.equal(e.body.includes("{X}"), !same, `${e.id}：同一天干不带 {X}，其余都带`);
+    assert.equal(e.body.startsWith("你们"), same, `${e.id}：同一天干开头写“你们”，其余不写`);
   }
 });
 
@@ -320,18 +298,16 @@ test("合盘素材：换成“你”和“TA”后没有留下占位符，两个
     const d = pairDetail(a, b, ["lover", "friend", "family", "work"][i % 4], meta()), r = pairDetail(b, a, ["lover", "friend", "family", "work"][i % 4], meta());
     const text = [...d.sections.flatMap((s) => s.paras), ...d.scenes.flatMap((s) => s.paras)].join("\n");
     assert.doesNotMatch(text, /[{}]|TA [，。；：！？]|你你|TATA/, text.slice(0, 80));
-    assert.ok(d.scenes.length >= 2, "至少前两个场景"); // 后两个第二期审定前线上没有，预览里有
+    assert.ok(d.scenes.length >= 2, "至少前两个场景");
     assert.equal(d.sections[0].title, "你们各是什么样");
     const dm = a.table.find((t) => t.key === "day").gan, dt = b.table.find((t) => t.key === "day").gan;
-    // 你和 TA 对调，第一章是同一篇，只是主语换了：去掉“你”“TA”和空格以后完全一样，且开头两个日主的位置对调
     if (dm !== dt) {
       assert.equal(bare(d.sections[0].paras[0]), bare(r.sections[0].paras[0]), "两个方向的第一章是同一篇");
       assert.notEqual(d.sections[0].paras[0].slice(0, 2), r.sections[0].paras[0].slice(0, 2), "主语对调");
       seenAsym++;
     }
-    // 第一期素材已审定：不开预览，线上第一章、三柱、前两个场景也是新文字（第二期的另有测试）
     const live = pairDetail(a, b, ["lover", "friend", "family", "work"][i % 4], { ...meta(), preview: false });
-    assert.equal(live.sections[0].title, "你们各是什么样");
+    assert.equal(live.sections[0].title, "你们各是什么样", "第一期素材已审定，不开预览也是新文字");
     assert.ok(live.scenes.length >= 2);
     assert.ok(pairChars(live) > 1000, `字数 ${pairChars(live)}`);
   }
@@ -354,10 +330,6 @@ test("合盘素材：多照顾、多拿主意的场景里，{X} 是做得更多�
   assert.ok(found.iCare > 0 && found.tCare > 0);
 });
 
-// ---------------------------------------------------------------------------
-// 第二期合盘素材：日支 48、谁拿主意 12、大运和流年 60、相处场景的后两个 48（paid/content/pair-zhi、pair-care、pair-luck、pair-scene2）
-// 没审定的线上取不到，合盘用原来的文字；这里用 preview 打开新文字检查。审定后线上和预览一样。
-// ---------------------------------------------------------------------------
 const TEN = ["比肩", "劫财", "食神", "伤官", "正财", "偏财", "正官", "七杀", "正印", "偏印"];
 const ZHI12 = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
 const RELS4 = ["lover", "friend", "family", "work"];
@@ -429,7 +401,6 @@ test("第二期素材：没审定的取不到，合盘退回原来的文字；�
   if (!LAYERS.pairZhi.entries.every((e) => e.ok)) assert.match(day, /日常里，TA 的日支对你来说是/, "没审定就用原来的日常相处");
 });
 
-// 同一类素材的结尾不要都一个开头（12 个日支的结尾曾经全是“过日子时，”）：每个开头最多出现 3 次
 test("素材句式：同一组素材的结尾句开头不重复", () => {
   const groups = {
     日支: LAYERS.pairZhi.entries.filter((e) => e.id.startsWith("pair.zhi.")),
@@ -447,15 +418,13 @@ test("素材句式：同一组素材的结尾句开头不重复", () => {
   }
 });
 
-// 每一句只写情形或做法，不写第三种：做了会怎样（“会更顺”“让友谊更长久”）、
-// 这样算好（“这样的相处很公平”“是很好的底子”）、以后回头看（“过一段时间再看”）。不只查结尾，逐句查。
-const NO_RESULT = /会更|就会|才能|才会|反而|你会发现|会发现|更顺|更稳|更近|更省心|更周全|更完整|更长久|更牢|更有效|更有层次|更合理|更有默契|更好判断|更好配合|更好商量|比[^，。；]*更好|越来越|相处久了|久了会|回头看|回来看|回来读|过一段时间再看|留下了|这样的(相处|分工|小差别)|这份(主动|照顾|补位|体贴|帮忙|重视)|是很好的|很公平|很好的休息|状态很好|状态最好|会很投缘|会很舒服|会有收获|不错的结果|让[^，。；]{0,16}(更|有条理|保持|放心|安心|有温度|有回应|有落点|省心|不怕乱|被看见)/;
+const RESULT_PRAISE_OR_LOOKBACK = /会更|就会|才能|才会|反而|你会发现|会发现|更顺|更稳|更近|更省心|更周全|更完整|更长久|更牢|更有效|更有层次|更合理|更有默契|更好判断|更好配合|更好商量|比[^，。；]*更好|越来越|相处久了|久了会|回头看|回来看|回来读|过一段时间再看|留下了|这样的(相处|分工|小差别)|这份(主动|照顾|补位|体贴|帮忙|重视)|是很好的|很公平|很好的休息|状态很好|状态最好|会很投缘|会很舒服|会有收获|不错的结果|让[^，。；]{0,16}(更|有条理|保持|放心|安心|有温度|有回应|有落点|省心|不怕乱|被看见)/;
 test("合盘文字逐句检查：不写结果、不评价、不回头看", async () => {
   const hits = Object.values(LAYERS).flatMap((l) => l.entries).filter((e) => e.id.startsWith("pair."))
-    .flatMap((e) => e.body.split(/(?<=[。！？])/).filter((x) => NO_RESULT.test(x)).map((x) => `${e.id}：${x}`));
+    .flatMap((e) => e.body.split(/(?<=[。！？])/).filter((x) => RESULT_PRAISE_OR_LOOKBACK.test(x)).map((x) => `${e.id}：${x}`));
   const { readFileSync } = await import("node:fs");
   const code = readFileSync(new URL("../paid/pair-full.js", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
-  for (const [, str] of code.matchAll(/"([^"\n]*[\u4e00-\u9fff][^"\n]*)"/g)) if (NO_RESULT.test(str)) hits.push(`pair-full.js：${str}`);
+  for (const [, str] of code.matchAll(/"([^"\n]*[\u4e00-\u9fff][^"\n]*)"/g)) if (RESULT_PRAISE_OR_LOOKBACK.test(str)) hits.push(`pair-full.js：${str}`);
   assert.deepEqual(hits, []);
 });
 
@@ -466,8 +435,7 @@ test("免费试读：每一句取到句号，不断在分号上", () => {
     if (a === b) continue;
     const r = pairDetail(a, b, "lover", { a: { sex: "男", birthYear: 1990 }, b: { sex: "女", birthYear: 1995 }, now: { year: 2026, month: 11, day: 14 } });
     const p = pairPeek(r);
-    // 试读要够三句，不能只剩一句标签句（“你的日支是辰。”）
-    assert.equal(p.lines.length, 3, `试读只有 ${p.lines.length} 句`);
+    assert.equal(p.lines.length, 3, `试读要够三句，不能只剩一句标签句：只有 ${p.lines.length} 句`);
     assert.doesNotMatch(p.lines[0], /[；，]$/, `第一句不能停在分号或逗号上：${p.lines[0]}`);
     assert.ok(p.lines.every((s) => s.length <= 60 && /[。！？]$/.test(s) && (s.match(/[一-鿿]/g) || []).length >= 10), JSON.stringify(p.lines));
     assert.ok(p.lines.every((s) => !/^(你|TA) ?是[甲乙丙丁戊己庚辛壬癸]/.test(s)), `日主像什么已经在免费页：${p.lines[0]}`);
@@ -476,7 +444,6 @@ test("免费试读：每一句取到句号，不断在分号上", () => {
   assert.ok(n > 40);
 });
 
-// 第三期（待审，用 preview 打开）：每个依据只在一处讲，用同一个标准
 test("第三期：谁照顾谁按真实原因写，五行按喜用写，场景的 {X} 和谁照顾谁、谁拿主意同方向", () => {
   const { yongJi } = PAIR_ENGINE;
   let n = 0;
@@ -485,21 +452,18 @@ test("第三期：谁照顾谁按真实原因写，五行按喜用写，场景�
     const d = pairDetail(people[i], people[j], value, { a: {}, b: {}, preview: true });
     const care = d.roles.care.text;
     assert.doesNotMatch(care, /可能|[{}]|undefined/, care);
-    // 方向：照顾得多的一方写在第一句里
     const first = care.split("。")[0];
     if (d.roles.care.who.startsWith("a") && !/日支/.test(first)) assert.match(care, /由你来做|由你来给|你的命盘根基|TA 的命盘喜|你照应 TA/, care);
     if (["b", "b?"].includes(d.roles.care.who) && !/日支/.test(first)) assert.match(care, /由 TA 来做|由 TA 来给|TA 的命盘根基|你的命盘喜|TA 照应你/, care);
     if (d.roles.care.who === "both") assert.match(care, /互相照应|没有固定的方向/, care);
-    // 五行：说 TA 有你喜的，那一行一定在你的喜用里；说你不喜的，一定不在
     const mine = yongJi(people[i]);
     const wxTail = d.wuxingNotes.map((s) => s.split("。").slice(1).join("。").replace(/你|TA ?/g, "")).filter(Boolean);
     assert.equal(new Set(wxTail).size, wxTail.length, "五行两个方向的情形句不换主语重复");
     for (const s of d.wuxingNotes) {
       assert.doesNotMatch(s, /[{}]|少，TA 的|补上/, s);
       const m = s.match(/^你的命盘(不)?喜(.)/);
-      if (m && mine) assert.equal(mine.yong.includes(m[2]), !m[1], s);
+      if (m && mine) assert.equal(mine.yong.includes(m[2]), !m[1], `说你喜的一定在喜用里，说不喜的一定不在：${s}`);
     }
-    // 你们各是什么样：最后最多一句“最主要的一处”，生、管的方向和谁照顾谁、谁拿主意一致
     const look = d.sections.find((x) => x.key === "look").paras;
     assert.ok(look.length <= 2, look.join("\n"));
     const point = look[1] || "";
@@ -507,9 +471,8 @@ test("第三期：谁照顾谁按真实原因写，五行按喜用写，场景�
     const m = point.match(/^(你|TA) ?的.(生|管着)/);
     if (m) {
       const who = m[2] === "生" ? d.roles.care.who : d.roles.lead.who;
-      assert.equal(m[1] === "你", who === "a" || who === "a?", point);
+      assert.equal(m[1] === "你", who === "a" || who === "a?", `“最主要的一处”的生、管方向和谁照顾谁、谁拿主意一致：${point}`);
     }
-    // 场景里做得多的一方和上面的结论一致
     const more = (who) => (who === "b" || who === "b?" ? "TA" : "你");
     for (const sc of d.scenes) {
       const t = sc.paras.join("");
@@ -518,4 +481,52 @@ test("第三期：谁照顾谁按真实原因写，五行按喜用写，场景�
     n++;
   }
   assert.ok(n > 100);
+});
+
+test("搭配的一句话发给对方看也读得通：不写“你”“TA”", () => {
+  for (const [type, t] of Object.entries(PAIR_TYPES)) assert.ok(!/你|TA/.test(t.line), `${type}：${t.line}`);
+});
+
+test("日主关系从“你”这边看 TA：TA 生你是 tCare，你管 TA 是 iPush", async () => {
+  const { dayRelation } = await import("../engine/pair.js");
+  assert.equal(dayRelation("木", "木"), "same");
+  assert.equal(dayRelation("木", "水"), "tCare");
+  assert.equal(dayRelation("木", "火"), "iCare");
+  assert.equal(dayRelation("木", "金"), "tPush");
+  assert.equal(dayRelation("木", "土"), "iPush");
+});
+
+test("还原命盘时十神重新算，不用浏览器发来的", async () => {
+  const { resultOfChart } = await import("../engine/pair.js");
+  const forged = { gan: "甲", zhi: "子", shishen: "正官" };
+  const r = resultOfChart({ pillars: { year: forged, month: forged, day: { gan: "甲", zhi: "午", shishen: "正官" }, hour: null }, dayun: [], currentGz: "丙午", currentYear: 2026, sex: "男" });
+  assert.equal(r.pillars.year.shishen, "比肩");
+  assert.equal(r.pillars.hour, null);
+});
+
+test("五种关系的名字不用“克”", async () => {
+  const { relations, ELEMENTS } = await import("../engine/report.js");
+  for (const el of ELEMENTS) for (const r of relations(el)) assert.ok(!r.label.includes("克"), r.label);
+});
+
+test("五行方位各写各的，浅暖色只给土不给金", async () => {
+  const { lucky, ELEMENTS } = await import("../engine/report.js");
+  const l = lucky(ELEMENTS);
+  assert.deepEqual(l.directions.map((d) => d.dir), ["东", "南", "本地", "西", "北"]);
+  const metal = l.colors.find((c) => c.element === "金").list.map((c) => c.name);
+  assert.ok(!metal.some((n) => /黄|米|棕/.test(n)), metal.join("、"));
+  assert.ok(l.colors.find((c) => c.element === "土").list.some((c) => c.name === "黄"));
+});
+
+test("遇到难事的选项按年龄段给：不满 18 岁不谈换工作、感情，60 岁以上不谈求职", async () => {
+  const { SCENE_KEYS, ageBand } = await import("../engine/themes.js");
+  assert.ok(!SCENE_KEYS.kid.includes("job") && !SCENE_KEYS.kid.includes("love"));
+  assert.ok(!SCENE_KEYS.old.includes("job"));
+  assert.deepEqual([ageBand(2010, 2027), ageBand(2009, 2027), ageBand(1967, 2027), ageBand(1968, 2027)], ["kid", "adult", "old", "adult"]);
+});
+
+test("会员内容只由会员项目打开，不单独卖", async () => {
+  const { CATALOG, LEGACY, OPEN_BY } = await import("../engine/catalog.js");
+  assert.equal(CATALOG.today, undefined);
+  for (const content of ["today", "month"]) for (const sku of OPEN_BY[content]) assert.ok((CATALOG[sku] || LEGACY[sku]).days, `${content} 被 ${sku} 打开`);
 });

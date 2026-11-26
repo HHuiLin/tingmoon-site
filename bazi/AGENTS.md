@@ -26,6 +26,18 @@ node tools/run-tests.mjs         # 全部测试（在 bazi/ 里跑），各文�
 node tools/run-tests.mjs page    # 只跑页面检查：用电脑上的 Chrome/Edge 打开页面，手机、电脑宽度各点一遍
 ```
 
+改完 `engine/` 里的任何文件，跑 `node tools/inline-engine.mjs` 把引擎重新打包进 `try.html`。`run-tests.mjs` 先跑 ui-build，再生成 `dist/`：生成会重写 `try.html`，不能和读 `try.html` 的测试同时跑。`tools/test-kit.mjs` 要是测试文件的第一个 import，它要在产品代码运行前把时钟调好。看反馈用 `wrangler d1 execute --command`，不用 `--file`。
+
+## 排盘口径
+
+- 年柱、月柱按真实时刻（立春、节气）换，日柱、时柱按真太阳时；23 点以后是夜子时，日柱算第二天（都有测试）。
+- 夏令时只处理中国 1986–1991 年，1940 年代的不处理。均时差用 NOAA 近似式，误差约半分钟。
+- 神煞每种只取一种通行查法：阴干不取羊刃；勾绞取“阳男阴女勾在后三位”；五行正印没做。
+- 格局用子平法。扶抑看两个阈值 55% 和 45%，单一五行超过 60% 不下结论。
+- `cities.js` 经纬度精度 0.1 度。`regions.js` 由 `tools/build-regions.mjs` 生成（数据来自阿里云 DataV），不要手改。
+- `engine/` 里的文件会发到网站上，只放免费内容，付费文字放 `paid/`。
+- 页面和服务器共用 `engine/catalog.js` 和 `chartKeyOf`，价目、开通规则、命盘摘要只在这里改。
+
 ## 写文字和做设计
 
 **动手前先读完**上一级 `README.md` 的“写文字和做设计的规则”整节，包括“补充：写作和设计细则”和“踩过的坑”；写任何文字、改任何页面之前都要读，写完逐条对照。这里是四条要点：
