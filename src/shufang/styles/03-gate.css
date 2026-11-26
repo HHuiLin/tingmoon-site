@@ -16,5 +16,5 @@
   .js .jian.luo { opacity: 1; transform: none; transition: none; }
   .tou .dot { width: 13px; height: 13px; align-self: center; background: var(--shufang);
     -webkit-mask: url("assets/ink-dot.svg") center / contain no-repeat; mask: url("assets/ink-dot.svg") center / contain no-repeat; }
-  .tou h1 { margin: 0; font: 500 38px/1.2 var(--serif); letter-spacing: .2em; view-transition-name: shufang-ming; }
+  .tou h1 { margin: 0; font: 500 38px/1.2 var(--serif); letter-spacing: .2em; }
 
