@@ -21,6 +21,8 @@ Cloudflare Pages：静态试算页 + `functions/` 服务端接口 + D1 数据库
 
 ## 怎么跑、怎么测
 
+每个功能怎么点到、要准备什么状态（有命盘、买过某项、在本机批单），查上一级的 `功能地图.md`。
+
 ```bash
 node tools/dev-server.mjs        # 本机预览，打开 http://localhost:8792/try.html
 node tools/run-tests.mjs         # 全部测试（在 bazi/ 里跑），各文件同时跑，约 15 秒

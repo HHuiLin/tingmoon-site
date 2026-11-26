@@ -5225,9 +5225,8 @@ function PairResult({ me, ta, relation, onLock, feedbackInput, req, keyOf, top, 
 }
 
 function InviteCreate({ data, rep, relation, open }) {
-  const acct = useContext(AcctCtx);
   const [name, setName] = useState(() => { try { return localStorage.getItem("bazi-pair-name") || ""; } catch { return ""; } });
-  const [busy, setBusy] = useState(false), [err, setErr] = useState(null), [made, setMade] = useState(null), [again, setAgain] = useState(false);
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(null), [made, setMade] = useState(null);
   const create = async () => {
     setErr(null);
     setBusy(true);
@@ -5239,7 +5238,6 @@ function InviteCreate({ data, rep, relation, open }) {
     } catch (e) { setErr(e.message); }
     setBusy(false);
   };
-  useWhenTrue(again && acct.user, () => { setAgain(false); create(); });
   const url = made && siteLink("#pair/" + made);
   const text = `${name.trim() || "我"}想和你看看合盘：你填好自己的出生信息，就能直接看到我们俩的合盘。`;
   const [sheet, setSheet] = useState(false);
@@ -5263,10 +5261,9 @@ function InviteCreate({ data, rep, relation, open }) {
 }
 
 function PairInvite({ id, data, rep, open, go }) {
-  const acct = useContext(AcctCtx);
   const [st, setSt] = useState({ phase: "loading" });
   const [name, setName] = useState("");
-  const [busy, setBusy] = useState(false), [err, setErr] = useState(null), [again, setAgain] = useState(false), [sheet, setSheet] = useState(false);
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(null), [sheet, setSheet] = useState(false);
   const load = async () => {
     const rec = pairLoad().find((x) => x.id === id);
     try {
@@ -5294,7 +5291,6 @@ function PairInvite({ id, data, rep, open, go }) {
     } catch (e) { setErr(e.message); if (e.status === 409) load(); }
     setBusy(false);
   };
-  useWhenTrue(again && acct.user, () => { setAgain(false); join(); });
   const remove = async () => {
     if (!confirm("删除这个邀请？对方填的内容也会一起删除，两个人都看不到了。")) return;
     try { await pairApi(`/${id}/delete`, { token: st.rec.token }); pairForget(id); open(null); } catch (e) { setErr(e.message); }

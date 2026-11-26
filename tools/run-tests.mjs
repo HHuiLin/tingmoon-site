@@ -9,6 +9,7 @@ const CHECKS = [
   node("shared", "tools/check-shared.mjs"),
   node("writing", "tools/check-writing.mjs"),
   node("comments", "tools/check-comments.mjs"),
+  node("feature-map", "tools/check-feature-map.mjs"),
   { name: "pages", cmd: process.platform === "win32" ? "python" : "python3", args: ["tools/test-pages.py"], limitSecs: 60 },
   node("slow-font", "tools/test-slow-font.mjs", 60),
 ];
