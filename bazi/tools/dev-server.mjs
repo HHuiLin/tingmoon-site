@@ -20,9 +20,13 @@ const emptyWorkerForLocalD1 = new Miniflare({
   d1Databases: ["DB"], d1Persist: process.env.DEV_DATA || join(root, ".dev-data"),
 });
 const DB = await emptyWorkerForLocalD1.getD1Database("DB");
-for (const stmt of readdirSync(join(root, "migrations")).filter((f) => f.endsWith(".sql")).sort()
-  .flatMap((f) => readFileSync(join(root, "migrations", f), "utf8").replace(/--.*$/gm, "").split(";")).map((s) => s.trim()).filter(Boolean)) {
-  await DB.prepare(stmt).run();
+await DB.prepare("CREATE TABLE IF NOT EXISTS dev_applied_migrations (name TEXT PRIMARY KEY)").run();
+const appliedMigrations = new Set((await DB.prepare("SELECT name FROM dev_applied_migrations").all()).results.map((r) => r.name));
+for (const file of readdirSync(join(root, "migrations")).filter((f) => f.endsWith(".sql")).sort()) {
+  if (appliedMigrations.has(file)) continue;
+  const statements = readFileSync(join(root, "migrations", file), "utf8").replace(/--.*$/gm, "").split(";").map((s) => s.trim()).filter(Boolean);
+  for (const stmt of statements) await DB.prepare(stmt).run();
+  await DB.prepare("INSERT INTO dev_applied_migrations (name) VALUES (?)").bind(file).run();
 }
 
 const ACCOUNT = process.env.ACCOUNT === "1";
