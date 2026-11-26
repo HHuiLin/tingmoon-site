@@ -27,16 +27,16 @@ const POS = { year: "年柱", month: "月柱", day: "日柱", hour: "时柱" };
 const strength = (v) => (v === "极端" ? "极端" : /强/.test(v) ? "强" : "弱");
 const mergeSelf = (f) => (f === "比劫" || f === "印" ? "比劫或印" : f);
 
+const pillarGod = (t) => (t.key === "day" ? t.cangShishen[0] : t.shishen);
 function pickShishen(rep) {
-  const ids = new Set();
-  for (const t of rep.table) {
-    if (!known(t)) continue;
-    if (t.key !== "day") ids.add(`shishen.${POS[t.key]}.${t.shishen}`);
-    ids.add(`shishen.${POS[t.key]}.${t.cangShishen[0]}`);
-  }
-  return { 十神落四柱: [...ids] };
+  return { 十神落四柱: rep.table.filter(known).map((t) => `shishen.${POS[t.key]}.${pillarGod(t)}`) };
 }
 
+const LIFE_IDS = new Set(life.map((e) => e.id));
+const CASE_GODS = { 比劫: ["比肩", "劫财"], 印: ["正印", "偏印"] };
+const caseOf = (baseId, god) => [...LIFE_IDS].find((id) => id.startsWith(baseId + ".") && [id.slice(baseId.length + 1), ...(CASE_GODS[id.slice(baseId.length + 1)] || [])].includes(god));
+const withCase = (baseId, god) => [baseId, ...[caseOf(baseId, god)].filter(Boolean)];
+export const fillCases = (body, caseId, caseBody) => body.replace(/\{分支:([^}]+)\}/g, (_, k) => (caseId?.endsWith("." + k) ? caseBody : ""));
 function pickLife(rep, { age } = {}) {
   const fam = familyStrength(rep);
   const year = cell(rep, "year"), month = cell(rep, "month"), hour = cell(rep, "hour");
@@ -54,7 +54,7 @@ function pickLife(rep, { age } = {}) {
   const wx = [...rep.wuxing].sort((a, b) => b.share - a.share);
   const body = wx[0].element !== "土" ? wx[0].element : ["火", "木"].includes(wx[1].element) ? "土，其次火或木" : "土，其次金或水";
   const out = {
-    童年和家庭: [`life.童年和家庭.${FAMILY_OF[year.shishen]}`],
+    童年和家庭: withCase(`life.童年和家庭.${FAMILY_OF[year.shishen]}`, year.shishen),
     学业: [`life.学业.${study}`],
     父母: [`life.父母.${parents}`],
     朋友: [`life.朋友.${friend}`],
@@ -62,25 +62,27 @@ function pickLife(rep, { age } = {}) {
   };
   if (known(hour)) {
     const g = mergeSelf(FAMILY_OF[hour.shishen]);
-    out.晚年 = [`life.晚年.${g}`];
-    if (age === undefined || age >= 18) out.子女 = [`life.子女.${g}`];
+    out.晚年 = withCase(`life.晚年.${g}`, hour.shishen);
+    if (age === undefined || age >= 18) out.子女 = withCase(`life.子女.${g}`, hour.shishen);
   }
-  const dayFam = FAMILY_OF[cell(rep, "day").cangShishen[0]];
-  if (age === undefined || age >= 18) out.伴侣 = [`life.伴侣.${dayFam}`];
+  const dayGod = cell(rep, "day").cangShishen[0];
+  const dayFam = FAMILY_OF[dayGod];
+  if (age === undefined || age >= 18) out.伴侣 = withCase(`life.伴侣.${dayFam}`, dayGod);
   else {
-    out.学校和老师 = [`life.学校和老师.${FAMILY_OF[month.cangShishen[0]]}`];
-    out.心事 = [`life.心事.${dayFam}`];
+    out.学校和老师 = withCase(`life.学校和老师.${FAMILY_OF[month.cangShishen[0]]}`, month.cangShishen[0]);
+    out.心事 = withCase(`life.心事.${dayFam}`, dayGod);
   }
   return out;
 }
 
+export const ADULT_AGE = 18;
+export const stepBand = (d) => (d.startAge + 5 <= ADULT_AGE ? "少年" : d.startAge + 5 >= 60 ? "长者" : "成年");
+export const halfIsYouth = (d, i) => d.startAge + i * 5 + 2 < ADULT_AGE;
 function pickDayun(rep) {
   const day = cell(rep, "day");
   return { 一生的路: rep.dayun.flatMap((d) => {
     const [g, z] = gzGods(day.gan, d.gz);
-    const mid = d.startAge + 5;
-    const band = mid < 18 ? "少年" : mid >= 60 ? "长者" : "成年";
-    return [`dayun.${g}.${z}`, `dayun.tail.${band}.${z}`];
+    return [`dayun.${g}.${z}`, `dayun.tail.${stepBand(d)}.${z}`];
   }) };
 }
 

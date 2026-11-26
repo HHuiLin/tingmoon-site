@@ -127,10 +127,12 @@ function comfort(rep, s) {
     金: "对自己和别人要求太严、太较真", 水: "一个人想太多、睡太晚",
   };
   const d = rep.nowStep;
+  const next = d && rep.dayun[rep.dayun.indexOf(d) + 1];
+  const STEP_NOW = ["要多花力气的事比前后两步多，手上的事走得慢一些", "顺手的事和停着的事都有，手上几件事走得快慢不一", "顺手的时候多，手上的事接连有了着落"];
+  const STEP_NEXT = ["要多花力气的事多一些", "顺手的和费力的都有", "顺手的事多一些"];
   const letter = [
-    `你的日主是${dayGan}，格局是${s.geju.name}。前面说的那些容易卡住你的地方，不是缺点，只是你太在乎。`,
-    d && fav.length ? `你现在走在 ${d.startAge}–${d.startAge + 9} 岁这段大运里，它是“${["宜蓄力", "宜稳进", "宜进取"][hitsOf(fav, d.gz)]}”的时候。${["做事费力些，是这一段的特点，不是你做得不好。", "有顺有卡，卡住的那一块不代表全部。", "这段大环境帮你，眼下卡住多半是一时的。"][hitsOf(fav, d.gz)]}` : null,
-    `八字把人生按 10 年一段来看，没有哪一段会一直不变。照顾好自己，多做让你缓过来的事，等下一段到来。`,
+    d && fav.length ? `你现在走在 ${d.startAge}–${d.startAge + 9} 岁这一步${d.gz}运里，${STEP_NOW[hitsOf(fav, d.gz)]}。` : null,
+    next && fav.length ? `${next.startAge} 岁起换进${next.gz}运，${STEP_NEXT[hitsOf(fav, next.gz)]}。` : null,
   ].filter(Boolean);
   return {
     stuck: base.stuck, ease: base.ease,
@@ -232,52 +234,41 @@ function months(rep, band = "adult") {
 
 const COMBO_ORDER = ["伤官见官", "官杀混杂", "枭神夺食", "比劫夺财", "财多身弱", "伤官配印", "食神制杀", "杀印相生", "食伤生财", "财官相生"];
 const COMBO_TEXT = {
-  伤官见官: { what: "伤官和正官同时透在天干上：一边是想说就说、想改就改，一边是守规矩、顾体面。", life: "你常在“该不该说”“要不要照规矩来”之间来回，和上级、制度容易有摩擦，也最能看出哪里不合理。", use: "把意见变成方案再提；挑能容得下新想法的地方，你的直言就是优势。" },
-  官杀混杂: { what: "正官和七杀同时透在天干上：规矩和压力从不同方向一起来。", life: "你常同时被几方面要求，容易觉得左右为难、心累。", use: "分清哪件最要紧，先做好一件；次要的要求，可以说“晚一点”。" },
-  枭神夺食: { what: "偏印压着食神：想得多、顾虑多，会压下享受和表达的兴致。", life: "你常在想好之前就先担心，做喜欢的事也容易半途泄气。", use: "先做，再想；给自己留一段只管开心、不问意义的时间。" },
-  比劫夺财: { what: "比劫多，命盘里又有财星：身边同辈多，财富容易被分走。", life: "朋友、合伙、人情往来常让财富流出去，你也不好意思拒绝。", use: "财务的事先说清楚，借钱、合伙定好规矩，交情才长久。" },
-  财多身弱: { what: "财星多，你的日主又偏弱：机会和诱惑多，力气不一定接得住。", life: "你常看到很多机会，什么都想抓，结果累着自己。", use: "量力而行，先把本事练足，或者找可靠的人一起做。" },
-  伤官配印: { what: "伤官有印星托着：聪明锋利，又有学识和分寸垫底。", life: "你说话做事有棱角，但不冒失，常被看作有本事也有分寸的人。", use: "适合靠专业立身，把想法沉淀成作品、文章、方法。" },
-  食神制杀: { what: "食神管住七杀：压力来了，你习惯用手艺和好心态把它化掉。", life: "越是难缠的局面，你越能不慌不忙地找到办法，旁人会觉得你举重若轻。", use: "压力大时别硬碰，回到自己擅长的事上，往往就解开了。" },
-  杀印相生: { what: "七杀有印星化着：压力能变成学识和本事。", life: "你经过的难事，常常变成后来的底气；越难的阶段，学到的越多。", use: "压力大时多学、多请教，把难事当成练本事。" },
-  食伤生财: { what: "食伤连着财星：手艺和点子能直接变成收入。", life: "你做得好的东西，往往有人愿意购买。", use: "把擅长的事做成拿得出手的东西，作品、服务都行。" },
-  财官相生: { what: "财星连着官星：财富和位置能互相带动。", life: "你做出成绩，位置会跟着上去；位置上去，收入也跟着涨。", use: "选和成绩挂钩、上升路径清楚的地方。" },
+  伤官见官: "规矩里不合理的地方，你一眼看得出来，也说得出口。在单位里你提过不少改法，有几条被采纳了，也有几回和上级各说各的。",
+  官杀混杂: "你身上常常同时压着几方面的要求：单位的、家里的、自己定下的。几件事一起来的那些日子，你很少有空下来的时候。",
+  枭神夺食: "一件喜欢的事还没开始，你已经在心里想了好几遍。有几样爱好做到一半放下了，隔几年又捡起来。",
+  比劫夺财: "朋友、合伙、人情往来，让财富一笔笔流出去。朋友开口，你很少说不，借出去的有几笔没有回来。",
+  财多身弱: "机会一直不少，你看到的多，想接的也多。同时接下好几样的那几年，是你最累的几年。",
+  伤官配印: "你说话做事有棱角，也有分寸，身边的人认你的本事，也服你的道理。",
+  食神制杀: "越是难缠的局面，你越沉得住气，手上的本事和平常心，让难事一件件理顺了。",
+  杀印相生: "你经过的难事，常常变成后来的底气；越难的阶段，学到的越多。",
+  食伤生财: "你做得好的东西，有人愿意付费，手艺和点子一直是你收入的一部分。",
+  财官相生: "你做出成绩，位置跟着上去；位置上去，收入也跟着涨。",
 };
-const COMBO_USE_BAND = {
-  kid: "这是性格里的一种倾向，现在还在慢慢长成，家里人多鼓励、少比较就好。",
-  old: "这一点你多半早就体会过，现在可以把经验讲给晚辈听。",
-};
-const STEM_POS = { year: "年干", month: "月干", hour: "时干" };
-const ZHI_POS = { year: "年支", month: "月支", day: "日支", hour: "时支" };
-function combos(rep, s, band) {
+function combos(rep, s) {
   const f = s.fam;
-  const stems = {}, mains = {};
+  const stems = new Set(), mains = new Set();
   for (const t of rep.table) {
     if (t.unknown) continue;
-    if (t.key !== "day") (stems[t.shishen] ||= []).push(`${STEM_POS[t.key]}“${t.gan}”`);
-    (mains[t.cangShishen[0]] ||= []).push(`${ZHI_POS[t.key]}“${t.zhi}”`);
+    if (t.key !== "day") stems.add(t.shishen);
+    mains.add(t.cangShishen[0]);
   }
-  const tou = (g) => !!stems[g];
-  const has = (g) => !!(stems[g] || mains[g]);
-  const at = (g) => [...(stems[g] || []), ...(mains[g] || [])][0];
-  const first = (...gs) => gs.find(has);
-  const where = (...gs) => gs.filter(Boolean).map((g) => `${at(g)}是${g}`).join("，");
+  const tou = (g) => stems.has(g);
+  const has = (g) => stems.has(g) || mains.has(g);
   const weak = ["身弱", "中和偏弱"].includes(rep.xiyong.verdict);
   const found = {
-    伤官见官: tou("伤官") && tou("正官") && where("伤官", "正官"),
-    官杀混杂: tou("正官") && tou("七杀") && where("正官", "七杀"),
-    枭神夺食: has("偏印") && has("食神") && f.印.pian >= f.食伤.zheng && where("偏印", "食神"),
-    比劫夺财: f.比劫.level === "多" && f.财.score > 0 && where(first("劫财", "比肩"), first("偏财", "正财")),
-    财多身弱: f.财.level === "多" && weak && `财星约 ${f.财.score.toFixed(1)} 份，你的日主算${rep.xiyong.verdict}`,
-    伤官配印: has("伤官") && (has("正印") || has("偏印")) && where("伤官", first("正印", "偏印")),
-    食神制杀: has("食神") && has("七杀") && where("食神", "七杀"),
-    杀印相生: has("七杀") && (has("正印") || has("偏印")) && where("七杀", first("正印", "偏印")),
-    食伤生财: f.食伤.score >= 1 && f.财.score >= 1 && (has("食神") || has("伤官")) && (has("正财") || has("偏财")) && where(first("食神", "伤官"), first("正财", "偏财")),
-    财官相生: f.财.score >= 1 && f.官杀.score >= 1 && (has("正财") || has("偏财")) && (has("正官") || has("七杀")) && where(first("正财", "偏财"), first("正官", "七杀")),
+    伤官见官: tou("伤官") && tou("正官"),
+    官杀混杂: tou("正官") && tou("七杀"),
+    枭神夺食: has("偏印") && has("食神") && f.印.pian >= f.食伤.zheng,
+    比劫夺财: f.比劫.level === "多" && f.财.score > 0 && (has("劫财") || has("比肩")) && (has("偏财") || has("正财")),
+    财多身弱: f.财.level === "多" && weak,
+    伤官配印: has("伤官") && (has("正印") || has("偏印")),
+    食神制杀: has("食神") && has("七杀"),
+    杀印相生: has("七杀") && (has("正印") || has("偏印")),
+    食伤生财: f.食伤.score >= 1 && f.财.score >= 1 && (has("食神") || has("伤官")) && (has("正财") || has("偏财")),
+    财官相生: f.财.score >= 1 && f.官杀.score >= 1 && (has("正财") || has("偏财")) && (has("正官") || has("七杀")),
   };
-  return COMBO_ORDER.filter((n) => found[n]).slice(0, 3).map((n) => ({
-    name: n, where: found[n] + "。", ...COMBO_TEXT[n], use: COMBO_USE_BAND[band] || COMBO_TEXT[n].use,
-  }));
+  return COMBO_ORDER.filter((n) => found[n]).slice(0, 3).map((n) => ({ name: n, life: COMBO_TEXT[n] }));
 }
 
 const DAY_DO = {
@@ -321,7 +312,7 @@ export function themesFull(rep, sex, chart, { preview = false } = {}) {
     stages: stages(rep, s),
     comfort: comfort(rep, s),
     today: todayOf(rep, { preview }),
-    combos: combos(rep, s, bandOf(chart)),
+    combos: combos(rep, s),
     months: months(rep, bandOf(chart)),
     hourUnknown: s.hourUnknown,
   };
@@ -355,7 +346,7 @@ export function paidSize(full) {
   const months = (full.months?.list || []).reduce((n, row) => n + hanCount(row.note) + hanCount(row.weather), 0);
   const today = hanCount(full.today?.note);
   const bookBody = stages.reduce((n, s) => n + stageChars(s), 0)
-    + (full.combos || []).reduce((n, c) => n + hanCount(c.what) + hanCount(c.life), 0)
+    + (full.combos || []).reduce((n, c) => n + hanCount(c.life), 0)
     + hanCount(full.comfort?.letter);
   return {
     decade: roundChars(stageChars(now) + themes + months),

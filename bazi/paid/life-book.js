@@ -1,5 +1,5 @@
 import { opensWith } from "../engine/catalog.js";
-import { LAYERS, contentEntry } from "./content/index.js";
+import { LAYERS, contentEntry, stepBand, halfIsYouth, fillCases } from "./content/index.js";
 import { firstSay } from "./peek.js";
 import { themesFull } from "./themes-full.js";
 import { gzGods } from "../engine/themes.js";
@@ -16,7 +16,7 @@ function domainBlocks(t) {
   ];
 }
 
-const youthOrElderStep = (d) => d.startAge + 9 < 18 || d.startAge >= 60;
+const youthOrElderStep = (d) => stepBand(d) === "少年" || d.startAge >= 60;
 const decadeSentences = (lead) => lead.split(/(?<=。)/).filter((s) => s.startsWith("这十年") && !/天干|地支/.test(s)).join("");
 
 function stepBlocks(d, main, tail, nowYear) {
@@ -28,8 +28,8 @@ function stepBlocks(d, main, tail, nowYear) {
     ? { h: `${y0 + i * 5}–${y0 + i * 5 + 5} 年`, now: nowYear >= y0 + i * 5 && nowYear < y0 + i * 5 + 5 }
     : { h: `${d.startAge + i * 5}–${d.startAge + i * 5 + 4} 岁` });
   const which = (p) => (p.startsWith("前几年") ? 0 : p.startsWith("后几年") ? 1 : -1);
-  const whole = rest.filter((p) => which(p) < 0);
-  const halves = rest.filter((p) => which(p) >= 0).map((p) => ({ ...half(which(p)), text: p.replace(/^[前后]几年，?/, "") }));
+  const whole = halfIsYouth(d, 0) ? [] : rest.filter((p) => which(p) < 0);
+  const halves = rest.filter((p) => which(p) >= 0 && !halfIsYouth(d, which(p))).map((p) => ({ ...half(which(p)), text: p.replace(/^[前后]几年，?/, "") }));
   return [...(keep ? [{ text: keep }] : []), ...whole.map((text) => ({ text })), { text: tail }, ...halves];
 }
 
@@ -54,6 +54,7 @@ export function lifeFull(rep, sex, chart, { preview = false } = {}) {
   });
 
   const topics = pick("life");
+  const topicText = (t) => fillCases(text(topics[t][0]), topics[t][1], topics[t][1] && text(topics[t][1]));
   const steps = pick("dayun").一生的路;
 
   const chapters = [
@@ -63,7 +64,7 @@ export function lifeFull(rep, sex, chart, { preview = false } = {}) {
       { id: "you-gods", title: "十神在四柱", blocks: shishen },
     ] },
     { id: "life", title: "你的一生", sections: [
-      ...TOPICS.filter((t) => topics[t]).map((t, i) => ({ id: `life-${i}`, title: t, blocks: [{ text: text(topics[t][0]) }] })),
+      ...TOPICS.filter((t) => topics[t]).map((t, i) => ({ id: `life-${i}`, title: t, blocks: [{ text: topicText(t) }] })),
       ...DOMAINS.filter(([k]) => base[k]).map(([k, title]) => ({ id: `life-${k}`, title, blocks: domainBlocks(base[k]) })),
     ] },
     { id: "road", title: "一生的路", sections: rep.dayun.map((d, i) => ({
@@ -73,14 +74,14 @@ export function lifeFull(rep, sex, chart, { preview = false } = {}) {
     })) },
     { id: "end", title: "总论", sections: [
       { id: "end-one", title: "格局", blocks: [{ text: text(pick("zonglun").一生总论[0]) }] },
-      ...((base.combos || []).length ? [{ id: "end-combos", title: "命盘里的组合", blocks: base.combos.map((c) => ({ h: c.name, text: [c.what, c.life].filter(Boolean).join("\n\n") })) }] : []),
-      ...(base.comfort?.letter ? [{ id: "end-letter", title: "一封信", blocks: base.comfort.letter.map((text) => ({ text })) }] : []),
+      ...((base.combos || []).length ? [{ id: "end-combos", title: "命盘里的组合", blocks: base.combos.map((c) => ({ h: c.name, text: c.life })) }] : []),
+      ...(base.comfort?.letter?.length ? [{ id: "end-letter", title: "一封信", blocks: base.comfort.letter.map((text) => ({ text })) }] : []),
     ] },
   ];
   if (missing) return { ready: false };
-  const topicsOut = TOPICS.filter((t) => topics[t]).map((title) => ({ title, first: text(topics[title][0]).split(/\n\n+/)[0] }));
+  const topicsOut = TOPICS.filter((t) => topics[t]).map((title) => ({ title, first: topicText(title).split(/\n\n+/)[0] }));
 
-  const lines = [pick("rizhu").日柱[0], lingId, topics.童年和家庭[0]].map((id) => firstSay(contentEntry(id, { preview })?.body)).filter(Boolean);
+  const lines = [text(pick("rizhu").日柱[0]), text(lingId), topicText("童年和家庭")].map(firstSay).filter(Boolean);
   const toc = chapters.map((c) => ({ id: c.id, title: c.title, items: c.sections.map((s) => ({ title: s.title, gz: s.gz, now: s.now })) }));
   const elsewhere = (base.plateChars || 0) + (base.months?.list || []).reduce((n, r) => n + han(r.note) + han(r.weather), 0)
     + (base.stages || []).reduce((n, s) => n + han(s.career) + han(s.love) + han(s.mind), 0);

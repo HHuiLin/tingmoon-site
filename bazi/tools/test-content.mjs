@@ -24,6 +24,7 @@ import { voiceProblems, TEACHES_HOW_TO_READ } from "./check-voice.mjs";
 import { wordHits } from "../../tools/writing-rules.mjs";
 import { TERMS } from "../engine/terms.js";
 import { SHENSHA_ALL } from "../engine/shensha.js";
+import { BOOK_CHECKS, lifeBookReport } from "./check-book.mjs";
 
 
 const charts = makeCharts();
@@ -310,6 +311,9 @@ const termBad = Object.entries(TERMS).filter(([, v]) => v.split(/(?<=[。！？]
 ok("词典不教人怎么看盘、不用对立说法和身体感动词", termBad.length === 0, termBad.join("、"));
 const shaNoTerm = SHENSHA_ALL.filter((n) => !TERMS[n]);
 ok("神煞每一种都有解释", shaNoTerm.length === 0, shaNoTerm.join("、"));
+const LIFE_BOOK_LEFT = { voice: 0, branch: 0, repeat: 239, youth: 0 };
+const lifeBooks = lifeBookReport();
+for (const [k, name] of Object.entries(BOOK_CHECKS)) ok(`500 本一生命书里“${name}”的只减不增（node tools/check-book.mjs 看是哪几句）`, lifeBooks.books[k] <= LIFE_BOOK_LEFT[k], `现在 ${lifeBooks.books[k]} 本，上限 ${LIFE_BOOK_LEFT[k]}`);
 const VOICE_LEFT = 39;
 const voiceLeft = Object.values(LAYERS).flatMap((l) => l.entries).filter((e) => voiceProblems(e.body, e.id).length).length;
 ok("不过正文验收的素材只减不增（只剩“今天”的干神配支神）", voiceLeft <= VOICE_LEFT, `现在 ${voiceLeft} 条，上限 ${VOICE_LEFT}`);
@@ -317,7 +321,7 @@ const leftover = [...LAYERS.month.entries, ...LAYERS.elderMonth.entries, ...LAYE
 ok("年书素材里没有不显示的条目和字段（可以做、先别做、年初年中年底、年底一问、整步大运）", leftover.length === 0, leftover.slice(0, 5).join(" "));
 const thisMonthHeads = [...LAYERS.month.entries, ...LAYERS.elderMonth.entries].filter((e) => /^(你?这个月|你?本月)/.test(e.body)).map((e) => e.id);
 ok("每月内容不用“这个月”开头", thisMonthHeads.length === 0, thisMonthHeads.slice(0, 5).join(" "));
-ok("500 张知道时辰的盘每本约 9000 字", Math.min(...lifeSizes) >= minForAbout(9000), String(Math.min(...lifeSizes)));
+ok("500 张知道时辰的盘每本约 8800 字", Math.min(...lifeSizes) >= minForAbout(8800), String(Math.min(...lifeSizes)));
 ok("一生命书能打开低档内容", ["plate", "year", "themes", "decade", "book"].every((id) => opensWith(new Set(["life"]), id)) && !opensWith(new Set(["book"]), "life"));
 const member = await bookOrder(B3, "yearMember"); await grantSkuOrder(env, member.order.id);
 ok("年会员可以领一本", (await skuMine(env, { holder: B3 })).mine.bookGift === true);
