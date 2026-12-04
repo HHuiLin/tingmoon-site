@@ -71,12 +71,14 @@
   });
 
   const bei = new Set();
+  const OUR_SITES = /(^|\.)linyii\.xin$/;
   const prefetchOnHover = ev => {
     const a = ev.target.closest && ev.target.closest("a[href]");
     if (!a) return;
     const url = new URL(a.href, location.href);
     if (/^https?:$/.test(url.protocol) && url.origin !== location.origin) {
       if (!bei.has(url.origin)) { bei.add(url.origin); document.head.append(Object.assign(document.createElement("link"), { rel: "preconnect", href: url.origin })); }
+      if (OUR_SITES.test(url.hostname) && !bei.has(url.href)) { bei.add(url.href); document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href: url.href })); }
       return;
     }
     if (url.pathname === location.pathname || bei.has(url.pathname)) return;

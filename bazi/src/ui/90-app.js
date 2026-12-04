@@ -4,6 +4,7 @@ function Report({ data, page, go }) {
   if (!builtPages.has(page)) setBuiltPages(new Set(builtPages).add(page));
   useRevealOnChange(data);
   const paid = usePaid(data, rep);
+  useOwnedReadsAhead(data, rep);
   const [share, setShare] = useState(null);
   const onShare = data.sample ? null : (start) => setShare({ start });
   return html`<div className="report">

@@ -49,8 +49,7 @@ indexHtml = (indexHtml.slice(0, eStart) + indexHtml.slice(eEnd + ENG_END.length)
   );
 
 if (esbuild) {
-  const styleMatch = indexHtml.match(/<style>([\s\S]*?)<\/style>/);
-  if (styleMatch) {
+  for (const styleMatch of [...indexHtml.matchAll(/<style>([\s\S]*?)<\/style>/g)]) {
     const css = await minify(styleMatch[1], "css");
     indexHtml = indexHtml.replace(styleMatch[0], () => `<style>${css}</style>`);
   }
