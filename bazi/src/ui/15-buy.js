@@ -740,7 +740,7 @@ function BuyDialog() {
         </div>`}
         ${done && slip && html`<p className="cap">换设备时，用订单号找回。同时最多 ${DEVICES} 台设备能看。</p>`}
         ${!done && !slip && html`<p className="cap">${err ? "订单号没出来" : "正在生成订单号"}</p>`}
-        ${tip && html`<p className="cap" role="status">${tip}</p>`}
+        ${tip && html`<p className="cap" role="status"><span key=${tip} className="rc-label">${tip}</span></p>`}
         ${waiting && html`<p className="cap" role="status">每天 8:00–22:00 核对，到账后这里会自动开通。</p>`}
         ${waiting && (acct.supportWechat || slip?.ask) && html`<p className="cap acct-contact">等太久，带上订单号问我：
           ${acct.supportWechat && html`<${Bu} variant="ghost" size="xs" onClick=${copyWechat}>复制微信号<//>`}

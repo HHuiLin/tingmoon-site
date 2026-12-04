@@ -2,7 +2,7 @@
 .back-link:hover { opacity: .8; }
 .pm-head { position: relative; }
 .pm-modes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-12); margin: var(--sp-20) 0 var(--sp-8); }
-.pm-mode { font: inherit; text-align: left; padding: var(--sp-16) var(--sp-16) var(--sp-12); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; display: flex; flex-direction: column; gap: var(--sp-2); transition: border-color var(--dur-fast) var(--ease-move), background-color var(--dur-fast) var(--ease-move); }
+.pm-mode { font: inherit; text-align: left; padding: var(--sp-16) var(--sp-16) var(--sp-12); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; display: flex; flex-direction: column; gap: var(--sp-2); transition: border-color var(--dur-fast) var(--ease-move), background-color var(--dur-fast) var(--ease-move), scale var(--spring-press-dur, var(--dur-base)) var(--spring-press, var(--ease-out)); }
 .pm-mode:hover { border-color: color-mix(in srgb, var(--copper) 50%, var(--line)); }
 .pm-mode[aria-pressed="true"] { border-color: var(--copper); background: var(--copper-soft); }
 .pm-mode:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
@@ -57,7 +57,7 @@
 .pm-v { font-family: var(--serif); font-weight: 500; }
 .pm-tr > .pm-rel { display: flex; justify-content: center; }
 .pm-pair { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-4); font-family: var(--serif); font-weight: 500; font-size: var(--fs-lg); }
-.rel { font: inherit; font-size: var(--fs-xs); line-height: 1; padding: var(--sp-4) var(--sp-8); border-radius: var(--r-full); border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); cursor: pointer; white-space: nowrap; font-family: var(--sans); font-weight: 500; }
+.rel { font: inherit; font-size: var(--fs-xs); line-height: 1; padding: var(--sp-4) var(--sp-8); border-radius: var(--r-full); border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); cursor: pointer; white-space: nowrap; font-family: var(--sans); font-weight: 500; transition: scale var(--spring-press-dur, var(--dur-base)) var(--spring-press, var(--ease-out)); }
 .rel:hover, .rel:focus-visible, .rel.is-open { border-color: var(--copper); color: var(--copper); outline: none; }
 .rel-he { background: var(--copper-soft); color: var(--copper); border-color: color-mix(in srgb, var(--copper) 40%, var(--line)); }
 .rel-chong { color: var(--fire); border-color: color-mix(in srgb, var(--fire) 40%, var(--line)); }

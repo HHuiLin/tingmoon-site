@@ -107,6 +107,16 @@ for (const m of stylesExceptBaseReset.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(
 }
 if (looseMotion.length) console.log("  写死的时长或曲线：\n  " + looseMotion.join("\n  "));
 ok("动效的时长和曲线只用 sheji.css 和弹簧变量", looseMotion.length === 0);
+const pressOutside = [];
+for (const f of readdirSync(join(root, "src/styles")).filter((x) => x.endsWith(".css") && x !== "00-motion.css")) {
+  for (const m of readFileSync(join(root, "src/styles", f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+    const sel = m[1].trim().split("\n").pop();
+    const grows = /(?<![-\w])scale:(?!\s*none)|transform:[^;]*(scale\(|translateY\(-)/.test(m[2]);
+    if (grows && /:(active|hover)\b/.test(sel)) pressOutside.push(`${f}: ${sel}`);
+  }
+}
+if (pressOutside.length) console.log("  按压和悬停写在了别处：\n  " + pressOutside.join("\n  "));
+ok("按下缩放只写在 00-motion.css，悬停不放大、不上浮", pressOutside.length === 0);
 const uiExceptSpringParams = readdirSync(join(root, "src/ui")).filter((f) => f.endsWith(".js") && f !== "35-motion.js").map((f) => readFileSync(join(root, "src/ui", f), "utf8")).join("\n");
 const animateCalls = uiExceptSpringParams.replace(/\/\/[^\n]*/g, "").match(/\{ duration: \d+|easing: "(?!linear)[^"]*"/g) || [];
 ok("脚本里的 animate() 也读 sheji.css 的时长和曲线", animateCalls.length === 0);

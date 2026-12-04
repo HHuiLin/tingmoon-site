@@ -16,6 +16,7 @@ Cloudflare Pages：静态试算页 + `functions/` 服务端接口 + D1 数据库
 - 付费内容能不能看只在 `paid/entitlement.js` 判断，只认这台设备买过的项目（旧的次数、积分、会员积分、邀请换次数 2026-11-24 已删）。
 - 页面调接口只用 `src/ui/10-account.js` 的 `api()`；命盘摘要只用 `engine/bazi-core.js` 的 `chartKeyOf`（页面和服务器同一个）。
 - `src/ui/02-hooks.js`：`useEffect` 只写在这里、`03-controls.js` 和 `35-motion.js`。业务代码按用途用这里的函数（取数据 `useAsync`、订阅事件 `useListen`、参数变了清状态 `useResetWhen` 等），都不合适就在这里加一个名字说清用途的新函数。`tools/test-ui-build.mjs` 会查。
+- `src/ui/35-motion.js`：弹簧、虚化阶梯、错峰封顶、拖动的起手阈值和松手速度；`src/styles/00-motion.css`：换内容的进场配方和全站的按下缩放。新界面的动效从这两处取，写法见上一级 README“界面”一节。
 - `src/ui/03-controls.js`：全站的按钮、输入框、选择器、标签、弹窗、滚轮选择器（`Wheel`）、底部面板（`Sheet`）、折叠（`Fold`）、提示条、卡片、表单（样式 `src/styles/00-controls.css`）。不用组件库，新界面先用这里的。
 - `migrations/`：数据库迁移。
 

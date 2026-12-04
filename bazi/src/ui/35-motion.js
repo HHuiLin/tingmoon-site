@@ -7,9 +7,14 @@ const SPRING = {
   popOpen: { duration: 0.3, bounce: 0.15 },
   popClose: { duration: 0.21, bounce: 0.15 },
   text: { stiffness: 140, damping: 26, mass: 1.2 },
+  swap: { stiffness: 460, damping: 30, mass: 0.55 },
+  settle: { stiffness: 560, damping: 48, mass: 0.82 },
   open: { duration: 0.58, bounce: 0.08 },
-  close: { duration: 0.46, bounce: 0 },
+  close: { duration: 0.36, bounce: 0 },
 };
+const BLUR = { word: 2, roll: 3, label: 4, panel: 6, leave: 5 };
+const LETTER_STEP_MS = 25, LETTER_CAP_MS = 600;
+const staggerMs = (i, n) => (n <= 1 || i <= 0 ? 0 : Math.min(i, n - 1) * Math.min(LETTER_STEP_MS, LETTER_CAP_MS / (n - 1)));
 const springMemo = new Map();
 function spring(cfg) {
   if (springMemo.has(cfg)) return springMemo.get(cfg);
@@ -36,11 +41,32 @@ function spring(cfg) {
   return out;
 }
 
-for (const k of ["press", "tabs", "layout", "panel"]) {
+for (const k of ["press", "tabs", "layout", "panel", "swap", "settle"]) {
   const cfg = SPRING[k];
   const s = spring(cfg);
   document.documentElement.style.setProperty(`--spring-${k}`, s.easing);
   document.documentElement.style.setProperty(`--spring-${k}-dur`, s.duration + "ms");
+}
+for (const [k, px] of Object.entries(BLUR)) document.documentElement.style.setProperty(`--blur-${k}`, px + "px");
+
+const DRAG_SLOP = 5, MAX_RELEASE_V = 1500, FLICK_V = 720, FLICK_MIN = 14, RUBBER = 0.04;
+function velocityTracker(size = 5) {
+  let s = [];
+  return {
+    reset(t, v) { s = [{ t, v }]; },
+    push(t, v) { s.push({ t, v }); if (s.length > size) s.shift(); },
+    perSec() {
+      const a = s[0], b = s.at(-1);
+      if (!a || a === b) return 0;
+      return Math.max(-MAX_RELEASE_V, Math.min(MAX_RELEASE_V, ((b.v - a.v) / Math.max(1, b.t - a.t)) * 1000));
+    },
+  };
+}
+
+function useChangeCount(value) {
+  const [seen, setSeen] = useState({ value, n: 0 });
+  if (!Object.is(seen.value, value)) setSeen({ value, n: seen.n + 1 });
+  return seen.n;
 }
 
 function TextReveal({ as = "span", text, className, inView = false }) {
@@ -50,9 +76,10 @@ function TextReveal({ as = "span", text, className, inView = false }) {
     if (!el || reduced()) return;
     const play = () => {
       el.classList.remove("rise-wait");
-      el.querySelectorAll("i").forEach((c, n) => c.animate(
-        [{ opacity: 0, transform: "translateY(40%)", filter: "blur(4px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }],
-        { ...spring(SPRING.text), delay: n * 60, fill: "backwards" },
+      const letters = el.querySelectorAll("i");
+      letters.forEach((c, n) => c.animate(
+        [{ opacity: 0, transform: "translateY(40%)", filter: `blur(${BLUR.roll}px)` }, { opacity: 1, transform: "none", filter: "blur(0)" }],
+        { ...spring(SPRING.text), delay: staggerMs(n, letters.length), fill: "backwards" },
       ));
     };
     if (!inView) { play(); return; }
@@ -97,11 +124,12 @@ function SpringTabs({ items, value, onPick, label }) {
 }
 
 const DRAWER = () => ({ duration: cssMs("--dur-drawer"), easing: cssEase("--ease-drawer") });
+const DRAWER_LEAVE = () => ({ duration: cssMs("--dur-base"), easing: cssEase("--ease-out") });
 const sheetOff = () => (matchMedia(MQ.wide).matches ? "translateX(100%)" : "translateY(100%)");
 function SpringSheet({ open, onClose, onGone, label, children }) {
   const ref = useRef(null);
   const drag = useRef(null);
-  const closeDragPx = 120, closeFlickPxPerMs = 0.6;
+  const closeDragPx = 120;
   React.useLayoutEffect(() => {
     const d = ref.current;
     if (open && !d.open) {
@@ -113,19 +141,33 @@ function SpringSheet({ open, onClose, onGone, label, children }) {
       const end = () => { d.style.transform = ""; d.close(); onGone?.(); };
       if (reduced()) { end(); return; }
       const from = getComputedStyle(d).transform;
-      d.animate([{ transform: from === "none" ? "none" : from }, { transform: sheetOff() }], { ...DRAWER(), fill: "forwards" }).finished.then((a) => { end(); a.cancel(); });
+      d.animate([{ transform: from === "none" ? "none" : from }, { transform: sheetOff() }], { ...DRAWER_LEAVE(), fill: "forwards" }).finished.then((a) => { end(); a.cancel(); });
     }
   }, [open]);
-  const down = (e) => { drag.current = { y: e.clientY, t: e.timeStamp }; e.currentTarget.setPointerCapture(e.pointerId); };
-  const move = (e) => { if (drag.current) ref.current.style.transform = `translateY(${Math.max(0, e.clientY - drag.current.y)}px)`; };
+  const down = (e) => {
+    const speed = velocityTracker();
+    speed.reset(e.timeStamp, e.clientY);
+    drag.current = { y: e.clientY, live: false, speed };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const move = (e) => {
+    const d = drag.current;
+    if (!d) return;
+    const dy = e.clientY - d.y;
+    d.speed.push(e.timeStamp, e.clientY);
+    if (!d.live && Math.abs(dy) < DRAG_SLOP) return;
+    d.live = true;
+    ref.current.style.transform = `translateY(${dy < 0 ? dy * RUBBER : dy}px)`;
+  };
   const up = (e) => {
-    if (!drag.current) return;
-    const dy = e.clientY - drag.current.y, v = dy / Math.max(1, e.timeStamp - drag.current.t);
+    const d = drag.current;
+    if (!d) return;
     drag.current = null;
-    if (dy > closeDragPx || v > closeFlickPxPerMs) { onClose(); return; }
+    const dy = e.clientY - d.y, v = d.speed.perSec();
+    if (e.type === "pointerup" && d.live && (dy > closeDragPx || (v > FLICK_V && dy > FLICK_MIN))) { onClose(); return; }
     const from = ref.current.style.transform;
     ref.current.style.transform = "";
-    if (from && !reduced()) ref.current.animate([{ transform: from }, { transform: "none" }], DRAWER());
+    if (from && !reduced()) ref.current.animate([{ transform: from }, { transform: "none" }], spring(SPRING.settle));
   };
   return html`<dialog className="sh no-print" ref=${ref} aria-label=${label}
     onCancel=${(e) => { e.preventDefault(); onClose(); }} onClick=${(e) => { if (e.target === ref.current) onClose(); }}>
@@ -149,9 +191,10 @@ function useRevealOnChange(value) {
   React.useEffect(() => {
     if (!revealedOnce.current) { revealedOnce.current = true; return; }
     if (reduced()) return;
-    document.querySelectorAll("main .page:not([hidden]) > section").forEach((s) => s.animate(
-      [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
-      { duration: cssMs("--dur-reveal"), easing: cssEase("--ease-out") },
+    const sections = document.querySelectorAll("main .page:not([hidden]) > section");
+    sections.forEach((s, i) => s.animate(
+      [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }],
+      { ...spring(SPRING.swap), delay: staggerMs(i, sections.length), fill: "backwards" },
     ));
   }, [value]);
 }
