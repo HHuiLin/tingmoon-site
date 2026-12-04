@@ -1275,7 +1275,8 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 .boot-col i.card { height: 200px; border-radius: var(--r-md); margin-bottom: var(--sp-12); }
 .boot-side { display: none; }
 @keyframes boot-shine { from { background-position: 100% 50%; } to { background-position: 0 50%; } }
-.wait { width: 61%; margin: var(--sp-12) 0; }
+.wait { width: 61%; margin: var(--sp-12) 0; animation: wait-in var(--dur-fast) var(--ease-out) var(--dur-base) backwards, boot-shine 1.4s ease infinite; }
+@keyframes wait-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .boot-col i, .wait { animation: none; } }
 .loading { margin-top: var(--sp-6); font-size: var(--fs-sm); color: var(--ink-3); }
 .loading a { color: var(--copper); }
@@ -2420,16 +2421,21 @@ function useAccountState() {
 const yuan = (fen) => "¥" + (fen / 100).toFixed(fen % 100 ? (fen % 10 ? 2 : 1) : 0);
 const HOME = "https://linyii.xin/";
 addEventListener("pageshow", (ev) => { if (ev.persisted) document.documentElement.classList.remove("lz-likai"); });
+let homeFetched = false;
+const fetchHomeAhead = () => {
+  if (homeFetched) return;
+  homeFetched = true;
+  document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href: HOME }));
+};
 function BackHome() {
   const opensElsewhere = (e) => e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
   const leave = (e) => {
     if (opensElsewhere(e) || reduced()) return;
     e.preventDefault();
-    const href = e.currentTarget.href;
     document.documentElement.classList.add("lz-likai");
-    setTimeout(() => { location.href = href; }, 280);
+    location.href = e.currentTarget.href;
   };
-  return html`<a className="bar-back" href=${HOME} onClick=${leave} aria-label="返回临听月主页">
+  return html`<a className="bar-back" href=${HOME} onClick=${leave} onPointerEnter=${fetchHomeAhead} onTouchStart=${fetchHomeAhead} onFocus=${fetchHomeAhead} aria-label="返回临听月主页">
     <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4l-6 6 6 6" /></svg>
     <span>临听月</span>
   </a>`;
@@ -4738,7 +4744,33 @@ function PaidBook({ data, paid }) {
   <//>`;
 }
 
-const fetchContent = (module, body, what) => api("content/" + module, body, { what }).then((j) => j.content);
+const CONTENT_REUSE_MS = 120000;
+const contentAsked = new Map();
+function fetchContent(module, body, what) {
+  const ask = `${ownStamp} ${module} ${JSON.stringify(body)}`;
+  const held = contentAsked.get(ask);
+  if (held) return held;
+  const req = api("content/" + module, body, { what }).then((j) => j.content);
+  contentAsked.set(ask, req);
+  const forget = () => { if (contentAsked.get(ask) === req) contentAsked.delete(ask); };
+  req.then(() => setTimeout(forget, CONTENT_REUSE_MS), forget);
+  return req;
+}
+
+const OWNED_READS = [{ id: "life", what: "一生命书", on: () => lifeOnSale() }, { id: "yearBook", what: "年书", on: () => true }, { id: "plate", what: "完整版", on: () => true }];
+const whenIdle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 3000 }) : setTimeout(r, 1500)));
+function useOwnedReadsAhead(data, rep) {
+  const tick = useOwnTick();
+  const key = useChartKey(data.sample ? null : chartOf(data, rep), [rep]);
+  useAsync(async (alive) => {
+    if (!key) return;
+    const wanted = OWNED_READS.filter((r) => r.on() && covers(ownRead(), key, r.id));
+    if (!wanted.length) return;
+    await whenIdle();
+    if (!alive()) return;
+    wanted.forEach((r) => fetchContent(r.id, { ...chartOf(data, rep), holder: payHolder() }, r.what).catch(() => {}));
+  }, [key, rep, tick]);
+}
 
 function usePaid(data, rep) {
   const [full, setFull] = useState(null);
@@ -5918,6 +5950,7 @@ function Report({ data, page, go }) {
   if (!builtPages.has(page)) setBuiltPages(new Set(builtPages).add(page));
   useRevealOnChange(data);
   const paid = usePaid(data, rep);
+  useOwnedReadsAhead(data, rep);
   const [share, setShare] = useState(null);
   const onShare = data.sample ? null : (start) => setShare({ start });
   return html`<div className="report">

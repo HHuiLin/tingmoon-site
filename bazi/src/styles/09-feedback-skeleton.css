@@ -21,7 +21,8 @@
 .boot-col i.card { height: 200px; border-radius: var(--r-md); margin-bottom: var(--sp-12); }
 .boot-side { display: none; }
 @keyframes boot-shine { from { background-position: 100% 50%; } to { background-position: 0 50%; } }
-.wait { width: 61%; margin: var(--sp-12) 0; }
+.wait { width: 61%; margin: var(--sp-12) 0; animation: wait-in var(--dur-fast) var(--ease-out) var(--dur-base) backwards, boot-shine 1.4s ease infinite; }
+@keyframes wait-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .boot-col i, .wait { animation: none; } }
 .loading { margin-top: var(--sp-6); font-size: var(--fs-sm); color: var(--ink-3); }
 .loading a { color: var(--copper); }

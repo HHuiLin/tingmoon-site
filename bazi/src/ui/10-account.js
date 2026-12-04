@@ -75,16 +75,21 @@ function useAccountState() {
 const yuan = (fen) => "¥" + (fen / 100).toFixed(fen % 100 ? (fen % 10 ? 2 : 1) : 0);
 const HOME = "https://linyii.xin/";
 addEventListener("pageshow", (ev) => { if (ev.persisted) document.documentElement.classList.remove("lz-likai"); });
+let homeFetched = false;
+const fetchHomeAhead = () => {
+  if (homeFetched) return;
+  homeFetched = true;
+  document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href: HOME }));
+};
 function BackHome() {
   const opensElsewhere = (e) => e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
   const leave = (e) => {
     if (opensElsewhere(e) || reduced()) return;
     e.preventDefault();
-    const href = e.currentTarget.href;
     document.documentElement.classList.add("lz-likai");
-    setTimeout(() => { location.href = href; }, 280);
+    location.href = e.currentTarget.href;
   };
-  return html`<a className="bar-back" href=${HOME} onClick=${leave} aria-label="返回临听月主页">
+  return html`<a className="bar-back" href=${HOME} onClick=${leave} onPointerEnter=${fetchHomeAhead} onTouchStart=${fetchHomeAhead} onFocus=${fetchHomeAhead} aria-label="返回临听月主页">
     <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4l-6 6 6 6" /></svg>
     <span>临听月</span>
   </a>`;

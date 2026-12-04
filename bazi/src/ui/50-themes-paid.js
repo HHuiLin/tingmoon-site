@@ -85,7 +85,33 @@ function PaidBook({ data, paid }) {
   <//>`;
 }
 
-const fetchContent = (module, body, what) => api("content/" + module, body, { what }).then((j) => j.content);
+const CONTENT_REUSE_MS = 120000;
+const contentAsked = new Map();
+function fetchContent(module, body, what) {
+  const ask = `${ownStamp} ${module} ${JSON.stringify(body)}`;
+  const held = contentAsked.get(ask);
+  if (held) return held;
+  const req = api("content/" + module, body, { what }).then((j) => j.content);
+  contentAsked.set(ask, req);
+  const forget = () => { if (contentAsked.get(ask) === req) contentAsked.delete(ask); };
+  req.then(() => setTimeout(forget, CONTENT_REUSE_MS), forget);
+  return req;
+}
+
+const OWNED_READS = [{ id: "life", what: "一生命书", on: () => lifeOnSale() }, { id: "yearBook", what: "年书", on: () => true }, { id: "plate", what: "完整版", on: () => true }];
+const whenIdle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 3000 }) : setTimeout(r, 1500)));
+function useOwnedReadsAhead(data, rep) {
+  const tick = useOwnTick();
+  const key = useChartKey(data.sample ? null : chartOf(data, rep), [rep]);
+  useAsync(async (alive) => {
+    if (!key) return;
+    const wanted = OWNED_READS.filter((r) => r.on() && covers(ownRead(), key, r.id));
+    if (!wanted.length) return;
+    await whenIdle();
+    if (!alive()) return;
+    wanted.forEach((r) => fetchContent(r.id, { ...chartOf(data, rep), holder: payHolder() }, r.what).catch(() => {}));
+  }, [key, rep, tick]);
+}
 
 function usePaid(data, rep) {
   const [full, setFull] = useState(null);
