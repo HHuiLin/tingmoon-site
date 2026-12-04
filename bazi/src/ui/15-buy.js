@@ -266,36 +266,6 @@ setInterval(() => { if (!document.hidden) settleWait(); }, 4000);
 syncOwn();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { syncOwn(); settleWait(true); } });
 
-const WALLS = [
-  { id: "gate", name: "上清楚" },
-  { id: "band", name: "越往下越糊" },
-  { id: "fog", name: "化进纸色" },
-];
-const WALL_KEY = "bazi-wall-preview";
-const wallHost = () => ON_LOCALHOST;
-const wallBus = new Set();
-const wallRead = () => {
-  try { const v = sessionStorage.getItem(WALL_KEY); if (WALLS.some((w) => w.id === v)) return v; } catch {}
-  return "gate";
-};
-const wallWrite = (id) => { try { sessionStorage.setItem(WALL_KEY, id); } catch {} wallBus.forEach((fn) => fn()); };
-function useWall() {
-  useBus(wallBus);
-  return wallRead();
-}
-function wallMask(stops) {
-  return stops.length === 4
-    ? `linear-gradient(to bottom, transparent ${stops[0]}%, #000 ${stops[1]}%, #000 ${stops[2]}%, transparent ${stops[3]}%)`
-    : `linear-gradient(to bottom, transparent ${stops[0]}%, #000 ${stops[1]}%)`;
-}
-function PayBands({ layers }) {
-  return html`<span className="pay-bands">${layers.map((layer, i) => html`<i key=${i} style=${{
-    backdropFilter: `blur(${layer.blur}px)`,
-    WebkitBackdropFilter: `blur(${layer.blur}px)`,
-    maskImage: wallMask(layer.stops),
-    WebkitMaskImage: wallMask(layer.stops),
-  }}></i>`)}</span>`;
-}
 function Wait() { return html`<p className="wait" role="status" aria-label="正在加载"></p>`; }
 const peekBus = new Set();
 const peekNow = { chart: null, pair: null, month: null, plate: null, yearBook: null, life: null };
@@ -439,9 +409,6 @@ function gateBlocks(id, full) {
   }
   return null;
 }
-function PayInk({ n, from = 0, cut = false }) {
-  return html`<span className=${cut ? "pay-ink-cut" : "pay-ink"}>${[0, 1, 2, 3, 4].slice(from, n).map((k) => html`<i key=${k}></i>`)}</span>`;
-}
 function GateFace({ block }) {
   const head = splitLead(block.lead);
   const more = [head.more, ...(block.rest || [])].filter(Boolean);
@@ -449,25 +416,6 @@ function GateFace({ block }) {
     ${head.lead && html`<p className="pay-lead">${head.lead}</p>`}
     <div className="pay-rest">${more.map((t, i) => html`<p key=${i}>${t}</p>`)}${[...Array(block.fill || 0).keys()].map((i) => html`<p key=${"f" + i} className="pay-fill"></p>`)}</div>
   </div>`;
-}
-function PayFace({ n, wall }) {
-  const lines = html`<${PayInk} n=${n} />`;
-  if (wall === "gate") return lines;
-  if (wall === "band") return html`<${React.Fragment}>${lines}<${PayBands} layers=${[
-    { blur: 0.5, stops: [0, 12, 25, 37] },
-    { blur: 1, stops: [12, 25, 37, 50] },
-    { blur: 2, stops: [25, 37, 50, 62] },
-    { blur: 4, stops: [37, 50, 62, 75] },
-    { blur: 8, stops: [50, 62, 75, 87] },
-    { blur: 16, stops: [75, 100] },
-  ]} /><//>`;
-  if (wall === "fog") return html`<${React.Fragment}>${lines}<${PayBands} layers=${[
-    { blur: 0.4, stops: [0, 22, 40, 52] },
-    { blur: 1, stops: [28, 46, 62, 74] },
-    { blur: 3, stops: [48, 66, 80, 90] },
-    { blur: 10, stops: [68, 100] },
-  ]} /><span className="pay-wash"></span><//>`;
-  return html`<${React.Fragment}>${lines}<span className="pay-glass"></span><//>`;
 }
 function PairToc({ titles, lead }) {
   return html`<div className="pay-ghost"><div className="pay-block pay-toc">
@@ -482,37 +430,21 @@ function tocTrial(id, peek) {
   const fresh = (peek.lines || []).filter((s) => !String(s).split(/(?<=[。；，])/).some((c) => c.trim() && similarToFree(c.trim(), said)));
   return (id === "yearBook" ? fresh.slice(0, 1) : fresh).join("");
 }
-function PayGhost({ id, wall, peek }) {
-  if ((id === "pair" || id === "yearBook") && wall === "gate" && peek?.titles?.length) return html`<${PairToc} titles=${peek.titles} lead=${tocTrial(id, peek)} />`;
-  const blocks = wall === "gate" ? gateBlocks(id, peek) : null;
-  if (blocks) {
-    if (blocks.length > 1) return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-cards">${blocks.map((block, n) => html`<b key=${n}><${GateFace} block=${block} /></b>`)}</div></div>`;
-    return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-block"><${GateFace} block=${blocks[0]} /></div></div>`;
-  }
-  if (wall === "gate") return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-block"></div></div>`;
-  const face = (n) => html`<${PayFace} n=${n} wall=${wall} />`;
-  if (id === "themes") return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-cards">${[0, 1, 2, 3].map((n) => html`<b key=${n}>${face(4)}</b>`)}</div></div>`;
-  if (id === "year" || id === "book") return html`<div className="pay-ghost pay-rows" aria-hidden="true">${[0, 1, 2, 3].map((n) => html`<span key=${n}>${face(2)}</span>`)}</div>`;
-  return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-block">${face(5)}</div><div className="pay-cards"><b>${face(3)}</b><b>${face(3)}</b></div></div>`;
-}
-function WallPick() {
-  const wall = useWall();
-  if (!wallHost()) return null;
-  return ReactDOM.createPortal(html`<div className="wall-pick" role="radiogroup" aria-label="遮挡样子">
-    ${WALLS.map((w) => html`<button type="button" role="radio" aria-checked=${wall === w.id} key=${w.id} onClick=${() => wallWrite(w.id)}>${w.name}</button>`)}
-  </div>`, document.body);
+function PayGhost({ id, peek }) {
+  if ((id === "pair" || id === "yearBook") && peek?.titles?.length) return html`<${PairToc} titles=${peek.titles} lead=${tocTrial(id, peek)} />`;
+  const blocks = gateBlocks(id, peek);
+  if (blocks?.length > 1) return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-cards">${blocks.map((block, n) => html`<b key=${n}><${GateFace} block=${block} /></b>`)}</div></div>`;
+  return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-block">${blocks && html`<${GateFace} block=${blocks[0]} />`}</div></div>`;
 }
 
 function BuyRow({ id, owned, extra, row }) {
   const acct = useContext(AcctCtx);
-  const picked = useWall();
   useOwnTick();
   const [busy, setBusy] = useState(false);
   const peek = usePeek(["pair", "month", "plate", "yearBook", "life"].includes(id) ? id : "chart");
   if (owned) return null;
   const skuId = id === "today" ? "month" : id;
   const sku = SKUS[skuId];
-  const wall = wallHost() ? picked : "gate";
   const left = id === "book" ? ownRead().slotsLeft || 0 : 0;
   const price = sku.days === 30 ? yuan(sku.fen) : priceLabel(skuId);
   const raw = Number(peek?.size?.[id === "today" || id === "month" ? "month" : id]);
@@ -539,8 +471,8 @@ function BuyRow({ id, owned, extra, row }) {
       <b className="sku-price">${price}</b>
     </button>`;
   }
-  return html`<div className="pay-cover" data-wall=${wall}>
-    <${PayGhost} id=${id} wall=${wall} peek=${peek} />
+  return html`<div className="pay-cover">
+    <${PayGhost} id=${id} peek=${peek} />
     <button type="button" className="pay-open" disabled=${busy || undefined} onClick=${act}>${label}</button>
   </div>`;
 }

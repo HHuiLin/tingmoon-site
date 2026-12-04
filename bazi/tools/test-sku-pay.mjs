@@ -45,7 +45,7 @@ ok("已开通那一屏看过就不再查这张单", src.includes('useWhenTrue(ph
   }
   ok("等核对一小时，网页查单次数在服务器给 sku-status 的限制以内，等开通时查得到", polls > 0 && room > 0 && polls * 3 <= room);
 }
-ok("正式页面用上清楚", src.includes('const wall = wallHost() ? picked : "gate"'));
+ok("付费遮挡只有一种样子，没有本机预览切换", !/wall-pick|bazi-wall-preview|data-wall/.test(src));
 const botFile = fileURLToPath(new URL("../../../lintingmoon-contact/src/bazi.js", import.meta.url));
 const bot = existsSync(botFile) ? readFileSync(botFile, "utf8") : null;
 if (!bot) console.log("跳过  和机器人的订单号规则（这台电脑上没有 lintingmoon-contact）");

@@ -654,66 +654,34 @@ h3 { font-size: var(--fs-lg); }
 .sku-list { margin-top: var(--sp-16); }
 .pay-cover { position: relative; margin-top: var(--sp-16); }
 .pay-ghost { display: grid; gap: var(--sp-8); pointer-events: none; user-select: none; }
-.pay-block, .pay-cards b, .pay-rows span { position: relative; display: block; padding: var(--sp-16); border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+.pay-block, .pay-cards b { position: relative; display: block; padding: var(--sp-16); border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
 .pay-cards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-8); }
-.pay-rows { gap: var(--sp-8); }
-.pay-rows span { padding: var(--sp-12) var(--sp-16); }
-.pay-rows .pay-ink i:nth-child(2), .pay-rows .pay-ink-cut i:nth-child(2) { width: 58%; }
-.pay-ink, .pay-ink-cut { display: grid; gap: var(--sp-12); }
-.pay-ink { filter: blur(5px); -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
-.pay-ink-cut { margin-top: var(--sp-12); filter: blur(8px); }
-.pay-ink i, .pay-ink-cut i { display: block; height: 7px; border-radius: var(--r-xs); background: color-mix(in srgb, var(--ink) 70%, transparent); }
-.pay-ink i:nth-child(2), .pay-ink-cut i:nth-child(2) { width: 94%; }
-.pay-ink i:nth-child(3), .pay-ink-cut i:nth-child(3) { width: 97%; }
-.pay-ink i:nth-child(4), .pay-ink-cut i:nth-child(4) { width: 84%; }
-.pay-ink i:nth-child(5), .pay-ink-cut i:nth-child(5) { width: 62%; }
-.pay-glass { position: absolute; inset: 0; background: color-mix(in srgb, var(--surface) 22%, transparent); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 .pay-open { position: absolute; left: 50%; top: 50%; z-index: 1; width: max-content; max-width: calc(100% - 32px); min-height: 36px; padding: var(--sp-6) var(--sp-16); border-radius: var(--r-full); border: 1px solid color-mix(in srgb, var(--copper) 35%, transparent); background: var(--copper-soft); color: var(--copper); font: inherit; font-size: var(--fs-md); font-weight: 600; letter-spacing: .08em; font-variant-numeric: tabular-nums; line-height: 1.35; text-align: center; white-space: nowrap; cursor: pointer; transform: translate(-50%, -50%); transition: background-color var(--dur-fast) var(--ease-move), scale var(--spring-press-dur, var(--dur-base)) var(--spring-press, var(--ease-out)); }
 .pay-open:hover { background: color-mix(in srgb, var(--copper-soft) 70%, var(--copper) 18%); }
 .pay-open:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 @media (max-width: 599px) { .pay-open { font-size: var(--fs-md); letter-spacing: .04em; } }
 @media (prefers-reduced-motion: reduce) { .pay-open { transition: none; } }
-@media (prefers-reduced-transparency: reduce) { .pay-glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--surface) 86%, var(--paper)); } }
-.pay-cover[data-wall="gate"] .pay-ink,
-.pay-cover[data-wall="band"] .pay-ink,
-.pay-cover[data-wall="fog"] .pay-ink { filter: none; -webkit-mask-image: none; mask-image: none; }
-.pay-cover[data-wall="gate"] .pay-ink i:nth-child(n + 2) { filter: blur(4px); }
 .pay-copy { color: var(--ink); font-size: var(--fs-md); line-height: 1.8; text-align: left; }
 .pay-lead { margin: 0; }
-.pay-cover[data-wall="gate"] .pay-block { min-height: 132px; }
+.pay-cover .pay-block { min-height: 132px; }
 .pay-rest { margin-top: var(--sp-8); max-height: 5.4em; overflow: hidden; filter: blur(4px); }
 .pay-rest p { margin: 0 0 var(--sp-8); }
 .pay-fill::before { content: "这里是付费内容，开通后显示完整的文字，开通以后可以一直看。"; }
 .pay-toc { line-height: 1.85; }
 .pay-toc .pay-lead { margin: 0; }
-.pay-cover[data-wall] .pay-block.pay-toc { padding-bottom: var(--sp-64); }
-.pay-cover[data-wall] .pay-toc .pay-rest { margin-top: var(--sp-4); min-height: 0; max-height: 3.7em; }
+.pay-cover .pay-block.pay-toc { padding-bottom: var(--sp-64); }
+.pay-cover .pay-toc .pay-rest { margin-top: var(--sp-4); min-height: 0; max-height: 3.7em; }
 .pay-toc .pay-rest p { margin: 0; }
 .pay-cover:has(.pay-toc) .pay-open { top: auto; bottom: 16px; transform: translateX(-50%); }
 .pay-toc-more { display: grid; gap: var(--sp-4); margin: var(--sp-16) 0 0; padding: var(--sp-16) 0 0; list-style: none; border-top: 1px solid var(--line-soft); }
 .pay-toc-more h4 { margin: 0; }
 .pay-cards .pay-rest { max-height: 3.6em; }
-.pay-veil, .pay-bands, .pay-wash { position: absolute; inset: 0; pointer-events: none; }
-.pay-veil { top: 34%; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 46%); mask-image: linear-gradient(to bottom, transparent, #000 46%); }
-.pay-bands i { position: absolute; inset: 0; }
-.pay-wash { background: linear-gradient(to bottom, transparent 10%, color-mix(in srgb, var(--surface) 72%, transparent) 46%, var(--surface) 78%); }
-.wall-pick { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: var(--z-float); display: flex; gap: var(--sp-4); padding: var(--sp-4); border-radius: var(--r-full); border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 92%, transparent); transform: translateX(-50%); }
-.wall-pick button { min-height: 32px; padding: var(--sp-4) var(--sp-12); border: 0; border-radius: var(--r-full); background: transparent; color: var(--ink); font: inherit; font-size: var(--fs-md); letter-spacing: .04em; cursor: pointer; }
-.wall-pick button[aria-checked="true"] { background: var(--copper-soft); color: var(--copper); }
-.wall-pick button:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 @media (max-width: 599px) {
   .pay-cards { grid-template-columns: minmax(0, 1fr); gap: var(--sp-12); }
-  .pay-cover[data-wall="gate"] .pay-block,
-  .pay-cover[data-wall="gate"] .pay-cards b { padding: var(--sp-16) var(--sp-16) var(--sp-16); min-height: 132px; }
-  .pay-cover[data-wall="gate"] .pay-rest { margin-top: var(--sp-12); min-height: 4.6em; }
-  .pay-cover[data-wall="gate"] .pay-open { top: auto; bottom: 16px; transform: translateX(-50%); }
-  .wall-pick button { white-space: nowrap; flex: 0 0 auto; padding: var(--sp-4) var(--sp-12); }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .pay-veil, .pay-bands { display: none; }
-  .pay-cover[data-wall="gate"] .pay-ink i:nth-child(n + 3),
-  .pay-cover[data-wall="band"] .pay-ink,
-  .pay-cover[data-wall="fog"] .pay-ink { opacity: .28; }
+  .pay-cover .pay-block,
+  .pay-cover .pay-cards b { padding: var(--sp-16) var(--sp-16) var(--sp-16); min-height: 132px; }
+  .pay-cover .pay-rest { margin-top: var(--sp-12); min-height: 4.6em; }
+  .pay-cover .pay-open { top: auto; bottom: 16px; transform: translateX(-50%); }
 }
 .sku-row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-12); padding: var(--sp-12) 0; border-top: 1px solid var(--line); }
 button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -1429,7 +1397,7 @@ html:has(.page:not([hidden]) > .lb) .bar { background: var(--paper); }
 .basis-learn { margin: var(--sp-8) 0 0; }
 .basis-learn a { color: var(--copper); }
 @media print {
-  .bar, .page-tabs-in, .wall-pick, .no-print, footer { display: none !important; }
+  .bar, .page-tabs-in, .no-print, footer { display: none !important; }
   .yb section { break-inside: auto; }
   .yb h2, .lb-ch > h2, .lb-sec h3, .lb-sec h4 { break-after: avoid; }
   .lb-ch { break-before: page; }
@@ -2747,36 +2715,6 @@ setInterval(() => { if (!document.hidden) settleWait(); }, 4000);
 syncOwn();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { syncOwn(); settleWait(true); } });
 
-const WALLS = [
-  { id: "gate", name: "上清楚" },
-  { id: "band", name: "越往下越糊" },
-  { id: "fog", name: "化进纸色" },
-];
-const WALL_KEY = "bazi-wall-preview";
-const wallHost = () => ON_LOCALHOST;
-const wallBus = new Set();
-const wallRead = () => {
-  try { const v = sessionStorage.getItem(WALL_KEY); if (WALLS.some((w) => w.id === v)) return v; } catch {}
-  return "gate";
-};
-const wallWrite = (id) => { try { sessionStorage.setItem(WALL_KEY, id); } catch {} wallBus.forEach((fn) => fn()); };
-function useWall() {
-  useBus(wallBus);
-  return wallRead();
-}
-function wallMask(stops) {
-  return stops.length === 4
-    ? `linear-gradient(to bottom, transparent ${stops[0]}%, #000 ${stops[1]}%, #000 ${stops[2]}%, transparent ${stops[3]}%)`
-    : `linear-gradient(to bottom, transparent ${stops[0]}%, #000 ${stops[1]}%)`;
-}
-function PayBands({ layers }) {
-  return html`<span className="pay-bands">${layers.map((layer, i) => html`<i key=${i} style=${{
-    backdropFilter: `blur(${layer.blur}px)`,
-    WebkitBackdropFilter: `blur(${layer.blur}px)`,
-    maskImage: wallMask(layer.stops),
-    WebkitMaskImage: wallMask(layer.stops),
-  }}></i>`)}</span>`;
-}
 function Wait() { return html`<p className="wait" role="status" aria-label="正在加载"></p>`; }
 const peekBus = new Set();
 const peekNow = { chart: null, pair: null, month: null, plate: null, yearBook: null, life: null };
@@ -2920,9 +2858,6 @@ function gateBlocks(id, full) {
   }
   return null;
 }
-function PayInk({ n, from = 0, cut = false }) {
-  return html`<span className=${cut ? "pay-ink-cut" : "pay-ink"}>${[0, 1, 2, 3, 4].slice(from, n).map((k) => html`<i key=${k}></i>`)}</span>`;
-}
 function GateFace({ block }) {
   const head = splitLead(block.lead);
   const more = [head.more, ...(block.rest || [])].filter(Boolean);
@@ -2930,25 +2865,6 @@ function GateFace({ block }) {
     ${head.lead && html`<p className="pay-lead">${head.lead}</p>`}
     <div className="pay-rest">${more.map((t, i) => html`<p key=${i}>${t}</p>`)}${[...Array(block.fill || 0).keys()].map((i) => html`<p key=${"f" + i} className="pay-fill"></p>`)}</div>
   </div>`;
-}
-function PayFace({ n, wall }) {
-  const lines = html`<${PayInk} n=${n} />`;
-  if (wall === "gate") return lines;
-  if (wall === "band") return html`<${React.Fragment}>${lines}<${PayBands} layers=${[
-    { blur: 0.5, stops: [0, 12, 25, 37] },
-    { blur: 1, stops: [12, 25, 37, 50] },
-    { blur: 2, stops: [25, 37, 50, 62] },
-    { blur: 4, stops: [37, 50, 62, 75] },
-    { blur: 8, stops: [50, 62, 75, 87] },
-    { blur: 16, stops: [75, 100] },
-  ]} /><//>`;
-  if (wall === "fog") return html`<${React.Fragment}>${lines}<${PayBands} layers=${[
-    { blur: 0.4, stops: [0, 22, 40, 52] },
-    { blur: 1, stops: [28, 46, 62, 74] },
-    { blur: 3, stops: [48, 66, 80, 90] },
-    { blur: 10, stops: [68, 100] },
-  ]} /><span className="pay-wash"></span><//>`;
-  return html`<${React.Fragment}>${lines}<span className="pay-glass"></span><//>`;
 }
 function PairToc({ titles, lead }) {
   return html`<div className="pay-ghost"><div className="pay-block pay-toc">
@@ -2963,37 +2879,21 @@ function tocTrial(id, peek) {
   const fresh = (peek.lines || []).filter((s) => !String(s).split(/(?<=[。；，])/).some((c) => c.trim() && similarToFree(c.trim(), said)));
   return (id === "yearBook" ? fresh.slice(0, 1) : fresh).join("");
 }
-function PayGhost({ id, wall, peek }) {
-  if ((id === "pair" || id === "yearBook") && wall === "gate" && peek?.titles?.length) return html`<${PairToc} titles=${peek.titles} lead=${tocTrial(id, peek)} />`;
-  const blocks = wall === "gate" ? gateBlocks(id, peek) : null;
-  if (blocks) {
-    if (blocks.length > 1) return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-cards">${blocks.map((block, n) => html`<b key=${n}><${GateFace} block=${block} /></b>`)}</div></div>`;
-    return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-block"><${GateFace} block=${blocks[0]} /></div></div>`;
-  }
-  if (wall === "gate") return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-block"></div></div>`;
-  const face = (n) => html`<${PayFace} n=${n} wall=${wall} />`;
-  if (id === "themes") return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-cards">${[0, 1, 2, 3].map((n) => html`<b key=${n}>${face(4)}</b>`)}</div></div>`;
-  if (id === "year" || id === "book") return html`<div className="pay-ghost pay-rows" aria-hidden="true">${[0, 1, 2, 3].map((n) => html`<span key=${n}>${face(2)}</span>`)}</div>`;
-  return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-block">${face(5)}</div><div className="pay-cards"><b>${face(3)}</b><b>${face(3)}</b></div></div>`;
-}
-function WallPick() {
-  const wall = useWall();
-  if (!wallHost()) return null;
-  return ReactDOM.createPortal(html`<div className="wall-pick" role="radiogroup" aria-label="遮挡样子">
-    ${WALLS.map((w) => html`<button type="button" role="radio" aria-checked=${wall === w.id} key=${w.id} onClick=${() => wallWrite(w.id)}>${w.name}</button>`)}
-  </div>`, document.body);
+function PayGhost({ id, peek }) {
+  if ((id === "pair" || id === "yearBook") && peek?.titles?.length) return html`<${PairToc} titles=${peek.titles} lead=${tocTrial(id, peek)} />`;
+  const blocks = gateBlocks(id, peek);
+  if (blocks?.length > 1) return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-cards">${blocks.map((block, n) => html`<b key=${n}><${GateFace} block=${block} /></b>`)}</div></div>`;
+  return html`<div className="pay-ghost" aria-hidden="true"><div className="pay-block">${blocks && html`<${GateFace} block=${blocks[0]} />`}</div></div>`;
 }
 
 function BuyRow({ id, owned, extra, row }) {
   const acct = useContext(AcctCtx);
-  const picked = useWall();
   useOwnTick();
   const [busy, setBusy] = useState(false);
   const peek = usePeek(["pair", "month", "plate", "yearBook", "life"].includes(id) ? id : "chart");
   if (owned) return null;
   const skuId = id === "today" ? "month" : id;
   const sku = SKUS[skuId];
-  const wall = wallHost() ? picked : "gate";
   const left = id === "book" ? ownRead().slotsLeft || 0 : 0;
   const price = sku.days === 30 ? yuan(sku.fen) : priceLabel(skuId);
   const raw = Number(peek?.size?.[id === "today" || id === "month" ? "month" : id]);
@@ -3020,8 +2920,8 @@ function BuyRow({ id, owned, extra, row }) {
       <b className="sku-price">${price}</b>
     </button>`;
   }
-  return html`<div className="pay-cover" data-wall=${wall}>
-    <${PayGhost} id=${id} wall=${wall} peek=${peek} />
+  return html`<div className="pay-cover">
+    <${PayGhost} id=${id} peek=${peek} />
     <button type="button" className="pay-open" disabled=${busy || undefined} onClick=${act}>${label}</button>
   </div>`;
 }
@@ -6136,7 +6036,6 @@ function App() {
       <main>
       ${data && html`<${ReportCrashGuard} reset=${data}><${Report} data=${data} page=${page} go=${go} /><//>`}
       ${page === "baike" && html`<${BaikePage} data=${data} go=${go} />`}
-      ${data && html`<${WallPick} />`}
       <div className="foot">
         <p>这是认识自己的工具，按传统八字写成，不是对未来的保证，也不作为医疗、投资、婚姻或重大决定的依据。<a href="/legal">服务条款和隐私说明</a></p>
         <p>命理只能陪你想一想，代替不了身边的人。心里难受、一个人承受不住时，找信任的人说说，或拨打心理援助热线 <a href="tel:12356">12356</a>。</p>

@@ -121,7 +121,6 @@ function App() {
       <main>
       ${data && html`<${ReportCrashGuard} reset=${data}><${Report} data=${data} page=${page} go=${go} /><//>`}
       ${page === "baike" && html`<${BaikePage} data=${data} go=${go} />`}
-      ${data && html`<${WallPick} />`}
       <div className="foot">
         <p>这是认识自己的工具，按传统八字写成，不是对未来的保证，也不作为医疗、投资、婚姻或重大决定的依据。<a href="/legal">服务条款和隐私说明</a></p>
         <p>命理只能陪你想一想，代替不了身边的人。心里难受、一个人承受不住时，找信任的人说说，或拨打心理援助热线 <a href="tel:12356">12356</a>。</p>
