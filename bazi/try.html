@@ -3419,7 +3419,7 @@ function BuyDialog() {
         <span><b>${done ? "已开通" : sku.name}</b>${done && html`<span className="cap">${sku.name}</span>`}</span>
         <b className="acct-amount">${yuan(fen)}</b>
       </div>
-        ${!done && html`<div className="pay-qr"><img src=${acct.payQr || "share/alipay-qr.png"} alt="支付宝收款码" /></div>
+        ${!done && html`<div className="pay-qr"><img src=${acct.payQr || "share/alipay-qr.png?v=2"} alt="支付宝收款码" /></div>
         <p className="cap pay-scan">用支付宝扫码。只有一部手机就先截图，再从相册扫。</p>`}
         ${slip && html`<div className="pay-oid">
           <span className="cap">${done ? "订单号" : "付款备注"}</span>

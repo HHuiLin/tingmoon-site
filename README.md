@@ -200,7 +200,8 @@ npm run test:all                # 两边都测
 - 主站：在仓库根目录 `node tools/build-site.mjs`（自动生成 `dist/`，只包含线上页面、`_headers`、`robots.txt`、`sitemap.xml`、图标、`jieqi.ics` 和线上用到的 `assets/`，跳过 `src/`、`tools/`、`refs/`、`bazi/`、`.md` 和仅本机出图用的素材），再 `wrangler pages deploy dist --project-name tingmoon-site --branch main`。
 - 八字站：数据库有新迁移时，先在 `bazi/` 里 `wrangler d1 migrations apply bazi-feedback --remote`，再部署。在 `bazi/` 里 `node tools/build-site.mjs`（装了 `bazi/tools` 依赖后会自动拆出带指纹的引擎包并压缩），再 `wrangler pages deploy dist --project-name bazi-cece --branch main`。
 - 收款码 `bazi/share/alipay-qr.png` 不推 GitHub（已在 `bazi/.gitignore`）。
-- 部署后到阿里云 ESA（站点 linyii.xin → 缓存 → 清除缓存）清一次，不清的话访客最多 10 分钟内看到的还是旧页面。
+- 部署后到腾讯云 EdgeOne（站点 linyii.xin → 清除缓存 → 全部缓存、直接删除）清一次（2026-12-04 起换成 EdgeOne）。不清的话，节点可能还拿旧页面配新脚本，首页会只剩空白、月亮出不来。
+- 换收款码：图片转 base64 后更新仓库密钥 `ALIPAY_QR_B64`（密钥最多 48KB，用 480px 左右的调色板 PNG，别用最近邻缩放，会把方块拉坏），再把 `bazi/wrangler.jsonc` 里 `ALIPAY_QR` 和 `src/ui/15-buy.js` 里默认地址的版本号加一，浏览器才不会用缓存的旧图。
 
 ## 域名和加速（2026-11-21 起）
 
