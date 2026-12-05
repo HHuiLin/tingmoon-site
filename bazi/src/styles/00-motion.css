@@ -1,0 +1,20 @@
+@keyframes rc-word { from { opacity: 0; scale: .9; filter: blur(var(--blur-word)); } }
+@keyframes rc-icon { from { opacity: 0; scale: .25; filter: blur(var(--blur-word)); } }
+@keyframes rc-roll { from { opacity: 0; translate: 0 90%; filter: blur(var(--blur-roll)); } }
+@keyframes rc-label { from { opacity: 0; filter: blur(var(--blur-label)); } }
+@keyframes rc-panel { from { opacity: 0; translate: 0 8px; filter: blur(var(--blur-panel)); } }
+@keyframes rc-fade { from { opacity: 0; } }
+.rc-word { animation: rc-word var(--spring-swap-dur, var(--dur-swap)) var(--spring-swap, var(--ease-out)) both; }
+.rc-icon { animation: rc-icon var(--spring-swap-dur, var(--dur-swap)) var(--spring-swap, var(--ease-out)) both; }
+.rc-roll { animation: rc-roll var(--spring-swap-dur, var(--dur-swap)) var(--spring-swap, var(--ease-out)) both; }
+.rc-label { animation: rc-label var(--spring-swap-dur, var(--dur-swap)) var(--spring-swap, var(--ease-out)) both; }
+.rc-panel { animation: rc-panel var(--spring-swap-dur, var(--dur-swap)) var(--spring-swap, var(--ease-out)) both; }
+@media (prefers-reduced-motion: reduce) {
+  .rc-word, .rc-icon, .rc-roll, .rc-label, .rc-panel { animation: rc-fade var(--dur-exit) var(--ease-out) both; }
+}
+
+.bu-btn:active:not(:disabled), .bar-back:active, .pay-open:active, .lb-go:active, .pt-tab:active, .sg-item:active, .st button:active, .term.tag:active, .pm-mode:active { scale: .97; }
+.ck:active:not(.is-off) .ck-box, .bu-small:active:not(:disabled), .bu-xs:active:not(:disabled), .cf-chip:active:not(:disabled), .sheet-btn:active:not(:disabled), .acct-x:active, .rel:active, .share-mark:active { scale: .95; }
+.acct-pack:active, .lk-cell:active, .to-chart a:active { scale: .99; }
+.buy-dlg .acct-pack:active { scale: none; }
+@media (prefers-reduced-motion: reduce) { :active, :active .ck-box { scale: none !important; } }

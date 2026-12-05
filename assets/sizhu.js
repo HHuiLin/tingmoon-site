@@ -1,5 +1,5 @@
 (() => {
-  const jing = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const jing = tanhuang.reduced();
   const ka = document.querySelector(".feature");
   if (!ka) return;
   const host = document.createElement("div");

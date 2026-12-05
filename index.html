@@ -36,12 +36,12 @@
     if (forcedDeng === "1" || (forcedDeng !== "0" && (h >= 19 || h < 6))) document.documentElement.classList.add("dengxia");
   })();
 </script>
-<link rel="stylesheet" href="assets/liuzhuan.css?v=2">
+<link rel="stylesheet" href="assets/liuzhuan.css?v=3">
 <link rel="stylesheet" href="assets/gundong.css">
-<link rel="stylesheet" href="assets/moyi.css">
-<link rel="stylesheet" href="assets/zhanghao.css?v=4">
-<link rel="stylesheet" href="assets/lianxi.css?v=4">
-<link rel="stylesheet" href="assets/hezuo.css?v=4">
+<link rel="stylesheet" href="assets/moyi.css?v=2">
+<link rel="stylesheet" href="assets/zhanghao.css?v=5">
+<link rel="stylesheet" href="assets/lianxi.css?v=5">
+<link rel="stylesheet" href="assets/hezuo.css?v=5">
 <style>
 /* 样式打包：开始（由 tools/build-ui.mjs 生成，不要手改；样式在 src/index/styles/ 里改） */
 :root {
@@ -64,6 +64,7 @@
   --ease-drawer: cubic-bezier(.32, .72, 0, 1);
   --ease-move: cubic-bezier(.2, 0, 0, 1);
   --ease-unfold: cubic-bezier(.2, 0, .2, 1);
+  --ease-scroll: cubic-bezier(.3, .1, .2, 1);
   --dur-exit: .12s;
   --dur-fast: .16s;
   --dur-swap: .18s;
@@ -72,6 +73,8 @@
   --dur-unfold: .43s;
   --dur-drawer: .5s;
   --dur-scene: .6s;
+  --dur-slow: 1.1s;
+  --dur-slower: 1.6s;
   --dur-step: 40ms;
   --sp-2: 2px;
   --sp-4: 4px;
@@ -180,13 +183,22 @@
 }
 
 .tm-qie { position: relative; display: inline-flex; align-items: center; padding: 2px; margin: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); -webkit-tap-highlight-color: transparent; }
-.tm-qie-kuai { position: absolute; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent); pointer-events: none; transition: transform .42s cubic-bezier(.4, 0, .2, 1), width .42s cubic-bezier(.4, 0, .2, 1); }
+.tm-qie-kuai { position: absolute; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent); pointer-events: none; transition: transform var(--dur-unfold) var(--ease-out), width var(--dur-unfold) var(--ease-out); }
 .tm-qie button { position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--ink-mute); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .tm-qie button[aria-checked="true"] { color: var(--ink); }
 .tm-qie button:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 2px; }
 .tm-qie svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 @media (min-width: 768px) { .tm-qie button { width: 32px; height: 32px; } }
-@media (prefers-reduced-motion: reduce) { .tm-qie-kuai { transition: none; } }
+@keyframes tm-qie-huan { from { opacity: 0; transform: scale(.6); filter: blur(var(--blur-label, 4px)); } }
+@media (max-width: 767px) {
+  .tm-qie { padding: 0; }
+  .tm-qie-kuai { display: none; }
+  .tm-qie button { width: 40px; height: 40px; color: var(--ink); transition: transform var(--spring-press-dur, var(--dur-fast)) var(--spring-press, var(--ease-out)); }
+  .tm-qie button[aria-checked="false"] { display: none; }
+  .tm-qie button:active { transform: scale(.95); }
+  .tm-qie button.huan svg { animation: tm-qie-huan var(--spring-swap-dur, var(--dur-swap)) var(--spring-swap, var(--ease-out)); }
+}
+@media (prefers-reduced-motion: reduce) { .tm-qie-kuai { transition: none; } .tm-qie button.huan svg { animation: none; } }
 header > .tm-qie { margin-left: auto; margin-right: 16px; }
 nav .tm-qie { margin-left: 2px; }
 
@@ -266,8 +278,8 @@ nav .tm-qie { margin-left: 2px; }
     color: var(--zhaojian); font: 400 14px/1 "临听月楷", var(--serif);
   }
   nav { display: flex; align-items: center; gap: 36px; font-size: 12.5px; letter-spacing: .18em; }
-  nav a { text-decoration: none; color: var(--ink-soft); opacity: .86; transition: opacity .2s; }
-  nav a:hover { opacity: 1; }
+  nav a { text-decoration: none; color: var(--ink-soft); opacity: .86; transition: opacity var(--dur-swap); }
+  @media (hover: hover) { nav a:hover { opacity: 1; } }
   nav .off { color: var(--ink-mute); opacity: .5; cursor: default; }
 
   .gate { min-height: calc(100vh - 60px); display: grid; align-content: center; padding-top: 80px; padding-bottom: 100px; position: relative; }
@@ -289,7 +301,7 @@ nav .tm-qie { margin-left: 2px; }
   .yue {
     position: absolute; left: 70%; top: 34%; width: 13.675%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none;
     transform: translate(-50%, -50%); pointer-events: auto; cursor: grab; touch-action: pan-y; -webkit-tap-highlight-color: transparent;
-    opacity: 0; transition: opacity 2.2s ease .4s;
+    opacity: 0; transition: opacity var(--dur-slower) var(--ease-out) .4s;
   }
   .yue-dao .yue, .yue.tui { opacity: 1; }
   .yue.na { cursor: grabbing; }
@@ -314,7 +326,7 @@ nav .tm-qie { margin-left: 2px; }
   .yue-ji { display: flex; justify-content: space-between; align-items: baseline; font: 400 12px/1.6 var(--sans); letter-spacing: .08em; color: var(--ink-mute); }
   .yue-hui { padding: 0 0 1px; border: 0; border-bottom: 1px solid rgba(168, 69, 58, .5); background: none; cursor: pointer; font: inherit; color: var(--ink-soft); letter-spacing: .1em; }
   .yue-hui[hidden] { visibility: hidden; display: inline; }
-  .yue-hui:hover { color: var(--ink); border-color: var(--zhaojian); }
+  @media (hover: hover) { .yue-hui:hover { color: var(--ink); border-color: var(--zhaojian); } }
   .yue-hui:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 3px; }
   .vert {
     position: absolute; left: 43%; top: 13%;
@@ -323,7 +335,7 @@ nav .tm-qie { margin-left: 2px; }
   }
   .vert span:first-child { writing-mode: vertical-rl; font: 400 19px/1.35 "临听月楷", var(--serif); letter-spacing: .15em; color: var(--ink-soft); }
   .vert .seal { width: 20px; height: 20px; font-size: 12.5px; }
-  .vert { transition: filter .45s var(--e-chu); }
+  .vert { transition: filter var(--dur-unfold) var(--ease-out); }
   .gate:has(.shiling[aria-expanded="true"]) .vert { filter: opacity(0); }
   .shiling-wei { position: relative; z-index: 3; margin: 0 0 30px; }
   .shiling {
@@ -333,31 +345,34 @@ nav .tm-qie { margin-left: 2px; }
   .shiling:empty { visibility: hidden; }
   .shiling b { font-weight: 500; color: var(--ink-soft); letter-spacing: .4em; }
   .shiling i { width: 18px; height: 1px; background: var(--zhaojian); opacity: .7; }
-  .shiling span { transition: color .25s; }
-  .shiling i { transition: width .45s var(--e-chu), opacity .3s; }
-  .sandian { display: inline-flex; align-items: center; gap: 5px; transition: gap .35s var(--e-chu); }
+  .shiling span { transition: color var(--dur-reveal); }
+  .shiling i { transition: width var(--dur-unfold) var(--ease-out), opacity var(--dur-base); }
+  .sandian { display: inline-flex; align-items: center; gap: 5px; transition: gap var(--dur-unfold) var(--ease-out); }
   .chip {
     display: inline-flex; align-items: center; gap: 8px; margin-left: 6px; padding: 3px 10px 3px 11px; border-radius: var(--r-full); font-style: normal;
     border: 1px solid rgba(var(--ink-rgb), .26); background: rgba(var(--card-rgb), .55);
-    transition: background .2s, border-color .2s, transform .42s cubic-bezier(.4, 0, .2, 1);
+    transition: background var(--dur-swap), border-color var(--dur-swap), transform var(--spring-press-dur, var(--dur-fast)) var(--spring-press, var(--ease-out));
   }
   .chip small { font: 400 12px/1.6 var(--serif); letter-spacing: .24em; text-indent: .24em; color: var(--ink-soft); }
-  .chip svg { width: 9px; height: 6px; fill: none; stroke: var(--ink-soft); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .45s var(--e-chu); }
-  .shiling:hover .chip { background: rgba(var(--ink-rgb), .07); border-color: rgba(var(--ink-rgb), .5); }
-  .shiling:hover .chip svg { transform: translateY(1.5px); }
+  .chip svg { width: 9px; height: 6px; fill: none; stroke: var(--ink-soft); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--dur-unfold) var(--ease-out); }
+  @media (hover: hover) { .shiling:hover .chip { background: rgba(var(--ink-rgb), .07); border-color: rgba(var(--ink-rgb), .5); } }
+  @media (hover: hover) { .shiling:hover .chip svg { transform: translateY(1.5px); } }
   .shiling[aria-expanded="true"] .chip { background: rgba(var(--ink-rgb), .07); border-color: rgba(var(--ink-rgb), .5); }
   .shiling[aria-expanded="true"] .chip svg { transform: rotate(180deg); }
-  .shiling:active .chip { transform: scale(.98); transition-duration: .2s, .2s, .15s; }
+  .shiling:active .chip { transform: scale(.95); }
   .sandian u { width: 3.5px; height: 3.5px; border-radius: 50%; background: var(--ink-mute); opacity: .45; text-decoration: none; }
   .sandian u.xian { background: var(--zhaojian); opacity: .9; animation: huxi 3.2s ease-in-out infinite; }
   @keyframes huxi { 0%, 100% { transform: scale(1); opacity: .9; } 50% { transform: scale(1.6); opacity: .55; } }
-  .shiling:hover span, .shiling[aria-expanded="true"] span { color: var(--ink-soft); }
-  .shiling:hover i, .shiling[aria-expanded="true"] i { width: 30px; opacity: 1; }
-  .shiling:hover .sandian, .shiling[aria-expanded="true"] .sandian { gap: 6px; }
+  .shiling[aria-expanded="true"] span { color: var(--ink-soft); }
+  @media (hover: hover) { .shiling:hover span { color: var(--ink-soft); } }
+  .shiling[aria-expanded="true"] i { width: 30px; opacity: 1; }
+  @media (hover: hover) { .shiling:hover i { width: 30px; opacity: 1; } }
+  .shiling[aria-expanded="true"] .sandian { gap: 6px; }
+  @media (hover: hover) { .shiling:hover .sandian { gap: 6px; } }
   .shiling:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 6px; }
   .jieqi-ka {
     display: grid; grid-template-rows: 0fr; opacity: 0;
-    transition: grid-template-rows .55s var(--e-chu), opacity .4s ease, margin .55s var(--e-chu);
+    transition: grid-template-rows var(--dur-drawer) var(--ease-out), opacity var(--dur-unfold) var(--ease-out), margin var(--dur-drawer) var(--ease-out);
     margin-top: 0; font-family: var(--serif); color: var(--ink-mute);
   }
   .jieqi-ka > div { overflow: hidden; min-height: 0; }
@@ -375,31 +390,32 @@ nav .tm-qie { margin-left: 2px; }
     font: 400 12.5px/1.8 var(--sans); letter-spacing: .08em; color: var(--ink-soft);
     border-bottom: 1px solid rgba(168, 69, 58, .45); padding-bottom: 1px;
   }
-  .ka-qu i { font-style: normal; color: var(--zhaojian); transition: transform .2s; }
-  .ka-qu:hover { color: var(--ink); border-color: var(--zhaojian); }
-  .ka-qu:hover i { transform: translateX(3px); }
+  .ka-qu i { font-style: normal; color: var(--zhaojian); transition: transform var(--dur-swap); }
+  @media (hover: hover) { .ka-qu:hover { color: var(--ink); border-color: var(--zhaojian); } }
+  @media (hover: hover) { .ka-qu:hover i { transform: translateX(3px); } }
   .ka-qu:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
   .ka-qu.ka-rili { display: flex; width: fit-content; margin-top: 10px; border-bottom-color: var(--line); }
-  .ka-qu.ka-rili:hover { border-bottom-color: var(--ink-soft); }
+  @media (hover: hover) { .ka-qu.ka-rili:hover { border-bottom-color: var(--ink-soft); } }
   .ka-bi { margin: 8px 0 0; max-width: 21em; font-size: 12.5px; line-height: 1.8; color: var(--ink-soft); }
   .ka-bi[hidden] { display: none; }
   .ka-bi a, .ka-bi button { display: inline; margin: 0 14px 0 0; padding: 0 0 1px; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: var(--ink); cursor: pointer; text-decoration: none; }
-  .ka-bi a:hover, .ka-bi button:hover { border-bottom-color: var(--ink-soft); }
+  @media (hover: hover) { .ka-bi a:hover, .ka-bi button:hover { border-bottom-color: var(--ink-soft); } }
   .huilai { margin: 26px 0 0; font: 400 13px/1.8 var(--serif); letter-spacing: .1em; color: var(--ink-mute); position: relative; }
   .huilai[hidden] { display: none; }
   .huilai a { color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
-  .huilai a:hover { color: var(--ink); border-color: var(--ink-soft); }
+  @media (hover: hover) { .huilai a:hover { color: var(--ink); border-color: var(--ink-soft); } }
   .huilai a:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
-  .huilai:not([hidden]) { animation: fuxian .8s var(--e-chu) 1.7s both; }
+  .huilai:not([hidden]) { animation: fuxian var(--dur-scene) var(--ease-out) 1.7s both; }
   .yusheng {
     position: absolute; left: 24px; bottom: 36px; z-index: 2;
     display: none; align-items: center; gap: 10px; padding: 6px 0;
     border: 0; background: none; cursor: pointer;
     font: 400 12.5px/1 var(--sans); letter-spacing: .2em; color: var(--ink-mute);
-    transition: color .2s;
+    transition: color var(--dur-swap);
   }
   .js .yusheng { display: inline-flex; }
-  .yusheng:hover, .yusheng.kai { color: var(--ink-soft); }
+  .yusheng.kai { color: var(--ink-soft); }
+  @media (hover: hover) { .yusheng:hover { color: var(--ink-soft); } }
   .yusheng svg { width: 22px; height: 14px; overflow: visible; }
   .yusheng svg line { stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; transform-origin: center; transform-box: fill-box; }
   .yusheng.kai svg line { animation: bo 1.2s ease-in-out infinite alternate; }
@@ -418,25 +434,25 @@ nav .tm-qie { margin-left: 2px; }
   .gate .menkou { display: flex; flex-wrap: wrap; gap: 16px 32px; margin: 0 0 28px; position: relative; }
   .gate .menkou a {
     color: var(--ink); text-decoration: none; font: 400 17px/1 var(--serif); letter-spacing: .18em;
-    padding: 0 0 8px; border-bottom: 1px solid var(--line); transition: color .2s, border-color .2s;
+    padding: 0 0 8px; border-bottom: 1px solid var(--line); transition: color var(--dur-swap), border-color var(--dur-swap);
   }
-  .gate .menkou a:hover { color: var(--zhu); border-bottom-color: var(--zhu); }
+  @media (hover: hover) { .gate .menkou a:hover { color: var(--zhu); border-bottom-color: var(--zhu); } }
   .gate .menkou a:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
   .btn {
     display: inline-flex; align-items: center; gap: 10px; text-decoration: none;
     background: transparent; color: var(--ink-soft); border: 1px solid rgba(var(--ink-rgb), .42);
     padding: 12px 26px; border-radius: var(--r-xs); font-size: 15px; letter-spacing: .08em;
-    transition: background .2s, border-color .2s;
+    transition: background var(--dur-swap), border-color var(--dur-swap);
   }
-  .btn:hover { background: rgba(var(--ink-rgb), .05); border-color: var(--ink-soft); }
-  .btn { transition: background .2s, border-color .2s, transform .42s cubic-bezier(.4, 0, .2, 1); -webkit-tap-highlight-color: transparent; }
-  .btn:active { transform: scale(.98); transition-duration: .2s, .2s, .15s; }
+  @media (hover: hover) { .btn:hover { background: rgba(var(--ink-rgb), .05); border-color: var(--ink-soft); } }
+  .btn { transition: background var(--dur-swap), border-color var(--dur-swap), scale var(--spring-press-dur, var(--dur-fast)) var(--spring-press, var(--ease-out)); -webkit-tap-highlight-color: transparent; }
+  .btn:active { scale: .97; }
   .btn:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
   .btn.ghost { border-color: transparent; color: var(--ink-mute); padding-inline: 20px; }
-  .btn.ghost:hover { color: var(--ink); background: rgba(var(--ink-rgb), .05); border-color: rgba(var(--ink-rgb), .2); }
+  @media (hover: hover) { .btn.ghost:hover { color: var(--ink); background: rgba(var(--ink-rgb), .05); border-color: rgba(var(--ink-rgb), .2); } }
   .link { font-size: 15px; color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
   #zhaojian { scroll-margin-top: 40px; }
-  .link:hover { border-color: var(--ink-soft); }
+  @media (hover: hover) { .link:hover { border-color: var(--ink-soft); } }
 
   section.room { padding: 136px 0 112px; background: url("assets/brush.svg") center top / calc(160px * var(--bi, 1)) 14px no-repeat; }
   main > section.room:nth-of-type(2) { background-image: url("assets/brush2.svg"); background-size: calc(176px * var(--bi, 1)) 15px; }
@@ -457,13 +473,13 @@ nav .tm-qie { margin-left: 2px; }
     background: var(--paper); border: 1px solid rgba(var(--ink-rgb), .14); border-radius: var(--r-xs);
     padding: 40px 40px 36px; min-height: 340px;
     display: flex; flex-direction: column; justify-content: space-between;
-    transition: border-color .2s, box-shadow .2s;
+    transition: border-color var(--dur-swap), box-shadow var(--dur-swap);
   }
   .feature .yao { --u: .8; position: absolute; z-index: 0; right: 36px; bottom: 30px; width: calc(232px * var(--u)); pointer-events: none; }
   .sz-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(6px * var(--u)); }
   .sz-col { display: grid; justify-items: center; padding: calc(8px * var(--u)) 0 calc(7px * var(--u)); border: 1px solid rgba(var(--ink-rgb), .24); border-radius: var(--r-xs); line-height: 1.35;
     opacity: 0; transform: translateY(8px); filter: blur(3px);
-    transition: opacity .6s var(--e-chu), transform .6s var(--e-chu), filter .6s var(--e-chu), border-color .6s var(--e-chu);
+    transition: opacity var(--dur-scene) var(--ease-out), transform var(--dur-scene) var(--ease-out), filter var(--dur-scene) var(--ease-out), border-color var(--dur-scene) var(--ease-out);
     transition-delay: calc(var(--i) * 90ms); }
   .sz-col.me { border-color: rgba(var(--ink-rgb), .24); }
   .sz.is-in .sz-col { opacity: 1; transform: none; filter: none; }
@@ -478,20 +494,20 @@ nav .tm-qie { margin-left: 2px; }
   .sz-col.me .sz-g.e-木 { color: var(--wx-wood); } .sz-col.me .sz-g.e-火 { color: var(--wx-fire); } .sz-col.me .sz-g.e-土 { color: var(--wx-earth); } .sz-col.me .sz-g.e-金 { color: var(--wx-metal); } .sz-col.me .sz-g.e-水 { color: var(--wx-water); }
   .sz-col.wu .sz-g, .sz-col.wu .sz-z { color: var(--ink-mute); opacity: .5; }
   .sz-dy { position: relative; display: flex; justify-content: space-between; margin: calc(16px * var(--u)) calc(4px * var(--u)) 0; padding-top: calc(8px * var(--u)); }
-  .sz-dy::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(var(--ink-rgb), .3); transform: scaleX(0); transform-origin: left; transition: transform .9s var(--e-chu) .5s; }
+  .sz-dy::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(var(--ink-rgb), .3); transform: scaleX(0); transform-origin: left; transition: transform var(--dur-slow) var(--ease-out) .5s; }
   .sz.is-in .sz-dy::before { transform: scaleX(1); }
-  .sz-t { position: relative; font: normal max(10px, calc(11px * var(--u)))/1.4 var(--sans); color: var(--ink-mute); opacity: 0; transition: opacity .5s ease; transition-delay: calc(.7s + var(--i) * 80ms); }
+  .sz-t { position: relative; font: normal max(10px, calc(11px * var(--u)))/1.4 var(--sans); color: var(--ink-mute); opacity: 0; transition: opacity var(--dur-drawer) var(--ease-out); transition-delay: calc(.7s + var(--i) * 80ms); }
   .sz-t::before { content: ""; position: absolute; left: 50%; top: calc(-8px * var(--u)); height: calc(5px * var(--u)); width: 1px; background: rgba(var(--ink-rgb), .45); }
   .sz-t.now { color: var(--zhaojian); font-weight: 600; }
   .sz-t.now::before { background: var(--zhaojian); width: 1.5px; top: calc(-9px * var(--u)); height: calc(7px * var(--u)); }
   .sz.is-in .sz-t { opacity: 1; }
-  .sz-cap { margin: calc(10px * var(--u)) 0 0; font-size: max(10px, calc(11px * var(--u))); line-height: 1.5; color: var(--ink-mute); letter-spacing: .06em; opacity: 0; transition: opacity .6s ease 1.1s; }
+  .sz-cap { margin: calc(10px * var(--u)) 0 0; font-size: max(10px, calc(11px * var(--u))); line-height: 1.5; color: var(--ink-mute); letter-spacing: .06em; opacity: 0; transition: opacity var(--dur-scene) var(--ease-out) 1.1s; }
   .sz.is-in .sz-cap { opacity: 1; }
   @media (prefers-reduced-motion: reduce) { .sz-col, .sz-t, .sz-cap, .sz-dy::before { transition: none; } }
   .feature::after {
     content: ""; position: absolute; left: 40px; top: 0; width: 36px; height: 2px; background: var(--zhaojian);
   }
-  .feature:hover { border-color: var(--line); box-shadow: 0 12px 36px -24px rgba(var(--ink-rgb), .35); }
+  @media (hover: hover) { .feature:hover { border-color: var(--line); box-shadow: 0 12px 36px -24px rgba(var(--ink-rgb), .35); } }
   .feature > * { position: relative; z-index: 1; }
   .feature .tag { font-size: 13px; letter-spacing: .2em; color: var(--zhaojian); }
   .feature h3 { margin: 14px 0 12px; font: 500 34px/1.3 var(--serif); letter-spacing: .12em; }
@@ -500,9 +516,10 @@ nav .tm-qie { margin-left: 2px; }
     margin-top: 36px; align-self: flex-start;
     font: 400 17px/1 var(--serif); letter-spacing: .18em; color: var(--ink);
     border-bottom: 1px solid var(--zhaojian); padding-bottom: 8px;
-    transition: color .2s, border-color .2s;
+    transition: color var(--dur-swap), border-color var(--dur-swap);
   }
-  .feature:hover .go, .feature:focus-visible .go { color: var(--zhaojian); }
+  .feature:focus-visible .go { color: var(--zhaojian); }
+  @media (hover: hover) { .feature:hover .go { color: var(--zhaojian); } }
 
   .card {
     background: rgba(var(--card-rgb), .55); border: 1px solid var(--line-soft); border-radius: var(--r-xs);
@@ -517,10 +534,10 @@ nav .tm-qie { margin-left: 2px; }
     position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
     min-height: 300px; padding: 34px 34px 30px; text-decoration: none; color: var(--ink);
     background: var(--paper); border: 1px solid rgba(var(--ink-rgb), .14); border-radius: var(--r-xs);
-    transition: border-color .2s, box-shadow .2s;
+    transition: border-color var(--dur-swap), box-shadow var(--dur-swap);
   }
   .men::after { content: ""; position: absolute; left: 34px; top: 0; width: 30px; height: 2px; background: var(--c); }
-  .men:hover { border-color: var(--line); box-shadow: 0 12px 36px -24px rgba(var(--ink-rgb), .35); }
+  @media (hover: hover) { .men:hover { border-color: var(--line); box-shadow: 0 12px 36px -24px rgba(var(--ink-rgb), .35); } }
   .men:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
   .men > div:not(.men-ji), .men .go { position: relative; z-index: 1; }
   .men .tag { font-size: 13px; letter-spacing: .2em; color: var(--c); }
@@ -531,20 +548,23 @@ nav .tm-qie { margin-left: 2px; }
     margin-top: 28px; align-self: flex-start;
     font: 400 17px/1 var(--serif); letter-spacing: .18em; color: var(--ink);
     border-bottom: 1px solid var(--c); padding-bottom: 8px;
-    transition: color .2s, border-color .2s;
+    transition: color var(--dur-swap), border-color var(--dur-swap);
   }
-  .men:hover .go, .men:focus-visible .go { color: var(--c); }
+  .men:focus-visible .go { color: var(--c); }
+  @media (hover: hover) { .men:hover .go { color: var(--c); } }
   .men-shu { --c: var(--shufang); }
   .men-ji { position: absolute; right: 30px; bottom: 34px; display: flex; align-items: flex-end; gap: 2px; padding-bottom: 1px;
     border-bottom: 1px solid rgba(var(--ink-rgb), .28); pointer-events: none; }
   .men-ji i { width: var(--w); height: var(--h); background: var(--s); border-radius: var(--r-xs) var(--r-xs) 0 0;
     box-shadow: inset 1px 0 0 rgba(255, 255, 255, .18), inset -1px 0 0 rgba(0, 0, 0, .14);
-    transition: transform .4s var(--e-chu); }
-  .men-shu:hover .men-ji i:nth-child(6), .men-shu:focus-visible .men-ji i:nth-child(6) { transform: translateY(-12px); }
+    transition: transform var(--dur-unfold) var(--ease-out); }
+  .men-shu:focus-visible .men-ji i:nth-child(6) { transform: translateY(-12px); }
+  @media (hover: hover) { .men-shu:hover .men-ji i:nth-child(6) { transform: translateY(-12px); } }
   .men-yang { --c: var(--yiyang); }
   .men-lun { position: absolute; right: -70px; top: -70px; width: 240px; height: 240px; pointer-events: none;
-    transition: transform .9s var(--e-chu); }
-  .men-yang:hover .men-lun, .men-yang:focus-visible .men-lun { transform: rotate(15deg); }
+    transition: transform var(--dur-slow) var(--ease-out); }
+  .men-yang:focus-visible .men-lun { transform: rotate(15deg); }
+  @media (hover: hover) { .men-yang:hover .men-lun { transform: rotate(15deg); } }
   .men-lun .hx { animation: huxi 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 
   .rooms-later { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
@@ -573,8 +593,10 @@ nav .tm-qie { margin-left: 2px; }
     content: ""; position: absolute; inset: -3px; border-radius: var(--r-xs); pointer-events: none;
     box-shadow: 0 0 0 1px rgba(168, 69, 58, .28), 0 0 6px rgba(168, 69, 58, .18); opacity: 0;
   }
-  .zhuyin:hover, .zhuyin:active { animation: gai .55s var(--e-chu); }
-  .zhuyin:hover::after, .zhuyin:active::after { animation: niyin 1.2s ease-out; }
+  .zhuyin:active { animation: gai var(--dur-drawer) var(--ease-out); }
+  @media (hover: hover) { .zhuyin:hover { animation: gai var(--dur-drawer) var(--ease-out); } }
+  .zhuyin:active::after { animation: niyin var(--dur-slow) var(--ease-out); }
+  @media (hover: hover) { .zhuyin:hover::after { animation: niyin var(--dur-slow) var(--ease-out); } }
   @keyframes gai { 0% { transform: rotate(-2deg) scale(1); } 35% { transform: rotate(-2deg) scale(.9); } 100% { transform: rotate(-2deg) scale(1); } }
   @keyframes niyin { 0%, 30% { opacity: 0; transform: scale(.96); } 45% { opacity: 1; } 100% { opacity: 0; transform: scale(1.12); } }
 
@@ -587,17 +609,20 @@ nav .tm-qie { margin-left: 2px; }
 
   @keyframes fuxian { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
   @keyframes luo { from { opacity: 0; transform: translateY(-6px) scale(1.04); } to { opacity: 1; transform: none; } }
-  @keyframes yinchu { from { opacity: 0; filter: blur(14px); transform: scale(1.04); } to { opacity: 1; filter: blur(0); transform: none; } }
-  .shiling { animation: fuxian 1.6s ease-out .1s both; }
-  .gate h1 .ting { animation: yinchu 2.4s var(--e-chu) .3s both; }
-  .gate h1 .dim { display: inline-block; animation: yinchu 2.2s var(--e-chu) 1s both; }
+  @keyframes yinchu { from { opacity: 0; filter: blur(var(--blur-max, 10px)); transform: scale(1.04); } to { opacity: 1; filter: blur(0); transform: none; } }
+  .shiling { animation: fuxian var(--dur-slower) var(--ease-out) .1s both; }
+  .gate h1 .ting { animation: yinchu var(--dur-slower) var(--ease-out) .3s both; }
+  .gate h1 .dim { display: inline-block; animation: yinchu var(--dur-slower) var(--ease-out) 1s both; }
   .gate h1 .dim:last-child { animation-delay: 1.2s; }
-  .gate .lead { animation: fuxian 1.1s var(--e-chu) 1.3s both; }
-  .gate .yusheng { animation: fuxian .7s var(--e-chu) 1.75s both; }
-  .vert { animation: luo .32s var(--e-chu) 2.25s both; }
+  .gate .lead { animation: fuxian var(--dur-slow) var(--ease-out) 1.3s both; }
+  .gate .yusheng { animation: fuxian var(--dur-scene) var(--ease-out) 1.75s both; }
+  .vert { animation: luo var(--dur-base) var(--ease-out) 2.25s both; }
   .gate.yuan .sandian u.xian { animation-play-state: paused; }
+  .lz-daolai :is(.shiling, .gate h1 .ting, .gate h1 .dim) { animation: none; }
+  .lz-daolai .gate :is(.lead, .yusheng) { animation: lz-dao var(--dur-base) var(--ease-out) backwards; }
+  .lz-daolai .yue { transition-delay: 0s; }
 
-  .js .jian { opacity: 0; transform: translateY(14px); transition: opacity 1.1s ease, transform 1.1s var(--e-chu); }
+  .js .jian { opacity: 0; transform: translateY(14px); transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out); }
   .js .jian.dao { opacity: 1; transform: none; }
   .js .jian.luo { opacity: 1; transform: none; transition: none; }
   .js .jian + .jian, .js .jian.ci { transition-delay: .18s; }
@@ -620,7 +645,7 @@ nav .tm-qie { margin-left: 2px; }
       mask-image: radial-gradient(ellipse 28% 33% at 70% 34%, #000 40%, transparent 100%);
     }
     .yue-ban { width: 244px; margin-left: -190px; }
-    .gate { transition: margin-bottom .6s var(--e-chu); }
+    .gate { transition: margin-bottom var(--dur-scene) var(--ease-out); }
     .gate:has(.yue[aria-expanded="true"]) { margin-bottom: 108px; }
     .vert { display: none; }
     section.room { padding: 76px 0 60px; }
@@ -669,6 +694,108 @@ nav .tm-qie { margin-left: 2px; }
   }
 /* 样式打包：结束 */
 </style>
+<script>
+// 动效底座：开始（由 tools/build-ui.mjs 从 assets/tanhuang.js 拼入，不要手改）
+/*! 动效底座：弹簧、松手速度和错峰按 beUI（beui.dev，源码 github.com/starc007/ui-components，MIT 协议，Copyright (c) 2026 Saurabh Chauhan）移植。 */
+const tanhuang = (() => {
+  const root = document.documentElement;
+  const css = (name) => getComputedStyle(root).getPropertyValue(name).trim();
+  const ms = (name) => { const v = css(name); return (v.endsWith("ms") ? parseFloat(v) : parseFloat(v) * 1000) || 0; };
+  const sec = (name) => ms(name) / 1000;
+  const bezier = (name) => {
+    const m = css(name).match(/cubic-bezier\(([^)]+)\)/);
+    return m ? m[1].split(",").map(Number) : [0.16, 1, 0.3, 1];
+  };
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const canHover = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+  const SPRING = {
+    press: { stiffness: 500, damping: 30, mass: 0.6 },
+    tabs: { stiffness: 245, damping: 36, mass: 1.2 },
+    layout: { stiffness: 360, damping: 32, mass: 0.6 },
+    panel: { stiffness: 420, damping: 40, mass: 0.5 },
+    popOpen: { duration: 0.3, bounce: 0.15 },
+    popClose: { duration: 0.21, bounce: 0.15 },
+    text: { stiffness: 140, damping: 26, mass: 1.2 },
+    swap: { stiffness: 460, damping: 30, mass: 0.55 },
+    settle: { stiffness: 560, damping: 48, mass: 0.82 },
+    open: { duration: 0.58, bounce: 0.08 },
+    close: { duration: 0.36, bounce: 0 },
+    mouse: { stiffness: 200, damping: 15, mass: 0.3 },
+    glide: { stiffness: 700, damping: 50, mass: 0.5 },
+  };
+  const BLUR = { word: 2, roll: 3, label: 4, panel: 6, leave: 5, ink: 7, max: 10 };
+  const LETTER_STEP_MS = 25, LETTER_CAP_MS = 600;
+  const staggerMs = (i, n, step = LETTER_STEP_MS, cap = LETTER_CAP_MS) => (n <= 1 || i <= 0 ? 0 : Math.min(i, n - 1) * Math.min(step, cap / (n - 1)));
+
+  const springMemo = new Map();
+  const spring = (cfg) => {
+    if (springMemo.has(cfg)) return springMemo.get(cfg);
+    const zeta = cfg.duration ? 1 - cfg.bounce : cfg.damping / (2 * Math.sqrt(cfg.stiffness * cfg.mass));
+    const w = cfg.duration ? 6.9 / (Math.min(zeta, 1) * cfg.duration) : Math.sqrt(cfg.stiffness / cfg.mass);
+    let at, settle;
+    if (zeta < 1) {
+      const wd = w * Math.sqrt(1 - zeta * zeta);
+      at = (t) => 1 - Math.exp(-zeta * w * t) * (Math.cos(wd * t) + (zeta * w / wd) * Math.sin(wd * t));
+      settle = 6.9 / (zeta * w);
+    } else if (zeta === 1) {
+      at = (t) => 1 - Math.exp(-w * t) * (1 + w * t);
+      settle = 9 / w;
+    } else {
+      const r = Math.sqrt(zeta * zeta - 1), a = w * (zeta - r), b = w * (zeta + r);
+      at = (t) => 1 - (b * Math.exp(-a * t) - a * Math.exp(-b * t)) / (b - a);
+      settle = 6.9 / a;
+    }
+    const secs = cfg.duration || Math.min(settle, 1.1);
+    const points = Array.from({ length: 41 }, (_, i) => (i === 40 ? 1 : at((i / 40) * secs)).toFixed(4));
+    const easing = CSS.supports("transition-timing-function", "linear(0, 1)") ? `linear(${points.join(",")})` : "cubic-bezier(.16, 1, .3, 1)";
+    const out = { duration: Math.round(secs * 1000), easing };
+    springMemo.set(cfg, out);
+    return out;
+  };
+  const motionSpring = (cfg) => ({ type: "spring", ...cfg });
+
+  for (const k of ["press", "tabs", "layout", "panel", "swap", "settle"]) {
+    const s = spring(SPRING[k]);
+    root.style.setProperty(`--spring-${k}`, s.easing);
+    root.style.setProperty(`--spring-${k}-dur`, s.duration + "ms");
+  }
+  for (const [k, px] of Object.entries(BLUR)) root.style.setProperty(`--blur-${k}`, px + "px");
+
+  const DRAG_SLOP = 5, MAX_RELEASE_V = 1500, FLICK_V = 720, FLICK_MIN = 14, RUBBER = 0.04;
+  const velocityTracker = (size = 5) => {
+    let s = [];
+    return {
+      reset(t, v) { s = [{ t, v }]; },
+      push(t, v) { s.push({ t, v }); if (s.length > size) s.shift(); },
+      perSec() {
+        const a = s[0], b = s.at(-1);
+        if (!a || a === b) return 0;
+        return Math.max(-MAX_RELEASE_V, Math.min(MAX_RELEASE_V, ((b.v - a.v) / Math.max(1, b.t - a.t)) * 1000));
+      },
+    };
+  };
+
+  const OUR_HOSTS = /(^|\.)linyii\.xin$|^(localhost|127\.0\.0\.1)$/;
+  const arrivedFromOurSite = (() => {
+    try {
+      if (!document.referrer) return false;
+      const from = new URL(document.referrer);
+      const nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+      return OUR_HOSTS.test(from.hostname) && from.href !== location.href && (!nav || nav.type === "navigate");
+    } catch { return false; }
+  })();
+  if (arrivedFromOurSite) root.classList.add("lz-daolai");
+
+  return {
+    css, ms, sec, bezier, reduced, canHover,
+    SPRING, BLUR, spring, motionSpring, staggerMs, LETTER_STEP_MS, LETTER_CAP_MS,
+    DRAG_SLOP, MAX_RELEASE_V, FLICK_V, FLICK_MIN, RUBBER, velocityTracker,
+    OUR_HOSTS, arrivedFromOurSite,
+  };
+})();
+// 动效底座：结束
+</script>
 </head>
 <body>
 
@@ -709,14 +836,14 @@ nav .tm-qie { margin-left: 2px; }
         </div>
       </div>
     </div>
-    <div class="vert" aria-hidden="true"><span>慢慢听</span><span class="seal">听</span></div>
-    <div class="shiling-wei">
+    <div class="vert lz-ru" aria-hidden="true"><span>慢慢听</span><span class="seal">听</span></div>
+    <div class="shiling-wei lz-ru">
       <button class="shiling" id="shiling" type="button" aria-expanded="false" aria-controls="jieqi-ka"></button>
       <div class="jieqi-ka" id="jieqi-ka"></div>
     </div>
-    <h1 aria-label="临听月"><span class="dim">临</span><span class="ting">听</span><span class="dim">月</span></h1>
-    <p class="lead">听自己，听书里的人，听一点道理。</p>
-    <nav class="menkou" aria-label="去处">
+    <h1 class="lz-ru" aria-label="临听月"><span class="dim">临</span><span class="ting">听</span><span class="dim">月</span></h1>
+    <p class="lead lz-ru">听自己，听书里的人，听一点道理。</p>
+    <nav class="menkou lz-ru" aria-label="去处">
       <a href="https://bazi.linyii.xin">八字</a>
       <a href="/shufang" data-bei="assets/shufang.json">书房</a>
       <a href="/yiyang">颐养</a>
@@ -728,7 +855,7 @@ nav .tm-qie { margin-left: 2px; }
     </button>
   </div>
 
-  <section class="room" id="zhaojian">
+  <section class="room lz-ru" id="zhaojian">
     <div class="wrap">
       <div class="room-head jian">
         <i class="dot" style="background:var(--zhaojian)"></i>
@@ -746,7 +873,7 @@ nav .tm-qie { margin-left: 2px; }
     </div>
   </section>
 
-  <section class="room">
+  <section class="room lz-ru">
     <div class="wrap rooms-later">
       <div class="later jian" id="shufang">
         <div class="room-head">
@@ -780,7 +907,7 @@ nav .tm-qie { margin-left: 2px; }
     </div>
   </section>
 
-  <section class="room" id="about">
+  <section class="room lz-ru" id="about">
     <div class="wrap about">
       <div class="room-head jian"><h2>关于</h2></div>
       <div class="jian ci">
@@ -792,7 +919,7 @@ nav .tm-qie { margin-left: 2px; }
     </div>
   </section>
 
-  <section class="room note">
+  <section class="room lz-ru note">
     <div class="wrap">
       <div class="lx lx-card jian ci">
         <b class="lx-ming">联系我</b>
@@ -824,23 +951,23 @@ nav .tm-qie { margin-left: 2px; }
 <script src="assets/jieqi-data.js"></script>
 <script src="assets/jieqi.js"></script>
 <script src="assets/yiyang-data.js"></script>
-<script src="assets/mingan.js?v=3" defer></script>
-<script src="assets/liuzhuan.js?v=2" defer></script>
-<script src="assets/moyi.js" defer></script>
+<script src="assets/mingan.js?v=4" defer></script>
+<script src="assets/liuzhuan.js?v=3" defer></script>
+<script src="assets/moyi.js?v=2" defer></script>
 <script src="assets/zhanghao.js?v=4" defer></script>
 <script src="assets/lianxi.js?v=3" defer></script>
 <script src="assets/hezuo.js" defer></script>
 <script src="assets/vendor/motion.js" defer></script>
-<script src="assets/xian.js?v=1" defer></script>
-<script src="assets/sizhu.js?v=1" defer></script>
+<script src="assets/xian.js?v=2" defer></script>
+<script src="assets/sizhu.js?v=2" defer></script>
 <script src="assets/vendor/astronomy.js" defer></script>
-<script src="assets/yue.js?v=3" defer></script>
-<script src="assets/dong.js" defer></script>
-<script src="assets/yibu.js?v=3"></script>
+<script src="assets/yue.js?v=4" defer></script>
+<script src="assets/dong.js?v=2" defer></script>
+<script src="assets/yibu.js?v=4"></script>
 <script>
 // 脚本打包：开始（由 tools/build-ui.mjs 生成，不要手改；脚本在 src/index/ui/ 里改）
 (() => {
-  const jing = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const jing = tanhuang.reduced();
 
   const JIEQI = [
     ["小寒", "听炉火噼啪", "雁北乡|鹊始巢|雉始雊", "huo"], ["大寒", "听冰封的河", "鸡始乳|征鸟厉疾|水泽腹坚", "huo"],

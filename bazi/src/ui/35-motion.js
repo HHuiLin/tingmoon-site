@@ -1,46 +1,10 @@
-/*! 动效：按 beUI（beui.dev，源码 github.com/starc007/ui-components，MIT 协议，Copyright (c) 2026 Saurabh Chauhan）的组件和弹簧参数移植。 */
-const SPRING = {
-  press: { stiffness: 500, damping: 30, mass: 0.6 },
-  tabs: { stiffness: 245, damping: 36, mass: 1.2 },
-  layout: { stiffness: 360, damping: 32, mass: 0.6 },
-  panel: { stiffness: 420, damping: 40, mass: 0.5 },
-  popOpen: { duration: 0.3, bounce: 0.15 },
-  popClose: { duration: 0.21, bounce: 0.15 },
-  text: { stiffness: 140, damping: 26, mass: 1.2 },
-  open: { duration: 0.58, bounce: 0.08 },
-  close: { duration: 0.46, bounce: 0 },
-};
-const springMemo = new Map();
-function spring(cfg) {
-  if (springMemo.has(cfg)) return springMemo.get(cfg);
-  const zeta = cfg.duration ? 1 - cfg.bounce : cfg.damping / (2 * Math.sqrt(cfg.stiffness * cfg.mass));
-  const w = cfg.duration ? 6.9 / (Math.min(zeta, 1) * cfg.duration) : Math.sqrt(cfg.stiffness / cfg.mass);
-  let at, settle;
-  if (zeta < 1) {
-    const wd = w * Math.sqrt(1 - zeta * zeta);
-    at = (t) => 1 - Math.exp(-zeta * w * t) * (Math.cos(wd * t) + (zeta * w / wd) * Math.sin(wd * t));
-    settle = 6.9 / (zeta * w);
-  } else if (zeta === 1) {
-    at = (t) => 1 - Math.exp(-w * t) * (1 + w * t);
-    settle = 9 / w;
-  } else {
-    const r = Math.sqrt(zeta * zeta - 1), a = w * (zeta - r), b = w * (zeta + r);
-    at = (t) => 1 - (b * Math.exp(-a * t) - a * Math.exp(-b * t)) / (b - a);
-    settle = 6.9 / a;
-  }
-  const secs = cfg.duration || Math.min(settle, 1.1);
-  const points = Array.from({ length: 41 }, (_, i) => (i === 40 ? 1 : at((i / 40) * secs)).toFixed(4));
-  const easing = CSS.supports("transition-timing-function", "linear(0, 1)") ? `linear(${points.join(",")})` : "cubic-bezier(.16, 1, .3, 1)";
-  const out = { duration: Math.round(secs * 1000), easing };
-  springMemo.set(cfg, out);
-  return out;
-}
+/*! 动效：按 beUI（beui.dev，源码 github.com/starc007/ui-components，MIT 协议，Copyright (c) 2026 Saurabh Chauhan）的组件移植，参数在 assets/tanhuang.js。 */
+const { SPRING, BLUR, spring, staggerMs, DRAG_SLOP, FLICK_V, FLICK_MIN, RUBBER, velocityTracker } = tanhuang;
 
-for (const k of ["press", "tabs", "layout", "panel"]) {
-  const cfg = SPRING[k];
-  const s = spring(cfg);
-  document.documentElement.style.setProperty(`--spring-${k}`, s.easing);
-  document.documentElement.style.setProperty(`--spring-${k}-dur`, s.duration + "ms");
+function useChangeCount(value) {
+  const [seen, setSeen] = useState({ value, n: 0 });
+  if (!Object.is(seen.value, value)) setSeen({ value, n: seen.n + 1 });
+  return seen.n;
 }
 
 function TextReveal({ as = "span", text, className, inView = false }) {
@@ -50,9 +14,10 @@ function TextReveal({ as = "span", text, className, inView = false }) {
     if (!el || reduced()) return;
     const play = () => {
       el.classList.remove("rise-wait");
-      el.querySelectorAll("i").forEach((c, n) => c.animate(
-        [{ opacity: 0, transform: "translateY(40%)", filter: "blur(4px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }],
-        { ...spring(SPRING.text), delay: n * 60, fill: "backwards" },
+      const letters = el.querySelectorAll("i");
+      letters.forEach((c, n) => c.animate(
+        [{ opacity: 0, transform: "translateY(40%)", filter: `blur(${BLUR.roll}px)` }, { opacity: 1, transform: "none", filter: "blur(0)" }],
+        { ...spring(SPRING.text), delay: staggerMs(n, letters.length), fill: "backwards" },
       ));
     };
     if (!inView) { play(); return; }
@@ -97,11 +62,12 @@ function SpringTabs({ items, value, onPick, label }) {
 }
 
 const DRAWER = () => ({ duration: cssMs("--dur-drawer"), easing: cssEase("--ease-drawer") });
+const DRAWER_LEAVE = () => ({ duration: cssMs("--dur-base"), easing: cssEase("--ease-out") });
 const sheetOff = () => (matchMedia(MQ.wide).matches ? "translateX(100%)" : "translateY(100%)");
 function SpringSheet({ open, onClose, onGone, label, children }) {
   const ref = useRef(null);
   const drag = useRef(null);
-  const closeDragPx = 120, closeFlickPxPerMs = 0.6;
+  const closeDragPx = 120;
   React.useLayoutEffect(() => {
     const d = ref.current;
     if (open && !d.open) {
@@ -113,19 +79,33 @@ function SpringSheet({ open, onClose, onGone, label, children }) {
       const end = () => { d.style.transform = ""; d.close(); onGone?.(); };
       if (reduced()) { end(); return; }
       const from = getComputedStyle(d).transform;
-      d.animate([{ transform: from === "none" ? "none" : from }, { transform: sheetOff() }], { ...DRAWER(), fill: "forwards" }).finished.then((a) => { end(); a.cancel(); });
+      d.animate([{ transform: from === "none" ? "none" : from }, { transform: sheetOff() }], { ...DRAWER_LEAVE(), fill: "forwards" }).finished.then((a) => { end(); a.cancel(); });
     }
   }, [open]);
-  const down = (e) => { drag.current = { y: e.clientY, t: e.timeStamp }; e.currentTarget.setPointerCapture(e.pointerId); };
-  const move = (e) => { if (drag.current) ref.current.style.transform = `translateY(${Math.max(0, e.clientY - drag.current.y)}px)`; };
+  const down = (e) => {
+    const speed = velocityTracker();
+    speed.reset(e.timeStamp, e.clientY);
+    drag.current = { y: e.clientY, live: false, speed };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const move = (e) => {
+    const d = drag.current;
+    if (!d) return;
+    const dy = e.clientY - d.y;
+    d.speed.push(e.timeStamp, e.clientY);
+    if (!d.live && Math.abs(dy) < DRAG_SLOP) return;
+    d.live = true;
+    ref.current.style.transform = `translateY(${dy < 0 ? dy * RUBBER : dy}px)`;
+  };
   const up = (e) => {
-    if (!drag.current) return;
-    const dy = e.clientY - drag.current.y, v = dy / Math.max(1, e.timeStamp - drag.current.t);
+    const d = drag.current;
+    if (!d) return;
     drag.current = null;
-    if (dy > closeDragPx || v > closeFlickPxPerMs) { onClose(); return; }
+    const dy = e.clientY - d.y, v = d.speed.perSec();
+    if (e.type === "pointerup" && d.live && (dy > closeDragPx || (v > FLICK_V && dy > FLICK_MIN))) { onClose(); return; }
     const from = ref.current.style.transform;
     ref.current.style.transform = "";
-    if (from && !reduced()) ref.current.animate([{ transform: from }, { transform: "none" }], DRAWER());
+    if (from && !reduced()) ref.current.animate([{ transform: from }, { transform: "none" }], spring(SPRING.settle));
   };
   return html`<dialog className="sh no-print" ref=${ref} aria-label=${label}
     onCancel=${(e) => { e.preventDefault(); onClose(); }} onClick=${(e) => { if (e.target === ref.current) onClose(); }}>
@@ -149,9 +129,10 @@ function useRevealOnChange(value) {
   React.useEffect(() => {
     if (!revealedOnce.current) { revealedOnce.current = true; return; }
     if (reduced()) return;
-    document.querySelectorAll("main .page:not([hidden]) > section").forEach((s) => s.animate(
-      [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
-      { duration: cssMs("--dur-reveal"), easing: cssEase("--ease-out") },
+    const sections = document.querySelectorAll("main .page:not([hidden]) > section");
+    sections.forEach((s, i) => s.animate(
+      [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }],
+      { ...spring(SPRING.swap), delay: staggerMs(i, sections.length), fill: "backwards" },
     ));
   }, [value]);
 }

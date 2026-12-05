@@ -58,12 +58,24 @@
   };
   apply(get());
   paint(true);
+  const ORDER = ["light", "dark", "system"];
+  const ONE_BUTTON = matchMedia("(max-width: 767px)");
+  const pick = (b) => {
+    if (!ONE_BUTTON.matches) return b.dataset.ming;
+    return ORDER[(ORDER.indexOf(get()) + 1) % ORDER.length];
+  };
   document.addEventListener("click", (ev) => {
     const b = ev.target.closest(".tm-qie [data-ming]");
     if (!b) return;
-    set(b.dataset.ming);
-    apply(b.dataset.ming);
+    const m = pick(b);
+    set(m);
+    apply(m);
     paint(false);
+    if (ONE_BUTTON.matches) {
+      const next = b.parentElement.querySelector('[data-ming="' + m + '"]');
+      next.classList.remove("huan"); void next.offsetWidth; next.classList.add("huan");
+      next.focus({ preventScroll: true });
+    }
   });
   const gai = () => { if (get() === "system") apply("system"); paint(true); };
   MQ.addEventListener ? MQ.addEventListener("change", gai) : MQ.addListener(gai);

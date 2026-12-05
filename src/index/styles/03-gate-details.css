@@ -5,7 +5,7 @@
   }
   .vert span:first-child { writing-mode: vertical-rl; font: 400 19px/1.35 "临听月楷", var(--serif); letter-spacing: .15em; color: var(--ink-soft); }
   .vert .seal { width: 20px; height: 20px; font-size: 12.5px; }
-  .vert { transition: filter .45s var(--e-chu); }
+  .vert { transition: filter var(--dur-unfold) var(--ease-out); }
   .gate:has(.shiling[aria-expanded="true"]) .vert { filter: opacity(0); }
   .shiling-wei { position: relative; z-index: 3; margin: 0 0 30px; }
   .shiling {
@@ -15,31 +15,34 @@
   .shiling:empty { visibility: hidden; }
   .shiling b { font-weight: 500; color: var(--ink-soft); letter-spacing: .4em; }
   .shiling i { width: 18px; height: 1px; background: var(--zhaojian); opacity: .7; }
-  .shiling span { transition: color .25s; }
-  .shiling i { transition: width .45s var(--e-chu), opacity .3s; }
-  .sandian { display: inline-flex; align-items: center; gap: 5px; transition: gap .35s var(--e-chu); }
+  .shiling span { transition: color var(--dur-reveal); }
+  .shiling i { transition: width var(--dur-unfold) var(--ease-out), opacity var(--dur-base); }
+  .sandian { display: inline-flex; align-items: center; gap: 5px; transition: gap var(--dur-unfold) var(--ease-out); }
   .chip {
     display: inline-flex; align-items: center; gap: 8px; margin-left: 6px; padding: 3px 10px 3px 11px; border-radius: var(--r-full); font-style: normal;
     border: 1px solid rgba(var(--ink-rgb), .26); background: rgba(var(--card-rgb), .55);
-    transition: background .2s, border-color .2s, transform .42s cubic-bezier(.4, 0, .2, 1);
+    transition: background var(--dur-swap), border-color var(--dur-swap), transform var(--spring-press-dur, var(--dur-fast)) var(--spring-press, var(--ease-out));
   }
   .chip small { font: 400 12px/1.6 var(--serif); letter-spacing: .24em; text-indent: .24em; color: var(--ink-soft); }
-  .chip svg { width: 9px; height: 6px; fill: none; stroke: var(--ink-soft); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .45s var(--e-chu); }
-  .shiling:hover .chip { background: rgba(var(--ink-rgb), .07); border-color: rgba(var(--ink-rgb), .5); }
-  .shiling:hover .chip svg { transform: translateY(1.5px); }
+  .chip svg { width: 9px; height: 6px; fill: none; stroke: var(--ink-soft); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--dur-unfold) var(--ease-out); }
+  @media (hover: hover) { .shiling:hover .chip { background: rgba(var(--ink-rgb), .07); border-color: rgba(var(--ink-rgb), .5); } }
+  @media (hover: hover) { .shiling:hover .chip svg { transform: translateY(1.5px); } }
   .shiling[aria-expanded="true"] .chip { background: rgba(var(--ink-rgb), .07); border-color: rgba(var(--ink-rgb), .5); }
   .shiling[aria-expanded="true"] .chip svg { transform: rotate(180deg); }
-  .shiling:active .chip { transform: scale(.98); transition-duration: .2s, .2s, .15s; }
+  .shiling:active .chip { transform: scale(.95); }
   .sandian u { width: 3.5px; height: 3.5px; border-radius: 50%; background: var(--ink-mute); opacity: .45; text-decoration: none; }
   .sandian u.xian { background: var(--zhaojian); opacity: .9; animation: huxi 3.2s ease-in-out infinite; }
   @keyframes huxi { 0%, 100% { transform: scale(1); opacity: .9; } 50% { transform: scale(1.6); opacity: .55; } }
-  .shiling:hover span, .shiling[aria-expanded="true"] span { color: var(--ink-soft); }
-  .shiling:hover i, .shiling[aria-expanded="true"] i { width: 30px; opacity: 1; }
-  .shiling:hover .sandian, .shiling[aria-expanded="true"] .sandian { gap: 6px; }
+  .shiling[aria-expanded="true"] span { color: var(--ink-soft); }
+  @media (hover: hover) { .shiling:hover span { color: var(--ink-soft); } }
+  .shiling[aria-expanded="true"] i { width: 30px; opacity: 1; }
+  @media (hover: hover) { .shiling:hover i { width: 30px; opacity: 1; } }
+  .shiling[aria-expanded="true"] .sandian { gap: 6px; }
+  @media (hover: hover) { .shiling:hover .sandian { gap: 6px; } }
   .shiling:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 6px; }
   .jieqi-ka {
     display: grid; grid-template-rows: 0fr; opacity: 0;
-    transition: grid-template-rows .55s var(--e-chu), opacity .4s ease, margin .55s var(--e-chu);
+    transition: grid-template-rows var(--dur-drawer) var(--ease-out), opacity var(--dur-unfold) var(--ease-out), margin var(--dur-drawer) var(--ease-out);
     margin-top: 0; font-family: var(--serif); color: var(--ink-mute);
   }
   .jieqi-ka > div { overflow: hidden; min-height: 0; }
@@ -57,31 +60,32 @@
     font: 400 12.5px/1.8 var(--sans); letter-spacing: .08em; color: var(--ink-soft);
     border-bottom: 1px solid rgba(168, 69, 58, .45); padding-bottom: 1px;
   }
-  .ka-qu i { font-style: normal; color: var(--zhaojian); transition: transform .2s; }
-  .ka-qu:hover { color: var(--ink); border-color: var(--zhaojian); }
-  .ka-qu:hover i { transform: translateX(3px); }
+  .ka-qu i { font-style: normal; color: var(--zhaojian); transition: transform var(--dur-swap); }
+  @media (hover: hover) { .ka-qu:hover { color: var(--ink); border-color: var(--zhaojian); } }
+  @media (hover: hover) { .ka-qu:hover i { transform: translateX(3px); } }
   .ka-qu:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
   .ka-qu.ka-rili { display: flex; width: fit-content; margin-top: 10px; border-bottom-color: var(--line); }
-  .ka-qu.ka-rili:hover { border-bottom-color: var(--ink-soft); }
+  @media (hover: hover) { .ka-qu.ka-rili:hover { border-bottom-color: var(--ink-soft); } }
   .ka-bi { margin: 8px 0 0; max-width: 21em; font-size: 12.5px; line-height: 1.8; color: var(--ink-soft); }
   .ka-bi[hidden] { display: none; }
   .ka-bi a, .ka-bi button { display: inline; margin: 0 14px 0 0; padding: 0 0 1px; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: var(--ink); cursor: pointer; text-decoration: none; }
-  .ka-bi a:hover, .ka-bi button:hover { border-bottom-color: var(--ink-soft); }
+  @media (hover: hover) { .ka-bi a:hover, .ka-bi button:hover { border-bottom-color: var(--ink-soft); } }
   .huilai { margin: 26px 0 0; font: 400 13px/1.8 var(--serif); letter-spacing: .1em; color: var(--ink-mute); position: relative; }
   .huilai[hidden] { display: none; }
   .huilai a { color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
-  .huilai a:hover { color: var(--ink); border-color: var(--ink-soft); }
+  @media (hover: hover) { .huilai a:hover { color: var(--ink); border-color: var(--ink-soft); } }
   .huilai a:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
-  .huilai:not([hidden]) { animation: fuxian .8s var(--e-chu) 1.7s both; }
+  .huilai:not([hidden]) { animation: fuxian var(--dur-scene) var(--ease-out) 1.7s both; }
   .yusheng {
     position: absolute; left: 24px; bottom: 36px; z-index: 2;
     display: none; align-items: center; gap: 10px; padding: 6px 0;
     border: 0; background: none; cursor: pointer;
     font: 400 12.5px/1 var(--sans); letter-spacing: .2em; color: var(--ink-mute);
-    transition: color .2s;
+    transition: color var(--dur-swap);
   }
   .js .yusheng { display: inline-flex; }
-  .yusheng:hover, .yusheng.kai { color: var(--ink-soft); }
+  .yusheng.kai { color: var(--ink-soft); }
+  @media (hover: hover) { .yusheng:hover { color: var(--ink-soft); } }
   .yusheng svg { width: 22px; height: 14px; overflow: visible; }
   .yusheng svg line { stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; transform-origin: center; transform-box: fill-box; }
   .yusheng.kai svg line { animation: bo 1.2s ease-in-out infinite alternate; }
@@ -100,23 +104,23 @@
   .gate .menkou { display: flex; flex-wrap: wrap; gap: 16px 32px; margin: 0 0 28px; position: relative; }
   .gate .menkou a {
     color: var(--ink); text-decoration: none; font: 400 17px/1 var(--serif); letter-spacing: .18em;
-    padding: 0 0 8px; border-bottom: 1px solid var(--line); transition: color .2s, border-color .2s;
+    padding: 0 0 8px; border-bottom: 1px solid var(--line); transition: color var(--dur-swap), border-color var(--dur-swap);
   }
-  .gate .menkou a:hover { color: var(--zhu); border-bottom-color: var(--zhu); }
+  @media (hover: hover) { .gate .menkou a:hover { color: var(--zhu); border-bottom-color: var(--zhu); } }
   .gate .menkou a:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
   .btn {
     display: inline-flex; align-items: center; gap: 10px; text-decoration: none;
     background: transparent; color: var(--ink-soft); border: 1px solid rgba(var(--ink-rgb), .42);
     padding: 12px 26px; border-radius: var(--r-xs); font-size: 15px; letter-spacing: .08em;
-    transition: background .2s, border-color .2s;
+    transition: background var(--dur-swap), border-color var(--dur-swap);
   }
-  .btn:hover { background: rgba(var(--ink-rgb), .05); border-color: var(--ink-soft); }
-  .btn { transition: background .2s, border-color .2s, transform .42s cubic-bezier(.4, 0, .2, 1); -webkit-tap-highlight-color: transparent; }
-  .btn:active { transform: scale(.98); transition-duration: .2s, .2s, .15s; }
+  @media (hover: hover) { .btn:hover { background: rgba(var(--ink-rgb), .05); border-color: var(--ink-soft); } }
+  .btn { transition: background var(--dur-swap), border-color var(--dur-swap), scale var(--spring-press-dur, var(--dur-fast)) var(--spring-press, var(--ease-out)); -webkit-tap-highlight-color: transparent; }
+  .btn:active { scale: .97; }
   .btn:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
   .btn.ghost { border-color: transparent; color: var(--ink-mute); padding-inline: 20px; }
-  .btn.ghost:hover { color: var(--ink); background: rgba(var(--ink-rgb), .05); border-color: rgba(var(--ink-rgb), .2); }
+  @media (hover: hover) { .btn.ghost:hover { color: var(--ink); background: rgba(var(--ink-rgb), .05); border-color: rgba(var(--ink-rgb), .2); } }
   .link { font-size: 15px; color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
   #zhaojian { scroll-margin-top: 40px; }
-  .link:hover { border-color: var(--ink-soft); }
+  @media (hover: hover) { .link:hover { border-color: var(--ink-soft); } }
 

@@ -179,7 +179,7 @@ function ShareSheet({ cards, start, onClose }) {
       ${!IN_WECHAT && html`<${Bu} variant="soft" size="large" block disabled=${!img} onClick=${send}>${canShareFiles ? "发给朋友" : "保存图片"}<//>`}
       <${Bu} size="large" block onClick=${copy}>复制链接<//>
     </div>
-    <p className="sheet-note">${note || "图上有二维码，朋友扫一下就能打开，不用输网址。图上没有你的生日和出生地。"}</p>
+    <p className="sheet-note" role="status"><span key=${note || ""} className=${note ? "rc-label" : undefined}>${note || "图上有二维码，朋友扫一下就能打开，不用输网址。图上没有你的生日和出生地。"}</span></p>
   <//>`;
 }
 
@@ -198,7 +198,7 @@ function InviteSheet({ text, url, onClose }) {
       <${Bu} variant="soft" size="large" block onClick=${copy}>复制邀请<//>
       ${!IN_WECHAT && navigator.share && html`<${Bu} size="large" block onClick=${shareElsewhere}>用其他方式发送<//>`}
     </div>
-    <p className="sheet-note">${note || "对方打开链接，填好自己的出生信息，点“加入”。链接里没有生日。"}</p>
+    <p className="sheet-note" role="status"><span key=${note || ""} className=${note ? "rc-label" : undefined}>${note || "对方打开链接，填好自己的出生信息，点“加入”。链接里没有生日。"}</span></p>
   <//>`;
 }
 

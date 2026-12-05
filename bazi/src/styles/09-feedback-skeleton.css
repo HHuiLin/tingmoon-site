@@ -12,16 +12,13 @@
 .boot-bar { height: var(--bar-h); border-bottom: 1px solid var(--line); }
 .boot-wrap { max-width: var(--page); margin: 0 auto; padding: var(--sp-32) var(--sp-16); display: grid; gap: var(--sp-64); }
 .boot-col { display: grid; gap: var(--sp-16); align-content: start; }
-.boot-col i, .wait { display: block; height: 16px; border-radius: var(--r-sm);
-  background: linear-gradient(90deg, var(--ink) 25%, var(--ink) 37%, var(--ink) 63%); background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 6%, transparent) 25%, color-mix(in srgb, var(--ink) 15%, transparent) 37%, color-mix(in srgb, var(--ink) 6%, transparent) 63%);
-  background-size: 400% 100%; animation: boot-shine 1.4s ease infinite; }
+.boot-col i, .wait { display: block; height: 16px; border-radius: var(--r-sm); background: rgba(var(--ink-rgb), .1); animation: lz-mai 2s cubic-bezier(.4, 0, .6, 1) infinite; }
 .boot-col i.t { width: 24%; height: 12px; }
 .boot-col i.h { width: 50%; height: 24px; margin-bottom: var(--sp-8); }
 .boot-col i.s { width: 61%; }
 .boot-col i.card { height: 200px; border-radius: var(--r-md); margin-bottom: var(--sp-12); }
 .boot-side { display: none; }
-@keyframes boot-shine { from { background-position: 100% 50%; } to { background-position: 0 50%; } }
-.wait { width: 61%; margin: var(--sp-12) 0; animation: wait-in var(--dur-fast) var(--ease-out) var(--dur-base) backwards, boot-shine 1.4s ease infinite; }
+.wait { width: 61%; margin: var(--sp-12) 0; animation: wait-in var(--dur-fast) var(--ease-out) var(--dur-base) backwards, lz-mai 2s cubic-bezier(.4, 0, .6, 1) infinite; }
 @keyframes wait-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .boot-col i, .wait { animation: none; } }
 .loading { margin-top: var(--sp-6); font-size: var(--fs-sm); color: var(--ink-3); }

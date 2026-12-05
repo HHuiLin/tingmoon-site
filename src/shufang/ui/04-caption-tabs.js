@@ -3,11 +3,11 @@
     const olds = [...m.children].filter(o => !o.dataset.zou);
     const n = Object.assign(document.createElement("span"), { textContent: text });
     m.append(n);
-    n.animate([{ transform: `translateY(${dir * 105}%)` }, { transform: "none" }], { duration: 650, easing: EASE, fill: "both" });
+    n.animate([{ transform: `translateY(${dir * 105}%)` }, { transform: "none" }], { duration: tanhuang.ms("--dur-scene"), easing: EASE, fill: "both" });
     olds.forEach(o => {
       o.dataset.zou = "1";
       const from = getComputedStyle(o).transform;
-      o.animate([{ transform: from }, { transform: `translateY(${-dir * 105}%)` }], { duration: 650, easing: EASE, fill: "both" }).finished.then(() => o.remove(), () => {});
+      o.animate([{ transform: from }, { transform: `translateY(${-dir * 105}%)` }], { duration: tanhuang.ms("--dur-scene"), easing: EASE, fill: "both" }).finished.then(() => o.remove(), () => {});
     });
   };
   const setActive = (i, dir = 1, now) => {

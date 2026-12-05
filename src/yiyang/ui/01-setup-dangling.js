@@ -1,6 +1,6 @@
 (() => {
   const Y = window.YIYANG, { JQ, CENG, WEN } = Y;
-  const jing = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const jing = tanhuang.reduced();
   const { xian: XIAN, pian: PIAN } = Y.dang();
   const $ = id => document.getElementById(id);
 

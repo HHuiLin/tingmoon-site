@@ -13,7 +13,7 @@ window.tmYiBu = (margin = "0px 0px -8% 0px") => {
       done();
     });
   };
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduce = tanhuang.reduced();
   if (!("IntersectionObserver" in window) || reduce) { items.forEach((el) => el.classList.add("dao", "luo")); return; }
   const kan = new IntersectionObserver(es => es.forEach(e => {
     if (e.isIntersecting) { show(e.target); kan.unobserve(e.target); }

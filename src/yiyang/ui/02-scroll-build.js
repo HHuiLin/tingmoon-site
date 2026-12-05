@@ -38,7 +38,7 @@
     xia.append(prevNextOnMobile); ka.append(xia);
     anniu.forEach((x, k) => { x.classList.toggle("xuan", k === i); x.setAttribute("aria-pressed", k === i); });
     shanXuan(i);
-    if (!jing && ka.dataset.zai) ka.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.16, 1, .3, 1)" });
+    if (!jing && ka.dataset.zai) ka.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: tanhuang.ms("--dur-unfold"), easing: tanhuang.css("--ease-out") });
     ka.dataset.zai = "1";
   };
   xuan(XIAN);

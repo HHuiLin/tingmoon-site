@@ -70,15 +70,14 @@
     box.hidden = false; xiang.classList.add("shu-ye");
     pgApply(true);
   };
-  const pgOff = () => { pgPark(); pg.on = false; $("xz-book").hidden = true; $("xz-book").innerHTML = ""; xiang.classList.remove("shu-ye"); };
-  const TURNING_LEAF_Z = 300;
+  const TURNING_LEAF_Z = 300, LEAF_SETTLE_MS = 850;
   const pgApply = first => {
     const box = $("xz-book"), leaves = [...box.querySelectorAll(".lf")], f = pg.f;
     leaves.forEach((el, i) => {
       const turned = i < f, changed = !first && el.classList.contains("tu") !== turned;
       el.classList.toggle("tu", turned);
       el.style.zIndex = changed ? TURNING_LEAF_Z : turned ? i : 200 - i;
-      if (changed) setTimeout(() => { el.style.zIndex = el.classList.contains("tu") ? i : 200 - i; }, 850);
+      if (changed) setTimeout(() => { el.style.zIndex = el.classList.contains("tu") ? i : 200 - i; }, LEAF_SETTLE_MS);
       el.inert = !(pg.two ? (i === f || i === f - 1) : i === f);
     });
     const base = box.querySelector(".ye-base"); if (base) base.inert = f !== 0;
@@ -87,7 +86,6 @@
     box.querySelector('[data-pg="1"]').disabled = f >= pg.maxF;
   };
   const pgGo = f => { f = Math.max(0, Math.min(pg.maxF, f)); if (!pg.on || f === pg.f) return; pg.f = f; pgApply(false); };
-  const pgBookOpen = () => pg.on;
   const pgKey = ev => {
     if (!pg.on || /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) return false;
     if (ev.key === "ArrowRight" || ev.key === "PageDown") { ev.preventDefault(); pgGo(pg.f + 1); return true; }
@@ -101,19 +99,82 @@
     const btn = ev.target.closest("button[data-pg]");
     if (btn) pgGo(pg.f + (+btn.dataset.pg));
   });
-  let pgX = null, pgY = null;
+  const { DRAG_SLOP, FLICK_V, FLICK_MIN, velocityTracker } = tanhuang;
+  const TURN_DEG_SPREAD = 180, TURN_DEG_SINGLE = 100, PAST_HALF = .5, EDGE_GIVE_PX = 14, EDGE_GIVE_SOFTNESS = 120;
+  const pgV = velocityTracker();
+  let pd = null, pgDragged = false;
+  const pgLeaves = () => [...pgBox.querySelectorAll(".lf")];
+  const leafAngle = (dir, p) => -(pg.two ? TURN_DEG_SPREAD : TURN_DEG_SINGLE) * (dir > 0 ? p : 1 - p);
+  const leafOpacity = (dir, p) => pg.two ? "" : String(Math.min(1, Math.max(0, 1 - (Math.abs(leafAngle(dir, p)) / TURN_DEG_SINGLE - .55) / .45)));
+  const settleLeaf = (el, after) => {
+    el.style.transition = `transform var(--dur-unfold) var(--ease-out), opacity var(--dur-fast) var(--ease-out)`;
+    void el.offsetWidth;
+    after();
+    el.style.transform = ""; el.style.opacity = "";
+    setTimeout(() => { el.style.transition = ""; }, tanhuang.ms("--dur-unfold"));
+  };
+  const settleEdge = pages => {
+    pages.style.transition = `transform var(--spring-settle-dur, var(--dur-base)) var(--spring-settle, var(--ease-out))`;
+    pages.style.transform = "";
+    setTimeout(() => { pages.style.transition = ""; }, tanhuang.ms("--spring-settle-dur") || tanhuang.ms("--dur-base"));
+  };
+  const dragLeafFor = dir => {
+    if (dir > 0 ? pg.f >= pg.maxF : pg.f <= 0) return null;
+    return pgLeaves()[dir > 0 ? pg.f : pg.f - 1];
+  };
+  const releaseLeaf = (d, commit) => {
+    const el = d.leaf;
+    settleLeaf(el, () => { if (commit) { pg.f += d.dir; pgApply(false); } else el.style.zIndex = d.z; });
+  };
   pgBox.addEventListener("pointerdown", ev => {
-    if (ev.target.closest("button, textarea, input")) { pgX = null; return; }
-    pgX = ev.clientX; pgY = ev.clientY;
-    try { pgBox.setPointerCapture(ev.pointerId); } catch {}
+    if (!pg.on || ev.button !== 0 || ev.target.closest("button, textarea, input, a")) { pd = null; return; }
+    pd = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, axis: null, dir: 0, leaf: null, z: "", p: 0, span: pgBox.getBoundingClientRect().width * (pg.two ? 1 : .9) };
+    pgV.reset(ev.timeStamp, ev.clientX);
   });
-  pgBox.addEventListener("pointerup", ev => {
-    if (pgX === null) return;
-    const dx = ev.clientX - pgX, dy = ev.clientY - pgY; pgX = null;
-    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy)) return;
-    pgGo(pg.f + (dx < 0 ? 1 : -1));
+  pgBox.addEventListener("pointermove", ev => {
+    const d = pd;
+    if (!d || ev.pointerId !== d.id) return;
+    const dx = ev.clientX - d.x, dy = ev.clientY - d.y;
+    if (!d.axis) {
+      if (Math.hypot(dx, dy) < DRAG_SLOP) return;
+      if (Math.abs(dy) > Math.abs(dx)) { pd = null; return; }
+      d.axis = "x";
+      try { pgBox.setPointerCapture(ev.pointerId); } catch {}
+      pgBox.querySelector(".bk-pages").classList.add("la");
+    }
+    pgV.push(ev.timeStamp, ev.clientX);
+    const dir = dx < 0 ? 1 : -1;
+    if (dir !== d.dir) {
+      if (d.leaf) { d.leaf.style.transform = ""; d.leaf.style.opacity = ""; d.leaf.style.transition = ""; d.leaf.style.zIndex = d.z; }
+      d.dir = dir; d.leaf = dragLeafFor(dir);
+      if (d.leaf) { d.z = d.leaf.style.zIndex; d.leaf.style.transition = "none"; d.leaf.style.zIndex = TURNING_LEAF_Z; }
+    }
+    const pages = pgBox.querySelector(".bk-pages");
+    if (!d.leaf) {
+      pages.style.transition = "none";
+      pages.style.transform = `translateX(${(-dir * EDGE_GIVE_PX * (1 - Math.exp(-Math.abs(dx) / EDGE_GIVE_SOFTNESS))).toFixed(1)}px)`;
+      return;
+    }
+    if (pages.style.transform) settleEdge(pages);
+    d.p = Math.min(1, Math.abs(dx) / d.span);
+    d.leaf.style.transform = `rotateY(${leafAngle(dir, d.p).toFixed(2)}deg)`;
+    d.leaf.style.opacity = leafOpacity(dir, d.p);
   });
-  pgBox.addEventListener("pointercancel", () => { pgX = null; });
+  const endDrag = (ev, cancelled) => {
+    const d = pd; pd = null;
+    if (!d || ev.pointerId !== d.id || !d.axis) return;
+    pgDragged = true; setTimeout(() => { pgDragged = false; });
+    const pages = pgBox.querySelector(".bk-pages");
+    pages.classList.remove("la");
+    if (pages.style.transform) settleEdge(pages);
+    if (!d.leaf) return;
+    const v = pgV.perSec(), dx = ev.clientX - d.x;
+    const flicked = Math.abs(v) > FLICK_V && Math.abs(dx) > FLICK_MIN && Math.sign(-v) === d.dir;
+    releaseLeaf(d, !cancelled && (d.p > PAST_HALF || flicked));
+  };
+  pgBox.addEventListener("pointerup", ev => endDrag(ev, false));
+  pgBox.addEventListener("pointercancel", ev => endDrag(ev, true));
+  pgBox.addEventListener("click", ev => { if (pgDragged) { ev.stopPropagation(); pgDragged = false; } }, true);
   const WHEEL_IDLE_RESET_MS = 220, WHEEL_ONE_TURN_MS = 780, WHEEL_MIN_DELTA = 40;
   const pageTextStillScrolls = (ev, d) => {
     const nei = ev.target.closest && ev.target.closest(".ye-nei");

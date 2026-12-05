@@ -7,17 +7,15 @@
     .tou .state { margin-left: 0; width: 100%; }
     .huiying { display: none; }
     .tou h1 { font-size: 32px; }
-    .lei button { height: 40px; padding: 0 9px 0 calc(9px - .2em); font-size: 12px; }
-    .lei .zhi { height: 40px; }
+    .lei button { height: 36px; padding: 0 12px 0 calc(12px - .2em); font-size: 13px; }
+    .lei .zhi { height: 36px; }
     .kai-q { left: calc(50% - var(--D) / 2 + 32px); }
     .ya.zuo { left: 6px; } .ya.you { right: 6px; }
     .cm-ti { font-size: 24px; }
     .ban { top: calc(96px + var(--H) - 3px); }
     dialog.xiang[open] { display: flex; flex-direction: column; gap: 24px; padding: 84px 22px 40px; overflow-y: auto; }
-    .xiang .he { top: 20px; left: 16px; }
+    .xiang .he { top: 16px; left: 16px; height: 40px; padding: 0 14px 0 16px; }
     .xz-mark { height: 64px; }
-    .xz-you { order: -1; flex: none; height: 46svh; }
-    .xz-you svg { height: 100%; }
     .xz-zuo { max-width: none; max-height: none; overflow: visible; }
     .xz-ming { font-size: 42px; }
     .xz-jie { font-size: 16px; }

@@ -1,5 +1,5 @@
 (() => {
-  const jing = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const jing = tanhuang.reduced();
   const INTERACTIVE_NO_RIPPLE = "a, button, input, textarea, select, label, summary, [role=button], [tabindex], dialog, .jieqi-ka, .shu, .men, .feature";
   const kaiZhe = () => !!document.querySelector("dialog[open]");
 

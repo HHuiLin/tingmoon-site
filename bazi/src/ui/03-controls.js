@@ -54,16 +54,32 @@ function Check({ id, checked, onChange, disabled, children, style, className }) 
   </label>`;
 }
 
-const Ico = ({ d }) => html`<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d=${d} /></svg>`;
+const Ico = ({ d, className }) => html`<svg className=${className} viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d=${d} /></svg>`;
 const ICON = { left: "M12 4l-6 6 6 6M6 10h10", right: "M8 4l6 6-6 6M14 10H4", check: "M4 10.5l4 4 8-9", refresh: "M16 10a6 6 0 1 1-2-4.5M16 3v4h-4" };
+function useWidthFollow(ref, key, off) {
+  const last = useRef(0);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const was = last.current, now = el.offsetWidth;
+    last.current = now;
+    if (off || !was || Math.abs(was - now) < 1 || reduced()) return;
+    el.animate([{ width: was + "px" }, { width: now + "px" }], spring(SPRING.swap));
+  }, [key]);
+}
 function Bu({ variant = "secondary", size = "medium", block, icon, after, loading, disabled, children, className = "", ...rest }) {
   const name = [children].flat().filter((c) => typeof c === "string").join("").trim();
-  return html`<button type="button" aria-label=${name || undefined} ...${rest}
+  const ref = useRef(null);
+  const words = useChangeCount(name);
+  const looks = useChangeCount(`${!!loading}|${icon}|${after}`);
+  useWidthFollow(ref, `${name}|${!!loading}|${icon}|${after}`, block || variant === "link");
+  const swapIcon = looks ? "rc-icon" : undefined;
+  return html`<button ref=${ref} type="button" aria-label=${name || undefined} ...${rest}
     className=${`bu-btn bu-${variant} bu-${size}${block ? " bu-block" : ""}${className ? " " + className : ""}`}
     aria-busy=${loading || undefined} disabled=${!!(loading || disabled)}>
-    ${loading ? html`<i className="bu-spin" aria-hidden="true"></i>` : icon && html`<${Ico} d=${ICON[icon]} />`}
-    <span className="bu-label">${children}</span>
-    ${after && !loading && html`<${Ico} d=${ICON[after]} />`}
+    ${loading ? html`<i className=${"bu-spin" + (looks ? " rc-icon" : "")} aria-hidden="true"></i>` : icon && html`<${Ico} className=${swapIcon} d=${ICON[icon]} />`}
+    <span key=${words} className=${"bu-label" + (words ? " rc-word" : "")}>${children}</span>
+    ${after && !loading && html`<${Ico} className=${swapIcon} d=${ICON[after]} />`}
   </button>`;
 }
 
@@ -135,8 +151,7 @@ function TabBar({ items, active, onPick, label }) {
   </div>`;
 }
 
-const cssMs = (name) => { const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); return (v.endsWith("ms") ? parseFloat(v) : parseFloat(v) * 1000) || 0; };
-const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const { ms: cssMs, reduced } = tanhuang;
 
 function AcctDialog({ open, width = 460, onClose, label, children }) {
   const ref = useRef(null);
@@ -150,8 +165,9 @@ function AcctDialog({ open, width = 460, onClose, label, children }) {
     const timing = wide
       ? { duration: cssMs("--dur-unfold"), easing: cssEase("--ease-unfold") }
       : { duration: cssMs("--dur-drawer"), easing: cssEase("--ease-drawer") };
+    const leaving = { duration: cssMs(wide ? "--dur-reveal" : "--dur-base"), easing: cssEase("--ease-out") };
     const frames = wide ? [{ clipPath: folded }, { clipPath: unfolded }] : [{ transform: "translateY(100%)" }, { transform: "none" }];
-    const veil = (dir) => { try { d.animate({ opacity: dir ? [0, 1] : [1, 0] }, { ...timing, easing: cssEase("--ease-out"), pseudoElement: "::backdrop", fill: "forwards" }); } catch {} };
+    const veil = (dir, when = timing) => { try { d.animate({ opacity: dir ? [0, 1] : [1, 0] }, { ...when, easing: cssEase("--ease-out"), pseudoElement: "::backdrop", fill: "forwards" }); } catch {} };
     if (open && !d.open) {
       d.showModal();
       const keyboardWontCover = matchMedia("(hover: hover)").matches;
@@ -163,8 +179,8 @@ function AcctDialog({ open, width = 460, onClose, label, children }) {
     } else if (!open && d.open) {
       const end = () => { d.close(); setContentMounted(false); };
       if (reduced()) { end(); return; }
-      veil(false);
-      d.animate([...frames].reverse(), { ...timing, fill: "forwards" }).finished.then((a) => { end(); a.cancel(); });
+      veil(false, leaving);
+      d.animate([...frames].reverse(), { ...leaving, fill: "forwards" }).finished.then((a) => { end(); a.cancel(); });
     }
   }, [open]);
   React.useEffect(() => {
@@ -194,7 +210,7 @@ function Sheet({ title, onCancel, onDone, doneDisabled, cancelText = "取消", c
     if (leaving) return;
     if (reduced()) return fn();
     setLeaving(() => fn);
-    setTimeout(fn, cssMs("--dur-base"));
+    setTimeout(fn, cssMs("--dur-fast"));
   };
   const cancel = () => leave(onCancel);
   const box = useRef(null);
@@ -484,7 +500,9 @@ function Wheel({ items, index, onChange, label, flex = 1, loop = false }) {
     const onDown = (e) => {
       if (e.button !== 0) return;
       cancelAnimationFrame(anim.current);
-      drag.current = { y: e.clientY, off: off.current, t: performance.now(), pid: e.pointerId };
+      const speed = velocityTracker();
+      speed.reset(e.timeStamp, e.clientY);
+      drag.current = { y: e.clientY, off: off.current, speed, pid: e.pointerId };
       moved.current = false;
       w.classList.add("dragging");
       try { w.setPointerCapture(e.pointerId); } catch (_) {}
@@ -493,7 +511,8 @@ function Wheel({ items, index, onChange, label, flex = 1, loop = false }) {
       const d = drag.current;
       if (!d || e.pointerId !== d.pid) return;
       const dy = e.clientY - d.y;
-      if (Math.abs(dy) > 4) moved.current = true;
+      d.speed.push(e.timeStamp, e.clientY);
+      if (Math.abs(dy) > DRAG_SLOP) moved.current = true;
       const s = live.current;
       let next = d.off - dy / ITEM_H;
       if (!s.loopOn) next = clamp(next, 0, Math.max(0, s.n - 1));
@@ -507,8 +526,8 @@ function Wheel({ items, index, onChange, label, flex = 1, loop = false }) {
       if (!d || e.pointerId !== d.pid) return;
       drag.current = null;
       w.classList.remove("dragging");
-      const dt = Math.max(16, performance.now() - d.t);
-      const coast = moved.current ? clamp(-(e.clientY - d.y) / dt * 0.45, -6, 6) : 0;
+      const coastItemsPerPxMs = 0.45;
+      const coast = moved.current ? clamp(-d.speed.perSec() / 1000 * coastItemsPerPxMs, -6, 6) : 0;
       const s = live.current;
       let dest = Math.round(off.current + coast);
       if (!s.loopOn) dest = clamp(dest, 0, Math.max(0, s.n - 1));

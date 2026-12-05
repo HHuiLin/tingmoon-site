@@ -1,5 +1,5 @@
 @media print {
-  .bar, .page-tabs-in, .wall-pick, .no-print, footer { display: none !important; }
+  .bar, .page-tabs-in, .no-print, footer { display: none !important; }
   .yb section { break-inside: auto; }
   .yb h2, .lb-ch > h2, .lb-sec h3, .lb-sec h4 { break-after: avoid; }
   .lb-ch { break-before: page; }

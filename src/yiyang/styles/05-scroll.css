@@ -23,11 +23,12 @@
     position: relative; z-index: 1; width: 52px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0;
     padding: 0 0 22px; border: 0; background: none; cursor: pointer; font: inherit; color: var(--ink-soft);
   }
-  .jq i { width: 1px; height: 46px; margin-bottom: 12px; background: rgba(var(--ink-rgb), .32); transition: height .3s; }
+  .jq i { width: 1px; height: 46px; margin-bottom: 12px; background: rgba(var(--ink-rgb), .32); transition: height var(--dur-base); }
   .jq.xie i { width: 5px; height: 5px; border-radius: 50%; margin-bottom: 16px; background: var(--c, var(--ink-soft)); }
-  .jq span { writing-mode: vertical-rl; font: 400 14px/1 var(--serif); letter-spacing: .3em; transition: color .2s; }
-  .jq:hover span, .jq.xuan span { color: var(--ink); }
-  .jq:hover i { height: 58px; }
+  .jq span { writing-mode: vertical-rl; font: 400 14px/1 var(--serif); letter-spacing: .3em; transition: color var(--dur-swap); }
+  .jq.xuan span { color: var(--ink); }
+  @media (hover: hover) { .jq:hover span { color: var(--ink); } }
+  @media (hover: hover) { .jq:hover i { height: 58px; } }
   .jq.xuan span { text-decoration: underline; text-decoration-color: rgba(168, 69, 58, .5); text-underline-offset: 6px; }
   .jq:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: -4px; }
   .jq.jin span { color: var(--zhaojian); }
@@ -43,11 +44,11 @@
   .sheng:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
   .juan.la .sheng { cursor: grabbing; }
   .sheng-ti { position: absolute; top: calc(100% + 72px); left: calc(50% + 150px); white-space: nowrap; font-size: 12px; letter-spacing: .2em; color: var(--ink-mute);
-    transition: opacity .6s; }
+    transition: opacity var(--dur-scene); }
   .juan.dongguo .sheng-ti { opacity: 0; }
   .js .juan:not(.zhan) .juan-zhi, .js .juan:not(.zhan)::before, .js .juan:not(.zhan)::after { clip-path: inset(0 0 0 100%); }
-  .juan.zhan .juan-zhi, .juan.zhan::before, .juan.zhan::after { clip-path: inset(0 0 0 0); transition: clip-path 1.6s var(--e-man); }
-  .juan.zhan .zhou.zuo { transition: transform 1.6s var(--e-man), width .3s; }
+  .juan.zhan .juan-zhi, .juan.zhan::before, .juan.zhan::after { clip-path: inset(0 0 0 0); transition: clip-path var(--dur-slower) var(--ease-scroll); }
+  .juan.zhan .zhou.zuo { transition: transform var(--dur-slower) var(--ease-scroll), width var(--dur-base); }
 
   .jq-ka { max-width: 560px; margin-left: auto; padding: 22px 26px; border: 1px solid var(--line-soft); border-radius: var(--r-xs); background: rgba(var(--card-rgb), .55); }
   .jq-ka .ming { margin: 0; font: 500 22px/1.3 var(--serif); letter-spacing: .2em; }
@@ -60,14 +61,14 @@
     font: 400 14px/1.8 var(--sans); letter-spacing: .1em; color: var(--ink-soft); border-bottom: 1px solid var(--line);
   }
   .du { margin-top: 12px; border-bottom-color: rgba(168, 69, 58, .5); }
-  .du i, .rili i { font-style: normal; transition: transform .2s; }
-  .du:hover, .rili:hover { color: var(--ink); border-bottom-color: var(--ink-soft); }
-  .du:hover i, .rili:hover i { transform: translateX(3px); }
+  .du i, .rili i { font-style: normal; transition: transform var(--dur-swap); }
+  @media (hover: hover) { .du:hover, .rili:hover { color: var(--ink); border-bottom-color: var(--ink-soft); } }
+  @media (hover: hover) { .du:hover i, .rili:hover i { transform: translateX(3px); } }
   .du:focus-visible, .rili:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
   .rili-hang { max-width: 560px; margin: 16px 0 0 auto; font-size: 13px; color: var(--ink-mute); text-align: right; }
   .rili-hang .rili { margin-right: 12px; }
   .rili-bi { max-width: 560px; margin: 10px 0 0 auto; font-size: 13px; line-height: 1.8; color: var(--ink-soft); text-align: right; }
   .rili-bi[hidden] { display: none; }
   .rili-bi a, .rili-bi button { display: inline; margin: 0 0 0 14px; padding: 0 0 1px; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: var(--ink); cursor: pointer; text-decoration: none; }
-  .rili-bi a:hover, .rili-bi button:hover { border-bottom-color: var(--ink-soft); }
+  @media (hover: hover) { .rili-bi a:hover, .rili-bi button:hover { border-bottom-color: var(--ink-soft); } }
 

@@ -1,5 +1,5 @@
 (() => {
-  const jing = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const jing = tanhuang.reduced();
   const cssVarOr = (name, fallback) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
   const mo = () => cssVarOr("--ink-soft", "#3F3B36");
 
