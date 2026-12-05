@@ -31,10 +31,12 @@
   dialog.xiang[open] { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr); gap: 4vw; padding: 100px 6vw 56px 7vw; }
   dialog.xiang::backdrop { background: transparent; }
   .xiang .he {
-    position: absolute; top: 24px; left: 32px; z-index: 2; display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px 0 14px;
-    border: 1px solid rgba(var(--ink-rgb), .42); background: transparent; cursor: pointer;
-    font: 400 13px/1 var(--serif); letter-spacing: .2em; color: var(--ink-soft); transition: border-color var(--dur-swap), color var(--dur-swap);
+    position: absolute; top: 24px; left: 32px; z-index: 2; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px 0 14px;
+    border: 1px solid rgba(var(--ink-rgb), .42); border-radius: var(--r-xs); background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    font: 400 13px/1 var(--serif); letter-spacing: .2em; color: var(--ink-soft);
+    transition: border-color var(--dur-swap), color var(--dur-swap), scale var(--spring-press-dur, var(--dur-fast)) var(--spring-press, var(--ease-out));
   }
+  .xiang .he:active { scale: .97; }
   .xiang .he i { font-style: normal; font-size: 17px; line-height: 1; color: var(--ink-mute); }
   @media (hover: hover) { .xiang .he:hover { color: var(--ink); border-color: var(--ink-soft); } }
   .xiang .he:focus-visible, .xz-fan button:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; }
@@ -87,9 +89,6 @@
   .xz-fan button { padding: 4px 0; border: 0; border-bottom: 1px solid rgba(var(--ink-rgb), .3); background: none; cursor: pointer; font: 400 13.5px/1 var(--serif); letter-spacing: .16em; color: var(--ink-soft); transition: color var(--dur-swap), border-color var(--dur-swap); }
   @media (hover: hover) { .xz-fan button:hover { color: var(--ink); border-bottom-color: var(--ink-soft); } }
   .xz-fan button[hidden] { display: none; }
-  .xz-you { display: flex; justify-content: center; align-items: center; min-height: 0; }
-  .xz-you svg { height: min(100%, 78vh); max-width: 100%; aspect-ratio: 474 / 740; overflow: visible; transition: filter var(--dur-scene) var(--ease-out); }
-  .xz-you svg.ying { filter: drop-shadow(0 24px 26px rgba(36, 34, 31, .26)); }
 
   footer { border-top: 1px solid rgba(var(--ink-rgb), .1); padding: 28px 0 40px; font-size: 13px; color: var(--ink-mute); position: relative; z-index: 1; }
   footer .wrap { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }

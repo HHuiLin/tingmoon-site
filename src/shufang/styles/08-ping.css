@@ -1,10 +1,10 @@
   .xz-zuo > .m { flex-shrink: 0; }
   .xz-book { display: none; position: relative; }
-  .xiang.shu-ye .xz-zuo, .xiang.shu-ye .xz-you { display: none; }
+  .xiang.shu-ye .xz-zuo { display: none; }
   dialog.xiang.shu-ye[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 86px 3vw 26px; }
-  .xiang.shu-ye .xz-book { display: block; --ph: min(calc(100svh - 190px), calc(92vw / 1.28), 860px); height: var(--ph); width: calc(var(--ph) * 1.28); perspective: 2400px; font-size: max(13.5px, calc(var(--ph) * .0216)); animation: pgIn var(--dur-slow) .55s both; }
+  .xiang.shu-ye .xz-book { display: block; --ph: min(calc(100svh - 190px), calc(92vw / 1.28), 860px); height: var(--ph); width: calc(var(--ph) * 1.28); perspective: 2400px; font-size: max(13.5px, calc(var(--ph) * .0216)); touch-action: pan-y; animation: pgIn var(--dur-drawer) var(--ease-out) var(--dur-reveal) both; }
   .xiang.shu-ye .xz-book.dan { --ph: min(calc(100svh - 200px), calc((100vw - 36px) / .64), 860px); width: calc(var(--ph) * .64); }
-  @keyframes pgIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  @keyframes pgIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .xiang.shu-ye .xz-book { animation: none; } }
   .bk-pages { position: absolute; inset: 0; }
   .bk-ji { position: absolute; left: 50%; top: 0; bottom: 0; width: 44px; margin-left: -22px; pointer-events: none; z-index: 400; background: linear-gradient(90deg, transparent, rgba(0, 0, 0, .08) 28%, rgba(0, 0, 0, .17) 48.5%, rgba(255, 255, 255, .07) 50%, rgba(0, 0, 0, .12) 52%, rgba(0, 0, 0, .06) 72%, transparent); mix-blend-mode: multiply; }
@@ -62,7 +62,10 @@
   @media (hover: hover) { .pg-fan button:hover { color: var(--ink); border-bottom-color: var(--ink-soft); } }
   .pg-fan button[hidden] { display: none; }
   .bk-nav { position: absolute; left: 0; right: 0; bottom: -46px; display: flex; align-items: center; justify-content: center; gap: 28px; font: 400 13px/1 var(--serif); letter-spacing: .2em; color: var(--ink-mute); }
-  .bk-nav button { width: 40px; height: 30px; padding: 0; border: 0; border-bottom: 1px solid rgba(var(--ink-rgb), .26); background: none; cursor: pointer; font: 400 20px/1 var(--serif); color: var(--ink-soft); transition: color var(--dur-swap), border-color var(--dur-swap), opacity var(--dur-swap); }
+  .bk-nav button { width: 40px; height: 32px; padding: 0; border: 0; border-bottom: 1px solid rgba(var(--ink-rgb), .26); background: none; cursor: pointer; font: 400 20px/1 var(--serif); color: var(--ink-soft); -webkit-tap-highlight-color: transparent;
+    transition: color var(--dur-swap), border-color var(--dur-swap), opacity var(--dur-swap), scale var(--spring-press-dur, var(--dur-fast)) var(--spring-press, var(--ease-out)); }
+  .bk-nav button:active:not(:disabled) { scale: .95; }
+  .bk-pages.la { cursor: grabbing; }
   @media (hover: hover) { .bk-nav button:hover { color: var(--ink); border-bottom-color: var(--ink-soft); } }
   .bk-nav button:disabled { opacity: .3; cursor: default; }
   .bk-nav button:focus-visible, .pg-fan button:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 3px; }
