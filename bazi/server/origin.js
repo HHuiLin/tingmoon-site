@@ -12,7 +12,7 @@ export async function originSecretOk(request, env) {
   return !env.ORIGIN_SECRET || sameSecret(request.headers.get("x-tm-origin-secret") || "", env.ORIGIN_SECRET);
 }
 
-// 外部：阿里云 ESA 回源时 Host 要设成 bazi-cece.pages.dev，Cloudflare Pages 才接，所以 request.url 不是访客打开的网址，只能看浏览器带来的 Origin。
+// 外部：EdgeOne 回源时 Host 要设成 bazi-cece.pages.dev，Cloudflare Pages 才接，所以 request.url 不是访客打开的网址，只能看浏览器带来的 Origin。
 export function notFromOtherSite(request) {
   const origin = request.headers.get("origin");
   return !origin || SITE.test(origin) || origin === new URL(request.url).origin;

@@ -205,7 +205,11 @@ npm run test:all                # 两边都测
 
 ## 域名和加速（2026-11-21 起）
 
-原来的 tingmoon.com 被注册商 Spaceship 停用（clientHold），申诉没成，已经弃用：接口不再放行它，节气日历的身份号也换了。改用阿里云注册的 linyii.xin，前面挂阿里云 ESA 免费版（区域“全球（不包含中国内地）”，没有备案）。2026-11-25 起改成 CNAME 接入，DNS 放在阿里云云解析（NS `dns15/dns16.hichina.com`）。
+原来的 tingmoon.com 被注册商 Spaceship 停用（clientHold），申诉没成，已经弃用：接口不再放行它，节气日历的身份号也换了。改用阿里云注册的 linyii.xin，DNS 放在阿里云云解析（NS `dns15/dns16.hichina.com`）。2026-12-04 起前面挂腾讯云 EdgeOne 免费版（站点 `zone-3y7kas5eml6k`，CNAME 接入）；之前用的是阿里云 ESA 免费版。
+
+**备案（2026-12-05 管局审核通过）：** 网站备案号 `粤ICP备2026193867号-1`，在阿里云备案，网站名称“知识积累”，接入用的是一台阿里云 ECS（`116.62.172.162`），这台 ECS 不能退订或过期，否则阿里云会取消接入。主站首页、书房、颐养的页脚和白话命书底部都挂着备案号，链到 `https://beian.miit.gov.cn/`；换号或注销时一起改。上线 30 天内还要到全国互联网安全管理服务平台（`beian.mps.gov.cn`）办公安联网备案，拿到号后同样挂到页脚。
+
+**加速区域：** 备案前只能用“全球可用区（不含中国大陆）”。备案后在 EdgeOne → 域名管理 → 加速区域“切换”，选“全球可用区”，内地访客就走内地节点，不再绕到境外。
 
 | 网址 | 回源到 |
 |---|---|
@@ -213,9 +217,11 @@ npm run test:all                # 两边都测
 | bazi.linyii.xin、id.linyii.xin | 八字站 `bazi-cece.pages.dev` |
 
 - 回源 Host 都设成“跟随源站域名”，Cloudflare 才认。
-- 规则：托管转换里把访客真实 IP 写进 `X-Tm-Client-IP`；“修改请求头 → ESA 到源站”写入 `X-Tm-Origin-Secret`（值等于八字站的加密变量 `ORIGIN_SECRET`，两边要一起换）；缓存规则 `/api/` 不缓存，其余在节点缓存 10 分钟（不管源站的缓存头）。
-- HTTPS：Let's Encrypt 免费证书（`linyii.xin` 和 `*.linyii.xin`），平台自动续期；只开 TLS 1.2、1.3，开了强制 HTTPS。CNAME 接入下续期靠“托管 DCV”：云解析里的 `_acme-challenge` CNAME 到 `linyii.xin.190310997440656.dcv.aliyun-esa.com`，**不要删**。ESA 记录列表里 CNAME 状态显示“待配置”是因为内地线路用的是 A 记录，文档说这种情况属正常，不影响加速。
-- 云解析分线路：`@`、`www`、`bazi`、`id` 的“默认”线路是 A 记录，固定指向内地能连通的 ESA 香港节点 `163.181.78.163/.171/.165/.144`；“境外”线路是 CNAME，指向 ESA 给的 `<主机名>.linyii.xin.a1.initll.com`。这样做是因为 ESA 分给内地访客的 IP 里有几个内地连不通（.148、.162、.167、.172、.214，阿里云工单 000GJT38P0 确认过，免费版不处理）。这 4 个 IP 哪天连不通了，就在云解析里换掉。测法：在内地网络上运行 `node tools/check-mainland.mjs`，它用 114、阿里、腾讯三家 DNS 解析四个主机名，再从网卡直连（不走代理）把每个地址试 3 次，有不通的就列出来、退出码为 1；网卡不是 en0 时加 `--interface=网卡名`。境外网络上跑不出内地的结果。
+- 访客真实 IP：站点全局配置 → 网络优化 → “客户端 IP 头部”开着，头部名称 `X-Tm-Client-IP`。EdgeOne 会覆盖访客自己带的同名头（2026-12-04 用两个假 IP 打同一个限次接口试过，第二个也被拦）。关了的话源站只看到 EdgeOne 节点的 IP，所有人共用一个限次额度。
+- 规则引擎：`origin-headers` 对所有请求“修改 HTTP 回源请求头”，设置 `X-Tm-Origin-Secret`（值等于八字站的加密变量 `ORIGIN_SECRET`，两边要一起换）和 `Accept-Encoding: identity`；`api-nocache` 让 `/api/` 不缓存。其余在节点缓存 10 分钟（全局节点缓存 TTL，不管源站的缓存头）。
+- 压缩：EdgeOne 开着 Gzip 和 Brotli，回源时 `Accept-Encoding` 固定为 `identity`，让源站总是返回原文，由节点按每个访客的 `Accept-Encoding` 压缩。原因：之前在 ESA 上缓存不区分压缩格式，源站给了谁 br，节点就把 br 缓存下来发给所有人，不认 br 的浏览器脚本解不开、整页空白。测法：`curl -s -D - -o /dev/null -H "Accept-Encoding: gzip" https://bazi.linyii.xin/vendor/react-dom-18.3.1.min.js | grep -i content-encoding` 应是 gzip，换成 `identity` 应没有这一行。
+- HTTPS：4 个域名各一张 EdgeOne 免费证书（TrustAsia），平台自动续期；强制 HTTPS 用 301。签证书用的是“DNS 委派验证”：云解析里 `_dnsauth`、`_dnsauth.www`、`_dnsauth.id`、`_dnsauth.bazi` 四条 CNAME 指向 `<主机名>.linyii.xin.eoacme0.com`，**不要删**。
+- 云解析：`@`、`www`、`bazi`、`id` 都是“默认”线路一条 CNAME，指向 `<主机名>.linyii.xin.eo.dnse0.com`，TTL 10 分钟。内地解析到的是 EdgeOne 节点 `43.174.246.67`、`43.174.247.67`。换 EdgeOne 的起因是小米 14 自带浏览器用移动流量打不开，查不出原因；换之前直连对比过，两家内地探针成功率差不多（EdgeOne 83/88，ESA 84/91），ESA 的中位耗时还略短一点。要退回 ESA：把这 4 条 CNAME 改回 ESA 给的 `<主机名>.linyii.xin.a1.initll.com`（ESA 站点和 `_acme-challenge` 记录都还留着）。测法：在内地网络上运行 `bash tools/mainland-check.sh bazi.linyii.xin 10`，它用阿里、腾讯、114、百度和路由器的 DNS 解析主机名（A、AAAA、HTTPS 记录），再从网卡直连（不走代理）把每个地址试 10 次，记下连接、握手、首字节和总耗时，最后看证书、用手机浏览器标识取一次页面；有不通的就列出来、退出码为 1。网卡不是 en0 时在前面加 `IF=网卡名`；改 DNS 前想先测新节点，在前面加 `IPS="节点IP 节点IP"`，只测这几个地址。境外网络上跑不出内地的结果。
 - 发信：Resend 上验证的 `mail.linyii.xin`（东京），DKIM、发信 CNAME、DMARC 记录在云解析里（默认线路）。
 - 换域名后，访客浏览器里存的设备凭证（`bazi-pay-holder`）跟着旧网址留在了旧域名下，新网址上看不到原来的购买，要用订单号或兑换码在“兑换或找回”里找回；登录的人要重新登录一次。
 - 旧的 `HHuiLin/bazi-cece` 仓库已停用，只作存档，别再往里推。
