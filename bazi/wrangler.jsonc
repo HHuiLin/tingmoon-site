@@ -8,7 +8,7 @@
   "vars": {
     "ACCOUNT_OPEN": "1", "COOKIE_DOMAIN": ".linyii.xin", "BOT_NOTIFY_URL": "https://lintingmoon-contact.linn00415.workers.dev/bazi-order",
     "MAIL_FROM": "白话命书 <noreply@mail.linyii.xin>", "DAILY_MAIL_MAX": "100",
-    "ALIPAY_QR": "share/alipay-qr.png", "SUPPORT_WECHAT": "Lyric_HL", "SUPPORT_URL": "https://t.me/LinTingMoon_bot"
+    "ALIPAY_QR": "share/alipay-qr.png?v=2", "SUPPORT_WECHAT": "Lyric_HL", "SUPPORT_URL": "https://t.me/LinTingMoon_bot"
   },
   "d1_databases": [
     { "binding": "DB", "database_name": "bazi-feedback", "database_id": "9f58979d-317c-4ae7-aa3f-2cbd4f73632c", "migrations_dir": "migrations" }
