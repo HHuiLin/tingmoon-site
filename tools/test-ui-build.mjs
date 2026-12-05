@@ -38,4 +38,28 @@ for (const f of MAIN_SITE_ONLY_ASSET_STYLES) {
 }
 if (roundBad.length) console.log("  清单以外的圆角：\n  " + roundBad.join("\n  "));
 ok("主站圆角只用 --r-xs、--r-full 和 50%", roundBad.length === 0);
+const MOTION_STYLE_FILES = [
+  ...Object.keys(PAGES).flatMap((p) => { const d = join(root, "src", p.replace(".html", ""), "styles"); return existsSync(d) ? readdirSync(d).filter((f) => f.endsWith(".css")).map((f) => join(d, f)) : []; }),
+  ...["liuzhuan.css", "moyi.css", "lianxi.css", "hezuo.css", "zhanghao.css", "gundong.css"].map((f) => join(root, "assets", f)),
+];
+const looseMotion = [], looseHover = [];
+for (const file of MOTION_STYLE_FILES) {
+  const css = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const name = file.slice(root.length);
+  for (const d of css.matchAll(/(?<![-\w])(transition|animation)(-duration|-timing-function)?:\s*([^;{}]+?)\s*(?:!important)?\s*(?=[;}])/g)) {
+    for (const item of d[3].split(/,(?![^(]*\))/)) {
+      if (/\binfinite\b/.test(item) || item.trim() === "none") continue;
+      const bare = item.replace(/var\(--[\w-]+(?:,\s*var\(--[\w-]+\))*\)\)?/g, "").replace(/calc\([^)]*\)/g, "");
+      const firstTime = bare.match(/(?<![\w.-])\d*\.?\d+m?s\b/);
+      const rawDuration = firstTime && !/^(0s|\.01s)$/.test(firstTime[0]) && !/var\(--(dur|spring)-/.test(item.slice(0, item.indexOf(firstTime[0])));
+      if (rawDuration || /cubic-bezier|\bease(-in|-out|-in-out)?\b/.test(bare)) looseMotion.push(`${name}: ${d[0].trim()}`);
+    }
+  }
+  const outsideHoverMedia = css.replace(/@media\s*\(hover:\s*hover\)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "");
+  for (const m of outsideHoverMedia.matchAll(/([^{}]*):hover\b[^{}]*\{/g)) looseHover.push(`${name}: ${m[0].trim().split("\n").pop()}`);
+}
+if (looseMotion.length) console.log("  写死的时长或曲线：\n  " + looseMotion.join("\n  "));
+ok("主站动效的时长和曲线只用 sheji.css 的 --dur-*、--ease-* 和弹簧变量", looseMotion.length === 0);
+if (looseHover.length) console.log("  没包在 (hover: hover) 里的悬停：\n  " + looseHover.join("\n  "));
+ok("主站悬停样式只给能悬停的设备", looseHover.length === 0);
 process.exit(failed ? 1 : 0);

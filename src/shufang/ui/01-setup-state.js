@@ -1,6 +1,6 @@
 (() => {
-  const jing = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const jing = tanhuang.reduced();
+  const fine = tanhuang.canHover();
   const $ = id => document.getElementById(id);
   const tai = $("tai"), jx = $("jx"), stage = $("stage"), zt = $("zt"), ying = $("ying"), probe = $("probe");
   const lei = $("lei"), zhi = $("zhi"), kai = $("kai"), cur = $("cur"), xiang = $("xiang");
@@ -10,7 +10,7 @@
   const se = (v, mo) => /^#[0-9a-f]{3,8}$/i.test(v || "") ? v : mo;
   const shu = (v, xia, shang, mo) => Number.isFinite(+v) ? Math.min(shang, Math.max(xia, +v)) : mo;
   const mod = (a, n) => ((a % n) + n) % n;
-  const EASE = "cubic-bezier(.2, .8, .2, 1)", SHEET = "cubic-bezier(.76, 0, .18, 1)";
+  const EASE = tanhuang.css("--ease-out"), SHEET = tanhuang.css("--ease-in-out");
   const q = new URLSearchParams(location.search);
   const PREVIEW_STATE = { slowNetwork: q.get("man") === "1", loadFails: q.get("shi") === "1", emptyShelf: q.get("kong") === "1" };
 

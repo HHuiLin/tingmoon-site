@@ -10,7 +10,7 @@ const KEEP = [
   /https?:\/\//,
   /^\s*(eslint|@ts-|prettier-ignore|global\s|@license|@preserve|#\s*source(Mapping)?URL)/,
   /License|Copyright/,
-  /(打包|设计|词条|宋体 \d+)：(开始|结束)/,
+  /(打包|设计|词条|动效底座|宋体 \d+)：(开始|结束)/,
   /\bOFL\b/,
   /^\s*外部：/,
 ];

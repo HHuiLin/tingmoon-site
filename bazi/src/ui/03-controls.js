@@ -151,8 +151,7 @@ function TabBar({ items, active, onPick, label }) {
   </div>`;
 }
 
-const cssMs = (name) => { const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); return (v.endsWith("ms") ? parseFloat(v) : parseFloat(v) * 1000) || 0; };
-const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const { ms: cssMs, reduced } = tanhuang;
 
 function AcctDialog({ open, width = 460, onClose, label, children }) {
   const ref = useRef(null);

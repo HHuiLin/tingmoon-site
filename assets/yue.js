@@ -1,11 +1,14 @@
-const moSe = () => (window.tmDark ? window.tmDark() : matchMedia("(prefers-color-scheme: dark)").matches) ? "#D3CBBB" : "#3F3B36";
+const darkNow = () => (window.tmDark ? window.tmDark() : matchMedia("(prefers-color-scheme: dark)").matches);
+const moSe = () => darkNow() ? "#D3CBBB" : "#3F3B36";
+const MOONLIGHT = "#F4EEDD";
 (() => {
   const tai = document.querySelector(".yue-wei");
   if (!tai) return;
-  const jing = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const jing = tanhuang.reduced();
   const gate = document.querySelector(".gate");
   const M = window.Motion;
-  const E_CHU = [.16, 1, .3, 1];
+  const { bezier, sec, velocityTracker, DRAG_SLOP } = tanhuang;
+  const E_CHU = bezier("--ease-out");
 
   const yun = document.querySelector(".yun-tai video");
   if (yun) {
@@ -31,9 +34,9 @@ const moSe = () => (window.tmDark ? window.tmDark() : matchMedia("(prefers-color
 
   const shui = (() => {
     const cv = document.querySelector(".shui");
-    if (!cv) return { bo() {} };
+    if (!cv) return { bo() {}, setGuang() {} };
     const g = cv.getContext("2d");
-    let W = 0, H = 0, ding = 0, xian = [], tu = [0, 0], moX = 0, moR = 0;
+    let W = 0, H = 0, ding = 0, xian = [], tu = [0, 0], moX = 0, moR = 0, guang = 0;
     let bos = [], shang = 0, kan = true, id = 0;
     let mouseOnWater = { x: 0, y: 0, q: 0, mu: 0 };
     const GAP_BELOW_BUTTONS = 34;
@@ -65,19 +68,45 @@ const moSe = () => (window.tmDark ? window.tmDark() : matchMedia("(prefers-color
       bos = bos.filter(b => miao - b.t < 11);
       mouseOnWater.mu += (mouseOnWater.q - mouseOnWater.mu) * .06;
       for (const l of xian) {
-        const A = .8 + 8 * l.t * l.t + 2.2 * l.t, k1 = .0062 - .0024 * l.t, k2 = k1 * 2.37;
         g.beginPath();
         for (let x = l.zuo; x <= l.you; x += bu) {
-          let y = l.y + A * Math.sin(x * k1 + l.p1 + miao * .3) + A * .42 * Math.sin(x * k2 + l.p2 - miao * .19);
-          for (const b of bos) y += outgoingRingLift(b, x, l, miao);
-          if (mouseOnWater.mu > .01) y -= bulgeUnderMouse(x, l);
+          const y = waveY(l, x, miao);
           if (x === l.zuo) g.moveTo(x, y); else g.lineTo(x, y);
         }
         g.lineWidth = l.w; g.globalAlpha = l.o; g.setLineDash(l.dash); g.lineDashOffset = -miao * 4.5 * l.fan;
         g.stroke();
       }
       g.globalAlpha = 1; g.setLineDash([]);
-      fadeEdgesAndClearUnderMoon();
+      const dark = darkNow();
+      fadeEdgesAndClearUnderMoon(!dark);
+      if (dark) drawMoonGlade(miao);
+    };
+    const waveY = (l, x, miao) => {
+      const A = .8 + 8 * l.t * l.t + 2.2 * l.t, k1 = .0062 - .0024 * l.t, k2 = k1 * 2.37;
+      let y = l.y + A * Math.sin(x * k1 + l.p1 + miao * .3) + A * .42 * Math.sin(x * k2 + l.p2 - miao * .19);
+      for (const b of bos) y += outgoingRingLift(b, x, l, miao);
+      if (mouseOnWater.mu > .01) y -= bulgeUnderMouse(x, l);
+      return y;
+    };
+    const GLADE_LEVELS = [.2, .38, .6, .9], GLADE_STEP = 4, GLINT_THRESHOLD = .25, GLADE_FLOOR = .45;
+    const drawMoonGlade = miao => {
+      if (guang < .01) return;
+      const paths = GLADE_LEVELS.map(() => new Path2D());
+      for (const l of xian) {
+        const half = moR * (.3 + 1.7 * l.t);
+        for (let x = moX - half; x < moX + half; x += GLADE_STEP) {
+          const glint = Math.sin(x * .09 + l.p1 * 3 + miao * 1.7) * Math.sin(x * .031 + l.p2 - miao * .9);
+          if (glint < GLINT_THRESHOLD) continue;
+          const nearCentre = Math.max(0, 1 - Math.abs(x - moX) / half);
+          const level = Math.min(GLADE_LEVELS.length - 1, Math.floor(nearCentre * glint * GLADE_LEVELS.length * 1.4));
+          const p = paths[level];
+          p.moveTo(x, waveY(l, x, miao)); p.lineTo(x + GLADE_STEP * .8, waveY(l, x + GLADE_STEP * .8, miao));
+        }
+      }
+      g.strokeStyle = MOONLIGHT; g.lineWidth = 1.1;
+      const strength = GLADE_FLOOR + (1 - GLADE_FLOOR) * guang;
+      paths.forEach((p, i) => { g.globalAlpha = GLADE_LEVELS[i] * strength; g.stroke(p); });
+      g.globalAlpha = 1;
     };
     const outgoingRingLift = (b, x, l, miao) => {
       const te = miao - b.t, r = Math.hypot(x - b.x, (l.y - b.y) * 2.7), c = r - te * 105;
@@ -87,7 +116,7 @@ const moSe = () => (window.tmDark ? window.tmDark() : matchMedia("(prefers-color
       const dx = x - mouseOnWater.x, dy = (l.y - mouseOnWater.y) * 2.7;
       return 6 * mouseOnWater.mu * Math.exp(-(dx * dx + dy * dy) / 26000);
     };
-    const fadeEdgesAndClearUnderMoon = () => {
+    const fadeEdgesAndClearUnderMoon = (clearUnderMoon) => {
       g.globalCompositeOperation = "destination-out";
       for (const [x0, x1] of [[0, W * .1], [W, W * .92]]) {
         const f = g.createLinearGradient(x0, 0, x1, 0); f.addColorStop(0, "#000"); f.addColorStop(1, "rgba(0,0,0,0)");
@@ -95,6 +124,7 @@ const moSe = () => (window.tmDark ? window.tmDark() : matchMedia("(prefers-color
       }
       const d = g.createLinearGradient(0, H - 70, 0, H); d.addColorStop(0, "rgba(0,0,0,0)"); d.addColorStop(1, "#000");
       g.fillStyle = d; g.fillRect(0, H - 70, W, 70);
+      if (!clearUnderMoon) { g.globalCompositeOperation = "source-over"; return; }
       const cy = ding + (H - ding) * .6, ry = (H - ding) * .75;
       g.save(); g.translate(moX, cy); g.scale(moR * 1.05 / ry, 1);
       const y = g.createRadialGradient(0, 0, 0, 0, 0, ry); y.addColorStop(0, "rgba(0,0,0,.9)"); y.addColorStop(.55, "rgba(0,0,0,.6)"); y.addColorStop(1, "rgba(0,0,0,0)");
@@ -132,7 +162,8 @@ const moSe = () => (window.tmDark ? window.tmDark() : matchMedia("(prefers-color
       const r = cv.getBoundingClientRect(), y = ev.detail.y - r.top;
       if (y > 0 && y < H) bo(ev.detail.x - r.left, Math.max(y, ding));
     });
-    return { bo };
+    const setGuang = (litFraction) => { guang = litFraction; if (jing) hua(performance.now()); };
+    return { bo, setGuang };
   })();
   window.shuiBo = shui.bo;
   if (!jing) setTimeout(() => shui.bo(), 1600);
@@ -272,6 +303,7 @@ void main(){
     const ri = qian ? nongLi(Math.min(30, chinaDayNumber(t) - chinaDayNumber(qian) + 1)) : "";
     const zhi = d === 0 ? "今夜" : d > 0 ? d + " 天后" : -d + " 天前";
     hao.textContent = zhi + " · " + (ri ? ri + " · " : "") + mingZi(t);
+    shui.setGuang((1 - Math.cos(A.MoonPhase(t) * Math.PI / 180)) / 2);
   };
   shuo(new Date(), 0);
   const describeMoonForScreenReader = () => { an.setAttribute("aria-label", "月亮，" + hao.textContent + "。按左右方向键转动，回车打开月相滑杆"); };
@@ -293,7 +325,7 @@ void main(){
     an.setAttribute("aria-expanded", k ? "true" : "false");
     ban.hidden = false;
     ban.classList.toggle("kai", k);
-    if (M && !jing) M.animate(ban, { opacity: k ? [0, 1] : [1, 0], y: k ? [-6, 0] : [0, -4] }, { duration: k ? .6 : .3, ease: E_CHU }).then(() => { if (!an.matches("[aria-expanded=true]")) ban.hidden = true; });
+    if (M && !jing) M.animate(ban, { opacity: k ? [0, 1] : [1, 0], y: k ? [-6, 0] : [0, -4] }, { duration: sec(k ? "--dur-base" : "--dur-fast"), ease: E_CHU }).then(() => { if (!an.matches("[aria-expanded=true]")) ban.hidden = true; });
     else ban.hidden = !k;
     if (k) {
       shui.bo(an.getBoundingClientRect().left + an.offsetWidth / 2 - document.querySelector(".shui").getBoundingClientRect().left);
@@ -310,9 +342,9 @@ void main(){
     heng = sameAngleNearestZero;
     if (M && !jing) {
       Promise.all([
-        M.animate(heng, 0, { duration: 1.1, ease: E_CHU, onUpdate: x => { heng = x; deng(); } }),
-        M.animate(shu, 0, { duration: 1.1, ease: E_CHU, onUpdate: x => { shu = x; deng(); } }),
-        M.animate(cha2, 0, { duration: 1.1, ease: E_CHU, onUpdate: x => { tiao.value = x; dang = moonOrientationAt(new Date(Date.now() + x * 864e5)); deng(); } }),
+        M.animate(heng, 0, { duration: sec("--dur-slow"), ease: E_CHU, onUpdate: x => { heng = x; deng(); } }),
+        M.animate(shu, 0, { duration: sec("--dur-slow"), ease: E_CHU, onUpdate: x => { shu = x; deng(); } }),
+        M.animate(cha2, 0, { duration: sec("--dur-slow"), ease: E_CHU, onUpdate: x => { tiao.value = x; dang = moonOrientationAt(new Date(Date.now() + x * 864e5)); deng(); } }),
       ]).then(wan);
     } else { heng = 0; shu = 0; tiao.value = 0; dang = moonOrientationAt(new Date()); deng(); wan(); }
     cha2 = 0;
@@ -320,34 +352,39 @@ void main(){
   };
   hui.addEventListener("click", fuYuan);
 
-  let an0 = null, yi = 0, shangX = 0, shangY = 0, shangT = 0, su = [0, 0], gua = null;
+  let an0 = null, yi = 0, shangX = 0, shangY = 0, shangT = 0, gua = null, zhuanX = 0;
+  const suX = velocityTracker();
   const radiansPerPx = () => Math.PI / Math.max(an.offsetWidth, 1) * 1.1;
-  const DRAG_NOT_CLICK_PX = 6;
+  const RELEASE_FRESH_MS = 80, FLING_MIN_PX_PER_S = 50, FLING_GLIDE_S = .26;
   an.addEventListener("pointerdown", ev => {
     if (ev.button) return;
     an.setPointerCapture(ev.pointerId);
-    an0 = ev.pointerType; yi = 0; shangX = ev.clientX; shangY = ev.clientY; shangT = performance.now(); su = [0, 0];
+    an0 = ev.pointerType; yi = 0; shangX = ev.clientX; shangY = ev.clientY; shangT = performance.now(); zhuanX = 0;
+    suX.reset(shangT, 0);
     if (gua) { gua.stop(); gua = null; }
     an.classList.add("na");
   });
   an.addEventListener("pointermove", ev => {
     if (!an0) return;
-    const dx = ev.clientX - shangX, dy = ev.clientY - shangY, now = performance.now(), dt = Math.max(now - shangT, 1);
+    const dx = ev.clientX - shangX, dy = ev.clientY - shangY, now = performance.now();
     yi += Math.abs(dx) + Math.abs(dy);
+    shangX = ev.clientX; shangY = ev.clientY; shangT = now;
+    zhuanX += dx; suX.push(now, zhuanX);
+    if (yi < DRAG_SLOP) return;
     heng += dx * radiansPerPx();
     const fingerScrollsPageInstead = !(an0 === "mouse" || an0 === "pen");
     if (!fingerScrollsPageInstead) shu = Math.max(-1.3, Math.min(1.3, shu + dy * radiansPerPx()));
-    su = [dx / dt, dy / dt]; shangX = ev.clientX; shangY = ev.clientY; shangT = now;
     deng(); xianHui();
   });
   const fang = ev => {
     if (!an0) return;
     an0 = null; an.classList.remove("na");
-    if (yi > DRAG_NOT_CLICK_PX) {
+    if (yi >= DRAG_SLOP) {
       an.dataset.tuo = "1";
       setTimeout(() => { delete an.dataset.tuo; }, 0);
-      if (M && !jing && performance.now() - shangT < 80 && Math.abs(su[0]) > .05) {
-        gua = M.animate(heng, heng + su[0] * 260 * radiansPerPx(), { duration: 1.4, ease: E_CHU, onUpdate: x => { heng = x; deng(); } });
+      const v = suX.perSec();
+      if (M && !jing && performance.now() - shangT < RELEASE_FRESH_MS && Math.abs(v) > FLING_MIN_PX_PER_S) {
+        gua = M.animate(heng, heng + v * FLING_GLIDE_S * radiansPerPx(), { duration: sec("--dur-slower"), ease: E_CHU, onUpdate: x => { heng = x; deng(); } });
       }
     }
   };

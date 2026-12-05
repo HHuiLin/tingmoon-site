@@ -2,17 +2,17 @@
   .lei button {
     position: relative; z-index: 1; height: 26px; margin: 0 0 0 -1px; padding: 0 15px 0 calc(15px - .2em);
     border: 1px solid rgba(var(--ink-rgb), .42); background: transparent; cursor: pointer; white-space: nowrap;
-    font: 400 12.5px/1 var(--serif); letter-spacing: .2em; color: var(--ink-soft); transition: color .45s;
+    font: 400 12.5px/1 var(--serif); letter-spacing: .2em; color: var(--ink-soft); transition: color var(--dur-unfold);
   }
   .lei button:first-of-type { margin-left: 0; }
   .lei button.on { color: var(--ink); }
-  .lei button:hover { background: rgba(168, 139, 92, .1); }
+  @media (hover: hover) { .lei button:hover { background: rgba(168, 139, 92, .1); } }
   .lei button:active { background: rgba(168, 139, 92, .2); }
   .lei button:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 3px; }
   .lei .zhi {
     position: absolute; left: 0; top: 0; z-index: 0; width: 0; height: 26px; pointer-events: none;
     background: rgba(168, 139, 92, .2); box-shadow: inset 0 -2px 0 var(--shufang);
-    transition: width .6s var(--e-chu), transform .6s var(--e-chu);
+    transition: width var(--dur-scene) var(--ease-out), transform var(--dur-scene) var(--ease-out);
   }
 
   .kai-q {
@@ -38,10 +38,10 @@
     position: absolute; z-index: 4; top: calc(96px + var(--H) + 32px); width: 44px; height: 44px; padding: 0; border: 0; background: none;
     display: grid; place-items: center; color: var(--ink-soft); cursor: pointer; -webkit-tap-highlight-color: transparent;
   }
-  .ya svg { width: 18px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.2; transition: transform .45s var(--e-chu); }
+  .ya svg { width: 18px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.2; transition: transform var(--dur-unfold) var(--ease-out); }
   .ya.zuo { left: 20px; } .ya.you { right: 20px; }
   #tai:not([data-zt="hao"]) .ya { visibility: hidden; pointer-events: none; }
-  .ya.zuo:hover svg { transform: translateX(-4px); } .ya.you:hover svg { transform: translateX(4px); }
+  @media (hover: hover) { .ya.zuo:hover svg { transform: translateX(-4px); } } @media (hover: hover) { .ya.you:hover svg { transform: translateX(4px); } }
   .ya:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: -6px; }
 
   .cur { position: fixed; left: 0; top: 0; z-index: 20; width: 96px; height: 96px; margin: -48px 0 0 -48px; pointer-events: none; display: none; will-change: transform; }
@@ -52,14 +52,14 @@
     position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
     background: radial-gradient(circle, rgba(36, 34, 31, .82) 30%, rgba(36, 34, 31, .45) 62%, rgba(36, 34, 31, 0) 100%);
     transform: rotate(var(--rot, 0rad)) scale(calc(var(--s) * var(--sx, 1)), calc(var(--s) * var(--sy, 1)));
-    transition: --s .3s var(--e-chu);
+    transition: --s var(--dur-base) var(--ease-out);
   }
   .cur .q {
     position: absolute; inset: 0; border-radius: 50%; transform: scale(.2);
     background: radial-gradient(circle, rgba(var(--card-rgb), .94) 52%, rgba(232, 222, 202, .7) 74%, rgba(232, 222, 202, 0) 100%);
-    transition: transform .6s var(--e-chu), opacity .4s ease; opacity: 0;
+    transition: transform var(--dur-scene) var(--ease-out), opacity var(--dur-unfold) var(--ease-out); opacity: 0;
   }
-  .cur b { position: absolute; inset: 0; display: grid; place-items: center; transform: scale(.6); opacity: 0; transition: transform .5s var(--e-chu), opacity .3s ease;
+  .cur b { position: absolute; inset: 0; display: grid; place-items: center; transform: scale(.6); opacity: 0; transition: transform var(--dur-drawer) var(--ease-out), opacity var(--dur-base) var(--ease-out);
     font: 500 13px/1 var(--serif); letter-spacing: .2em; text-indent: .2em; color: var(--ink); }
   .cur.on .d { --s: 1; }
   .cur.spine .d { --s: 1.25; }

@@ -25,7 +25,7 @@
 <meta itemprop="image" content="https://linyii.xin/icon-512.png">
 <link rel="preload" href="vendor/react-18.3.1.min.js" as="script">
 <link rel="preload" href="vendor/react-dom-18.3.1.min.js" as="script">
-<link rel="stylesheet" href="vendor/zhanghao.css?v=4">
+<link rel="stylesheet" href="vendor/zhanghao.css?v=5">
 <style>:root { --zh-bg: var(--surface); --zh-ink: var(--ink); --zh-mute: var(--ink-3); --zh-line: var(--line); --zh-accent: var(--copper); }</style>
 <style>
 /* 样式打包：开始（由 tools/build-ui.mjs 生成，不要手改；样式在 src/styles/ 里改） */
@@ -49,6 +49,7 @@
   --ease-drawer: cubic-bezier(.32, .72, 0, 1);
   --ease-move: cubic-bezier(.2, 0, 0, 1);
   --ease-unfold: cubic-bezier(.2, 0, .2, 1);
+  --ease-scroll: cubic-bezier(.3, .1, .2, 1);
   --dur-exit: .12s;
   --dur-fast: .16s;
   --dur-swap: .18s;
@@ -57,6 +58,8 @@
   --dur-unfold: .43s;
   --dur-drawer: .5s;
   --dur-scene: .6s;
+  --dur-slow: 1.1s;
+  --dur-slower: 1.6s;
   --dur-step: 40ms;
   --sp-2: 2px;
   --sp-4: 4px;
@@ -165,7 +168,7 @@
 }
 
 .tm-qie { position: relative; display: inline-flex; align-items: center; padding: 2px; margin: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); -webkit-tap-highlight-color: transparent; }
-.tm-qie-kuai { position: absolute; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent); pointer-events: none; transition: transform .42s cubic-bezier(.4, 0, .2, 1), width .42s cubic-bezier(.4, 0, .2, 1); }
+.tm-qie-kuai { position: absolute; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent); pointer-events: none; transition: transform var(--dur-unfold) var(--ease-out), width var(--dur-unfold) var(--ease-out); }
 .tm-qie button { position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--ink-mute); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .tm-qie button[aria-checked="true"] { color: var(--ink); }
 .tm-qie button:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 2px; }
@@ -174,6 +177,91 @@
 @media (prefers-reduced-motion: reduce) { .tm-qie-kuai { transition: none; } }
 header > .tm-qie { margin-left: auto; margin-right: 16px; }
 nav .tm-qie { margin-left: 2px; }
+
+@keyframes lz-dao { from { opacity: 0; transform: translateY(8px); } }
+@keyframes lz-dao-jing { from { opacity: 0; } }
+.lz-daolai .lz-ru { animation: lz-dao var(--dur-base) var(--ease-out) backwards; }
+
+.lz-kong {
+  position: fixed; inset: 0; z-index: 99; display: grid; place-items: center; pointer-events: none;
+  background: var(--paper, #EFEAE0); opacity: 0; visibility: hidden;
+  transition: opacity var(--dur-fast) var(--ease-out), visibility 0s var(--dur-fast);
+}
+.lz-zou:not(.lz-man) .lz-kong { opacity: 1; visibility: visible; transition: opacity var(--dur-reveal) var(--ease-out) var(--dur-base), visibility 0s; }
+.lz-kong-nei { width: min(320px, calc(100vw - 64px)); }
+.lz-ming {
+  display: inline-block; margin: 0 0 22px; font: 400 14px/1.7 "临听月宋", "Noto Serif SC", "Songti SC", serif; letter-spacing: .3em; color: var(--ink-mute, #6B655C);
+  background: linear-gradient(110deg, var(--ink-mute, #6B655C) 30%, var(--ink, #24221F) 50%, var(--ink-mute, #6B655C) 70%) 0 0 / 200% 100%;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.lz-zou .lz-ming { animation: lz-guang 2.5s linear infinite; }
+@keyframes lz-guang { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.lz-gu { display: grid; gap: 12px; }
+.lz-gu b { display: block; height: 9px; border-radius: var(--r-full); width: 100%; background: rgba(var(--ink-rgb), .1); }
+.lz-zou .lz-gu b { animation: lz-mai 2s cubic-bezier(.4, 0, .6, 1) infinite; }
+.lz-gu b:nth-child(2) { width: 82%; }
+.lz-gu b:nth-child(3) { width: 56%; }
+@keyframes lz-mai { 50% { opacity: .5; } }
+
+.lz-tiao {
+  position: fixed; left: 0; top: 0; z-index: 100; width: 100%; height: 2px; pointer-events: none;
+  background: linear-gradient(90deg, rgba(var(--ink-rgb), .15), rgba(var(--ink-rgb), .55) 85%, var(--zhu, #A8453A));
+  transform: scaleX(0); transform-origin: left; opacity: 0;
+}
+.lz-zou .lz-tiao { opacity: 1; transition: opacity var(--dur-reveal) var(--ease-out) var(--dur-reveal); animation: lz-xie calc(var(--dur-slower) * 10) var(--ease-out) var(--dur-reveal) both; }
+@keyframes lz-xie { 0% { transform: scaleX(0); } 6% { transform: scaleX(.3); } 100% { transform: scaleX(.92); } }
+
+.lz-ti {
+  position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); z-index: 101; max-width: calc(100vw - 32px);
+  display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 6px 18px;
+  padding: 11px 20px; border: 1px solid rgba(var(--ink-rgb), .16); border-radius: var(--r-xs);
+  background: rgba(var(--card-rgb), .96); box-shadow: 0 8px 24px -8px rgba(var(--shade-rgb), .16);
+  font: 400 13.5px/1.7 "临听月宋", "Noto Serif SC", "Songti SC", serif; letter-spacing: .06em; color: var(--ink-soft, #3F3B36);
+  opacity: 0; visibility: hidden; transform: translate(-50%, 8px); filter: blur(var(--blur-leave, 5px));
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-out), visibility 0s var(--dur-fast);
+}
+.lz-ti.xian {
+  opacity: 1; visibility: visible; transform: translate(-50%, 0); filter: none;
+  transition: opacity var(--dur-base) var(--ease-out), transform var(--spring-panel-dur, var(--dur-base)) var(--spring-panel, var(--ease-out)), filter var(--dur-base) var(--ease-out), visibility 0s;
+}
+.lz-tuwai { display: inline-flex; flex: none; margin-right: -6px; }
+.lz-tu { width: 22px; height: 22px; fill: none; stroke: var(--ink-soft, #3F3B36); stroke-width: 1.5; stroke-linecap: round; overflow: visible; }
+.lz-tu .d { fill: var(--ink-soft, #3F3B36); stroke: none; transform-origin: 12px 19px; }
+.lz-tu .xie { stroke: var(--zhu, #A8453A); stroke-dasharray: 22; stroke-dashoffset: 22; animation: lz-hua var(--dur-drawer) var(--ease-out) var(--dur-base) forwards; }
+.lz-duan.xian { animation: lz-yao var(--dur-drawer) var(--ease-out) var(--dur-fast); }
+.lz-duan .h { animation: lz-shan 2.2s ease-in-out infinite; }
+.lz-duan .h2 { animation-delay: .2s; } .lz-duan .h3 { animation-delay: .4s; }
+.lz-duan .d { fill: var(--zhu, #A8453A); animation: lz-xi 2.2s ease-in-out infinite; }
+.lz-ti.lz-lai .h { opacity: 0; animation: lz-liang var(--dur-drawer) var(--ease-out) forwards; }
+.lz-ti.lz-lai .h2 { animation-delay: .15s; } .lz-ti.lz-lai .h3 { animation-delay: .3s; }
+.lz-ti.lz-lai .d { animation: lz-xi var(--dur-scene) var(--ease-out); }
+@keyframes lz-hua { to { stroke-dashoffset: 0; } }
+@keyframes lz-shan { 0%, 100% { opacity: .95; } 50% { opacity: .22; } }
+@keyframes lz-xi { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.5); } }
+@keyframes lz-liang { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@keyframes lz-yao { 0%, 100% { translate: 0; } 25% { translate: -5px; } 55% { translate: 4px; } 80% { translate: -2px; } }
+.lz-ti button {
+  min-height: 32px; padding: 0 0 1px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--zhu, #A8453A) 50%, transparent); background: none; cursor: pointer;
+  font: inherit; color: var(--ink, #24221F); letter-spacing: .08em; -webkit-tap-highlight-color: transparent;
+  transition: transform var(--spring-press-dur, var(--dur-fast)) var(--spring-press, var(--ease-out)), border-color var(--dur-fast) var(--ease-out);
+}
+.lz-ti button:active { transform: scale(.95); }
+.lz-ti button + button { border-bottom-color: rgba(var(--ink-rgb), .3); color: var(--ink-mute, #6B655C); }
+@media (hover: hover) { .lz-ti button:hover { border-bottom-color: var(--zhu, #A8453A); } }
+.lz-ti button:focus-visible { outline: 1px solid var(--ink-soft, #3F3B36); outline-offset: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lz-daolai .lz-ru { animation-name: lz-dao-jing; }
+  .lz-zou .lz-ming { animation: none; }
+  .lz-ming { -webkit-text-fill-color: currentColor; background: none; }
+  .lz-zou .lz-gu b { animation: none; }
+  .lz-zou .lz-tiao { animation: none; transform: scaleX(.6); }
+  .lz-ti, .lz-ti.xian { transform: translate(-50%, 0); filter: none; }
+  .lz-duan.xian { animation: none; }
+  .lz-duan .h, .lz-duan .d { animation: none; }
+  .lz-tu .xie { animation: none; stroke-dashoffset: 0; }
+  .lz-ti.lz-lai .h { animation-duration: .01s; }
+}
 
 /*! 前几条重置规则沿用自 Ant Design 5.24.9 的 reset.css，MIT License，Copyright (c) 2015-present Ant UED, https://xtech.antfin.com/ */
 *, *::before, *::after { box-sizing: border-box; }
@@ -392,7 +480,6 @@ p { margin: 0; }
 .bar-back:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 @keyframes lz-lai { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } }
 @media (prefers-reduced-motion: no-preference) { #root { animation: lz-lai var(--dur-scene) var(--ease-out) both; } }
-.lz-likai #root { opacity: 0; filter: blur(3px); transition: opacity var(--dur-base) var(--ease-out), filter var(--dur-base) var(--ease-out); }
 @media (max-width: 420px) { .bar-back span { display: none; } .bar-back { padding: 0 var(--sp-6); } }
 .brand { font-family: var(--serif); font-weight: 500; font-size: var(--fs-read); letter-spacing: .08em; }
 :root { --bar-h: 97px; }
@@ -1241,16 +1328,13 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 .boot-bar { height: var(--bar-h); border-bottom: 1px solid var(--line); }
 .boot-wrap { max-width: var(--page); margin: 0 auto; padding: var(--sp-32) var(--sp-16); display: grid; gap: var(--sp-64); }
 .boot-col { display: grid; gap: var(--sp-16); align-content: start; }
-.boot-col i, .wait { display: block; height: 16px; border-radius: var(--r-sm);
-  background: linear-gradient(90deg, var(--ink) 25%, var(--ink) 37%, var(--ink) 63%); background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 6%, transparent) 25%, color-mix(in srgb, var(--ink) 15%, transparent) 37%, color-mix(in srgb, var(--ink) 6%, transparent) 63%);
-  background-size: 400% 100%; animation: boot-shine 1.4s ease infinite; }
+.boot-col i, .wait { display: block; height: 16px; border-radius: var(--r-sm); background: rgba(var(--ink-rgb), .1); animation: lz-mai 2s cubic-bezier(.4, 0, .6, 1) infinite; }
 .boot-col i.t { width: 24%; height: 12px; }
 .boot-col i.h { width: 50%; height: 24px; margin-bottom: var(--sp-8); }
 .boot-col i.s { width: 61%; }
 .boot-col i.card { height: 200px; border-radius: var(--r-md); margin-bottom: var(--sp-12); }
 .boot-side { display: none; }
-@keyframes boot-shine { from { background-position: 100% 50%; } to { background-position: 0 50%; } }
-.wait { width: 61%; margin: var(--sp-12) 0; animation: wait-in var(--dur-fast) var(--ease-out) var(--dur-base) backwards, boot-shine 1.4s ease infinite; }
+.wait { width: 61%; margin: var(--sp-12) 0; animation: wait-in var(--dur-fast) var(--ease-out) var(--dur-base) backwards, lz-mai 2s cubic-bezier(.4, 0, .6, 1) infinite; }
 @keyframes wait-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .boot-col i, .wait { animation: none; } }
 .loading { margin-top: var(--sp-6); font-size: var(--fs-sm); color: var(--ink-3); }
@@ -1467,6 +1551,214 @@ setTimeout(function explainIfAppNeverRendered() {
 <script defer src="vendor/zhanghao.js?v=4" data-mount="manual"></script>
 <script type="module">
 // 界面脚本打包：开始（由 tools/build-ui.mjs 生成，不要手改；界面脚本在 src/ui/ 里改）
+/*! 动效底座：弹簧、松手速度和错峰按 beUI（beui.dev，源码 github.com/starc007/ui-components，MIT 协议，Copyright (c) 2026 Saurabh Chauhan）移植。 */
+const tanhuang = (() => {
+  const root = document.documentElement;
+  const css = (name) => getComputedStyle(root).getPropertyValue(name).trim();
+  const ms = (name) => { const v = css(name); return (v.endsWith("ms") ? parseFloat(v) : parseFloat(v) * 1000) || 0; };
+  const sec = (name) => ms(name) / 1000;
+  const bezier = (name) => {
+    const m = css(name).match(/cubic-bezier\(([^)]+)\)/);
+    return m ? m[1].split(",").map(Number) : [0.16, 1, 0.3, 1];
+  };
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const canHover = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+  const SPRING = {
+    press: { stiffness: 500, damping: 30, mass: 0.6 },
+    tabs: { stiffness: 245, damping: 36, mass: 1.2 },
+    layout: { stiffness: 360, damping: 32, mass: 0.6 },
+    panel: { stiffness: 420, damping: 40, mass: 0.5 },
+    popOpen: { duration: 0.3, bounce: 0.15 },
+    popClose: { duration: 0.21, bounce: 0.15 },
+    text: { stiffness: 140, damping: 26, mass: 1.2 },
+    swap: { stiffness: 460, damping: 30, mass: 0.55 },
+    settle: { stiffness: 560, damping: 48, mass: 0.82 },
+    open: { duration: 0.58, bounce: 0.08 },
+    close: { duration: 0.36, bounce: 0 },
+    mouse: { stiffness: 200, damping: 15, mass: 0.3 },
+    glide: { stiffness: 700, damping: 50, mass: 0.5 },
+  };
+  const BLUR = { word: 2, roll: 3, label: 4, panel: 6, leave: 5, ink: 7, max: 10 };
+  const LETTER_STEP_MS = 25, LETTER_CAP_MS = 600;
+  const staggerMs = (i, n, step = LETTER_STEP_MS, cap = LETTER_CAP_MS) => (n <= 1 || i <= 0 ? 0 : Math.min(i, n - 1) * Math.min(step, cap / (n - 1)));
+
+  const springMemo = new Map();
+  const spring = (cfg) => {
+    if (springMemo.has(cfg)) return springMemo.get(cfg);
+    const zeta = cfg.duration ? 1 - cfg.bounce : cfg.damping / (2 * Math.sqrt(cfg.stiffness * cfg.mass));
+    const w = cfg.duration ? 6.9 / (Math.min(zeta, 1) * cfg.duration) : Math.sqrt(cfg.stiffness / cfg.mass);
+    let at, settle;
+    if (zeta < 1) {
+      const wd = w * Math.sqrt(1 - zeta * zeta);
+      at = (t) => 1 - Math.exp(-zeta * w * t) * (Math.cos(wd * t) + (zeta * w / wd) * Math.sin(wd * t));
+      settle = 6.9 / (zeta * w);
+    } else if (zeta === 1) {
+      at = (t) => 1 - Math.exp(-w * t) * (1 + w * t);
+      settle = 9 / w;
+    } else {
+      const r = Math.sqrt(zeta * zeta - 1), a = w * (zeta - r), b = w * (zeta + r);
+      at = (t) => 1 - (b * Math.exp(-a * t) - a * Math.exp(-b * t)) / (b - a);
+      settle = 6.9 / a;
+    }
+    const secs = cfg.duration || Math.min(settle, 1.1);
+    const points = Array.from({ length: 41 }, (_, i) => (i === 40 ? 1 : at((i / 40) * secs)).toFixed(4));
+    const easing = CSS.supports("transition-timing-function", "linear(0, 1)") ? `linear(${points.join(",")})` : "cubic-bezier(.16, 1, .3, 1)";
+    const out = { duration: Math.round(secs * 1000), easing };
+    springMemo.set(cfg, out);
+    return out;
+  };
+  const motionSpring = (cfg) => ({ type: "spring", ...cfg });
+
+  for (const k of ["press", "tabs", "layout", "panel", "swap", "settle"]) {
+    const s = spring(SPRING[k]);
+    root.style.setProperty(`--spring-${k}`, s.easing);
+    root.style.setProperty(`--spring-${k}-dur`, s.duration + "ms");
+  }
+  for (const [k, px] of Object.entries(BLUR)) root.style.setProperty(`--blur-${k}`, px + "px");
+
+  const DRAG_SLOP = 5, MAX_RELEASE_V = 1500, FLICK_V = 720, FLICK_MIN = 14, RUBBER = 0.04;
+  const velocityTracker = (size = 5) => {
+    let s = [];
+    return {
+      reset(t, v) { s = [{ t, v }]; },
+      push(t, v) { s.push({ t, v }); if (s.length > size) s.shift(); },
+      perSec() {
+        const a = s[0], b = s.at(-1);
+        if (!a || a === b) return 0;
+        return Math.max(-MAX_RELEASE_V, Math.min(MAX_RELEASE_V, ((b.v - a.v) / Math.max(1, b.t - a.t)) * 1000));
+      },
+    };
+  };
+
+  const OUR_HOSTS = /(^|\.)linyii\.xin$|^(localhost|127\.0\.0\.1)$/;
+  const arrivedFromOurSite = (() => {
+    try {
+      if (!document.referrer) return false;
+      const from = new URL(document.referrer);
+      const nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+      return OUR_HOSTS.test(from.hostname) && from.href !== location.href && (!nav || nav.type === "navigate");
+    } catch { return false; }
+  })();
+  if (arrivedFromOurSite) root.classList.add("lz-daolai");
+
+  return {
+    css, ms, sec, bezier, reduced, canHover,
+    SPRING, BLUR, spring, motionSpring, staggerMs, LETTER_STEP_MS, LETTER_CAP_MS,
+    DRAG_SLOP, MAX_RELEASE_V, FLICK_V, FLICK_MIN, RUBBER, velocityTracker,
+    OUR_HOSTS, arrivedFromOurSite,
+  };
+})();
+
+(() => {
+  const html = document.documentElement;
+  const { OUR_HOSTS } = tanhuang;
+
+  const tiao = document.createElement("div"); tiao.className = "lz-tiao"; tiao.setAttribute("aria-hidden", "true");
+  const ti = document.createElement("div"); ti.className = "lz-ti"; ti.setAttribute("role", "status"); ti.setAttribute("aria-live", "polite");
+  const kong = document.createElement("div"); kong.className = "lz-kong"; kong.setAttribute("aria-hidden", "true");
+  kong.innerHTML = '<div class="lz-kong-nei"><p class="lz-ming"></p><div class="lz-gu"><b></b><b></b><b></b></div></div>';
+  const mingEl = kong.querySelector(".lz-ming");
+  document.body.append(kong, tiao, ti);
+  const MAIN_SITE_LOCAL_PORTS = new Set(["8793", "8795"]);
+  const PAGE_NAMES = [[/^\/shufang/, "书房"], [/^\/yiyang/, "颐养"], [/^\/legal/, "隐私说明"], [/^\/(index(\.html)?)?$/, "首页"]];
+  const pageName = u => (PAGE_NAMES.find(([re]) => re.test(u.pathname)) || [, ""])[1];
+  const isBazi = u => /^bazi\./.test(u.hostname) || (/^(localhost|127\.0\.0\.1)$/.test(u.hostname) && !MAIN_SITE_LOCAL_PORTS.has(u.port));
+  const quMing = u => isBazi(u) ? (u.pathname === "/" || u.pathname === "/try.html" ? "白话命书" : "") : pageName(u);
+
+  let shouJi;
+  const NET_ICONS = {
+    duan: '<svg class="lz-tu" viewBox="0 0 24 24" aria-hidden="true"><path class="h h3" d="M3.5 9.2a12.5 12.5 0 0 1 17 0"/><path class="h h2" d="M6.5 12.6a8.2 8.2 0 0 1 11 0"/><path class="h h1" d="M9.4 15.8a4 4 0 0 1 5.2 0"/><circle class="d" cx="12" cy="19" r="1.3"/><path class="xie" d="M4.5 4.5l15 15"/></svg>',
+    lai: '<svg class="lz-tu" viewBox="0 0 24 24" aria-hidden="true"><path class="h h3" d="M3.5 9.2a12.5 12.5 0 0 1 17 0"/><path class="h h2" d="M6.5 12.6a8.2 8.2 0 0 1 11 0"/><path class="h h1" d="M9.4 15.8a4 4 0 0 1 5.2 0"/><circle class="d" cx="12" cy="19" r="1.3"/></svg>',
+  };
+  const restartIconAnimation = () => void ti.offsetWidth;
+  const shuo = (wen, anniu = [], ting = 0, tu = "") => {
+    clearTimeout(shouJi);
+    ti.className = "lz-ti" + (tu ? " lz-" + tu : "");
+    ti.replaceChildren(Object.assign(document.createElement("span"), { textContent: wen }));
+    if (NET_ICONS[tu]) { const w = document.createElement("i"); w.className = "lz-tuwai"; w.innerHTML = NET_ICONS[tu]; ti.prepend(w); }
+    for (const [zi, zuo] of anniu) {
+      const b = Object.assign(document.createElement("button"), { type: "button", textContent: zi });
+      b.addEventListener("click", zuo); ti.append(b);
+    }
+    restartIconAnimation();
+    ti.classList.add("xian");
+    if (ting) shouJi = setTimeout(shou, ting);
+  };
+  const shou = () => ti.classList.remove("xian");
+
+  const SLOW_HINT_MS = 3000, STUCK_CHOICES_MS = 12000;
+  let ji = [], danChu = [];
+  const fadeOutContent = () => {
+    const timing = { duration: tanhuang.ms("--dur-fast"), easing: tanhuang.css("--ease-out") || "ease-out", fill: "forwards" };
+    danChu = [...document.querySelectorAll(".lz-ru")].map(el => el.animate([{ opacity: 0 }], timing));
+  };
+  const huiLai = () => {
+    ji.forEach(clearTimeout); ji = [];
+    danChu.forEach(a => a.cancel()); danChu = [];
+    html.classList.remove("lz-zou", "lz-man"); shou();
+  };
+  const zou = (url) => {
+    if (!navigator.onLine) {
+      shuo("现在没有网，打不开新的一页", [["再试一次", () => zou(url)]], 0, "duan");
+      return;
+    }
+    huiLai();
+    const ming = quMing(new URL(url, location.href));
+    mingEl.textContent = ming ? "正在打开" + ming : "正在打开";
+    html.classList.add("lz-zou");
+    fadeOutContent();
+    ji.push(setTimeout(() => shuo("网有点慢，正在打开"), SLOW_HINT_MS));
+    ji.push(setTimeout(() => { html.classList.add("lz-man"); shuo("还没打开，网可能不太好", [
+      ["再试一次", () => zou(url)],
+      ["留在这里", () => { window.stop(); huiLai(); }],
+    ]); }, STUCK_CHOICES_MS));
+    location.href = url;
+  };
+
+  document.addEventListener("click", ev => {
+    if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    const a = ev.target.closest("a[href]");
+    if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download") || a.dataset.lz === "zhi") return;
+    const url = new URL(a.href, location.href);
+    if (!/^https?:$/.test(url.protocol)) return;
+    const anchorOnThisPage = url.origin === location.origin && url.pathname === location.pathname && url.search === location.search;
+    if (anchorOnThisPage) return;
+    ev.preventDefault();
+    zou(url.href);
+  });
+
+  addEventListener("pageshow", ev => {
+    const restoredFromBackForwardCache = ev.persisted;
+    if (restoredFromBackForwardCache) { huiLai(); document.dispatchEvent(new Event("lz-huilai")); }
+  });
+
+  const bei = new Set();
+  const prefetchOnHover = ev => {
+    const a = ev.target.closest && ev.target.closest("a[href]");
+    if (!a) return;
+    const url = new URL(a.href, location.href);
+    if (/^https?:$/.test(url.protocol) && url.origin !== location.origin) {
+      if (!bei.has(url.origin)) { bei.add(url.origin); document.head.append(Object.assign(document.createElement("link"), { rel: "preconnect", href: url.origin })); }
+      if (OUR_HOSTS.test(url.hostname) && !bei.has(url.href)) { bei.add(url.href); document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href: url.href })); }
+      return;
+    }
+    if (url.pathname === location.pathname || bei.has(url.pathname)) return;
+    bei.add(url.pathname);
+    document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href: url.pathname }));
+    (a.dataset.bei || "").split(" ").filter(Boolean).forEach(href =>
+      document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href })));
+  };
+  document.addEventListener("pointerover", prefetchOnHover, { passive: true });
+  document.addEventListener("touchstart", prefetchOnHover, { passive: true });
+  document.addEventListener("focusin", prefetchOnHover);
+
+  addEventListener("offline", () => shuo("现在没有网。这一页还能看，新的一页要等网回来", [], 0, "duan"));
+  addEventListener("online", () => shuo("网回来了", [], 2400, "lai"));
+
+  window.liuzhuan = { shuo, shou };
+})();
+
 const ON_LOCALHOST = ["localhost", "127.0.0.1"].includes(location.hostname);
 const bundledEngine = () => Object.assign({}, ...Object.entries(window.BaziEngine).filter(([k]) => k !== "tyme4ts").map(([, v]) => v));
 const importEngineFiles = async () => Object.assign({}, ...await Promise.all(["catalog", "terms", "bazi", "cities", "bazi-core", "solar-time", "report", "themes", "pair", "luck"]
@@ -1884,8 +2176,7 @@ function TabBar({ items, active, onPick, label }) {
   </div>`;
 }
 
-const cssMs = (name) => { const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); return (v.endsWith("ms") ? parseFloat(v) : parseFloat(v) * 1000) || 0; };
-const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const { ms: cssMs, reduced } = tanhuang;
 
 function AcctDialog({ open, width = 460, onClose, label, children }) {
   const ref = useRef(null);
@@ -2414,7 +2705,6 @@ function useAccountState() {
 }
 const yuan = (fen) => "¥" + (fen / 100).toFixed(fen % 100 ? (fen % 10 ? 2 : 1) : 0);
 const HOME = "https://linyii.xin/";
-addEventListener("pageshow", (ev) => { if (ev.persisted) document.documentElement.classList.remove("lz-likai"); });
 let homeFetched = false;
 const fetchHomeAhead = () => {
   if (homeFetched) return;
@@ -2422,14 +2712,7 @@ const fetchHomeAhead = () => {
   document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href: HOME }));
 };
 function BackHome() {
-  const opensElsewhere = (e) => e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
-  const leave = (e) => {
-    if (opensElsewhere(e) || reduced()) return;
-    e.preventDefault();
-    document.documentElement.classList.add("lz-likai");
-    location.href = e.currentTarget.href;
-  };
-  return html`<a className="bar-back" href=${HOME} onClick=${leave} onPointerEnter=${fetchHomeAhead} onTouchStart=${fetchHomeAhead} onFocus=${fetchHomeAhead} aria-label="返回临听月主页">
+  return html`<a className="bar-back" href=${HOME} onPointerEnter=${fetchHomeAhead} onTouchStart=${fetchHomeAhead} onFocus=${fetchHomeAhead} aria-label="返回临听月主页">
     <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4l-6 6 6 6" /></svg>
     <span>临听月</span>
   </a>`;
@@ -3590,70 +3873,8 @@ const BirthForm = React.memo(function BirthForm({ onResult, ta = false, onCancel
   <//>`;
 });
 
-/*! 动效：按 beUI（beui.dev，源码 github.com/starc007/ui-components，MIT 协议，Copyright (c) 2026 Saurabh Chauhan）的组件和弹簧参数移植。 */
-const SPRING = {
-  press: { stiffness: 500, damping: 30, mass: 0.6 },
-  tabs: { stiffness: 245, damping: 36, mass: 1.2 },
-  layout: { stiffness: 360, damping: 32, mass: 0.6 },
-  panel: { stiffness: 420, damping: 40, mass: 0.5 },
-  popOpen: { duration: 0.3, bounce: 0.15 },
-  popClose: { duration: 0.21, bounce: 0.15 },
-  text: { stiffness: 140, damping: 26, mass: 1.2 },
-  swap: { stiffness: 460, damping: 30, mass: 0.55 },
-  settle: { stiffness: 560, damping: 48, mass: 0.82 },
-  open: { duration: 0.58, bounce: 0.08 },
-  close: { duration: 0.36, bounce: 0 },
-};
-const BLUR = { word: 2, roll: 3, label: 4, panel: 6, leave: 5 };
-const LETTER_STEP_MS = 25, LETTER_CAP_MS = 600;
-const staggerMs = (i, n) => (n <= 1 || i <= 0 ? 0 : Math.min(i, n - 1) * Math.min(LETTER_STEP_MS, LETTER_CAP_MS / (n - 1)));
-const springMemo = new Map();
-function spring(cfg) {
-  if (springMemo.has(cfg)) return springMemo.get(cfg);
-  const zeta = cfg.duration ? 1 - cfg.bounce : cfg.damping / (2 * Math.sqrt(cfg.stiffness * cfg.mass));
-  const w = cfg.duration ? 6.9 / (Math.min(zeta, 1) * cfg.duration) : Math.sqrt(cfg.stiffness / cfg.mass);
-  let at, settle;
-  if (zeta < 1) {
-    const wd = w * Math.sqrt(1 - zeta * zeta);
-    at = (t) => 1 - Math.exp(-zeta * w * t) * (Math.cos(wd * t) + (zeta * w / wd) * Math.sin(wd * t));
-    settle = 6.9 / (zeta * w);
-  } else if (zeta === 1) {
-    at = (t) => 1 - Math.exp(-w * t) * (1 + w * t);
-    settle = 9 / w;
-  } else {
-    const r = Math.sqrt(zeta * zeta - 1), a = w * (zeta - r), b = w * (zeta + r);
-    at = (t) => 1 - (b * Math.exp(-a * t) - a * Math.exp(-b * t)) / (b - a);
-    settle = 6.9 / a;
-  }
-  const secs = cfg.duration || Math.min(settle, 1.1);
-  const points = Array.from({ length: 41 }, (_, i) => (i === 40 ? 1 : at((i / 40) * secs)).toFixed(4));
-  const easing = CSS.supports("transition-timing-function", "linear(0, 1)") ? `linear(${points.join(",")})` : "cubic-bezier(.16, 1, .3, 1)";
-  const out = { duration: Math.round(secs * 1000), easing };
-  springMemo.set(cfg, out);
-  return out;
-}
-
-for (const k of ["press", "tabs", "layout", "panel", "swap", "settle"]) {
-  const cfg = SPRING[k];
-  const s = spring(cfg);
-  document.documentElement.style.setProperty(`--spring-${k}`, s.easing);
-  document.documentElement.style.setProperty(`--spring-${k}-dur`, s.duration + "ms");
-}
-for (const [k, px] of Object.entries(BLUR)) document.documentElement.style.setProperty(`--blur-${k}`, px + "px");
-
-const DRAG_SLOP = 5, MAX_RELEASE_V = 1500, FLICK_V = 720, FLICK_MIN = 14, RUBBER = 0.04;
-function velocityTracker(size = 5) {
-  let s = [];
-  return {
-    reset(t, v) { s = [{ t, v }]; },
-    push(t, v) { s.push({ t, v }); if (s.length > size) s.shift(); },
-    perSec() {
-      const a = s[0], b = s.at(-1);
-      if (!a || a === b) return 0;
-      return Math.max(-MAX_RELEASE_V, Math.min(MAX_RELEASE_V, ((b.v - a.v) / Math.max(1, b.t - a.t)) * 1000));
-    },
-  };
-}
+/*! 动效：按 beUI（beui.dev，源码 github.com/starc007/ui-components，MIT 协议，Copyright (c) 2026 Saurabh Chauhan）的组件移植，参数在 assets/tanhuang.js。 */
+const { SPRING, BLUR, spring, staggerMs, DRAG_SLOP, FLICK_V, FLICK_MIN, RUBBER, velocityTracker } = tanhuang;
 
 function useChangeCount(value) {
   const [seen, setSeen] = useState({ value, n: 0 });
@@ -6023,7 +6244,7 @@ function App() {
       ${data && html`<${PageTabs} page=${page} go=${go} yearBook=${yearBook} />`}
     </header>
     ${intro && html`<div className="intro-ss" aria-hidden="true"><${ShanShui} /></div>`}
-    <div className="wrap"><div className=${"layout" + introClass}>
+    <div className="wrap lz-ru"><div className=${"layout" + introClass}>
       ${showSide && html`<aside className="side" aria-label="出生信息">
         ${showForm ? html`<${React.Fragment}>
           <h1 style=${{ marginBottom: 16 }}>${intro && inviteId ? "先填你的出生信息" : "出生信息"}</h1>

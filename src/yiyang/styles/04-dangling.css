@@ -22,7 +22,7 @@
   .ce-kou i:last-child { transform: rotate(180deg); }
   .ce-yin { position: absolute; left: 36px; bottom: 36px; width: 38px; height: 38px; display: grid; place-items: center; text-align: center;
     border: 1.6px solid rgba(168, 69, 58, .85); color: rgba(168, 69, 58, .9); font: 400 14px/1.05 "临听月楷", var(--serif); transform: rotate(-3deg); filter: url(#mohen); }
-  .ce-ye.huan { animation: fuxian .6s var(--e-chu) both; }
+  .ce-ye.huan { animation: fuxian var(--dur-scene) var(--ease-out) both; }
 
   .sanzi { display: grid; grid-template-columns: repeat(3, 1fr); }
   .zi-ge { position: relative; isolation: isolate; min-height: 400px; padding: 30px 26px 56px; display: flex; gap: 22px; border-left: 1px solid rgba(var(--ink-rgb), .12); }

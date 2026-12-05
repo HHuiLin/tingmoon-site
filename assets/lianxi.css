@@ -19,7 +19,7 @@
 .lx-go::before, .lx-wx::before { content: ""; width: 15px; height: 15px; background: currentColor; -webkit-mask: var(--lx-tg) center / contain no-repeat; mask: var(--lx-tg) center / contain no-repeat; }
 .lx-wx::before { -webkit-mask-image: var(--lx-wx); mask-image: var(--lx-wx); }
 .lx-hao { flex: 1 0 100%; font-size: 13px; letter-spacing: .06em; color: var(--lx-soft); }
-.lx-go:hover, .lx-wx:hover { border-color: var(--lx-gold); }
+@media (hover: hover) { .lx-go:hover, .lx-wx:hover { border-color: var(--lx-gold); } }
 .lx-go:focus-visible, .lx-wx:focus-visible { outline: 2px solid var(--lx-gold); outline-offset: 3px; }
 .lx-card { padding: 28px 24px; border-top: 2px solid var(--lx-gold); }
 .lx-card .lx-ming { font-size: 21px; letter-spacing: .08em; }

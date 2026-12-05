@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const designCss = () => readFileSync(join(root, "../assets/sheji.css"), "utf8").replace(/\r/g, "");
+const shared = (file) => readFileSync(join(root, "../assets", file), "utf8").replace(/\r/g, "");
+const SHARED_BEFORE = { ".css": ["liuzhuan.css"], ".js": ["tanhuang.js", "liuzhuan.js"] };
 const DESIGN = { start: "/* 设计：开始（由 tools/build-ui.mjs 从 assets/sheji.css 拼入，不要手改） */", end: "/* 设计：结束 */" };
 const STATIC_PAGES = ["legal.html", "admin.html", "ci.html"];
 const { TERMS } = await import("../engine/terms.js");
@@ -19,7 +21,8 @@ const PARTS = [
 const concatInFilenameOrder = ({ dir, ext }) => {
   const body = readdirSync(join(root, dir)).filter((f) => f.endsWith(ext)).sort()
     .map((f) => readFileSync(join(root, dir, f), "utf8")).join("");
-  return ext === ".css" ? designCss() + "\n" + body : body;
+  const before = SHARED_BEFORE[ext].map(shared).join("\n");
+  return ext === ".css" ? designCss() + "\n" + before + "\n" + body : before + "\n" + body;
 };
 
 export function buildUi({ check = false, withStaticPages = true } = {}) {

@@ -1,5 +1,6 @@
 (() => {
   const html = document.documentElement;
+  const { OUR_HOSTS } = tanhuang;
 
   const tiao = document.createElement("div"); tiao.className = "lz-tiao"; tiao.setAttribute("aria-hidden", "true");
   const ti = document.createElement("div"); ti.className = "lz-ti"; ti.setAttribute("role", "status"); ti.setAttribute("aria-live", "polite");
@@ -7,7 +8,11 @@
   kong.innerHTML = '<div class="lz-kong-nei"><p class="lz-ming"></p><div class="lz-gu"><b></b><b></b><b></b></div></div>';
   const mingEl = kong.querySelector(".lz-ming");
   document.body.append(kong, tiao, ti);
-  const quMing = u => u.origin !== location.origin ? "八字" : /shufang/.test(u.pathname) ? "书房" : /yiyang/.test(u.pathname) ? "颐养" : /^\/(index\.html)?$/.test(u.pathname) ? "首页" : "";
+  const MAIN_SITE_LOCAL_PORTS = new Set(["8793", "8795"]);
+  const PAGE_NAMES = [[/^\/shufang/, "书房"], [/^\/yiyang/, "颐养"], [/^\/legal/, "隐私说明"], [/^\/(index(\.html)?)?$/, "首页"]];
+  const pageName = u => (PAGE_NAMES.find(([re]) => re.test(u.pathname)) || [, ""])[1];
+  const isBazi = u => /^bazi\./.test(u.hostname) || (/^(localhost|127\.0\.0\.1)$/.test(u.hostname) && !MAIN_SITE_LOCAL_PORTS.has(u.port));
+  const quMing = u => isBazi(u) ? (u.pathname === "/" || u.pathname === "/try.html" ? "白话命书" : "") : pageName(u);
 
   let shouJi;
   const NET_ICONS = {
@@ -31,9 +36,14 @@
   const shou = () => ti.classList.remove("xian");
 
   const SLOW_HINT_MS = 3000, STUCK_CHOICES_MS = 12000;
-  let ji = [];
+  let ji = [], danChu = [];
+  const fadeOutContent = () => {
+    const timing = { duration: tanhuang.ms("--dur-fast"), easing: tanhuang.css("--ease-out") || "ease-out", fill: "forwards" };
+    danChu = [...document.querySelectorAll(".lz-ru")].map(el => el.animate([{ opacity: 0 }], timing));
+  };
   const huiLai = () => {
     ji.forEach(clearTimeout); ji = [];
+    danChu.forEach(a => a.cancel()); danChu = [];
     html.classList.remove("lz-zou", "lz-man"); shou();
   };
   const zou = (url) => {
@@ -45,6 +55,7 @@
     const ming = quMing(new URL(url, location.href));
     mingEl.textContent = ming ? "正在打开" + ming : "正在打开";
     html.classList.add("lz-zou");
+    fadeOutContent();
     ji.push(setTimeout(() => shuo("网有点慢，正在打开"), SLOW_HINT_MS));
     ji.push(setTimeout(() => { html.classList.add("lz-man"); shuo("还没打开，网可能不太好", [
       ["再试一次", () => zou(url)],
@@ -71,14 +82,13 @@
   });
 
   const bei = new Set();
-  const OUR_SITES = /(^|\.)linyii\.xin$/;
   const prefetchOnHover = ev => {
     const a = ev.target.closest && ev.target.closest("a[href]");
     if (!a) return;
     const url = new URL(a.href, location.href);
     if (/^https?:$/.test(url.protocol) && url.origin !== location.origin) {
       if (!bei.has(url.origin)) { bei.add(url.origin); document.head.append(Object.assign(document.createElement("link"), { rel: "preconnect", href: url.origin })); }
-      if (OUR_SITES.test(url.hostname) && !bei.has(url.href)) { bei.add(url.href); document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href: url.href })); }
+      if (OUR_HOSTS.test(url.hostname) && !bei.has(url.href)) { bei.add(url.href); document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href: url.href })); }
       return;
     }
     if (url.pathname === location.pathname || bei.has(url.pathname)) return;

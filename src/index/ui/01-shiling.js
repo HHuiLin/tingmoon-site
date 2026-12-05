@@ -1,5 +1,5 @@
 (() => {
-  const jing = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const jing = tanhuang.reduced();
 
   const JIEQI = [
     ["小寒", "听炉火噼啪", "雁北乡|鹊始巢|雉始雊", "huo"], ["大寒", "听冰封的河", "鸡始乳|征鸟厉疾|水泽腹坚", "huo"],

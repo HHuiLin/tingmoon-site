@@ -10,6 +10,15 @@ const STYLE = { start: "/* 样式打包：开始（由 tools/build-ui.mjs 生成
 const SCRIPT = { start: "// 脚本打包：开始（由 tools/build-ui.mjs 生成，不要手改；脚本在 src/{page}/ui/ 里改）", end: "// 脚本打包：结束", dir: "ui", ext: ".js" };
 const DESIGN = { start: "/* 设计：开始（由 tools/build-ui.mjs 从 assets/sheji.css 拼入，不要手改） */", end: "/* 设计：结束 */" };
 const EXTRA = ["404.html", "legal.html"];
+const TANHUANG = { start: "// 动效底座：开始（由 tools/build-ui.mjs 从 assets/tanhuang.js 拼入，不要手改）", end: "// 动效底座：结束" };
+export const TANHUANG_PAGES = ["index.html", "shufang.html", "yiyang.html", "404.html"];
+const tanhuangJs = () => readFileSync(join(root, "assets/tanhuang.js"), "utf8").replace(/\r/g, "");
+const fillTanhuang = (file, text) => {
+  const a = text.indexOf(TANHUANG.start), b = text.indexOf(TANHUANG.end);
+  if (a < 0 || b < a) throw new Error(`${file} 里找不到动效底座标记`);
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  return text.slice(0, a + TANHUANG.start.length) + eol + tanhuangJs().replace(/\n/g, eol) + text.slice(b);
+};
 const THEME_PAGES = new Set(["index.html", "shufang.html", "yiyang.html", "404.html", "legal.html"]);
 
 export const PAGES = {
@@ -59,6 +68,7 @@ export function buildUi({ check = false } = {}) {
       out = out.slice(0, a + start.length) + eol + read(page, part) + out.slice(b);
     }
     if (THEME_PAGES.has(page)) out = syncThemeColor(out);
+    if (TANHUANG_PAGES.includes(page)) out = fillTanhuang(page, out);
     if (out !== old) { changed.push(page); if (!check) writeFileSync(file, out); }
   }
   for (const page of EXTRA) {
@@ -66,6 +76,7 @@ export function buildUi({ check = false } = {}) {
     const old = readFileSync(file, "utf8");
     let out = fillDesign(page, old);
     if (THEME_PAGES.has(page)) out = syncThemeColor(out);
+    if (TANHUANG_PAGES.includes(page)) out = fillTanhuang(page, out);
     if (out !== old) { changed.push(page); if (!check) writeFileSync(file, out); }
   }
   const bazi = spawnSync(process.execPath, ["tools/build-ui.mjs", ...(check ? ["--check"] : [])], { cwd: join(root, "bazi"), encoding: "utf8" });

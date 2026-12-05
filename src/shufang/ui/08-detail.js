@@ -18,7 +18,7 @@
   const riQi = (delay0 = 620) => {
     textAnims.forEach(a => a.cancel()); textAnims = [];
     lines().forEach((el, i) => textAnims.push(el.animate([{ transform: "translateY(110%)" }, { transform: "none" }],
-      { duration: jing ? 1 : 900, delay: jing ? 0 : delay0 + i * 75, easing: EASE, fill: "both" })));
+      { duration: jing ? 1 : tanhuang.ms("--dur-slow"), delay: jing ? 0 : delay0 + i * 75, easing: EASE, fill: "both" })));
   };
   const svg = $("xz-svg");
   const inkStart = (delay) => {
@@ -51,7 +51,7 @@
     xiang.style.transformOrigin = `${r.left + r.width / 2}px ${r.top + r.height / 2}px`;
     xiang.showModal(); xiang.scrollTop = 0;
     riQi(anim ? 620 : 0); inkStart(anim ? 520 : 0);
-    const a = xiang.animate(zhiKai(r), { duration: anim ? 1050 : 1, easing: SHEET, fill: "both" });
+    const a = xiang.animate(zhiKai(r), { duration: anim ? tanhuang.ms("--dur-slow") : 1, easing: SHEET, fill: "both" });
     await a.finished.catch(() => {});
     a.cancel(); busy = false;
   };
@@ -61,7 +61,7 @@
     cancelAnimationFrame(inkRaf);
     const r = coverRect();
     xiang.style.transformOrigin = `${r.left + r.width / 2}px ${r.top + r.height / 2}px`;
-    const a = xiang.animate(zhiHe(r), { duration: anim ? 850 : 1, easing: SHEET, fill: "both" });
+    const a = xiang.animate(zhiHe(r), { duration: anim ? tanhuang.ms("--dur-scene") : 1, easing: SHEET, fill: "both" });
     await a.finished.catch(() => {});
     woHe = true; xiang.close(); a.cancel();
     textAnims.forEach(x => x.cancel()); textAnims = [];

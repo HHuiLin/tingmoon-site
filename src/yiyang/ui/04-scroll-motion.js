@@ -70,7 +70,7 @@
       const b = anniu[XIAN], zr = zhi.getBoundingClientRect(), br = b.getBoundingClientRect();
       zhi.scrollBy({ left: br.left + br.width / 2 - (zr.left + zr.width / 2), behavior: jing ? "auto" : "smooth" });
       if (!jing) sheng.animate([{ transform: "rotate(0)" }, { transform: "rotate(7deg)" }, { transform: "rotate(-4deg)" }, { transform: "rotate(2deg)" }, { transform: "rotate(0)" }],
-        { duration: 1600, easing: "ease-out" });
+        { duration: tanhuang.ms("--dur-slower"), easing: tanhuang.css("--ease-out") });
     };
     jing ? dao() : setTimeout(dao, 1500);
   };

@@ -2,7 +2,7 @@
   .xz-book { display: none; position: relative; }
   .xiang.shu-ye .xz-zuo, .xiang.shu-ye .xz-you { display: none; }
   dialog.xiang.shu-ye[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 86px 3vw 26px; }
-  .xiang.shu-ye .xz-book { display: block; --ph: min(calc(100svh - 190px), calc(92vw / 1.28), 860px); height: var(--ph); width: calc(var(--ph) * 1.28); perspective: 2400px; font-size: max(13.5px, calc(var(--ph) * .0216)); animation: pgIn 1s .55s both; }
+  .xiang.shu-ye .xz-book { display: block; --ph: min(calc(100svh - 190px), calc(92vw / 1.28), 860px); height: var(--ph); width: calc(var(--ph) * 1.28); perspective: 2400px; font-size: max(13.5px, calc(var(--ph) * .0216)); animation: pgIn var(--dur-slow) .55s both; }
   .xiang.shu-ye .xz-book.dan { --ph: min(calc(100svh - 200px), calc((100vw - 36px) / .64), 860px); width: calc(var(--ph) * .64); }
   @keyframes pgIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .xiang.shu-ye .xz-book { animation: none; } }
@@ -15,12 +15,12 @@
   .liang .ye-base { left: 0; width: 50%; z-index: 0; }
   .liang .lf { left: 50%; width: 50%; }
   .dan .lf { left: 0; width: 100%; }
-  .lf { transform-origin: 0 50%; transform-style: preserve-3d; transition: transform .75s cubic-bezier(.45, .05, .3, 1); }
+  .lf { transform-origin: 0 50%; transform-style: preserve-3d; transition: transform var(--dur-scene) var(--ease-in-out); }
   .liang .lf.tu { transform: rotateY(-180deg); }
-  .dan .lf.tu { transform: rotateY(-100deg); opacity: 0; transition: transform .75s cubic-bezier(.45, .05, .3, 1), opacity .35s .4s; }
+  .dan .lf.tu { transform: rotateY(-100deg); opacity: 0; transition: transform var(--dur-scene) var(--ease-in-out), opacity var(--dur-unfold) .4s; }
   .fa, .ba { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
   .ba { transform: rotateY(180deg); }
-  .fa::after, .ba::after { content: ""; position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .75s ease; }
+  .fa::after, .ba::after { content: ""; position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity var(--dur-scene) var(--ease-out); }
   .lf.tu .fa::after { opacity: .22; }
   .ba::after { opacity: .22; }
   .lf.tu .ba::after { opacity: 0; }
@@ -58,12 +58,12 @@
   .pg-st { margin: 0 0 .6em; font: 500 1.3em/1.6 var(--serif); letter-spacing: .06em; }
   .pg-tx { margin: 0; font: 400 1.04em/2.05 var(--serif); letter-spacing: .03em; color: var(--ink-soft); text-wrap: pretty; overflow-wrap: anywhere; }
   .pg-fan { display: flex; gap: 1.8em; margin-top: 2.2em; }
-  .pg-fan button { padding: 4px 0; border: 0; border-bottom: 1px solid rgba(var(--ink-rgb), .3); background: none; cursor: pointer; font: 400 .88em/1 var(--serif); letter-spacing: .16em; color: var(--ink-soft); transition: color .2s, border-color .2s; }
-  .pg-fan button:hover { color: var(--ink); border-bottom-color: var(--ink-soft); }
+  .pg-fan button { padding: 4px 0; border: 0; border-bottom: 1px solid rgba(var(--ink-rgb), .3); background: none; cursor: pointer; font: 400 .88em/1 var(--serif); letter-spacing: .16em; color: var(--ink-soft); transition: color var(--dur-swap), border-color var(--dur-swap); }
+  @media (hover: hover) { .pg-fan button:hover { color: var(--ink); border-bottom-color: var(--ink-soft); } }
   .pg-fan button[hidden] { display: none; }
   .bk-nav { position: absolute; left: 0; right: 0; bottom: -46px; display: flex; align-items: center; justify-content: center; gap: 28px; font: 400 13px/1 var(--serif); letter-spacing: .2em; color: var(--ink-mute); }
-  .bk-nav button { width: 40px; height: 30px; padding: 0; border: 0; border-bottom: 1px solid rgba(var(--ink-rgb), .26); background: none; cursor: pointer; font: 400 20px/1 var(--serif); color: var(--ink-soft); transition: color .2s, border-color .2s, opacity .2s; }
-  .bk-nav button:hover { color: var(--ink); border-bottom-color: var(--ink-soft); }
+  .bk-nav button { width: 40px; height: 30px; padding: 0; border: 0; border-bottom: 1px solid rgba(var(--ink-rgb), .26); background: none; cursor: pointer; font: 400 20px/1 var(--serif); color: var(--ink-soft); transition: color var(--dur-swap), border-color var(--dur-swap), opacity var(--dur-swap); }
+  @media (hover: hover) { .bk-nav button:hover { color: var(--ink); border-bottom-color: var(--ink-soft); } }
   .bk-nav button:disabled { opacity: .3; cursor: default; }
   .bk-nav button:focus-visible, .pg-fan button:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 3px; }
   @media (max-width: 767px) {

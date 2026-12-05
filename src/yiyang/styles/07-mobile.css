@@ -2,14 +2,14 @@
   .shan { display: none; }
   .shan-kai { transform-box: view-box; transform-origin: 187.5px 200px; }
   .shan-ye { cursor: pointer; outline: none; filter: drop-shadow(0 1px 1.2px rgba(70, 45, 20, .2));
-    transition: transform .6s var(--e-chu), filter .6s var(--e-chu); }
+    transition: transform var(--dur-scene) var(--ease-out), filter var(--dur-scene) var(--ease-out); }
   .shan-ye.xuan { transform: translate(var(--dx), var(--dy)); filter: drop-shadow(0 4px 5px rgba(70, 45, 20, .3)); }
-  .shan-ye text { font: 400 14px var(--serif); fill: var(--ink); transition: opacity .8s ease .5s, fill .3s; pointer-events: none; }
+  .shan-ye text { font: 400 14px var(--serif); fill: var(--ink); transition: opacity var(--dur-scene) var(--ease-out) .5s, fill var(--dur-base); pointer-events: none; }
   .shan-ye.xuan text { fill: var(--ink); font-weight: 500; }
   .shan-ye.jin text { fill: var(--zhaojian); }
-  .shan-liang { opacity: 0; transition: opacity .5s var(--e-chu); pointer-events: none; }
+  .shan-liang { opacity: 0; transition: opacity var(--dur-drawer) var(--ease-out); pointer-events: none; }
   .shan-ye.xuan .shan-liang { opacity: 1; }
-  .shan-bian { stroke: var(--zhaojian); stroke-width: 1; stroke-opacity: 0; transition: stroke-opacity .5s; pointer-events: none; }
+  .shan-bian { stroke: var(--zhaojian); stroke-width: 1; stroke-opacity: 0; transition: stroke-opacity var(--dur-drawer); pointer-events: none; }
   .shan-ye.xuan .shan-bian { stroke-opacity: .65; }
   .shan-ye:focus-visible .shan-bian { stroke: var(--ink-soft); stroke-opacity: .85; }
   .shan-gu { stroke: rgba(112, 84, 48, .32); stroke-width: .6; pointer-events: none; }
@@ -19,7 +19,7 @@
   .shan-yin text { font: 400 14px var(--kai); fill: rgba(168, 69, 58, .92); text-anchor: middle; dominant-baseline: central; }
   .shan-yin { filter: url(#mohen); pointer-events: none; }
   #shan-ji text { font: 400 24px var(--kai); fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
-  #shan-ji, .shan-wen { transition: opacity 1s ease .6s; }
+  #shan-ji, .shan-wen { transition: opacity var(--dur-slow) var(--ease-out) .6s; }
   .jq-xia { display: block; }
   .jq-lian { display: none; }
   @media (max-width: 720px) {
@@ -29,14 +29,14 @@
     .shan { display: block; margin: 6px -6px 22px; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
       background: radial-gradient(ellipse 62% 80% at 50% 100%, rgba(255, 253, 247, .85), transparent 72%); }
     .shan svg { display: block; width: 100%; height: auto; overflow: visible; }
-    .js .shan-kai { transform: rotate(var(--cl)); transition: transform 1.3s var(--e-chu) calc(var(--i) * 26ms); }
+    .js .shan-kai { transform: rotate(var(--cl)); transition: transform var(--dur-slow) var(--ease-out) calc(var(--i) * 26ms); }
     .js .shan.kai .shan-kai { transform: none; }
     .js .shan:not(.kai) .shan-ye text, .js .shan:not(.kai) #shan-ji, .js .shan:not(.kai) .shan-wen { opacity: 0; }
     .jq-xia { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
     .jq-xia .du { margin-top: 0; }
     .jq-lian { display: flex; gap: 18px; margin-left: auto; }
     .jq-lian button { padding: 6px 0; border: 0; background: none; cursor: pointer; font: 400 13px/1.4 var(--serif); letter-spacing: .1em; color: var(--ink-mute); }
-    .jq-lian button:hover { color: var(--ink); }
+    @media (hover: hover) { .jq-lian button:hover { color: var(--ink); } }
   }
   @media (prefers-reduced-motion: reduce) {
     .js .shan-kai, .shan-ye, .shan-ye text, .shan-liang, .shan-bian, #shan-ji, .shan-wen { transition: none; }

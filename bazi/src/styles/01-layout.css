@@ -17,7 +17,6 @@ p { margin: 0; }
 .bar-back:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 @keyframes lz-lai { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } }
 @media (prefers-reduced-motion: no-preference) { #root { animation: lz-lai var(--dur-scene) var(--ease-out) both; } }
-.lz-likai #root { opacity: 0; filter: blur(3px); transition: opacity var(--dur-base) var(--ease-out), filter var(--dur-base) var(--ease-out); }
 @media (max-width: 420px) { .bar-back span { display: none; } .bar-back { padding: 0 var(--sp-6); } }
 .brand { font-family: var(--serif); font-weight: 500; font-size: var(--fs-read); letter-spacing: .08em; }
 :root { --bar-h: 97px; }

@@ -24,8 +24,8 @@
     color: var(--zhaojian); font: 400 14px/1 "临听月楷", var(--serif);
   }
   nav { display: flex; align-items: center; gap: 36px; font-size: 12.5px; letter-spacing: .18em; }
-  nav a { text-decoration: none; color: var(--ink-soft); opacity: .86; transition: opacity .2s; }
-  nav a:hover { opacity: 1; }
+  nav a { text-decoration: none; color: var(--ink-soft); opacity: .86; transition: opacity var(--dur-swap); }
+  @media (hover: hover) { nav a:hover { opacity: 1; } }
   nav .off { color: var(--ink-mute); opacity: .5; cursor: default; }
 
   .gate { min-height: calc(100vh - 60px); display: grid; align-content: center; padding-top: 80px; padding-bottom: 100px; position: relative; }
@@ -47,7 +47,7 @@
   .yue {
     position: absolute; left: 70%; top: 34%; width: 13.675%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none;
     transform: translate(-50%, -50%); pointer-events: auto; cursor: grab; touch-action: pan-y; -webkit-tap-highlight-color: transparent;
-    opacity: 0; transition: opacity 2.2s ease .4s;
+    opacity: 0; transition: opacity var(--dur-slower) var(--ease-out) .4s;
   }
   .yue-dao .yue, .yue.tui { opacity: 1; }
   .yue.na { cursor: grabbing; }
@@ -72,5 +72,5 @@
   .yue-ji { display: flex; justify-content: space-between; align-items: baseline; font: 400 12px/1.6 var(--sans); letter-spacing: .08em; color: var(--ink-mute); }
   .yue-hui { padding: 0 0 1px; border: 0; border-bottom: 1px solid rgba(168, 69, 58, .5); background: none; cursor: pointer; font: inherit; color: var(--ink-soft); letter-spacing: .1em; }
   .yue-hui[hidden] { visibility: hidden; display: inline; }
-  .yue-hui:hover { color: var(--ink); border-color: var(--zhaojian); }
+  @media (hover: hover) { .yue-hui:hover { color: var(--ink); border-color: var(--zhaojian); } }
   .yue-hui:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 3px; }

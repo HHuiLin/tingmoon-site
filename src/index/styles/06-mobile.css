@@ -10,7 +10,7 @@
       mask-image: radial-gradient(ellipse 28% 33% at 70% 34%, #000 40%, transparent 100%);
     }
     .yue-ban { width: 244px; margin-left: -190px; }
-    .gate { transition: margin-bottom .6s var(--e-chu); }
+    .gate { transition: margin-bottom var(--dur-scene) var(--ease-out); }
     .gate:has(.yue[aria-expanded="true"]) { margin-bottom: 108px; }
     .vert { display: none; }
     section.room { padding: 76px 0 60px; }
