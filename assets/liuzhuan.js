@@ -46,8 +46,16 @@
     danChu.forEach(a => a.cancel()); danChu = [];
     html.classList.remove("lz-zou", "lz-man"); shou();
   };
-  const zou = (url) => {
-    if (!navigator.onLine) {
+  const REACH_PROBE_MS = 2500;
+  const networkReallyUp = async () => {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), REACH_PROBE_MS);
+    try { await fetch(location.pathname, { method: "HEAD", cache: "no-store", signal: ctl.signal }); return true; }
+    catch { return false; }
+    finally { clearTimeout(t); }
+  };
+  const zou = async (url) => {
+    const browserSaysOffline = !navigator.onLine;
+    if (browserSaysOffline && !(await networkReallyUp())) {
       shuo("现在没有网，打不开新的一页", [["再试一次", () => zou(url)]], 0, "duan");
       return;
     }
