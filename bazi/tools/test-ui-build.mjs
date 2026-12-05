@@ -117,6 +117,13 @@ for (const f of readdirSync(join(root, "src/styles")).filter((x) => x.endsWith("
 }
 if (pressOutside.length) console.log("  按压和悬停写在了别处：\n  " + pressOutside.join("\n  "));
 ok("按下缩放只写在 00-motion.css，悬停不放大、不上浮", pressOutside.length === 0);
+const looseHover = [];
+for (const f of readdirSync(join(root, "src/styles")).filter((x) => x.endsWith(".css") && x !== "90-print.css")) {
+  const outsideHoverMedia = readFileSync(join(root, "src/styles", f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/@media\s*\(hover:\s*hover\)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "");
+  for (const m of outsideHoverMedia.matchAll(/([^{}]*):hover\b[^{}]*\{/g)) looseHover.push(`${f}: ${m[0].trim().split("\n").pop()}`);
+}
+if (looseHover.length) console.log("  没包在 (hover: hover) 里的悬停：\n  " + looseHover.join("\n  "));
+ok("悬停样式只给能悬停的设备，手机点完不停在悬停色", looseHover.length === 0);
 const uiExceptSpringParams = readdirSync(join(root, "src/ui")).filter((f) => f.endsWith(".js") && f !== "35-motion.js").map((f) => readFileSync(join(root, "src/ui", f), "utf8")).join("\n");
 const animateCalls = uiExceptSpringParams.replace(/\/\/[^\n]*/g, "").match(/\{ duration: \d+|easing: "(?!linear)[^"]*"/g) || [];
 ok("脚本里的 animate() 也读 sheji.css 的时长和曲线", animateCalls.length === 0);

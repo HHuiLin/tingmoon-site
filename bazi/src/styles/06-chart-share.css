@@ -51,7 +51,7 @@
 .pm-lock { font-family: var(--sans); font-weight: 400; font-size: var(--fs-xs); color: var(--copper); border: 1px solid color-mix(in srgb, var(--copper) 40%, var(--line)); border-radius: var(--r-full); padding: 1px var(--sp-8); }
 .share-mark { position: absolute; top: 10px; right: 10px; z-index: 1; font: inherit; font-size: var(--fs-sm); color: var(--copper); background: var(--surface); background: color-mix(in srgb, var(--surface) 80%, transparent);
   border: 1px solid color-mix(in srgb, var(--copper) 35%, var(--line)); border-radius: var(--r-full); padding: var(--sp-4) var(--sp-12); cursor: pointer; transition: scale var(--spring-press-dur, var(--dur-base)) var(--spring-press, var(--ease-out)); }
-.share-mark:hover { background: var(--copper-soft); }
+@media (hover: hover) { .share-mark:hover { background: var(--copper-soft); } }
 .share-mark:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .fb-share { color: var(--ink-3); }
 .invite-text { margin: var(--sp-4) 0 0; padding: var(--sp-16) var(--sp-16); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); line-height: 1.7; user-select: text; }

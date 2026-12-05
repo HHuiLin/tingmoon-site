@@ -12,8 +12,8 @@ p { margin: 0; }
 .bar-back { display: inline-flex; align-items: center; gap: var(--sp-2); height: 32px; padding: 0 var(--sp-12) 0 var(--sp-6); margin-left: -6px; border-radius: var(--r-md); color: var(--copper); text-decoration: none; font-size: var(--fs-md); font-weight: 600; white-space: nowrap;
   transition: background-color var(--dur-fast) var(--ease-move), scale var(--spring-press-dur, var(--dur-base)) var(--spring-press, var(--ease-out)); }
 .bar-back svg { transition: transform var(--dur-base) var(--ease-out); }
-.bar-back:hover { background: var(--copper-soft); }
-.bar-back:hover svg { transform: translateX(-3px); }
+@media (hover: hover) { .bar-back:hover { background: var(--copper-soft); } }
+@media (hover: hover) { .bar-back:hover svg { transform: translateX(-3px); } }
 .bar-back:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 @keyframes lz-lai { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } }
 @media (prefers-reduced-motion: no-preference) { #root { animation: lz-lai var(--dur-scene) var(--ease-out) both; } }

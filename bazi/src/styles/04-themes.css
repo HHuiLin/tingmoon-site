@@ -4,7 +4,7 @@
 .pay-block, .pay-cards b { position: relative; display: block; padding: var(--sp-16); border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
 .pay-cards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-8); }
 .pay-open { position: absolute; left: 50%; top: 50%; z-index: 1; width: max-content; max-width: calc(100% - 32px); min-height: 36px; padding: var(--sp-6) var(--sp-16); border-radius: var(--r-full); border: 1px solid color-mix(in srgb, var(--copper) 35%, transparent); background: var(--copper-soft); color: var(--copper); font: inherit; font-size: var(--fs-md); font-weight: 600; letter-spacing: .08em; font-variant-numeric: tabular-nums; line-height: 1.35; text-align: center; white-space: nowrap; cursor: pointer; transform: translate(-50%, -50%); transition: background-color var(--dur-fast) var(--ease-move), scale var(--spring-press-dur, var(--dur-base)) var(--spring-press, var(--ease-out)); }
-.pay-open:hover { background: color-mix(in srgb, var(--copper-soft) 70%, var(--copper) 18%); }
+@media (hover: hover) { .pay-open:hover { background: color-mix(in srgb, var(--copper-soft) 70%, var(--copper) 18%); } }
 .pay-open:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 @media (max-width: 599px) { .pay-open { font-size: var(--fs-md); letter-spacing: .04em; } }
 @media (prefers-reduced-motion: reduce) { .pay-open { transition: none; } }
@@ -78,7 +78,7 @@ button.sku-row { width: 100%; background: none; border-left: 0; border-right: 0;
 .today-links .back-link { margin: 0; padding: var(--sp-6) 0; }
 .cf-chips { display: flex; flex-wrap: wrap; gap: var(--sp-8); margin-top: var(--sp-8); }
 .cf-chip { font: inherit; font-size: var(--fs-md); padding: var(--sp-6) var(--sp-12); border-radius: var(--r-full); border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; transition: background-color var(--dur-fast) var(--ease-move), border-color var(--dur-fast) var(--ease-move), scale var(--spring-press-dur, var(--dur-base)) var(--spring-press, var(--ease-out)); }
-.cf-chip:hover:not(:disabled) { border-color: var(--line); border-color: color-mix(in srgb, var(--copper) 50%, var(--line)); }
+@media (hover: hover) { .cf-chip:hover:not(:disabled) { border-color: var(--line); border-color: color-mix(in srgb, var(--copper) 50%, var(--line)); } }
 .cf-chip[aria-pressed="true"] { border-color: var(--copper); background: var(--copper-soft); color: var(--copper); font-weight: 600; }
 .cf-chip:disabled { opacity: .45; cursor: not-allowed; }
 .cf-chip:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }

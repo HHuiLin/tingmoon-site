@@ -24,7 +24,8 @@
 @media (prefers-reduced-motion: reduce) { .fold-chev, .acc-box, .acc .fold-head { transition: none; } }
 .acc { margin-top: var(--sp-12); }
 .acc .fold-head { min-height: 44px; padding: 0 var(--sp-2); gap: var(--sp-8); font-size: var(--fs-md); letter-spacing: .04em; color: var(--ink-mute); transition: color var(--dur-fast) var(--ease-move); }
-.acc .fold-head:hover, .acc.on .fold-head { color: var(--ink); }
+.acc.on .fold-head { color: var(--ink); }
+@media (hover: hover) { .acc .fold-head:hover { color: var(--ink); } }
 .acc .fold-head > .fold-chev { width: 12px; height: 12px; opacity: .8; }
 .basis-part + .basis-part { margin-top: var(--sp-8); }
 .basis-part b { font-family: var(--serif); font-weight: 500; color: var(--ink); letter-spacing: .06em; }
@@ -39,7 +40,8 @@
 .term { background: none; border: 0; padding: 0; cursor: pointer; color: inherit; font: inherit;
   border-bottom: 1px dashed var(--ink-mute); border-bottom: 1px dashed color-mix(in srgb, var(--ink-mute) 70%, transparent); line-height: 1.3; position: relative; }
 .term::before { content: ""; position: absolute; inset: -6px -5px; }
-.term:hover, .term:focus-visible { color: var(--copper); }
+.term:focus-visible { color: var(--copper); }
+@media (hover: hover) { .term:hover { color: var(--copper); } }
 .term-pop { max-width: 18rem; font-size: var(--fs-md); line-height: 1.75; color: var(--ink-2); }
 .term.is-open { color: var(--copper); }
 .term-popover { position: absolute; z-index: var(--z-float); max-width: calc(100vw - 24px); pointer-events: none; }

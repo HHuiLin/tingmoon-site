@@ -78,7 +78,7 @@ html:has(.acct-modal[open]) { overflow: hidden; }
 .buy-dlg .acct-pack b { line-height: 1.4; }
 .buy-dlg .acct-pack:disabled { cursor: default; background: transparent; border-style: dashed; color: var(--ink-2); }
 .buy-dlg .acct-pack:disabled em { font-weight: 500; font-size: var(--fs-md); color: var(--ink-3); }
-.buy-dlg .acct-pack:hover { border-color: color-mix(in srgb, var(--copper) 45%, var(--line)); }
+@media (hover: hover) { .buy-dlg .acct-pack:hover { border-color: color-mix(in srgb, var(--copper) 45%, var(--line)); } }
 .buy-dlg .acct-pack[aria-checked="true"] { background: var(--copper-soft); border-color: color-mix(in srgb, var(--copper) 50%, var(--line)); }
 .buy-dlg .acct-pack i { border-radius: var(--r-md); }
 .buy-dlg .acct-pack i::after { border-radius: var(--r-sm); }
@@ -122,7 +122,7 @@ html:has(.acct-modal[open]) { overflow: hidden; }
 .buy-dlg .bu-bar .bu-primary { min-width: 148px; }
 .buy-dlg .bu-medium { border-radius: var(--r-inner); }
 .buy-dlg .bu-primary { color: var(--copper); background: var(--copper-soft); border-color: color-mix(in srgb, var(--copper) 35%, transparent); box-shadow: none; letter-spacing: .08em; }
-.buy-dlg .bu-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--copper-soft) 70%, var(--copper) 18%); color: var(--copper); }
+@media (hover: hover) { .buy-dlg .bu-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--copper-soft) 70%, var(--copper) 18%); color: var(--copper); } }
 .buy-dlg .sg {
   --seg-h: 36px; --seg-pad: 4px;
   border: 1px solid var(--line);
@@ -141,12 +141,12 @@ html:has(.acct-modal[open]) { overflow: hidden; }
 .buy-dlg .pay-find { display: grid; gap: var(--sp-8); }
 .buy-dlg .pay-find .fd-in { letter-spacing: .08em; }
 .bar-buy { height: 32px; padding: 0 var(--sp-12); border: 0; border-radius: var(--r-md); background: none; color: var(--copper); font: inherit; font-size: var(--fs-md); font-weight: 600; cursor: pointer; }
-.bar-buy:hover { background: var(--copper-soft); }
+@media (hover: hover) { .bar-buy:hover { background: var(--copper-soft); } }
 .bar-buy:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .acct-pack { display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: var(--sp-12); width: 100%; padding: var(--sp-12) var(--sp-16); text-align: left; cursor: pointer;
   font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); transition: border-color var(--dur-fast) var(--ease-move), background-color var(--dur-fast) var(--ease-move), scale var(--spring-press-dur, var(--dur-base)) var(--spring-press, var(--ease-out)); }
-.acct-pack:hover { border-color: var(--copper); }
+@media (hover: hover) { .acct-pack:hover { border-color: var(--copper); } }
 .acct-pack:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .acct-pack[aria-checked="true"] { border-color: var(--copper); background: var(--copper-soft); }
 .acct-pack i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; background: var(--surface); }
