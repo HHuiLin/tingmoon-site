@@ -9,7 +9,6 @@
     const t2 = setTimeout(() => zhuangTai("zhong", "", "网有点慢，书还在路上"), 4000);
     const ctl = new AbortController(), t3 = setTimeout(() => ctl.abort(), 15000);
     try {
-      if (!navigator.onLine) throw new Error("duanwang");
       if (PREVIEW_STATE.slowNetwork) await deng(6500);
       if (PREVIEW_STATE.loadFails) { await deng(900); throw new Error("ceshi"); }
       const r = await fetch("assets/shufang.json", { signal: ctl.signal });
