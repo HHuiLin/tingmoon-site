@@ -20,6 +20,7 @@
   footer { border-top: 1px solid rgba(var(--ink-rgb), .1); padding: 28px 0 40px; font-size: 13px; color: var(--ink-mute); position: relative; z-index: 1; }
   footer .wrap { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
   footer .luokuan { display: flex; align-items: center; gap: 16px; }
+  footer .beian { white-space: nowrap; }
   .zhuyin {
     display: inline-flex; flex-direction: column; align-items: center; padding: 6px 5px;
     border: 1.4px solid rgba(168, 69, 58, .9); border-radius: var(--r-xs); transform: rotate(-2deg);

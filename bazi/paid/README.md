@@ -73,7 +73,7 @@
 
 1. **DNS**：阿里云 ESA 里给 `id` 加记录，和 `bazi` 一样回源 `bazi-cece.pages.dev`（回源 Host 跟随源站域名；`X-Tm-Origin-Secret`、`X-Tm-Client-IP` 和 `/api/` 不缓存是整站规则，自动带上）。
 2. **Cloudflare 的 `wrangler.jsonc`**：`vars` 里加 `"COOKIE_DOMAIN": ".linyii.xin"`。
-3. 部署八字站（`bazi-cece`），ESA 清缓存；再部署主站（`tingmoon-site`，`_headers` 的 `connect-src` 已加 `https://id.linyii.xin`）。
+3. 部署八字站（`bazi-cece`），EdgeOne 清缓存；再部署主站（`tingmoon-site`，`_headers` 的 `connect-src` 已加 `https://id.linyii.xin`）。
 4. 实测：主站登录 → 去八字站不用再登；退出后两边都退出；手机上 Safari 也试一次（`SameSite=Lax` 在同一个 linyii.xin 下的子站之间照常带）。
 5. 主站先部署、`id` 还没通时，登录按钮会连不上（按钮会隐藏，因为读不到账号状态），不会弄坏页面。
 
@@ -84,7 +84,7 @@
 - **限流：** 同一来源每小时：验证码 5 次、登录 20 次、注册 10 次、内容 120 次、反馈 60 次。同一邮箱每天最多 5 封。限流表只存摘要，不存 IP 和邮箱原文。
 - **反馈：** 开放后只收登录用户的，只接受固定选项，没有自由文本。网站本身不接 AI，用户的话不会进任何模型，所以“投毒”主要防假反馈。
 - **robots.txt：** 声明拒绝 AI 爬虫，只有守规矩的会听。
-- **只收 ESA 转来的：** `functions/api/_middleware.js` 要求请求带 `X-Tm-Origin-Secret`，值等于加密变量 `ORIGIN_SECRET`。阿里云 ESA 用“转换规则 → 修改请求头 → ESA 到源站”对所有请求写入这个头，用“托管转换 → 添加真实客户端 IP 标头”把访客 IP 写进 `X-Tm-Client-IP`。**顺序不能反：** 先配 ESA，再设变量并部署，否则正式网址的接口全被拒。出问题就删掉 `ORIGIN_SECRET` 再部署。
+- **只收加速平台转来的：** `functions/api/_middleware.js` 要求请求带 `X-Tm-Origin-Secret`，值等于加密变量 `ORIGIN_SECRET`。腾讯云 EdgeOne 用规则引擎 `origin-headers`“修改 HTTP 回源请求头”对所有请求写入这个头，用站点全局配置的“客户端 IP 头部”把访客 IP 写进 `X-Tm-Client-IP`（2026-12-04 前是阿里云 ESA，做法见主 README“域名和加速”）。**顺序不能反：** 先配加速平台，再设变量并部署，否则正式网址的接口全被拒。出问题就删掉 `ORIGIN_SECRET` 再部署。
 - **已知缺口：** 免费内容在浏览器里，本来就能被抓；真正保护的是付费文字。换不同真实邮箱的批量注册只能靠每天发信总量兜底。
 
 ## 开放步骤
@@ -94,8 +94,8 @@
 1. 对远程 D1 跑 `migrations/` 里的 `0006` 到 `0009`。
 2. 部署一次，开关先不开，确认线上和以前一样。
 3. 密钥在 Cloudflare 后台加（Workers & Pages → bazi-cece → Settings → Variables and Secrets → Add，选 Encrypt）：`RESEND_API_KEY`、`ADMIN_TOKEN`（长随机串）。
-4. 不保密的设置在 `wrangler.jsonc` 的 `vars`（后台改不了）：`MAIL_FROM`（发件域名是 Resend 上验证的 `mail.linyii.xin`）、`DAILY_MAIL_MAX`、付款联系方式。在这里加 `"ACCOUNT_OPEN": "1"` 后部署，到 ESA 清缓存。
-5. **开放后马上实测**，本机测不出来：真实邮件能否收到（QQ、163 邮箱都试，看垃圾箱）；PBKDF2 10 万次在 Cloudflare 免费版的 CPU 限额下能否跑完；Set-Cookie 经过 ESA 能否到浏览器；有问题就从 `wrangler.jsonc` 删掉 `ACCOUNT_OPEN` 再部署一次，立刻退回不用登录。
+4. 不保密的设置在 `wrangler.jsonc` 的 `vars`（后台改不了）：`MAIL_FROM`（发件域名是 Resend 上验证的 `mail.linyii.xin`）、`DAILY_MAIL_MAX`、付款联系方式。在这里加 `"ACCOUNT_OPEN": "1"` 后部署，到 EdgeOne 清缓存。
+5. **开放后马上实测**，本机测不出来：真实邮件能否收到（QQ、163 邮箱都试，看垃圾箱）；PBKDF2 10 万次在 Cloudflare 免费版的 CPU 限额下能否跑完；Set-Cookie 经过加速平台能否到浏览器；有问题就从 `wrangler.jsonc` 删掉 `ACCOUNT_OPEN` 再部署一次，立刻退回不用登录。
 
 条款页是 `legal.html`，初稿，开放前要确认退款规则和联系方式。
 

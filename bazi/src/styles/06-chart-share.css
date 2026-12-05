@@ -12,6 +12,8 @@
 @media (prefers-reduced-motion: reduce) { .intro-ss { animation: none; } }
 .layout.intro .side { position: static; max-height: none; overflow: visible; }
 .layout.intro h1 { font-size: var(--fs-3xl); }
+.intro-beian { margin-top: var(--sp-32); text-align: center; font-size: var(--fs-sm); position: relative; z-index: 1; }
+.intro-beian a { color: var(--ink-3); }
 @keyframes intro-in { from { opacity: 0; transform: translateY(8px); } }
 .skel { display: grid; gap: var(--sp-16); padding-top: var(--sp-48); animation: skel-in var(--dur-base) var(--ease-out) both; }
 .skel-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-12); }
