@@ -108,6 +108,7 @@
 - 反馈只发段落、选项、原因和一个随机 id，记录放 `sessionStorage`。id 不用出生信息的哈希，组合太少，能挨个试出来。
 - 命盘摘要（`chartKeyOf`）按敏感数据保管：四柱大致能推出出生的两个小时。
 - 启动占位记录 `bazi-boot-shape` 只记宽高，不记文字。
+- 八字站首屏（页头、出生信息表单、页脚）由 `bazi/tools/prerender.mjs` 在构建时用 React 渲染进 `dist/index.html`，脚本到了用 `hydrateRoot` 接手，网慢时也先看到表单。首次渲染不能读本机记录（已存命盘、主题、今天的日期），否则接手时对不上。存过命盘或地址带 `#chart`、`#baike` 这类页的，页面一开就换回骨架（`#boot-ke`），等脚本画报告。脚本没到时点“排出我的命盘”只提示还在加载，不提交。
 
 **界面**
 
@@ -138,7 +139,7 @@
 - 折叠箭头不用组件库的图标，微信里的老浏览器会把它撑得很大；`.fold-head > .fold-chev` 要比 `.cycle svg` 更具体。
 - 顶部标签每页宽度和起点相同，下划线才对得上；滚动定位按 `--bar-h` 算。
 - 朱色只留给标题；吉凶和冲刑害破用灰，不用红绿。首页四柱的五行色和八字站同一套。
-- 首页第一屏 `.gate` 不自成一层，否则云透不出下面的纸。手机上月亮的大小和到第一屏底边的距离用固定像素。三候展开时竖排字用 `filter` 淡出，不碰入场动画用的 `opacity`。
+- 首页第一屏 `.gate` 不自成一层，否则云透不出下面的纸。窄屏（760px 以下）月亮放在首屏文字上方的空处，大小用固定像素，不落进水纹里。三候展开时竖排字用 `filter` 淡出，不碰入场动画用的 `opacity`。
 - 页头宁可收间距也不折行，几个站都一样。
 - 书房：色带先不画，但 `.kuai` 元素留着（2026-11-05 定）；手机上那两个按钮的规则排在书页规则后面。
 - 登录组件 `zhanghao.js`、`zhanghao.css` 不能长缓存，生成的 `_headers` 里保持短缓存。
@@ -169,7 +170,7 @@
 
 - 颜色、字体、字号和圆角：只改 `assets/sheji.css`。改完在仓库根目录跑一次 `node tools/build-ui.mjs`，主站和八字站一起拼好。
 - 账号组件：改 `assets/zhanghao.{js,css}`，再在 `bazi/` 里跑 `node tools/sync-zhanghao.mjs`。
-- 动效底座和跳转：改 `assets/tanhuang.js`、`assets/liuzhuan.{js,css}` 后，在仓库根目录跑 `node tools/build-ui.mjs`，两个站一起拼好；主站页面里 `liuzhuan` 的版本号也要加一。
+- 动效底座和跳转：改 `assets/tanhuang.js`、`assets/liuzhuan.{js,css}` 后，在仓库根目录跑 `node tools/build-ui.mjs`，两个站一起拼好。
 - 微信号：`assets/lianxi.js` 的 `WEIXIN` 和 `bazi/wrangler.jsonc` 的 `SUPPORT_WECHAT` 要一样。
 - 书房书单：改 `assets/shufang.json` 后，在 `bazi/` 里跑 `node tools/sync-shelf-books.mjs`，再部署八字站。
 - 节气和干支：来源是 `bazi/engine`，主站的 `tools/make-jieqi.mjs` 从那里算。
@@ -179,7 +180,7 @@
 ## 改主站前先看
 
 - **页面里的样式和脚本是生成的，不要手改。** 样式改 `src/<页>/styles/`，脚本改 `src/<页>/ui/`，然后运行 `node tools/build-ui.mjs` 拼回页面。页面文字（标题、段落）直接改 `.html`。
-- 为什么不分开加载：脚本、样式文件名不带版本号，浏览器会缓存，新页面配旧文件曾让八字站整页空白。所以拼进页面，不要改成外链。改了 `assets/` 里单独引用的脚本或样式，要在页面里的引用地址后加版本号（如 `yue.js?v=3`），否则浏览器会继续用旧文件。
+- 为什么不分开加载：脚本、样式文件名不带版本号，浏览器会缓存，新页面配旧文件曾让八字站整页空白。所以拼进页面，不要改成外链。首屏要用的数据和小脚本（`jieqi-data.js`、`jieqi.js`、`yiyang-data.js`、`yibu.js`，书房页的 `shufang.json`）由 `tools/build-ui.mjs` 拼进页面，页面自己的脚本拿到 HTML 就能画，不等外部文件；改了这几个文件要跑 `node tools/build-ui.mjs`。其余单独引用的脚本和数据文件，构建 `dist/` 时由 `tools/zhiwen.mjs` 按内容改名（如 `yue.1a2b3c4d.js`），页面里的引用跟着改，缓存一年；不用再手写版本号。
 - `refs/` 和 `preview-*.html`、`_phone-preview.html` 只是本机参考页，已在 `.gitignore` 里，不上线。
 
 ## 怎么跑、怎么测
@@ -198,7 +199,7 @@ npm run test:all                # 两边都测
 先推 GitHub（`HHuiLin/tingmoon-site`，一个仓库管两个站），再分别部署：
 
 - 主站：在仓库根目录 `node tools/build-site.mjs`（自动生成 `dist/`，只包含线上页面、`_headers`、`robots.txt`、`sitemap.xml`、图标、`jieqi.ics` 和线上用到的 `assets/`，跳过 `src/`、`tools/`、`refs/`、`bazi/`、`.md` 和仅本机出图用的素材），再 `wrangler pages deploy dist --project-name tingmoon-site --branch main`。
-- 八字站：数据库有新迁移时，先在 `bazi/` 里 `wrangler d1 migrations apply bazi-feedback --remote`，再部署。在 `bazi/` 里 `node tools/build-site.mjs`（装了 `bazi/tools` 依赖后会自动拆出带指纹的引擎包并压缩），再 `wrangler pages deploy dist --project-name bazi-cece --branch main`。
+- 八字站：数据库有新迁移时，先在 `bazi/` 里 `wrangler d1 migrations apply bazi-feedback --remote`，再部署。在 `bazi/` 里 `node tools/build-site.mjs`（要先在 `bazi/tools` 里 `npm install`：构建时拆出带指纹的引擎包、压缩，并预渲染首屏），再 `wrangler pages deploy dist --project-name bazi-cece --branch main`。
 - 收款码 `bazi/share/alipay-qr.png` 不推 GitHub（已在 `bazi/.gitignore`）。
 - 部署后到腾讯云 EdgeOne（站点 linyii.xin → 清除缓存 → 全部缓存、直接删除）清一次（2026-12-04 起换成 EdgeOne）。不清的话，节点可能还拿旧页面配新脚本，首页会只剩空白、月亮出不来；主站节点缓存 30 天，不清就一直是旧版。
 - 换收款码：图片转 base64 后更新仓库密钥 `ALIPAY_QR_B64`（密钥最多 48KB，用 480px 左右的调色板 PNG，别用最近邻缩放，会把方块拉坏），再把 `bazi/wrangler.jsonc` 里 `ALIPAY_QR` 和 `src/ui/15-buy.js` 里默认地址的版本号加一，浏览器才不会用缓存的旧图。

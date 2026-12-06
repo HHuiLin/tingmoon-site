@@ -24,3 +24,4 @@
 .loading { margin-top: var(--sp-6); font-size: var(--fs-sm); color: var(--ink-3); }
 .loading a { color: var(--copper); }
 .boot.failed .boot-col i { animation: none; }
+.boot-deng { position: fixed; left: 50%; bottom: calc(var(--sp-24) + env(safe-area-inset-bottom)); z-index: var(--z-float); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 2 * var(--sp-16)); margin: 0; padding: var(--sp-8) var(--sp-16); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card); font-size: var(--fs-md); color: var(--ink-2); text-align: center; line-height: 1.7; }

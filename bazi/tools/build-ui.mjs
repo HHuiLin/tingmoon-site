@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const designCss = () => readFileSync(join(root, "../assets/sheji.css"), "utf8").replace(/\r/g, "");
 const shared = (file) => readFileSync(join(root, "../assets", file), "utf8").replace(/\r/g, "");
-const SHARED_BEFORE = { ".css": ["liuzhuan.css"], ".js": ["tanhuang.js", "liuzhuan.js"] };
+const SHARED_BEFORE = { ".css": ["liuzhuan.css", "zhanghao.css"], ".js": ["tanhuang.js", "liuzhuan.js"] };
 const DESIGN = { start: "/* 设计：开始（由 tools/build-ui.mjs 从 assets/sheji.css 拼入，不要手改） */", end: "/* 设计：结束 */" };
 const STATIC_PAGES = ["legal.html", "admin.html", "ci.html"];
 const { TERMS } = await import("../engine/terms.js");

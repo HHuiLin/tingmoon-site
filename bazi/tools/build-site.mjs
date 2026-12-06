@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { rmSync, mkdirSync, copyFileSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fingerprint, danglingRefs } from "../../tools/zhiwen.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const dist = join(root, "dist");
@@ -48,6 +49,20 @@ indexHtml = (indexHtml.slice(0, eStart) + indexHtml.slice(eEnd + ENG_END.length)
     `<script defer src="${bundlePath}"></script>\n<script type="module">`,
   );
 
+const { prerenderIntro } = await import("./prerender.mjs");
+const uiSource = indexHtml.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
+if (!uiSource) throw new Error("try.html 里找不到界面脚本");
+const introHtml = await prerenderIntro({ engineCode: scriptMatch[1], uiCode: uiSource, vendorDir: join(root, "vendor") });
+const ROOT_OPEN = '<div id="root">';
+const ROOT_CLOSE = "\n</div>\n<script>\n(function showSkeletonWhenNotFirstVisitIntro";
+const rootStart = indexHtml.indexOf(ROOT_OPEN);
+const rootEnd = indexHtml.indexOf(ROOT_CLOSE, rootStart);
+if (rootStart < 0 || rootEnd < 0) throw new Error("try.html 里找不到 #root 和后面的骨架脚本");
+const bootMarkup = indexHtml.slice(rootStart + ROOT_OPEN.length, rootEnd);
+indexHtml = indexHtml.slice(0, rootStart)
+  + `<div id="root" data-yu="intro">${introHtml}</div>\n<template id="boot-ke">${bootMarkup}\n</template>`
+  + indexHtml.slice(rootEnd + "\n</div>".length);
+
 if (esbuild) {
   for (const styleMatch of [...indexHtml.matchAll(/<style>([\s\S]*?)<\/style>/g)]) {
     const css = await minify(styleMatch[1], "css");
@@ -76,6 +91,10 @@ mkdirSync(join(dist, "vendor"));
 for (const f of readdirSync(join(root, "vendor"))) {
   copyFileSync(join(root, "vendor", f), join(dist, "vendor", f));
 }
+
+fingerprint(dist, { hash: (f) => /^vendor\/[^/]+\.(js|css)$/.test(f), rewriteIn: (f) => f.endsWith(".html") });
+const dangling = danglingRefs(dist, { pattern: /["'(=](\/?(?:vendor|engine)\/[^"'`)\s>]+\.(?:json|js|css))(?=["'`)\s>?])/g, inFiles: (f) => f.endsWith(".html") });
+if (dangling.length) { console.error("页面里引用了 dist/ 里没有的文件：\n  " + dangling.join("\n  ")); process.exit(1); }
 
 const CLOUDFLARE_BEACON = ["https://static.cloudflareinsights.com/beacon.min.js", "https://static.cloudflareinsights.com/beacon.min.js/"];
 const MAIN_SITE_ORIGINS = ["https://linyii.xin", "https://www.linyii.xin"];
@@ -116,15 +135,9 @@ writeFileSync(join(dist, "_headers"), `/*
   Cache-Control: public, max-age=86400
 /apple-touch-icon.png
   Cache-Control: public, max-age=86400
+# vendor/ 里的文件构建时按内容改名（tools/zhiwen.mjs），内容变了名字才变
 /vendor/*
   Cache-Control: public, max-age=31536000, immutable
-# 登录组件是我们自己的代码、文件名不带版本号，不能长缓存（新页面配旧脚本会出事）：去掉上一条的长缓存，每次都问一下有没有更新
-/vendor/zhanghao.js
-  ! Cache-Control
-  Cache-Control: no-cache
-/vendor/zhanghao.css
-  ! Cache-Control
-  Cache-Control: no-cache
 /legal.html
   X-Robots-Tag: noindex
 `);

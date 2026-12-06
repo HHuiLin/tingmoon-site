@@ -222,6 +222,8 @@ const distHtml = readFileSync(join(dist, "index.html"), "utf8");
 const bIdx = bundleFile ? distHtml.indexOf(`<script defer src="engine/${bundleFile}"></script>`) : -1;
 const mIdx = distHtml.indexOf('<script type="module">');
 ok("线上产物已拆出带指纹的引擎包，且排在界面模块前面", engFiles.length === 2 && !!bundleFile && engFiles.includes("regions.js") && bIdx > 0 && bIdx < mIdx && !distHtml.includes("window.BaziEngine = (() =>") && /\/engine\/\*\n\s+Cache-Control: public, max-age=31536000, immutable/.test(hdr) && /\/share\/\*\n\s+Cache-Control: public, max-age=86400/.test(hdr));
+const rootHtml = distHtml.slice(distHtml.indexOf('<div id="root"'), distHtml.indexOf('<template id="boot-ke">'));
+ok("首屏表单构建时就写进页面，脚本没到也能看到；骨架留给回访和其他页", rootHtml.startsWith('<div id="root" data-yu="intro">') && rootHtml.includes("出生信息") && rootHtml.includes("排出我的命盘") && distHtml.includes('<template id="boot-ke">') && distHtml.includes("showSkeletonWhenNotFirstVisitIntro"));
 const rb = readFileSync(join(dist, "robots.txt"), "utf8");
 ok("robots.txt 拒绝 AI 爬虫，也挡 /api/ 和开通页", /GPTBot/.test(rb) && /Bytespider/.test(rb) && /Disallow: \/api\//.test(rb) && /Disallow: \/admin\.html/.test(rb));
 

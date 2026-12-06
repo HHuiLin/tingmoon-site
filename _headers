@@ -11,8 +11,8 @@
   Content-Type: text/calendar; charset=utf-8
   Cache-Control: public, max-age=3600
 
-# 字体文件名里带内容指纹（tools/split-fonts.py 生成，内容变了名字才变），所以缓存一年；图片、视频只缓存一天；回访不用重新下载。
-# 脚本和样式不缓存：它们和页面是一套的，新页面配旧脚本曾让八字站整页空白（2026-10-28），主站不重蹈
+# 字体、脚本、数据文件名里带内容指纹（字体由 tools/split-fonts.py 生成，脚本和数据由 tools/build-site.mjs 构建时改名），内容变了名字才变，所以缓存一年；图片、视频只缓存一天。
+# hezuo.json 由 hezuo.js 按目录拼地址，不改名，每次都问一下有没有新的
 /assets/*.mp4
   Cache-Control: public, max-age=86400
 /assets/*.jpg
@@ -23,8 +23,13 @@
   Cache-Control: public, max-age=86400
 /assets/*.woff2
   Cache-Control: public, max-age=31536000, immutable
-/assets/vendor/*
-  Cache-Control: public, max-age=86400
+/assets/*.js
+  Cache-Control: public, max-age=31536000, immutable
+/assets/*.json
+  Cache-Control: public, max-age=31536000, immutable
+/assets/hezuo.json
+  ! Cache-Control
+  Cache-Control: no-cache
 /favicon.svg
   Cache-Control: public, max-age=86400
 /favicon-32.png

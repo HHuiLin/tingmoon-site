@@ -1,1 +1,1 @@
-{"type":"module","scripts":{"test":"node run-tests.mjs"},"devDependencies":{"esbuild":"^0.25.0","miniflare":"^4.20260730.0","wrangler":"^4.159.0"}}
+{"type":"module","scripts":{"test":"node run-tests.mjs"},"devDependencies":{"esbuild":"^0.25.0","miniflare":"^4.20260730.0","react":"18.3.1","react-dom":"18.3.1","wrangler":"^4.159.0"}}
