@@ -1510,6 +1510,7 @@ button.sku-row:focus-visible { outline: 2px solid var(--copper); outline-offset:
 .loading { margin-top: var(--sp-6); font-size: var(--fs-sm); color: var(--ink-3); }
 .loading a { color: var(--copper); }
 .boot.failed .boot-col i { animation: none; }
+.boot-deng { position: fixed; left: 50%; bottom: calc(var(--sp-24) + env(safe-area-inset-bottom)); z-index: var(--z-float); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 2 * var(--sp-16)); margin: 0; padding: var(--sp-8) var(--sp-16); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card); font-size: var(--fs-md); color: var(--ink-2); text-align: center; line-height: 1.7; }
 .pm-chart { padding: var(--sp-12) var(--sp-16) var(--sp-6); }
 .pm-chart-h { margin-bottom: var(--sp-6); }
 
@@ -1675,6 +1676,26 @@ html:has(.page:not([hidden]) > .lb) .bar { background: var(--paper); }
   </div>
 </div>
 <script>
+(function showSkeletonWhenNotFirstVisitIntro() {
+  var root = document.getElementById("root"), ke = document.getElementById("boot-ke");
+  if (!ke) return;
+  var mine = null;
+  try { mine = JSON.parse(localStorage.getItem("bazi-mine-v1")); } catch (e) {}
+  var elsewhere = /^#(book|life|chart|luck|baike|learn|pair|near)(\/|$)/.test(location.hash);
+  if (!(mine && mine.raw) && !elsewhere) return;
+  root.innerHTML = ke.innerHTML;
+  delete root.dataset.yu;
+})();
+var sayBootIsWaiting = function (text) {
+  var p = document.querySelector(".boot-deng");
+  if (!p) { p = document.createElement("p"); p.className = "boot-deng"; p.setAttribute("role", "status"); document.body.appendChild(p); }
+  p.innerHTML = text;
+};
+document.addEventListener("submit", function holdSubmitUntilAppIsReady(e) {
+  if (document.getElementById("root").dataset.yu !== "intro") return;
+  e.preventDefault();
+  sayBootIsWaiting("还在加载，稍等几秒再点");
+}, true);
 (function restoreBootShapeFromLastVisit() {
   var MAX_WIDTH_CHANGE_PX = 160;
   var raw;
@@ -1704,6 +1725,7 @@ html:has(.page:not([hidden]) > .lb) .bar { background: var(--paper); }
 console.info("白话命书 · 日历、节气、农历、干支、起运用开源项目 6tail/tyme4ts（MIT 协议），十神藏干等沿用 jinchenma94/bazi-skill（MIT 协议），另外补上了真太阳时和 1986–1991 年夏令时。界面动效照 beUI（starc007/ui-components，MIT 协议，Copyright (c) 2026 Saurabh Chauhan）。\n协议全文：/engine/tyme4ts.js 和 /engine/bazi-core.js 开头。");
 if (location.hostname.endsWith(".pages.dev")) location.replace("https://bazi.linyii.xin" + location.pathname + location.search + location.hash);
 setTimeout(function explainIfAppNeverRendered() {
+  if (document.getElementById("root").dataset.yu === "intro") { sayBootIsWaiting("页面没有加载完，可能是网络连不上<br>检查网络后刷新一下"); return; }
   var p = document.querySelector("#root .loading");
   if (!p) return;
   p.innerHTML = "页面没有加载出来，可能是网络连不上<br>检查网络后刷新一下<br><a href=\"/legal\">服务条款和隐私说明</a>";
@@ -6448,7 +6470,16 @@ function App() {
 }
 
 const posterOnly = ON_LOCALHOST && location.hash === "#haibao";
-ReactDOM.createRoot(document.getElementById("root")).render(posterOnly ? html`<${PosterSet} />` : html`<${App} />`);
+const rootEl = document.getElementById("root");
+const takesOverPrerenderedIntro = () => rootEl.dataset.yu === "intro" && !posterOnly && !restoredChart() && pageOfUrl() === "main";
+if (window.BaziPrerender) window.BaziPrerender(html`<${App} />`);
+else {
+  const takesOver = takesOverPrerenderedIntro();
+  delete rootEl.dataset.yu;
+  document.querySelector(".boot-deng")?.remove();
+  if (takesOver) ReactDOM.hydrateRoot(rootEl, html`<${App} />`);
+  else ReactDOM.createRoot(rootEl).render(posterOnly ? html`<${PosterSet} />` : html`<${App} />`);
+}
 // 界面脚本打包：结束
 </script>
 <!-- 引擎打包：开始（由 tools/inline-engine.mjs 生成，不要手改） -->

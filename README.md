@@ -108,6 +108,7 @@
 - 反馈只发段落、选项、原因和一个随机 id，记录放 `sessionStorage`。id 不用出生信息的哈希，组合太少，能挨个试出来。
 - 命盘摘要（`chartKeyOf`）按敏感数据保管：四柱大致能推出出生的两个小时。
 - 启动占位记录 `bazi-boot-shape` 只记宽高，不记文字。
+- 八字站首屏（页头、出生信息表单、页脚）由 `bazi/tools/prerender.mjs` 在构建时用 React 渲染进 `dist/index.html`，脚本到了用 `hydrateRoot` 接手，网慢时也先看到表单。首次渲染不能读本机记录（已存命盘、主题、今天的日期），否则接手时对不上。存过命盘或地址带 `#chart`、`#baike` 这类页的，页面一开就换回骨架（`#boot-ke`），等脚本画报告。脚本没到时点“排出我的命盘”只提示还在加载，不提交。
 
 **界面**
 
@@ -198,7 +199,7 @@ npm run test:all                # 两边都测
 先推 GitHub（`HHuiLin/tingmoon-site`，一个仓库管两个站），再分别部署：
 
 - 主站：在仓库根目录 `node tools/build-site.mjs`（自动生成 `dist/`，只包含线上页面、`_headers`、`robots.txt`、`sitemap.xml`、图标、`jieqi.ics` 和线上用到的 `assets/`，跳过 `src/`、`tools/`、`refs/`、`bazi/`、`.md` 和仅本机出图用的素材），再 `wrangler pages deploy dist --project-name tingmoon-site --branch main`。
-- 八字站：数据库有新迁移时，先在 `bazi/` 里 `wrangler d1 migrations apply bazi-feedback --remote`，再部署。在 `bazi/` 里 `node tools/build-site.mjs`（装了 `bazi/tools` 依赖后会自动拆出带指纹的引擎包并压缩），再 `wrangler pages deploy dist --project-name bazi-cece --branch main`。
+- 八字站：数据库有新迁移时，先在 `bazi/` 里 `wrangler d1 migrations apply bazi-feedback --remote`，再部署。在 `bazi/` 里 `node tools/build-site.mjs`（要先在 `bazi/tools` 里 `npm install`：构建时拆出带指纹的引擎包、压缩，并预渲染首屏），再 `wrangler pages deploy dist --project-name bazi-cece --branch main`。
 - 收款码 `bazi/share/alipay-qr.png` 不推 GitHub（已在 `bazi/.gitignore`）。
 - 部署后到腾讯云 EdgeOne（站点 linyii.xin → 清除缓存 → 全部缓存、直接删除）清一次（2026-12-04 起换成 EdgeOne）。不清的话，节点可能还拿旧页面配新脚本，首页会只剩空白、月亮出不来；主站节点缓存 30 天，不清就一直是旧版。
 - 换收款码：图片转 base64 后更新仓库密钥 `ALIPAY_QR_B64`（密钥最多 48KB，用 480px 左右的调色板 PNG，别用最近邻缩放，会把方块拉坏），再把 `bazi/wrangler.jsonc` 里 `ALIPAY_QR` 和 `src/ui/15-buy.js` 里默认地址的版本号加一，浏览器才不会用缓存的旧图。

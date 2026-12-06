@@ -134,4 +134,13 @@ function App() {
 }
 
 const posterOnly = ON_LOCALHOST && location.hash === "#haibao";
-ReactDOM.createRoot(document.getElementById("root")).render(posterOnly ? html`<${PosterSet} />` : html`<${App} />`);
+const rootEl = document.getElementById("root");
+const takesOverPrerenderedIntro = () => rootEl.dataset.yu === "intro" && !posterOnly && !restoredChart() && pageOfUrl() === "main";
+if (window.BaziPrerender) window.BaziPrerender(html`<${App} />`);
+else {
+  const takesOver = takesOverPrerenderedIntro();
+  delete rootEl.dataset.yu;
+  document.querySelector(".boot-deng")?.remove();
+  if (takesOver) ReactDOM.hydrateRoot(rootEl, html`<${App} />`);
+  else ReactDOM.createRoot(rootEl).render(posterOnly ? html`<${PosterSet} />` : html`<${App} />`);
+}

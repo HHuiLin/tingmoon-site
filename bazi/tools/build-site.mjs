@@ -49,6 +49,20 @@ indexHtml = (indexHtml.slice(0, eStart) + indexHtml.slice(eEnd + ENG_END.length)
     `<script defer src="${bundlePath}"></script>\n<script type="module">`,
   );
 
+const { prerenderIntro } = await import("./prerender.mjs");
+const uiSource = indexHtml.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
+if (!uiSource) throw new Error("try.html 里找不到界面脚本");
+const introHtml = await prerenderIntro({ engineCode: scriptMatch[1], uiCode: uiSource, vendorDir: join(root, "vendor") });
+const ROOT_OPEN = '<div id="root">';
+const ROOT_CLOSE = "\n</div>\n<script>\n(function showSkeletonWhenNotFirstVisitIntro";
+const rootStart = indexHtml.indexOf(ROOT_OPEN);
+const rootEnd = indexHtml.indexOf(ROOT_CLOSE, rootStart);
+if (rootStart < 0 || rootEnd < 0) throw new Error("try.html 里找不到 #root 和后面的骨架脚本");
+const bootMarkup = indexHtml.slice(rootStart + ROOT_OPEN.length, rootEnd);
+indexHtml = indexHtml.slice(0, rootStart)
+  + `<div id="root" data-yu="intro">${introHtml}</div>\n<template id="boot-ke">${bootMarkup}\n</template>`
+  + indexHtml.slice(rootEnd + "\n</div>".length);
+
 if (esbuild) {
   for (const styleMatch of [...indexHtml.matchAll(/<style>([\s\S]*?)<\/style>/g)]) {
     const css = await minify(styleMatch[1], "css");
