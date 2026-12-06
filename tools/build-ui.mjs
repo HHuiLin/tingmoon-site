@@ -19,6 +19,20 @@ const fillTanhuang = (file, text) => {
   const eol = text.includes("\r\n") ? "\r\n" : "\n";
   return text.slice(0, a + TANHUANG.start.length) + eol + tanhuangJs().replace(/\n/g, eol) + text.slice(b);
 };
+const SHARED_CSS = { start: "/* 公用样式打包：开始（由 tools/build-ui.mjs 从 assets/ 拼入，不要手改；在 assets/ 里改） */", end: "/* 公用样式打包：结束 */" };
+export const SHARED_CSS_PAGES = {
+  "index.html": ["liuzhuan.css", "gundong.css", "moyi.css", "zhanghao.css", "lianxi.css", "hezuo.css"],
+  "shufang.html": ["liuzhuan.css", "gundong.css", "moyi.css", "zhanghao.css", "lianxi.css"],
+  "yiyang.html": ["liuzhuan.css", "gundong.css", "moyi.css", "zhanghao.css", "lianxi.css"],
+  "404.html": ["liuzhuan.css", "gundong.css"],
+};
+const fillSharedCss = (file, text) => {
+  const a = text.indexOf(SHARED_CSS.start), b = text.indexOf(SHARED_CSS.end);
+  if (a < 0 || b < a) throw new Error(`${file} 里找不到公用样式标记`);
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const css = SHARED_CSS_PAGES[file].map((f) => readFileSync(join(root, "assets", f), "utf8").replace(/\r/g, "").replace(/\n*$/, "\n")).join("");
+  return text.slice(0, a + SHARED_CSS.start.length) + eol + css.replace(/\n/g, eol) + text.slice(b);
+};
 const THEME_PAGES = new Set(["index.html", "shufang.html", "yiyang.html", "404.html", "legal.html"]);
 
 export const PAGES = {
@@ -69,6 +83,7 @@ export function buildUi({ check = false } = {}) {
     }
     if (THEME_PAGES.has(page)) out = syncThemeColor(out);
     if (TANHUANG_PAGES.includes(page)) out = fillTanhuang(page, out);
+    if (SHARED_CSS_PAGES[page]) out = fillSharedCss(page, out);
     if (out !== old) { changed.push(page); if (!check) writeFileSync(file, out); }
   }
   for (const page of EXTRA) {
@@ -77,6 +92,7 @@ export function buildUi({ check = false } = {}) {
     let out = fillDesign(page, old);
     if (THEME_PAGES.has(page)) out = syncThemeColor(out);
     if (TANHUANG_PAGES.includes(page)) out = fillTanhuang(page, out);
+    if (SHARED_CSS_PAGES[page]) out = fillSharedCss(page, out);
     if (out !== old) { changed.push(page); if (!check) writeFileSync(file, out); }
   }
   const bazi = spawnSync(process.execPath, ["tools/build-ui.mjs", ...(check ? ["--check"] : [])], { cwd: join(root, "bazi"), encoding: "utf8" });

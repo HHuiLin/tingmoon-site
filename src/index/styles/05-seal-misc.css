@@ -41,6 +41,7 @@
   .js .jian.dao { opacity: 1; transform: none; }
   .js .jian.luo { opacity: 1; transform: none; transition: none; }
   .js .jian + .jian, .js .jian.ci { transition-delay: .18s; }
+  .js.lz-wan .jian { opacity: 1; transform: none; }
 
   @media (prefers-reduced-motion: reduce) {
     .shiling, .gate h1 .ting, .gate h1 .dim, .gate .lead, .yusheng, .vert, .zhuyin, .zhuyin::after,

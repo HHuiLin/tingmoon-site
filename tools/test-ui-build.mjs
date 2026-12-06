@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildUi, PAGES } from "./build-ui.mjs";
+import { buildUi, PAGES, SHARED_CSS_PAGES } from "./build-ui.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 let failed = 0;
@@ -19,6 +19,9 @@ for (const [page, parts] of Object.entries(PAGES)) {
 }
 const { changed } = buildUi({ check: true });
 ok(`页面都是 src/ 拼出来的最新版${changed.length ? "（不是最新的：" + changed.join("、") + "）" : ""}`, changed.length === 0);
+
+const linked = Object.keys(SHARED_CSS_PAGES).filter((p) => /<link[^>]+rel="stylesheet"/.test(readFileSync(join(root, p), "utf8")));
+ok(`页头不外链样式表，公用样式拼进页面${linked.length ? "（还在外链：" + linked.join("、") + "）" : ""}`, linked.length === 0);
 
 const MAIN_SITE_RADIUS = /^(0|50%|inherit|var\(--r-(xs|full)\))$/;
 const offListRadii = (cssWithComments) => [...cssWithComments.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/(?<![-\w])border-radius:\s*([^;}]+?)\s*(?:!important)?\s*(?:;|\})/g)]
