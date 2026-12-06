@@ -33,6 +33,25 @@ const fillSharedCss = (file, text) => {
   const css = SHARED_CSS_PAGES[file].map((f) => readFileSync(join(root, "assets", f), "utf8").replace(/\r/g, "").replace(/\n*$/, "\n")).join("");
   return text.slice(0, a + SHARED_CSS.start.length) + eol + css.replace(/\n/g, eol) + text.slice(b);
 };
+const SHARED_JS = { start: "// 数据打包：开始（由 tools/build-ui.mjs 从 assets/ 拼入，不要手改；在 assets/ 里改）", end: "// 数据打包：结束" };
+export const SHARED_JS_PAGES = {
+  "index.html": ["jieqi-data.js", "jieqi.js", "yiyang-data.js", "yibu.js"],
+  "yiyang.html": ["jieqi-data.js", "jieqi.js", "yiyang-data.js", "yibu.js"],
+  "shufang.html": ["yibu.js"],
+};
+const fillSharedJs = (file, text) => {
+  const a = text.indexOf(SHARED_JS.start), b = text.indexOf(SHARED_JS.end);
+  if (a < 0 || b < a) throw new Error(`${file} 里找不到数据打包标记`);
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const js = SHARED_JS_PAGES[file].map((f) => readFileSync(join(root, "assets", f), "utf8").replace(/\r/g, "").replace(/<\/script/gi, "<\\/script").replace(/\n*$/, "\n")).join("");
+  return text.slice(0, a + SHARED_JS.start.length) + eol + js.replace(/\n/g, eol) + text.slice(b);
+};
+const SHUFANG_DATA = /(<script type="application\/json" id="shufang-data">)[\s\S]*?(<\/script>)/;
+const fillShufangData = (text) => {
+  if (!SHUFANG_DATA.test(text)) throw new Error("shufang.html 里找不到 shufang-data");
+  const json = JSON.stringify(JSON.parse(readFileSync(join(root, "assets/shufang.json"), "utf8"))).replace(/<\//g, "<\\/");
+  return text.replace(SHUFANG_DATA, (_, open, close) => open + json + close);
+};
 const THEME_PAGES = new Set(["index.html", "shufang.html", "yiyang.html", "404.html", "legal.html"]);
 
 export const PAGES = {
@@ -84,6 +103,8 @@ export function buildUi({ check = false } = {}) {
     if (THEME_PAGES.has(page)) out = syncThemeColor(out);
     if (TANHUANG_PAGES.includes(page)) out = fillTanhuang(page, out);
     if (SHARED_CSS_PAGES[page]) out = fillSharedCss(page, out);
+    if (SHARED_JS_PAGES[page]) out = fillSharedJs(page, out);
+    if (page === "shufang.html") out = fillShufangData(out);
     if (out !== old) { changed.push(page); if (!check) writeFileSync(file, out); }
   }
   for (const page of EXTRA) {

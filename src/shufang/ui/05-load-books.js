@@ -1,3 +1,9 @@
+  const bookListInPageOrFetched = async (signal) => {
+    try { return JSON.parse(document.getElementById("shufang-data").textContent); } catch (e) {}
+    const r = await fetch("assets/shufang.json", { signal });
+    if (!r.ok) throw new Error("http " + r.status);
+    return r.json();
+  };
   const byCategoryOrderThenTallest = (leiXu) => (x, y) => leiXu.indexOf(x.lei || "其他") - leiXu.indexOf(y.lei || "其他") || gao(y) - gao(x);
   let banZhe = false;
   const banShu = async () => {
@@ -11,9 +17,7 @@
     try {
       if (PREVIEW_STATE.slowNetwork) await deng(6500);
       if (PREVIEW_STATE.loadFails) { await deng(900); throw new Error("ceshi"); }
-      const r = await fetch("assets/shufang.json", { signal: ctl.signal });
-      if (!r.ok) throw new Error("http " + r.status);
-      const data = await r.json();
+      const data = await bookListInPageOrFetched(ctl.signal);
       shuDan = (PREVIEW_STATE.emptyShelf ? [] : data.shu || []).filter(b => b && b.id && b.ming);
       clearTimeout(t1); clearTimeout(t2);
       if (!shuDan.length) { fangYing(); zhuangTai("kong", "书架还空着", "读完值得的书，会放到这里"); return; }

@@ -179,7 +179,7 @@
 ## 改主站前先看
 
 - **页面里的样式和脚本是生成的，不要手改。** 样式改 `src/<页>/styles/`，脚本改 `src/<页>/ui/`，然后运行 `node tools/build-ui.mjs` 拼回页面。页面文字（标题、段落）直接改 `.html`。
-- 为什么不分开加载：脚本、样式文件名不带版本号，浏览器会缓存，新页面配旧文件曾让八字站整页空白。所以拼进页面，不要改成外链。`assets/` 里单独引用的脚本和数据文件，构建 `dist/` 时由 `tools/zhiwen.mjs` 按内容改名（如 `yue.1a2b3c4d.js`），页面里的引用跟着改，缓存一年；不用再手写版本号。
+- 为什么不分开加载：脚本、样式文件名不带版本号，浏览器会缓存，新页面配旧文件曾让八字站整页空白。所以拼进页面，不要改成外链。首屏要用的数据和小脚本（`jieqi-data.js`、`jieqi.js`、`yiyang-data.js`、`yibu.js`，书房页的 `shufang.json`）由 `tools/build-ui.mjs` 拼进页面，页面自己的脚本拿到 HTML 就能画，不等外部文件；改了这几个文件要跑 `node tools/build-ui.mjs`。其余单独引用的脚本和数据文件，构建 `dist/` 时由 `tools/zhiwen.mjs` 按内容改名（如 `yue.1a2b3c4d.js`），页面里的引用跟着改，缓存一年；不用再手写版本号。
 - `refs/` 和 `preview-*.html`、`_phone-preview.html` 只是本机参考页，已在 `.gitignore` 里，不上线。
 
 ## 怎么跑、怎么测
