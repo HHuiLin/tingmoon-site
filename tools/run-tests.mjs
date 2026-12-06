@@ -5,6 +5,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const node = (name, script, limitSecs = 30) => ({ name, cmd: process.execPath, args: [script], limitSecs });
 const CHECKS = [
   node("ui-build", "tools/test-ui-build.mjs"),
+  node("zhiwen", "tools/test-zhiwen.mjs"),
   node("data", "tools/check-data.mjs"),
   node("shared", "tools/check-shared.mjs"),
   node("writing", "tools/check-writing.mjs"),

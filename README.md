@@ -169,7 +169,7 @@
 
 - 颜色、字体、字号和圆角：只改 `assets/sheji.css`。改完在仓库根目录跑一次 `node tools/build-ui.mjs`，主站和八字站一起拼好。
 - 账号组件：改 `assets/zhanghao.{js,css}`，再在 `bazi/` 里跑 `node tools/sync-zhanghao.mjs`。
-- 动效底座和跳转：改 `assets/tanhuang.js`、`assets/liuzhuan.{js,css}` 后，在仓库根目录跑 `node tools/build-ui.mjs`，两个站一起拼好；主站页面里 `liuzhuan` 的版本号也要加一。
+- 动效底座和跳转：改 `assets/tanhuang.js`、`assets/liuzhuan.{js,css}` 后，在仓库根目录跑 `node tools/build-ui.mjs`，两个站一起拼好。
 - 微信号：`assets/lianxi.js` 的 `WEIXIN` 和 `bazi/wrangler.jsonc` 的 `SUPPORT_WECHAT` 要一样。
 - 书房书单：改 `assets/shufang.json` 后，在 `bazi/` 里跑 `node tools/sync-shelf-books.mjs`，再部署八字站。
 - 节气和干支：来源是 `bazi/engine`，主站的 `tools/make-jieqi.mjs` 从那里算。
@@ -179,7 +179,7 @@
 ## 改主站前先看
 
 - **页面里的样式和脚本是生成的，不要手改。** 样式改 `src/<页>/styles/`，脚本改 `src/<页>/ui/`，然后运行 `node tools/build-ui.mjs` 拼回页面。页面文字（标题、段落）直接改 `.html`。
-- 为什么不分开加载：脚本、样式文件名不带版本号，浏览器会缓存，新页面配旧文件曾让八字站整页空白。所以拼进页面，不要改成外链。改了 `assets/` 里单独引用的脚本或样式，要在页面里的引用地址后加版本号（如 `yue.js?v=3`），否则浏览器会继续用旧文件。
+- 为什么不分开加载：脚本、样式文件名不带版本号，浏览器会缓存，新页面配旧文件曾让八字站整页空白。所以拼进页面，不要改成外链。`assets/` 里单独引用的脚本和数据文件，构建 `dist/` 时由 `tools/zhiwen.mjs` 按内容改名（如 `yue.1a2b3c4d.js`），页面里的引用跟着改，缓存一年；不用再手写版本号。
 - `refs/` 和 `preview-*.html`、`_phone-preview.html` 只是本机参考页，已在 `.gitignore` 里，不上线。
 
 ## 怎么跑、怎么测
