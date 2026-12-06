@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { rmSync, mkdirSync, copyFileSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fingerprint, danglingRefs } from "../../tools/zhiwen.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const dist = join(root, "dist");
@@ -77,6 +78,10 @@ for (const f of readdirSync(join(root, "vendor"))) {
   copyFileSync(join(root, "vendor", f), join(dist, "vendor", f));
 }
 
+fingerprint(dist, { hash: (f) => /^vendor\/[^/]+\.(js|css)$/.test(f), rewriteIn: (f) => f.endsWith(".html") });
+const dangling = danglingRefs(dist, { pattern: /["'(=](\/?(?:vendor|engine)\/[^"'`)\s>]+\.(?:json|js|css))(?=["'`)\s>?])/g, inFiles: (f) => f.endsWith(".html") });
+if (dangling.length) { console.error("页面里引用了 dist/ 里没有的文件：\n  " + dangling.join("\n  ")); process.exit(1); }
+
 const CLOUDFLARE_BEACON = ["https://static.cloudflareinsights.com/beacon.min.js", "https://static.cloudflareinsights.com/beacon.min.js/"];
 const MAIN_SITE_ORIGINS = ["https://linyii.xin", "https://www.linyii.xin"];
 const csp = [
@@ -116,15 +121,9 @@ writeFileSync(join(dist, "_headers"), `/*
   Cache-Control: public, max-age=86400
 /apple-touch-icon.png
   Cache-Control: public, max-age=86400
+# vendor/ 里的文件构建时按内容改名（tools/zhiwen.mjs），内容变了名字才变
 /vendor/*
   Cache-Control: public, max-age=31536000, immutable
-# 登录组件是我们自己的代码、文件名不带版本号，不能长缓存（新页面配旧脚本会出事）：去掉上一条的长缓存，每次都问一下有没有更新
-/vendor/zhanghao.js
-  ! Cache-Control
-  Cache-Control: no-cache
-/vendor/zhanghao.css
-  ! Cache-Control
-  Cache-Control: no-cache
 /legal.html
   X-Robots-Tag: noindex
 `);
