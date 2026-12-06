@@ -1023,15 +1023,13 @@ nav .tm-qie { margin-left: 2px; }
     nav { gap: 16px; font-size: 13px; }
     nav .off { display: none; }
     .gate { min-height: auto; padding-top: 72px; padding-bottom: 80px; }
-    .yun-tai, .yue-wei { --mx: .8; --my: .76; }
-    .yue-wu { --kuan: 814px; top: calc(100cqh - 88px - var(--kuan) * 9 / 16 * .34); }
+    .yun-tai, .yue-wei { --mx: .8; }
+    .yue-wu { --kuan: 814px; top: calc(25cqh - 57px - var(--kuan) * 9 / 16 * .34); }
     .yun-tai video {
       -webkit-mask-image: radial-gradient(ellipse 28% 33% at 70% 34%, #000 40%, transparent 100%);
       mask-image: radial-gradient(ellipse 28% 33% at 70% 34%, #000 40%, transparent 100%);
     }
-    .yue-ban { width: 244px; margin-left: -190px; }
-    .gate { transition: margin-bottom var(--dur-scene) var(--ease-out); }
-    .gate:has(.yue[aria-expanded="true"]) { margin-bottom: 108px; }
+    .yue-ban { left: auto; right: calc(30% + var(--kuan) * .0684 + 10px); top: calc(34% - 48px); width: min(244px, calc(100cqw * var(--mx) - var(--kuan) * .0684 - 26px)); margin-left: 0; }
     .vert { display: none; }
     section.room { padding: 76px 0 60px; }
     .yusheng { left: 16px; bottom: 24px; }
