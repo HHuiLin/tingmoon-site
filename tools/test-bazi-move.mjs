@@ -137,9 +137,11 @@ const proc = spawn(exe, ["--headless=new", "--disable-gpu", "--no-first-run", "-
 const done = async (code, msg) => { console.log(msg); try { proc.kill(); } catch {} server.close(); await new Promise((r) => setTimeout(r, 300)); await rm(profile, { recursive: true, force: true }).catch(() => {}); process.exit(code); };
 setTimeout(() => done(1, "失败  搬家检查超时"), 60000).unref();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-let targets = null;
-for (let i = 0; i < 50 && !targets; i++) { try { targets = await (await fetch(`http://127.0.0.1:${dbgPort}/json/list`)).json(); } catch { await sleep(200); } }
-const tab = targets?.find((t) => t.type === "page");
+let tab = null;
+for (let i = 0; i < 100 && !tab; i++) {
+  try { tab = (await (await fetch(`http://127.0.0.1:${dbgPort}/json/list`)).json()).find((t) => t.type === "page"); } catch {}
+  if (!tab) await sleep(200);
+}
 if (!tab) await done(1, "失败  搬家检查：浏览器没能启动");
 const ws = new WebSocket(tab.webSocketDebuggerUrl);
 await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
