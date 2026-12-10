@@ -9,7 +9,7 @@ const CONTACT = [
   /\d{7,}/, /[\w.+-]+@[\w-]+\.[\w.]+/,
 ];
 
-export const squish = (s) => String(s ?? "").normalize("NFKC").replace(/[\u0000-\u0008\u000b-\u001f\u007f​-‏‪-‮⁠﻿]/g, "").replace(/\s+/g, " ").trim();
+export const squish = (s) => String(s ?? "").normalize("NFC").replace(/[\u0000-\u0008\u000b-\u001f\u007f​-‏‪-‮⁠﻿]/g, "").replace(/\s+/g, " ").trim();
 export const size = (s) => Array.from(s).length;
 
 function badWords(env) {
@@ -35,12 +35,13 @@ export function screen(kind, raw, env) {
   const n = size(text);
   if (n < min) return { verdict: "reject", error: kind === "nick" ? `昵称至少 ${min} 个字` : `至少写 ${min} 个字` };
   if (n > max) return { verdict: "reject", error: kind === "nick" ? `昵称最多 ${max} 个字` : `最多 ${max} 个字，精简一下` };
-  const junk = junkMessage(text);
+  const probe = text.normalize("NFKC");
+  const junk = junkMessage(probe);
   if (junk) return { verdict: "reject", error: junk };
-  const lower = text.toLowerCase();
+  const lower = probe.toLowerCase();
   const bad = badWords(env).find((w) => lower.includes(w.toLowerCase()));
   if (bad) return kind === "nick" ? { verdict: "reject", error: "这个昵称不能用" } : { verdict: "hold", text, reason: "命中词：" + bad };
-  const hit = CONTACT.find((re) => re.test(text));
+  const hit = CONTACT.find((re) => re.test(probe));
   if (hit) return kind === "nick" ? { verdict: "reject", error: "昵称里不要放网址或联系方式" } : { verdict: "hold", text, reason: "疑似广告或留联系方式" };
   return { verdict: "ok", text };
 }

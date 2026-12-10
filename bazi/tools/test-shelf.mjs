@@ -39,6 +39,8 @@ ok("广告词进待看", screen("comment", "兼职日赚三百，感兴趣的看
 ok("自己加的敏感词也生效", screen("note", "这一句含有特别词语", { SHELF_BAD_WORDS: "特别词语" }).verdict === "hold");
 ok("正常的一句直接过", screen("note", "读到后半本才明白，前面越琐碎的甜，后面越疼。", env).verdict === "ok");
 ok("昵称带联系方式被退回", screen("nick", "加我微信", env).verdict === "reject");
+ok("中文标点原样留下", screen("comment", "读完了，你呢？（第三章）：好看；", env).text === "读完了，你呢？（第三章）：好看；");
+ok("全角字母写的联系方式也进待看", screen("comment", "有事找我 ｗｅｃｈａｔ 聊", env).verdict === "hold");
 ok("全角空格、零宽字符被清掉", screen("note", "读​完　之后想了很久", env).text === "读完 之后想了很久");
 
 const empty = await get("fusheng");
