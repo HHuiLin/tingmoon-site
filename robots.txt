@@ -20,6 +20,6 @@ Disallow: /
 
 User-agent: *
 Allow: /
-Disallow: /legal.html
+Disallow: /legal
 
 Sitemap: https://linyii.xin/sitemap.xml

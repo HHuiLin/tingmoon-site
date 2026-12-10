@@ -120,7 +120,7 @@ const PAGES = [
   { key: "index", file: "index.html", client: "web/main/entries/index-client.js" },
   { key: "shufang", file: "shufang.html", client: "web/main/entries/shufang-client.js", title: `书房 · ${BRAND}`, description: "案头与书架：养生、文史、心理。", path: "/shufang" },
   { key: "yiyang", file: "yiyang.html", client: "web/main/entries/yiyang-client.js", title: `颐养 · ${BRAND}`, description: "一年 24 个节气，古人怎么养生。", path: "/yiyang" },
-  { key: "legal", file: "legal.html", client: "web/main/entries/legal-client.js", title: `隐私说明 · ${BRAND}`, description: `${BRAND}的隐私说明。`, path: "/legal" },
+  { key: "legal", file: "legal.html", client: "web/main/entries/legal-client.js", title: `隐私说明 · ${BRAND}`, description: `${BRAND}的隐私说明。`, path: "/legal", noindex: true },
   { key: "notfound", file: "404.html", client: "web/main/entries/notfound-client.js", title: `没有这一页 · ${BRAND}`, description: "", path: "/", noindex: true },
 ];
 
@@ -309,8 +309,10 @@ async function run() {
   <link rel="expect" href="#site-footer" blocking="render">
   <title>${title}</title>
   ${page.noindex ? '<meta name="robots" content="noindex">' : `<meta name="description" content="${description}">`}
+  ${page.key === "notfound" ? "" : `<link rel="canonical" href="${url}">`}
   <meta name="theme-color" content="#F6F4EF">
   <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
   <meta property="og:title" content="${title}">
   <meta property="og:description" content="${description}">
   <meta property="og:url" content="${url}">
