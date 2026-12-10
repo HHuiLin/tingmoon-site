@@ -1,6 +1,6 @@
-# 临听月 · 生成“二十四节气”日历订阅文件 jieqi.ics
+# 安时 · 生成“二十四节气”日历订阅文件 jieqi.ics
 # 为什么：访客点一下就能把节气加进手机日历，每到一个节气，日历会在早上 8 点提醒一句“这几天听什么”，
-#        点进去回到临听月。提醒是访客自己选的，不打扰。
+#        点进去回到安时。提醒是访客自己选的，不打扰。
 # 什么时候跑：改了节气文案、颐养题目，或者快到 2031 年需要往后续几年时，在 tingmoon-site 文件夹里运行
 #   python tools/make-ics.py
 # 节气日期读 assets/jieqi-data.js（八字站精确引擎算好的，和首页、颐养同一份；要更新它：node tools/make-jieqi.mjs）
@@ -63,7 +63,7 @@ def zhe(line):
 
 hang = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//linyii.xin//jieqi//ZH", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
-    "X-WR-CALNAME:临听月 · 二十四节气", "X-WR-CALDESC:" + wen("每个节气，提醒你听一听。临听月 linyii.xin"),
+    "X-WR-CALNAME:安时 · 二十四节气",
     "X-WR-TIMEZONE:Asia/Shanghai", "REFRESH-INTERVAL;VALUE=DURATION:P7D", "X-PUBLISHED-TTL:P7D",
 ]
 for nian in NIAN:

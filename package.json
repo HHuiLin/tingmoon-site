@@ -6,8 +6,13 @@
     "test:bazi": "node bazi/tools/run-tests.mjs",
     "test:all": "node tools/run-tests.mjs && node bazi/tools/run-tests.mjs",
     "build": "node tools/build-ui.mjs",
-    "build:site": "node tools/build-site.mjs",
+    "build:site": "node tools/build-main.mjs",
     "build:bazi": "node bazi/tools/build-site.mjs",
-    "preview": "python3 tools/serve.py 8793"
+    "preview": "node tools/dev-main.mjs 8793"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^5.1.1",
+    "svelte": "^5.60.2",
+    "vite": "^6.4.6"
   }
 }

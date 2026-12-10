@@ -1,4 +1,4 @@
-# 临听月 · 把字体切成“常用字”和“其余字”两份，并给所有字体文件名加上内容指纹（版本号）。
+# 安时 · 把字体切成“常用字”和“其余字”两份，并给所有字体文件名加上内容指纹（版本号）。
 # 为什么：
 #   1. 正文宋体整份有 305KB，国内网速慢时要等很久，页面上的字就一直用备用字体、版面会跳。
 #      切成两份：常用字（约占页面上 9 成的字）先下、先显示；其余的字再下，浏览器按需要自己挑着下。
@@ -128,12 +128,6 @@ def preload(path):
 
 for p in ["index.html", "shufang.html", "yiyang.html", "404.html"]:
     preload(ROOT / p)
-
-# 本机用的字体示范页引用原件
-sc = ROOT / "tools" / "share-card.html"
-if sc.exists():
-    t = sc.read_text(encoding="utf-8"); n = re.sub(r"\.\./assets/mashanzheng-sub(?:\.[0-9a-f]{8})?\.woff2", "fonts/mashanzheng-sub.woff2", t)
-    if n != t: sc.write_text(n, encoding="utf-8"); print("已更新 tools/share-card.html")
 
 # 重新拼页面（样式在 src/ 里，页面是拼出来的）
 subprocess.run(["node", str(ROOT / "tools" / "build-ui.mjs")], check=True)

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<link rel="preload" href="/assets/song-400-a.27d125ca.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/song-400-a.73d047aa.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>临听月 · 慢慢听</title>
 <meta name="description" content="先安静下来，再听一听：听自己，听书里的人，听一点道理。">
@@ -10,7 +10,27 @@
 <meta name="theme-color" content="#EFEAE0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14120F" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
-<script>try{var t=localStorage.getItem("tm-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<script>(function(){
+function sunDeclination(y, m, d) {
+  const rad = Math.PI / 180;
+  const n = Date.UTC(y, m - 1, d) / 86400000 + 2440587.5 - 2451545;
+  const g = (357.528 + 0.9856003 * n) * rad;
+  const lambda = (280.46 + 0.9856474 * n + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad;
+  return Math.asin(Math.sin(23.44 * rad) * Math.sin(lambda));
+}
+function sunTimes(y, m, d) {
+  const c = -Math.tan((34.5 * Math.PI) / 180) * Math.tan(sunDeclination(y, m, d));
+  const half = (Math.acos(Math.max(-1, Math.min(1, c))) / Math.PI) * 720;
+  return { rise: 720 - half, set: 720 + half };
+}
+function isSkyDark(y, m, d, minute) {
+  const t = sunTimes(y, m, d);
+  return minute >= t.set + 20 || minute < t.rise - 20;
+}
+window.tmSkyDark=function(){var n=new Date();return isSkyDark(n.getFullYear(),n.getMonth()+1,n.getDate(),n.getHours()*60+n.getMinutes()+n.getSeconds()/60)};
+var m=null;try{m=localStorage.getItem("tm-theme")}catch(e){}
+document.documentElement.setAttribute("data-theme",m==="light"||m==="dark"?m:window.tmSkyDark()?"dark":"light");
+})();</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -588,23 +608,23 @@ nav .tm-qie { margin-left: 2px; }
   /* 马善政楷书（开源 OFL）：只截了“慢听临月”四个字，2.5KB，用在竖排和朱印落款 */
   @font-face {
     font-family: "临听月楷"; font-display: swap;
-    src: url("assets/mashanzheng-sub.6dcb510e.woff2") format("woff2");
-    unicode-range: U+4E34, U+542C, U+6162, U+6708;
+    src: url("assets/mashanzheng-sub.e321235c.woff2") format("woff2");
+    unicode-range: U+4E34, U+542C, U+5B89, U+6162, U+65F6, U+6708;
   }
   /* 宋体 400：开始（由 tools/split-fonts.py 生成，不要手改） */
   @font-face {
     font-family: "临听月宋"; font-weight: 400; font-display: swap;
-    src: local("Noto Serif SC"), local("Source Han Serif SC"), local("Noto Serif CJK SC"), url("assets/song-400-b.f6c24eda.woff2") format("woff2");
+    src: local("Noto Serif SC"), local("Source Han Serif SC"), local("Noto Serif CJK SC"), url("assets/song-400-b.7acdb0b9.woff2") format("woff2");
   }
   @font-face {
     font-family: "临听月宋"; font-weight: 400; font-display: swap;
-    src: local("Noto Serif SC"), local("Source Han Serif SC"), local("Noto Serif CJK SC"), url("assets/song-400-a.27d125ca.woff2") format("woff2");
-    unicode-range: U+00B7, U+2014, U+201C-201D, U+2026, U+3001-3002, U+300A-300B, U+4E00, U+4E03, U+4E07, U+4E09-4E0B, U+4E0D-4E0E, U+4E16, U+4E1C, U+4E24, U+4E2A, U+4E2D, U+4E34, U+4E3A-4E3B, U+4E3E, U+4E43, U+4E45, U+4E48-4E49, U+4E4B, U+4E4E, U+4E50, U+4E5F, U+4E66, U+4E71, U+4E86, U+4E88, U+4E8B-4E8C, U+4E8E, U+4E94, U+4E9B, U+4EA4, U+4EA6, U+4EAB, U+4EAE, U+4EB2, U+4EBA, U+4EC0, U+4EC5, U+4ECA, U+4ECE, U+4ED6, U+4EE3-4EE5, U+4EEC, U+4EF6, U+4EFB, U+4F1A, U+4F20, U+4F24, U+4F46, U+4F4F, U+4F53, U+4F55, U+4F59, U+4F5C, U+4F60, U+4F7F, U+4FBF, U+4FE1, U+4FF1, U+5019, U+503C, U+505A, U+505C, U+50CF, U+513F, U+5143, U+5148-5149, U+5165, U+5168, U+516B, U+5171, U+5173-5174, U+5176, U+517B, U+5185, U+518D, U+5199, U+51AC, U+51B0, U+51B3, U+51B7, U+51C9, U+51E0, U+51FA, U+5206-5207, U+5219, U+521D, U+522B, U+5230, U+523B, U+524D, U+529B, U+529F-52A1, U+52A8, U+52D2, U+5305, U+5316-5317, U+533B, U+5341, U+5343, U+5347-5348, U+534A, U+534E-534F, U+5351, U+5355, U+5357, U+5367, U+5370, U+5373, U+5377, U+5386, U+538C, U+539A, U+539F, U+53BB, U+53C8, U+53CA, U+53CD, U+53D1, U+53D6-53D8, U+53E3-53E5, U+53EA-53EB, U+53EF, U+53F2-53F3, U+53F7, U+5403-5404, U+5408, U+540C-540E, U+5411, U+541B, U+542C, U+543E, U+5462, U+5468, U+5473, U+547D, U+548C, U+54B8, U+54C1, U+54EA, U+5584, U+559C, U+56DB, U+56DE, U+56E0, U+56F0, U+56FD, U+5708, U+571F, U+5728, U+5730, U+573A, U+5750, U+5883, U+58A8, U+58F0, U+5904, U+5907, U+590D, U+590F, U+5916, U+591A, U+591C, U+591F, U+5927, U+5929-592B, U+5934, U+597D, U+5982, U+59CB, U+5B50, U+5B57, U+5B63, U+5B66, U+5B81, U+5B83, U+5B89, U+5B8B-5B8C, U+5B9A, U+5B9C, U+5B9E, U+5BA2, U+5BB3, U+5BB6, U+5BB9, U+5BD2, U+5BF9, U+5C01, U+5C0F, U+5C11, U+5C1D, U+5C31, U+5C3D, U+5C40, U+5C45, U+5C4B, U+5C55, U+5C71, U+5D47, U+5DE6, U+5DEE, U+5DF1-5DF2, U+5E1D, U+5E26, U+5E38, U+5E73-5E74, U+5E76, U+5E78, U+5E8A, U+5E94-5E95, U+5EA6-5EA7, U+5EAD, U+5EB7, U+5F00, U+5F0F, U+5F3A, U+5F53, U+5F55, U+5F62, U+5F71, U+5F80, U+5F85, U+5F88, U+5F97, U+5FAE, U+5FB7, U+5FC3, U+5FC5-5FC6, U+5FD7, U+5FEB, U+5FF5, U+6001, U+600E, U+6012, U+601D, U+6025, U+6027, U+603B, U+6052, U+609F, U+60C5, U+60F3, U+610F, U+611F, U+613F, U+614E, U+6162, U+6210-6211, U+6216, U+623F-6240, U+624B, U+624D, U+6253, U+627E, U+6280, U+628A, U+62FF, U+6301, U+6309, U+6325, U+6362, U+63A5, U+63A8, U+63D0, U+6536, U+6539, U+653E, U+6545, U+6548, U+6559, U+6563, U+6570, U+6587, U+65B0, U+65B9, U+65E0, U+65E5, U+65E7, U+65E9, U+65F6, U+660E, U+6613, U+6625, U+662F, U+665A, U+666F, U+667A, U+6691, U+6696-6697, U+66F0, U+66F4, U+66F9, U+6700, U+6708-6709, U+670D, U+6728, U+672A-672C, U+672F, U+673A, U+674E, U+675F, U+6761, U+6765, U+677E, U+6781, U+679C, U+67B6, U+6807, U+680B, U+6837, U+6839, U+683C, U+6848, U+68A6, U+6977, U+6B21-6B22, U+6B32, U+6B63-6B65, U+6B7B, U+6BB5, U+6BCF, U+6BD4, U+6C14, U+6C34, U+6C42, U+6CA1, U+6CBB, U+6CD5, U+6CE8, U+6D3B, U+6D45, U+6D88, U+6DF1, U+6E05, U+6E29, U+6E90, U+6ED1, U+6EE1, U+706B, U+7075, U+70B9, U+70ED, U+7136, U+7167, U+7231, U+7247, U+7269, U+72EC, U+738B, U+73B0, U+7406, U+751A, U+751F, U+7528, U+7531, U+754C, U+7559, U+7591, U+75C5, U+767B, U+767D-767E, U+7684, U+7686, U+76DB, U+76EE, U+76F4, U+76F8, U+770B, U+771F, U+773C, U+7740, U+7761, U+77E5, U+77ED, U+7834, U+793C, U+795E, U+79C0-79C1, U+79CB, U+79CD, U+7A7A, U+7A97, U+7ACB, U+7B2C, U+7B49, U+7B54, U+7BC7, U+7C7B, U+7CBE, U+7CFB, U+7D20, U+7D2F, U+7EC6, U+7EC8, U+7ECF, U+7ED3, U+7ED9, U+7EDC, U+7EDF, U+7EEA, U+7EF4, U+7F13, U+7F51, U+7F8E, U+7FA4, U+7FFB, U+8001, U+8003, U+8005, U+800C, U+804A, U+8054, U+8089, U+80E5, U+80FD, U+8111, U+811A, U+8131, U+81EA, U+81F3, U+8212, U+8272, U+8282, U+82B1, U+82B8, U+82E5-82E6, U+8349, U+8350, U+836F, U+83DC, U+843D, U+85CF, U+8651, U+865A, U+866B, U+86F0, U+884C, U+8865, U+8868, U+88AB, U+88C5, U+897F, U+8981, U+89C1-89C2, U+89C9, U+89E3, U+8A00, U+8BA4, U+8BA9, U+8BAE, U+8BB0, U+8BB2, U+8BB8, U+8BBA, U+8BC1, U+8BC6, U+8BCD, U+8BD5, U+8BDD, U+8BE5, U+8BED, U+8BF4, U+8BFB, U+8C03, U+8C13, U+8C37, U+8C61, U+8D70, U+8D77, U+8D85, U+8DA3, U+8DDF, U+8DEF, U+8EAB, U+8F6C, U+8F7D, U+8F9B, U+8FB9, U+8FBE, U+8FC7, U+8FD1, U+8FD8-8FD9, U+8FDB-8FDC, U+8FFD, U+9002, U+9006, U+9009, U+901A, U+901F, U+9047, U+9053, U+90A3, U+90FD, U+914D, U+9178, U+9192, U+91CC-91CD, U+91D1, U+949F, U+9519, U+957F, U+95E8, U+95ED-95EE, U+95F4, U+9633-9634, U+963F, U+9648, U+964D, U+9664, U+968F, U+96BE, U+96E8, U+96EA, U+96F7, U+9700, U+971C, U+9732, U+9759, U+975E, U+9762, U+9875, U+987A-987B, U+9890, U+9898, U+98CE, U+98DF, U+996D-996E, U+9A6C, U+9AD8, U+9E1F, U+9E21, U+9E23, U+9EC4, U+FF01, U+FF08-FF09, U+FF0C, U+FF1A-FF1B, U+FF1F;
+    src: local("Noto Serif SC"), local("Source Han Serif SC"), local("Noto Serif CJK SC"), url("assets/song-400-a.73d047aa.woff2") format("woff2");
+    unicode-range: U+00B7, U+2014, U+201C-201D, U+2026, U+3001-3002, U+300A-300B, U+4E00, U+4E03, U+4E07, U+4E09-4E0B, U+4E0D-4E0E, U+4E16, U+4E1C, U+4E24, U+4E2A, U+4E2D, U+4E34, U+4E3A-4E3B, U+4E43, U+4E45, U+4E48-4E49, U+4E4B, U+4E4E, U+4E50, U+4E5F, U+4E66, U+4E71, U+4E86, U+4E88, U+4E8B-4E8C, U+4E8E, U+4E9B, U+4EA4, U+4EA6-4EA7, U+4EAB, U+4EAE, U+4EB2, U+4EBA, U+4EC0, U+4EC5, U+4ECA, U+4ECE, U+4ED6, U+4EE3-4EE5, U+4EEC, U+4EF6-4EF7, U+4EFB, U+4F0F, U+4F1A, U+4F20, U+4F24, U+4F46, U+4F4F, U+4F53, U+4F55, U+4F59, U+4F5C, U+4F60, U+4F7F, U+4FBF, U+4FE1, U+4FF1, U+500D, U+5019, U+503C, U+505A, U+505C, U+50CF, U+513F, U+5143, U+5148-5149, U+5165, U+5168, U+516B-516C, U+5171, U+5173-5174, U+5176, U+517B, U+5185, U+518D, U+5199, U+51AC, U+51B3, U+51B7, U+51C9, U+51E0, U+51FA, U+5206-5207, U+5219, U+522B, U+5230, U+523B, U+524D, U+529B, U+529F-52A1, U+52A8, U+52D2, U+52FF, U+5305, U+5316, U+533B, U+5341, U+5343, U+5348, U+534A, U+534E, U+5351, U+5355, U+5357, U+5367, U+5373, U+5377, U+5386, U+538C, U+539A, U+539F, U+53BB, U+53C8, U+53CA, U+53CD, U+53D1, U+53D6-53D8, U+53E3-53E5, U+53EA-53EB, U+53EF, U+53F2-53F3, U+5403-5404, U+5408, U+540C-540E, U+541B, U+5426, U+542C, U+543E, U+5462, U+5468, U+5473, U+547D, U+548C, U+54B8, U+54C1, U+54EA, U+5584, U+559C, U+56DB, U+56DE, U+56E0, U+56F0, U+56FD, U+5708, U+571F, U+5728, U+5730, U+573A, U+5750, U+57CE, U+5883, U+58F0, U+5904, U+590D, U+590F, U+5916, U+591A, U+591C, U+591F, U+5927, U+5929-592B, U+5934, U+597D, U+5982, U+59CB, U+5B50, U+5B57, U+5B63, U+5B66, U+5B81, U+5B83, U+5B89, U+5B8B-5B8C, U+5B9A, U+5B9C, U+5B9E, U+5BA2, U+5BB3, U+5BB6, U+5BB9, U+5BD2, U+5BF9, U+5C0F, U+5C11, U+5C14, U+5C1D, U+5C31, U+5C3D, U+5C40, U+5C45, U+5C4B, U+5C71, U+5D47, U+5DE6, U+5DEE, U+5DF1-5DF2, U+5E1D, U+5E26, U+5E38, U+5E72-5E74, U+5E76, U+5E78, U+5E8A, U+5E94-5E95, U+5EA6-5EA7, U+5EAD, U+5EB7, U+5F00, U+5F0F, U+5F15, U+5F3A, U+5F53, U+5F55, U+5F62, U+5F71, U+5F80, U+5F85, U+5F88, U+5F97, U+5FAE, U+5FB7, U+5FC3, U+5FC5-5FC6, U+5FD7, U+5FEB, U+5FF5, U+6001, U+600E, U+6012, U+6015, U+601D, U+6025, U+6027, U+603B, U+6052, U+606F, U+609F, U+60C5, U+60CA, U+60F3, U+610F, U+611F, U+613F, U+614E, U+6162, U+6210-6211, U+6216, U+623F-6240, U+624B, U+624D, U+6253, U+6280, U+628A, U+62FF, U+6301, U+6309, U+6325, U+6362, U+636E, U+63A5, U+63A8, U+63D0, U+6536, U+6539, U+653E, U+6545, U+6548, U+6559, U+6563, U+6570, U+6587, U+65B0, U+65B9, U+65E0, U+65E5, U+65E7, U+65E9, U+65F6, U+660E, U+6613, U+6625, U+662F, U+663C, U+665A, U+666F, U+667A, U+6691, U+6696, U+66F0, U+66F4, U+66F9, U+6700, U+6708-6709, U+670D, U+671B, U+6728, U+672A-672C, U+672F, U+673A, U+674E, U+675F, U+6761, U+6765, U+677E, U+6781, U+6797, U+679C, U+67A2, U+67B6, U+6807, U+680B, U+6837, U+683C, U+6848, U+68A6, U+68EE, U+6977, U+6B21-6B22, U+6B32, U+6B46, U+6B63-6B65, U+6BB5, U+6BCD, U+6BCF, U+6BD4, U+6C0F, U+6C14, U+6C34, U+6C42, U+6CA1, U+6CBB, U+6CD5, U+6CE8, U+6D3B, U+6D41, U+6DF1, U+6E05, U+6E29, U+6E38, U+6E90, U+6ED1, U+6EE1, U+706B, U+706F, U+7075, U+70B9, U+70ED, U+7136, U+7167, U+7231, U+7247, U+7269, U+72EC, U+738B, U+73B0, U+7406, U+7518, U+751A, U+751F, U+7528, U+7531, U+754C, U+7559, U+7591, U+75C5, U+767D-767E, U+7684, U+7686, U+76DB, U+76EE, U+76F4, U+76F8, U+770B, U+771F, U+773C, U+7740, U+7761, U+77E5, U+77ED, U+7834, U+793C, U+795E, U+79C0-79C1, U+79CB, U+79CD, U+7A7A, U+7A97, U+7ACB, U+7B2C, U+7B49, U+7B54, U+7BC7, U+7C7B, U+7CBE, U+7CFB, U+7D20, U+7D2F, U+7EC8, U+7ECF, U+7ED3, U+7ED9, U+7EEA, U+7EF4, U+7F13, U+7F51, U+7F8E, U+7FFB, U+8001, U+8003, U+8005, U+800C, U+8089, U+80A0, U+80E5, U+80FD, U+8111, U+811A, U+8131, U+81EA, U+81F3, U+8212, U+8272, U+8282, U+8292, U+82B1, U+82B8, U+82E5-82E6, U+8349, U+8350, U+836F, U+83DC, U+843D, U+8543, U+8584, U+85CF, U+8651, U+865A, U+866B, U+86F0, U+884C, U+8865, U+8868, U+88AB, U+88C5, U+897F, U+8981, U+89C1-89C2, U+89C9, U+89E3, U+8A00, U+8BA4, U+8BA9, U+8BB0, U+8BB2, U+8BB8, U+8BBA, U+8BC1, U+8BC4, U+8BC6, U+8BCD, U+8BDD, U+8BE5, U+8BED, U+8BF4, U+8BFB, U+8C03, U+8C13, U+8C37, U+8C61, U+8D4B, U+8D70, U+8D77, U+8D85, U+8DA3, U+8DDF, U+8DEF, U+8EAB, U+8F6C, U+8F74, U+8F9B, U+8FBE, U+8FC7, U+8FD1, U+8FD8-8FD9, U+8FDB-8FDC, U+8FFD, U+9002, U+9006, U+901F, U+9047, U+9053, U+90A3, U+90FD, U+914D, U+9178, U+9192, U+91CC-91CD, U+91D1, U+949F, U+9519, U+957F, U+95E8, U+95ED-95EE, U+95F4, U+9633-9634, U+963F, U+9648, U+964D, U+9662, U+9664, U+96BE, U+96E8, U+96EA, U+96F7, U+9700, U+971C, U+9732, U+9759, U+975E, U+9762, U+9875, U+987A-987B, U+9890, U+9898, U+98CE, U+98DF, U+996D-996E, U+9A6C, U+9A71, U+9AD8, U+9E21, U+9EC4, U+FF01, U+FF08-FF09, U+FF0C, U+FF1A-FF1B, U+FF1F;
   }
   /* 宋体 400：结束 */
   @font-face {
     font-family: "临听月宋"; font-weight: 500 600; font-display: swap;
-    src: local("Noto Serif SC Medium"), local("Source Han Serif SC Medium"), local("Noto Serif CJK SC Medium"), url("assets/song-500.33f0b3b9.woff2") format("woff2");
+    src: local("Noto Serif SC Medium"), local("Source Han Serif SC Medium"), local("Noto Serif CJK SC Medium"), url("assets/song-500.c66241d8.woff2") format("woff2");
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme]).dengxia body::after { display: none; }
@@ -1192,9 +1212,9 @@ const tanhuang = (() => {
       <a href="#about">关于</a>
       <div class="tm-qie" role="radiogroup" aria-label="明暗">
         <i class="tm-qie-kuai" aria-hidden="true"></i>
+        <button type="button" role="radio" data-ming="sky" aria-label="天色"></button>
         <button type="button" role="radio" data-ming="light" aria-label="浅色"></button>
         <button type="button" role="radio" data-ming="dark" aria-label="深色"></button>
-        <button type="button" role="radio" data-ming="system" aria-label="跟随系统"></button>
       </div>
     </nav>
   </div>

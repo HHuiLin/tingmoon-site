@@ -51,12 +51,30 @@ export const WORD_RULES = [
   },
   {
     name: "模板句",
-    words: ["这十年的好处", "难处在于", "这个年纪", "具体来说", "总的来说", "换句话说"],
-    patterns: [/不是[^。；，！？\n]{0,20}，?而是/g, /这[一十几][段年]+留下的是/g],
+    words: ["这十年的好处", "难处在于", "这个年纪", "具体来说"],
+    patterns: [/这[一十几][段年]+留下的是/g],
     where: "product",
     fix: "删掉分析模板和升华句，直接写这个人遇到的情形",
-    bad: "这十年的好处是稳。不是你不努力，而是时机未到。",
+    bad: "这十年的好处是稳。",
     good: "这十年事业上换过两次方向，都在三十五岁以前。",
+  },
+  {
+    name: "翻案腔",
+    patterns: [
+      /不是[^。；，！？\n]{0,20}，?而是/g, /并非[^。；，！？\n]{0,20}，?而是/g, /与其说[^。；！？\n]{0,30}不如说/g,
+      /看似[^。；！？\n]{1,20}，?实则/g, /表面上?[^。；！？\n]{1,20}，实际上?/g, /你以为[^。；！？\n]{1,30}，?其实/g, /不重要，重要的是/g,
+    ],
+    fix: "不先立一个读者没有的误解再推翻，直接正面说判断，先判断后依据",
+    bad: "不是你不努力，而是时机未到。",
+    good: "时机还没到。",
+  },
+  {
+    name: "提示语冒号和起手式",
+    words: ["一句话总结", "说白了", "说穿了", "先说结论"],
+    patterns: [/(核心|关键)(是|在于)[：:]/g, /原因(如下|有[两三四几]个)[：:]/g],
+    fix: "提示语不带信息就删掉，直接写内容；前半句在承接上文就留下，只把冒号换成句号或逗号。小标题、列表里、引人物原话的冒号不算",
+    bad: "说白了，原因有两个：交付晚了，预算也超了。",
+    good: "交付晚了，预算也超了。",
   },
   {
     name: "提到 AI 起草",
@@ -64,6 +82,14 @@ export const WORD_RULES = [
     fix: "对外文字不写用过 AI，删掉这句",
     bad: "本页内容由 AI 整理。",
     good: "不把命盘交给人工智能模型。",
+  },
+  {
+    name: "旧品牌名",
+    words: ["临听月"],
+    except: /临听月[宋楷-]/g,
+    fix: "品牌名是“安时”；新首页从 web/shared/lib/brand.js 取",
+    bad: "回到临听月首页。",
+    good: "字体还叫“临听月宋”，方案在《临听月-合盘内容方案》。",
   },
 ];
 
@@ -74,7 +100,7 @@ export function wordHits(text, { scope = "draft", allow = [] } = {}) {
   for (const rule of WORD_RULES) {
     if (rule.where === "product" && scope === "site") continue;
     const plain = rule.except ? String(text).replace(rule.except, blank) : String(text);
-    for (const word of rule.words) {
+    for (const word of rule.words || []) {
       if (allow.includes(word)) continue;
       for (let i = plain.indexOf(word); i !== -1; i = plain.indexOf(word, i + word.length)) out.push({ rule: rule.name, word, index: i, fix: rule.fix });
     }

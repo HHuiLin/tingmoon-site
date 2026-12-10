@@ -16,7 +16,7 @@ const inertElement = () => new Proxy(function () {}, {
 const browserLikeGlobals = () => {
   const g = {
     React, console, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, queueMicrotask, URL, URLSearchParams, TextEncoder, TextDecoder, Intl, structuredClone,
-    location: { hostname: "bazi.linyii.xin", hash: "", pathname: "/", search: "", href: "https://bazi.linyii.xin/", origin: "https://bazi.linyii.xin", protocol: "https:" },
+    location: { hostname: "linyii.xin", hash: "", pathname: "/bazi/", search: "", href: "https://linyii.xin/bazi/", origin: "https://linyii.xin", protocol: "https:" },
     navigator: { userAgent: "", language: "zh-CN", onLine: true },
     localStorage: memoryStorage(), sessionStorage: memoryStorage(),
     history: { pushState() {}, replaceState() {}, state: null },

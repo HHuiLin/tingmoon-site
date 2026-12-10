@@ -8,11 +8,10 @@
   kong.innerHTML = '<div class="lz-kong-nei"><p class="lz-ming"></p><div class="lz-gu"><b></b><b></b><b></b></div></div>';
   const mingEl = kong.querySelector(".lz-ming");
   document.body.append(kong, tiao, ti);
-  const MAIN_SITE_LOCAL_PORTS = new Set(["8793", "8795"]);
   const PAGE_NAMES = [[/^\/shufang/, "书房"], [/^\/yiyang/, "颐养"], [/^\/legal/, "隐私说明"], [/^\/(index(\.html)?)?$/, "首页"]];
   const pageName = u => (PAGE_NAMES.find(([re]) => re.test(u.pathname)) || [, ""])[1];
-  const isBazi = u => /^bazi\./.test(u.hostname) || (/^(localhost|127\.0\.0\.1)$/.test(u.hostname) && !MAIN_SITE_LOCAL_PORTS.has(u.port));
-  const quMing = u => isBazi(u) ? (u.pathname === "/" || u.pathname === "/try.html" ? "白话命书" : "") : pageName(u);
+  const isBazi = u => /^\/bazi(\/|$)/.test(u.pathname);
+  const quMing = u => isBazi(u) ? (/^\/bazi\/?(try(\.html)?)?$/.test(u.pathname) ? "白话命书" : "") : pageName(u);
 
   let shouJi;
   const NET_ICONS = {

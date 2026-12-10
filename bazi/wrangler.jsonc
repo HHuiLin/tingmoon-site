@@ -1,7 +1,7 @@
-// Cloudflare Pages 部署配置：网站文件在 dist/（node tools/build-site.mjs 生成），functions/ 在根目录
+// Cloudflare Pages 部署配置：主站和白话命书合在一个项目里。网站文件在仓库根目录的 dist/（在根目录 node tools/build-main.mjs 生成，白话命书在 dist/bazi/），functions/ 在这个目录；在 bazi/ 里运行 wrangler pages deploy
 {
-  "name": "bazi-cece",
-  "pages_build_output_dir": "dist",
+  "name": "anshi-site",
+  "pages_build_output_dir": "../dist",
   "compatibility_date": "2026-10-01",
   // 不保密的设置放这里（用了这个文件，Cloudflare 后台就不能再改这些）。密钥在后台加：Settings → Variables and Secrets，选 Encrypt。
   // 开放登录：等 RESEND_API_KEY 配好，在这里加 "ACCOUNT_OPEN": "1" 再部署

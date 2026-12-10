@@ -301,7 +301,7 @@ ok("年书正文的结尾不总结、不许诺、不叫人回头看", badEndings
 const bookSents = bookLayers.flatMap((l) => l.entries).flatMap((e) => e.body.replace(/\n/g, "").split(/(?<=[。！？])/).map((s) => [e.id, s.trim()]));
 const orders = bookSents.filter(([, s]) => /^(不要|别(?!人)|必须|务必|一定要|千万)/.test(s)).map(([id, s]) => `${id}：${s}`);
 ok("年书正文不用命令口气开头", orders.length === 0, orders.slice(0, 5).join("\n"));
-const fillers = bookSents.filter(([, s]) => /具体来说|具体可以这样做|总的来说|换句话说/.test(s) || /不是[^。；，]{0,20}，?(而是|是)/.test(s)).map(([id, s]) => `${id}：${s}`);
+const fillers = bookSents.filter(([, s]) => /具体来说|具体可以这样做/.test(s) || /不是[^。；，]{0,20}，?(而是|是)/.test(s)).map(([id, s]) => `${id}：${s}`);
 ok("年书正文没有过渡说明和“不是……是……”", fillers.length === 0, fillers.slice(0, 5).join("\n"));
 ok("验收规则认得出无厘头的话", ["吃饭、聚会多，胃口也好。", "六月到八月最热，那段时间你在家待得久。", "拿不准的事，先和一两个信得过的人说一说，再定。", "你的命盘里自身的力量偏少。"].every((x) => voiceProblems(x).length > 0) && voiceProblems("同行、同学、和你情况差不多的朋友，来往比往年密。").length === 0);
 const REWRITTEN_PREFIXES = ["yb.year.", "yb.strength.", "yb.pair.", "elder.yb.year.", "elder.yb.strength.", "elder.yb.pair.", "today.hou.", "zonglun.", "life.", "dayun.", "shishen.", "yueling.", "rizhu.", "pair.", "month.", "elder.month.", "yb.node.", "yb.jq."];

@@ -1,0 +1,14 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "main-web",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/dev-main.mjs",
+        "8793"
+      ],
+      "port": 8793
+    }
+  ]
+}

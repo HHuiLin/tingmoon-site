@@ -1,5 +1,5 @@
 import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { wordHits, selfCheck } from "./writing-rules.mjs";
 import { voiceProblems } from "../bazi/tools/check-voice.mjs";
@@ -16,15 +16,17 @@ const SKIP = [
 export const ALLOW = [
   { file: /^(shufang\.html|src\/shufang\/)/, text: "AI 整理", why: "代码注释，说明书房读后感的来源，页面上不显示（2026-11-15 已去掉页面上的标注）" },
   { file: /^assets\/shufang\.json$/, text: '"_说明"', why: "数据文件里给自己看的说明，页面不读这个字段" },
+  { file: /^assets\/shufang\.json$/, text: '"t": "', why: "读者划线和想法，是书里原文和读者原话，引文不改" },
   { file: /^bazi\/paid\/content\/index\.js$/, text: "真的在说吃饭的“吃”", why: "注释在解释 allow 字段怎么用" },
   { file: /^bazi\/paid\/account\.js$/, text: "Cloudflare 一定会带", why: "代码注释，说的是请求头，不是给读者的话" },
+  { file: /^index\.html$/, text: "临听月", why: "旧首页，和新首页一起下线，不再改名" },
 ];
 
 const lineOf = (text, index) => text.slice(0, index).split("\n").length;
 const around = (text, index, len) => text.slice(Math.max(0, index - 10), index + len + 10).replace(/\s+/g, " ").trim();
 
 function scanRepo() {
-  const files = execSync("git ls-files --cached --others --exclude-standard", { cwd: root, encoding: "utf8" }).split("\n").filter((f) => /\.(html|js|mjs|css|md|json)$/.test(f) && !SKIP.some((re) => re.test(f)));
+  const files = execSync("git ls-files --cached --others --exclude-standard", { cwd: root, encoding: "utf8" }).split("\n").filter((f) => /\.(html|js|mjs|css|md|json|svelte)$/.test(f) && !SKIP.some((re) => re.test(f)) && existsSync(`${root}/${f}`));
   const out = [];
   for (const file of files) {
     const text = readFileSync(`${root}/${file}`, "utf8");
@@ -51,6 +53,7 @@ function draftPart(md) {
 }
 
 const OPEN_MAX = 3;
+const DASH_PER_K = 2;
 
 function scanDraft(file) {
   const md = readFileSync(file, "utf8");
@@ -69,6 +72,9 @@ function scanDraft(file) {
     const head = t.replace(/^[-*\d.、\s]+|\*\*/g, "").replace(/[^\p{Script=Han}]/gu, "").slice(0, 4);
     if (head.length === 4) opens.set(head, [...(opens.get(head) || []), i + 1]);
   });
+  const han = (text.match(/\p{Script=Han}/gu) || []).length;
+  const dashes = (text.match(/——/g) || []).length;
+  if (han && dashes * 1000 / han > DASH_PER_K) out.push({ note: true, where: file, rule: "破折号偏多（提示，不算失败）", word: "——", said: `${dashes} 处，每千字 ${(dashes * 1000 / han).toFixed(1)} 处`, fix: "逐处看：只是停顿或把结论悬着的，改成完整句子或逗号、句号；插入解释、要强调的留下" });
   for (const [head, at] of opens) if (at.length > OPEN_MAX) out.push({ note: true, where: `${file}:${at[0]}`, rule: "开头重复（提示，不算失败）", word: head, said: `“${head}”开头 ${at.length} 段，在第 ${at.slice(0, 8).join("、")}${at.length > 8 ? " 等" : ""} 行`, fix: "用上这一段自己的命盘事实起头；不要靠轮换开头的说法来错开" });
   return out;
 }

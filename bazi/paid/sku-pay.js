@@ -363,12 +363,12 @@ async function mailJoined(env, purse, orderId, kicked) {
   if (!row?.email) return false;
   const text = `你好，
 
-刚才有一台新设备找回了你在白话命书（bazi.linyii.xin）买的内容，订单号 ${orderId}。
+刚才有一台新设备找回了你在白话命书（linyii.xin/bazi）买的内容，订单号 ${orderId}。
 同时最多 ${DEVICE_MAX} 台设备能看。${kicked ? "最早打开的那台已经退出，回到那台可以再用订单号或兑换码找回。" : ""}
 是你本人的话，不用理会这封邮件。
 不是你的话，把订单号发给我。
 
-白话命书 · 临听月`;
+白话命书 · 安时`;
   if (env.MAIL_DEV === "1") { console.log(`[本机找回提醒] ${row.email}：${orderId}`); return true; }
   if (!env.RESEND_API_KEY || !env.MAIL_FROM) return false;
   try {
@@ -451,10 +451,10 @@ export async function mailGranted(env, orderId, info = {}) {
   const until = Number.isSafeInteger(info.until) ? `，到 ${bjDate(info.until)}` : "";
   const text = `你好，
 
-你在白话命书（bazi.linyii.xin）买的${name}已经开通${until}。订单号 ${id}。
+你在白话命书（linyii.xin/bazi）买的${name}已经开通${until}。订单号 ${id}。
 在付款时用的设备上打开网站就能看。换了设备，在付款页用订单号找回。
 
-白话命书 · 临听月`;
+白话命书 · 安时`;
   if (env.MAIL_DEV === "1") { console.log(`[本机开通邮件] ${row.email}：${name}`); return true; }
   if (!env.RESEND_API_KEY || !env.MAIL_FROM) return false;
   try {

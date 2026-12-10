@@ -1,12 +1,12 @@
-# 白话命书（bazi.linyii.xin）
+# 白话命书（linyii.xin/bazi/）
 
-Cloudflare Pages：静态试算页 + `functions/` 服务端接口 + D1 数据库。这是 `tingmoon-site` 仓库里的 `bazi/` 目录，主站在上一级。动手前先读上一级的 `README.md`。
+Cloudflare Pages：静态试算页 + `functions/` 服务端接口 + D1 数据库，和主站部署在同一个项目里（地址 `/bazi/`，接口 `/api/`）。这是 `tingmoon-site` 仓库里的 `bazi/` 目录，主站在上一级。动手前先读上一级的 `README.md`。
 
 ## 哪些文件是生成的，不要手改
 
 - `try.html`：样式在 `src/styles/` 改，界面脚本在 `src/ui/` 改，然后 `node tools/build-ui.mjs` 拼回去。脚本和样式特意拼在页面里，不要改成外链（浏览器缓存新页面配旧文件，曾让整页空白）。
-- `dist/`：`node tools/build-site.mjs` 生成，是真正发布的内容。
-- `vendor/zhanghao.*`：从上一级 `assets/zhanghao.*` 同步，不要在这里改；`server/shelf-books.js` 从上一级 `assets/shufang.json` 同步，用 `node tools/sync-shelf-books.mjs`。
+- 发布的内容在仓库根目录的 `dist/bazi/`：在根目录 `node tools/build-main.mjs` 时一起生成（只要白话命书就 `node tools/build-site.mjs`）。构建时在应用前面加上搬入脚本（`web/shared/lib/bazi-move.js`），界面脚本等它搬完再启动。
+- 登录组件用主站那一份 `/assets/zhanghao.js`，这里没有副本；`server/shelf-books.js` 从上一级 `assets/shufang.json` 同步，用 `node tools/sync-shelf-books.mjs`。
 
 ## 目录
 
@@ -25,7 +25,7 @@ Cloudflare Pages：静态试算页 + `functions/` 服务端接口 + D1 数据库
 每个功能怎么点到、要准备什么状态（有命盘、买过某项、在本机批单），查上一级的 `功能地图.md`。
 
 ```bash
-node tools/dev-server.mjs        # 本机预览，打开 http://localhost:8792/try.html
+node tools/dev-server.mjs        # 只开白话命书，打开 http://localhost:8792/bazi/（和主站一起看用根目录的 npm run preview）
 node tools/run-tests.mjs         # 全部测试（在 bazi/ 里跑），各文件同时跑，约 15 秒
 node tools/run-tests.mjs page    # 只跑页面检查：用电脑上的 Chrome/Edge 打开页面，手机、电脑宽度各点一遍
 ```
@@ -58,4 +58,4 @@ node tools/run-tests.mjs page    # 只跑页面检查：用电脑上的 Chrome/E
 
 ## 上线
 
-随主站一起推 `HHuiLin/tingmoon-site`（旧的 `bazi-cece` 仓库已停用）。部署：`node tools/build-site.mjs`，再 `wrangler pages deploy dist --project-name bazi-cece --branch main`。
+随主站一起推 `HHuiLin/tingmoon-site`（旧的 `bazi-cece` 仓库已停用），也和主站一起部署：在根目录 `node tools/build-main.mjs`，再在 `bazi/` 里 `wrangler pages deploy --branch main`。旧地址 `bazi.linyii.xin` 只留搬家页 `move.html`，见上一级 README 的“上线”。

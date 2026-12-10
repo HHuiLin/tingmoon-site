@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>·</title>
+<script>
+(function sendBaziKeysToNewAddress() {
+  if (window === parent) return;
+  var host = location.hostname;
+  var port = location.port ? ":" + location.port : "";
+  var targets = host === "bazi.linyii.xin" ? ["https://linyii.xin", "https://www.linyii.xin"]
+    : /^bazi\.[a-z0-9-]+\.(localhost|test)$|^bazi\.localhost$/.test(host) ? [location.protocol + "//" + host.replace(/^bazi\./, "") + port]
+    : [];
+  var message = { type: "bazi-move", v: 1, keys: {} };
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && k.indexOf("bazi-") === 0) message.keys[k] = localStorage.getItem(k);
+    }
+  } catch (e) {
+    message = { type: "bazi-move", v: 1, unreadable: true };
+  }
+  for (var j = 0; j < targets.length; j++) parent.postMessage(message, targets[j]);
+})();
+</script>

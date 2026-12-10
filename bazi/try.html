@@ -3,24 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>白话命书 · 八字测算 · 临听月</title>
+<title>白话命书 · 八字测算 · 安时</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="description" content="白话命书：填好出生信息，看你的命盘、五行和每 10 年的大运。用白话讲给你听。">
-<link rel="canonical" href="https://bazi.linyii.xin/">
+<link rel="canonical" href="https://linyii.xin/bazi/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="临听月">
+<meta property="og:site_name" content="安时">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:url" content="https://bazi.linyii.xin/">
-<meta property="og:title" content="白话命书 · 八字测算 · 临听月">
+<meta property="og:url" content="https://linyii.xin/bazi/">
+<meta property="og:title" content="白话命书 · 八字测算 · 安时">
 <meta property="og:description" content="白话命书：填好出生信息，看你的命盘、五行和每 10 年的大运。用白话讲给你听。">
 <meta property="og:image" content="https://linyii.xin/assets/share.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="临听月：一滴墨在宣纸上洇开，旁边是“听”字和几圈涟漪">
+<meta property="og:image:width" content="800">
+<meta property="og:image:height" content="800">
+<meta property="og:image:alt" content="安时">
 <meta name="twitter:card" content="summary_large_image">
-<meta itemprop="name" content="白话命书 · 八字测算 · 临听月">
+<meta itemprop="name" content="白话命书 · 八字测算 · 安时">
 <meta itemprop="description" content="白话命书：填好出生信息，看你的命盘、五行和每 10 年的大运。用白话讲给你听。">
 <meta itemprop="image" content="https://linyii.xin/icon-512.png">
 <link rel="preload" href="vendor/react-18.3.1.min.js" as="script">
@@ -1671,7 +1671,7 @@ html:has(.page:not([hidden]) > .lb) .bar { background: var(--paper); }
     <div class="boot-wrap">
       <div class="boot-col boot-side"><i class="t"></i><i class="h"></i><i></i><i class="s"></i><i class="card"></i></div>
       <div class="boot-col"><i class="t"></i><i class="card"></i><i class="h"></i><i></i><i></i><i class="s"></i>
-        <p class="loading">正在加载…<br><a href="/legal">服务条款和隐私说明</a></p></div>
+        <p class="loading">正在加载…<br><a href="/bazi/legal">服务条款和隐私说明</a></p></div>
     </div>
   </div>
 </div>
@@ -1723,12 +1723,12 @@ document.addEventListener("submit", function holdSubmitUntilAppIsReady(e) {
   });
 })();
 console.info("白话命书 · 日历、节气、农历、干支、起运用开源项目 6tail/tyme4ts（MIT 协议），十神藏干等沿用 jinchenma94/bazi-skill（MIT 协议），另外补上了真太阳时和 1986–1991 年夏令时。界面动效照 beUI（starc007/ui-components，MIT 协议，Copyright (c) 2026 Saurabh Chauhan）。\n协议全文：/engine/tyme4ts.js 和 /engine/bazi-core.js 开头。");
-if (location.hostname.endsWith(".pages.dev")) location.replace("https://bazi.linyii.xin" + location.pathname + location.search + location.hash);
+if (/^[^.]+\.pages\.dev$/.test(location.hostname)) location.replace("https://linyii.xin" + location.pathname + location.search + location.hash);
 setTimeout(function explainIfAppNeverRendered() {
   if (document.getElementById("root").dataset.yu === "intro") { sayBootIsWaiting("页面没有加载完，可能是网络连不上<br>检查网络后刷新一下"); return; }
   var p = document.querySelector("#root .loading");
   if (!p) return;
-  p.innerHTML = "页面没有加载出来，可能是网络连不上<br>检查网络后刷新一下<br><a href=\"/legal\">服务条款和隐私说明</a>";
+  p.innerHTML = "页面没有加载出来，可能是网络连不上<br>检查网络后刷新一下<br><a href=\"/bazi/legal\">服务条款和隐私说明</a>";
   document.querySelector("#root .boot").classList.add("failed");
 }, 15000);
 </script>
@@ -1739,8 +1739,7 @@ setTimeout(function explainIfAppNeverRendered() {
 <script defer src="vendor/htm-3.1.1.umd.js"></script>
 
 <script defer src="vendor/fangfuzhi.js"></script>
-<script>window.TM_ID_BASE = "";</script>
-<script defer src="vendor/zhanghao.js" data-mount="manual"></script>
+<script defer src="/assets/zhanghao.js" data-mount="manual"></script>
 <script type="module">
 // 界面脚本打包：开始（由 tools/build-ui.mjs 生成，不要手改；界面脚本在 src/ui/ 里改）
 /*! 动效底座：弹簧、松手速度和错峰按 beUI（beui.dev，源码 github.com/starc007/ui-components，MIT 协议，Copyright (c) 2026 Saurabh Chauhan）移植。 */
@@ -1852,11 +1851,10 @@ const tanhuang = (() => {
   kong.innerHTML = '<div class="lz-kong-nei"><p class="lz-ming"></p><div class="lz-gu"><b></b><b></b><b></b></div></div>';
   const mingEl = kong.querySelector(".lz-ming");
   document.body.append(kong, tiao, ti);
-  const MAIN_SITE_LOCAL_PORTS = new Set(["8793", "8795"]);
   const PAGE_NAMES = [[/^\/shufang/, "书房"], [/^\/yiyang/, "颐养"], [/^\/legal/, "隐私说明"], [/^\/(index(\.html)?)?$/, "首页"]];
   const pageName = u => (PAGE_NAMES.find(([re]) => re.test(u.pathname)) || [, ""])[1];
-  const isBazi = u => /^bazi\./.test(u.hostname) || (/^(localhost|127\.0\.0\.1)$/.test(u.hostname) && !MAIN_SITE_LOCAL_PORTS.has(u.port));
-  const quMing = u => isBazi(u) ? (u.pathname === "/" || u.pathname === "/try.html" ? "白话命书" : "") : pageName(u);
+  const isBazi = u => /^\/bazi(\/|$)/.test(u.pathname);
+  const quMing = u => isBazi(u) ? (/^\/bazi\/?(try(\.html)?)?$/.test(u.pathname) ? "白话命书" : "") : pageName(u);
 
   let shouJi;
   const NET_ICONS = {
@@ -2875,7 +2873,7 @@ const mineClear = () => {
     if (Array.isArray(list)) localStorage.setItem("bazi-pair-v1", JSON.stringify(list.filter((x) => !x.ta)));
   } catch {}
 };
-const siteLink = (hash = "") => "https://bazi.linyii.xin/" + hash;
+const siteLink = (hash = "") => "https://linyii.xin/bazi/" + hash;
 const dropOldBuyParam = () => {
   const u = new URL(location.href);
   if (u.searchParams.get("mai") !== "1") return;
@@ -2904,7 +2902,7 @@ function useAccountState() {
   return { ...st, refresh, note, setNote, offer, askLogin: (reason) => TmId.login(reason), openPanel: () => TmId.panel(), openBuy: (id, extra) => setOffer({ id, ...(extra || {}) }), closeBuy: () => setOffer(null) };
 }
 const yuan = (fen) => "¥" + (fen / 100).toFixed(fen % 100 ? (fen % 10 ? 2 : 1) : 0);
-const HOME = "https://linyii.xin/";
+const HOME = "/";
 let homeFetched = false;
 const fetchHomeAhead = () => {
   if (homeFetched) return;
@@ -2912,9 +2910,9 @@ const fetchHomeAhead = () => {
   document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href: HOME }));
 };
 function BackHome() {
-  return html`<a className="bar-back" href=${HOME} onPointerEnter=${fetchHomeAhead} onTouchStart=${fetchHomeAhead} onFocus=${fetchHomeAhead} aria-label="返回临听月主页">
+  return html`<a className="bar-back" href=${HOME} onPointerEnter=${fetchHomeAhead} onTouchStart=${fetchHomeAhead} onFocus=${fetchHomeAhead} aria-label="返回安时主页">
     <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4l-6 6 6 6" /></svg>
-    <span>临听月</span>
+    <span>安时</span>
   </a>`;
 }
 
@@ -5207,7 +5205,7 @@ function TodayText({ t }) {
   return html`<section id="today" className="today">
     <p className="today-head"><b>今天</b><span>${t.date} · <${Gz} s=${t.gz} />日</span>${t.weather && html`<span className=${"wx wx-" + t.hits}>${t.weather}</span>`}</p>
     <p className="today-say">${t.note}</p>
-    <p className="today-links"><a className="back-link" href="https://linyii.xin/yiyang.html#dangling-qu">颐养 · ${t.term}</a><a className="back-link" href=${"https://linyii.xin/shufang.html#" + t.book.id}>书房 · ${t.book.name}</a></p>
+    <p className="today-links"><a className="back-link" href="/yiyang#dangling-qu">颐养 · ${t.term}</a><a className="back-link" href=${"/shufang#" + t.book.id}>书房 · ${t.book.name}</a></p>
   </section>`;
 }
 function Today({ paid, data, rep, only }) {
@@ -5880,7 +5878,7 @@ const STEM_LINE = {
   甲: "站得直，也替人挡风", 乙: "看着柔软，其实很韧", 丙: "心热，照着身边的人", 丁: "不声不响，一直亮着", 戊: "话不多，靠得住",
   己: "把身边的人，照顾好", 庚: "说到做到，讲义气", 辛: "讲究，也经得起打磨", 壬: "心宽，走得远", 癸: "细心，懂人不说破",
 };
-const stemCards = () => [...GAN].map((gan) => ({ key: gan, label: `日主-${gan}`, gan, me: ganEl(gan), title: STEM_LINE[gan], url: "https://bazi.linyii.xin/" }));
+const stemCards = () => [...GAN].map((gan) => ({ key: gan, label: `日主-${gan}`, gan, me: ganEl(gan), title: STEM_LINE[gan], url: "https://linyii.xin/bazi/" }));
 
 function wrapText(ctx, text, maxW) {
   const lines = [];
@@ -5977,7 +5975,7 @@ function PosterSet() {
     <h1>日主海报</h1>
     <div className="haibao-grid">${imgs.map(({ c, url }) => html`<figure key=${c.gan}>
       <img src=${url} alt=${`${c.gan}：${c.title}`} />
-      <figcaption><a href=${url} download=${`临听月-日主-${c.gan}.png`}>保存${c.gan}</a></figcaption>
+      <figcaption><a href=${url} download=${`安时-日主-${c.gan}.png`}>保存${c.gan}</a></figcaption>
     </figure>`)}</div>
   </main>`;
 }
@@ -6461,7 +6459,7 @@ function App() {
       ${data && html`<${ReportCrashGuard} reset=${data}><${Report} data=${data} page=${page} go=${go} /><//>`}
       ${page === "baike" && html`<${BaikePage} data=${data} go=${go} />`}
       <div className="foot">
-        <p>这是认识自己的工具，按传统八字写成，不是对未来的保证，也不作为医疗、投资、婚姻或重大决定的依据。<a href="/legal">服务条款和隐私说明</a></p>
+        <p>这是认识自己的工具，按传统八字写成，不是对未来的保证，也不作为医疗、投资、婚姻或重大决定的依据。<a href="/bazi/legal">服务条款和隐私说明</a></p>
         <p>命理只能陪你想一想，代替不了身边的人。心里难受、一个人承受不住时，找信任的人说说，或拨打心理援助热线 <a href="tel:12356">12356</a>。</p>
         <p>${BEIAN}</p>
       </div>

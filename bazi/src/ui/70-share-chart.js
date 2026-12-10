@@ -20,7 +20,7 @@ const STEM_LINE = {
   甲: "站得直，也替人挡风", 乙: "看着柔软，其实很韧", 丙: "心热，照着身边的人", 丁: "不声不响，一直亮着", 戊: "话不多，靠得住",
   己: "把身边的人，照顾好", 庚: "说到做到，讲义气", 辛: "讲究，也经得起打磨", 壬: "心宽，走得远", 癸: "细心，懂人不说破",
 };
-const stemCards = () => [...GAN].map((gan) => ({ key: gan, label: `日主-${gan}`, gan, me: ganEl(gan), title: STEM_LINE[gan], url: "https://bazi.linyii.xin/" }));
+const stemCards = () => [...GAN].map((gan) => ({ key: gan, label: `日主-${gan}`, gan, me: ganEl(gan), title: STEM_LINE[gan], url: "https://linyii.xin/bazi/" }));
 
 function wrapText(ctx, text, maxW) {
   const lines = [];
@@ -117,7 +117,7 @@ function PosterSet() {
     <h1>日主海报</h1>
     <div className="haibao-grid">${imgs.map(({ c, url }) => html`<figure key=${c.gan}>
       <img src=${url} alt=${`${c.gan}：${c.title}`} />
-      <figcaption><a href=${url} download=${`临听月-日主-${c.gan}.png`}>保存${c.gan}</a></figcaption>
+      <figcaption><a href=${url} download=${`安时-日主-${c.gan}.png`}>保存${c.gan}</a></figcaption>
     </figure>`)}</div>
   </main>`;
 }

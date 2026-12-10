@@ -44,7 +44,7 @@ const mineClear = () => {
     if (Array.isArray(list)) localStorage.setItem("bazi-pair-v1", JSON.stringify(list.filter((x) => !x.ta)));
   } catch {}
 };
-const siteLink = (hash = "") => "https://bazi.linyii.xin/" + hash;
+const siteLink = (hash = "") => "https://linyii.xin/bazi/" + hash;
 const dropOldBuyParam = () => {
   const u = new URL(location.href);
   if (u.searchParams.get("mai") !== "1") return;
@@ -73,7 +73,7 @@ function useAccountState() {
   return { ...st, refresh, note, setNote, offer, askLogin: (reason) => TmId.login(reason), openPanel: () => TmId.panel(), openBuy: (id, extra) => setOffer({ id, ...(extra || {}) }), closeBuy: () => setOffer(null) };
 }
 const yuan = (fen) => "¥" + (fen / 100).toFixed(fen % 100 ? (fen % 10 ? 2 : 1) : 0);
-const HOME = "https://linyii.xin/";
+const HOME = "/";
 let homeFetched = false;
 const fetchHomeAhead = () => {
   if (homeFetched) return;
@@ -81,9 +81,9 @@ const fetchHomeAhead = () => {
   document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href: HOME }));
 };
 function BackHome() {
-  return html`<a className="bar-back" href=${HOME} onPointerEnter=${fetchHomeAhead} onTouchStart=${fetchHomeAhead} onFocus=${fetchHomeAhead} aria-label="返回临听月主页">
+  return html`<a className="bar-back" href=${HOME} onPointerEnter=${fetchHomeAhead} onTouchStart=${fetchHomeAhead} onFocus=${fetchHomeAhead} aria-label="返回安时主页">
     <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4l-6 6 6 6" /></svg>
-    <span>临听月</span>
+    <span>安时</span>
   </a>`;
 }
 

@@ -1,19 +1,24 @@
-# 临听月（linyii.xin 主站 + bazi.linyii.xin 八字站）
+# 安时（linyii.xin 主站 + bazi.linyii.xin 八字站）
 
-一个仓库，两个网站，各自独立部署：
+一个仓库，一个网站（2026-12-10 起代码按合并后的结构写，上线步骤见《八字站并入主站方案.md》）：
 
-| 位置 | 是什么 | 部署到 |
+| 位置 | 是什么 | 地址 |
 |---|---|---|
-| 根目录（`index.html`、`shufang.html`、`yiyang.html`、`404.html`、`assets/`） | 主站，纯静态页 | Cloudflare Pages 项目 `tingmoon-site` |
-| `bazi/` | 八字站（白话命书）：试算页 + 服务端接口 + 数据库 | Cloudflare Pages 项目 `bazi-cece` |
+| `web/`（新主站，`tools/build-main.mjs` 构建） | 首页、书房、颐养、隐私说明 | `linyii.xin/` |
+| `bazi/` | 白话命书：试算页 + 服务端接口 + 数据库 | `linyii.xin/bazi/`，接口 `linyii.xin/api/` |
+| 根目录的 `index.html`、`src/` 等 | 旧主站，只留着备退回，合并上线一周后删 | 不再构建 |
+
+两样一起部署到 Cloudflare Pages 项目 `anshi-site`（`bazi/wrangler.jsonc`）。上线前线上还是旧的两个项目：主站 `tingmoon-site`，八字站 `bazi-cece`。
 
 八字站的说明在 `bazi/AGENTS.md`。动手前先读下面“写文字和做设计的规则”整节，包括“补充”部分。
 
+品牌名是“安时”（2026-12-09 由“临听月”改名）。新首页的名字只写在 `web/shared/lib/brand.js`。下面这些还用旧名，是有意留的，不要改：本地存储键 `tingmoon:*`（改了老访客的记录会丢）；机器人 `LinTingMoon_bot`（付款页和客服链接在用）；部署项目 `tingmoon-site`、`bazi-cece` 和 Worker `lintingmoon-contact`；字体族名“临听月宋”“临听月楷”；`Claude 工作` 里“临听月-”开头的方案文件名。旧首页 `index.html` 跟新首页一起下线，没改名。写作扫描（`npm test` 的 writing）会拦住新写进去的“临听月”。
+
 ## 写文字和做设计的规则（两个网站都用，优先于其他说明）
 
-写任何文字、改任何页面之前先读完这一节，写完逐条对照。下面三条是全局规范，优先于后面的补充。
+写任何文字、改任何页面之前先读完这一节，写完逐条对照。下面三条是全局规范，优先于后面的补充；“一、写作”里的“去 AI 味”和别的条目冲突时，以“去 AI 味”为准。
 
-能机械检查的词表（身体感动词、对立的说法、禁用词、负面标签、领域词、模板句、提到 AI）只写在 `tools/writing-rules.mjs` 一处，每条带“改成什么”和例句。交稿前跑 `node tools/check-writing.mjs <样稿.md>`（词表 + 正文验收）；`npm test` 里的 writing 一项查两个网站的页面、代码里的文字、注释和文档，八字站的 content 测试用同一份词表查付费素材。纠正过一次的写法，能写成规则的就加进去，不只加一句说明。
+能机械检查的词表（身体感动词、对立的说法、禁用词、负面标签、领域词、模板句、翻案腔、提示语冒号和起手式、提到 AI）只写在 `tools/writing-rules.mjs` 一处，每条带“改成什么”和例句。交稿前跑 `node tools/check-writing.mjs <样稿.md>`（词表 + 正文验收）；`npm test` 里的 writing 一项查两个网站的页面、代码里的文字、注释和文档，八字站的 content 测试用同一份词表查付费素材。纠正过一次的写法，能写成规则的就加进去，不只加一句说明。
 
 **代码不写注释（2026-11-25 起）。** 代码要解释时，改名字、拆函数，或者写一个测试；外部平台的限制写进测试，前因后果写进提交说明（`/why` 从提交历史里查）。能留的只有许可证、带链接的说明、工具指令、构建用的拼接标记，以及用“外部：”开头、说明浏览器、Cloudflare、ESA、微信这类我们改不了的行为的注释。许可证写成 `/*! … */`，压缩后才会留在发布的文件里。`npm test` 里的 comments 一项有注释就报错（2026-11-26 全部清完）。
 
@@ -30,6 +35,15 @@
 - 不教读者怎么看盘（2026-11-22 起）：正文和名词解释只说“是什么”“是怎样的情形”，不写“命盘里哪一行多、哪一行少，就从这五种里数”“两个人的日支合不合，最能看出日常相处”“整份报告都从它出发”这类交代看法、数法的句子。`check-voice.mjs` 的“教读者怎么看盘”一条查素材，`test-content.mjs` 用同一条查词典。
 - 每一句都要从命盘来。删掉建议以后补的是这个人真实会遇到的情形（身边是什么人、手上是什么事、钱从哪来到哪去），不是只剩几句短话；也不拿天气季节、吃饭睡觉、聚会这类和命盘无关的生活细节凑情形（“六月到八月最热”“吃饭、聚会多，胃口也好”）。验收用 `bazi/tools/check-voice.mjs`：写稿时在仓库根目录 `node tools/check-writing.mjs <样稿.md>` 查改写部分（同时查词表）；`test-content.mjs` 要求改写完的素材层一句都不报，其余素材不过关的条数只减不增。
 - 每个命盘依据只在一节讲，用同一个算法，得出一个结论；别的节需要时引用这个结论，不重新解释。合盘各依据归哪一节见 `Claude 工作/临听月-合盘依据对照表.md`。
+
+**去 AI 味（2026-12-09 起）。** 按 [lieflat-less-ai-tone](https://github.com/larashero3-dotcom/lieflat-less-ai-tone) 的原文执行，和本节其他条目冲突时以它为准。skill 装在本机 `~/.claude/skills/lieflat-less-ai-tone/`（输入 `/lieflat-less-ai-tone`），规则看它的 `SKILL.md`、`DETECT.md` 和 `references/semantic-criteria.md`；检测脚本 `python3 ~/.claude/skills/lieflat-less-ai-tone/scripts/detect.py <文件>`，少于 500 个汉字不检测。许可证是 CC BY-NC 4.0，用在付费网站的文字上要先买作者的商用授权。
+
+本站补充：
+
+- 词表里的“翻案腔”“提示语冒号和起手式”两条照这个 skill 写，`npm test` 两个站都查；样稿检查会提示破折号密度。
+- 书房 `ping` 里的 `t` 是读者划线和想法，算引文，不改。
+- 按 skill 的“永不改”清单，“总的来说”“换句话说”从模板句词表和年书检查里撤掉了。
+- 比喻和拟人按 skill 交给人看；写新素材照旧不用拟人比喻（补充第 10 条）。
 
 **二、设计。** 像 Linear 的网站或 Apple Notes 一样：简单目的，简单架构，简单设计，简单实现。
 
@@ -51,6 +65,21 @@
 | 不破坏 | 已买的内容不变；测试通过；框架（React）、字体、颜色不动，不加组件库 |
 
 风格统一：慢、安静，像纸上的书。颜色、字体、字号（`--fs-*`）、圆角（`--r-*`）、间距（`--sp-*`）、动效（`--dur-*`、`--ease-*`，照 beUI）和阴影底色（`--shade-rgb`）只用 `assets/sheji.css`；八字站的层级用 `--z-*`，屏宽只分 420、599/600、1024 三档。圆角分两种：主站是纸面，用方角（`--r-xs`，胶囊 `--r-full`，圆形 50%）；八字站是能点的控件，用 `--r-sm`、`--r-md`，底部面板和弹窗外框用 `--r-lg`。八字站样式里写了清单以外的字号或圆角，`npm run test:bazi` 会列出来。动效只用 `sheji.css` 的 `--ease-*`、`--dur-*` 和 `bazi/src/ui/35-motion.js` 的弹簧。八字站的按钮、输入框、选择器、标签、弹窗、提示条、卡片、表单都在 `bazi/src/ui/03-controls.js`（样式 `00-controls.css`），2026-11-21 起不用 Ant Design；新功能先用这些和现有的列表，不为一个页面造新样式。完整方案在 `Claude 工作/临听月-定价与内容方案-v2.md` 的“设计和文案规则”。
+
+新主站首屏（2026-12-09 起）：
+
+- 水里只有一个墨字；影子只来自一个主光，方向从首屏中心指向日光倒影。
+- 水的明暗跟真实时间和主题档位走；日光倒影、主光、墨字跟拨到的时间走。
+- 墨字字体只截了十二地支。换字体或要加字时，在仓库根目录重跑 `python3 tools/make-ink-font.py <字体.ttf> <OFL.txt>`（fontTools 装在用户目录，不加 `-I`）。
+- 网站图标是马善政楷书“安”字朱文印，主站和八字站共用。重做在仓库根目录跑 `python3 tools/make-seal.py 安`，会写 favicon.svg、三张 PNG 和 `seal.svg`；字体是 `tools/fonts/mashanzheng-sub.woff2`，只有“临听慢月安时”几个字，要别的字得重新截。
+- 顶栏和页脚的品牌标是同一个印章：`web/shared/ui/BrandSeal.svelte` 用 `seal.svg` 做遮罩，颜色跟主题的 `--accent`。轮廓不写进页面，首屏少约 3 KB。
+- 页脚的 AI 快讯在构建时从 `t.me/s/lintingyi` 取最新 3 条（`tools/channel-feed.mjs`，6 秒超时）。取不到就不显示列表，构建照常；只有重新构建才更新。
+
+新主站其余页面（书房、颐养、隐私说明、404，2026-12-09 起）：
+
+- 对齐只用两条线。内容（正文、书单、节气表）放在页面正中的一列，用 `PageShell.svelte` 的 `.axis`（读的文字宽 `--reading-max`）或 `.axis axis-wide`（列表 780px）；标题、目录、分类名放左栏 `.axis-rail`，左边和顶栏的品牌印章、页面大标题 `.page-title` 对在同一条线上。960px 以下两栏合成一栏，都从页边开始。
+- 页面大标题用 `.page-head` 和 `.page-title`，左栏标题用 `.rail-title`，不在各页另写字号。书名号开头的标题往左让半个字（`margin-left: -0.5em`），看起来才和上下对齐。
+- 404 只有一个中心，标题、按钮、链接都居中。
 
 ### 补充：写作和设计细则（来自合盘方案，主站和八字站动手前都先读）
 
@@ -104,7 +133,7 @@
 
 - 发给服务器的命盘只有四柱、性别、大运和年份，不带生日和出生地（`bazi/src/ui/50-themes-paid.js` 的 `chartOf`）。服务器存合盘邀请时也只存这些（`pickChart`，有测试）。合盘里当面填的 TA 只在浏览器里算。
 - 出生信息不进网址。邀请链接和分享链接只带随机编号。
-- 分享图上不放生日、出生地、完整八字和“缓一缓”的内容。分享图预览用 `data:` 地址，因为 `_headers` 和 `bazi/tools/build-site.mjs` 的 CSP 只放行 `img-src 'self' data:`。
+- 分享图上不放生日、出生地、完整八字和“缓一缓”的内容。分享图预览用 `data:` 地址，因为 `tools/build-main.mjs` 生成的 `_headers` 里 CSP 只放行 `img-src 'self' data:`。
 - 反馈只发段落、选项、原因和一个随机 id，记录放 `sessionStorage`。id 不用出生信息的哈希，组合太少，能挨个试出来。
 - 命盘摘要（`chartKeyOf`）按敏感数据保管：四柱大致能推出出生的两个小时。
 - 启动占位记录 `bazi-boot-shape` 只记宽高，不记文字。
@@ -132,7 +161,7 @@
 
 - 全站隐藏滚动条，不给单个元素写 `scrollbar-width: thin`。全站文字不可选、不可复制，只有输入框可以，长文也一样（2026-11-04 定）。
 - 主站的动效时长和曲线也只用 `sheji.css` 的 `--dur-*`、`--ease-*`（2026-12-05 起，`--e-chu` 这一套已删）：控件用 `--dur-exit` 到 `--dur-base`，月亮、云、水面、书和卷轴这些景用 `--dur-scene`、`--dur-slow`、`--dur-slower` 和 `--ease-scroll`；延迟可以写数字，无限循环的呼吸、闪烁不算。悬停样式都包在 `@media (hover: hover)` 里，手机点完不会停在悬停色，八字站也一样。主站 ui-build 测试在查这两条，八字站的 ui-build 测试也查悬停。换页不用浏览器的整页换页动画，会卡，还会让后出来的书和月亮晚到。
-- 手机上（767px 以下）主题切换只留一个圆按钮，点一下按“浅色、深色、跟随系统”轮换，图标换的时候缩放加虚化；电脑上还是三段。书房的分类是胶囊分段控件，选中的底块用 `--spring-layout` 滑过去，手机上按钮高 36px。
+- 手机上（767px 以下）主题切换只留一个圆按钮，点一下按“天色、浅色、深色”轮换，图标换的时候缩放加虚化；电脑上还是三段。书房的分类是胶囊分段控件，选中的底块用 `--spring-layout` 滑过去，手机上按钮高 36px。
 - 八字站字号、圆角只用 `sheji.css` 的几级（`.cycle` 的 SVG 单位、`.sum-seal`、`body` 16px、`clamp()`、50% 和圆角套圆角时的 `calc` 除外）；动效只用 `--dur-*`、`--ease-*`、`--spring-*`；间距只用 `--sp-*`；一块里面的层级只写 0、1、2；脚本里屏宽用 `00-setup.js` 的 `MQ`。折叠全站只用 `03-controls.js` 的 `Fold`。
 - 付款二维码在深色模式下也是白底，否则扫不出来。弹窗背后那层用纸色，不用墨色。付款弹窗底栏往下伸过 `--pad-b`，否则 sticky 底下会露出滚动的档位。
 - 两页切换的动画加在每一节上，不加在外层：手机示例模式下外层是 `display: contents`。
@@ -142,7 +171,7 @@
 - 首页第一屏 `.gate` 不自成一层，否则云透不出下面的纸。窄屏（760px 以下）月亮放在首屏文字上方的空处，大小用固定像素，不落进水纹里。三候展开时竖排字用 `filter` 淡出，不碰入场动画用的 `opacity`。
 - 页头宁可收间距也不折行，几个站都一样。
 - 书房：色带先不画，但 `.kuai` 元素留着（2026-11-05 定）；手机上那两个按钮的规则排在书页规则后面。
-- 登录组件 `zhanghao.js`、`zhanghao.css` 不能长缓存，生成的 `_headers` 里保持短缓存。
+- 登录组件只有 `assets/zhanghao.js`、`zhanghao.css` 一份：构建时文件名带指纹，跟别的 `/assets/*` 一样缓存一年；白话命书引用的也是这一份（`try.html` 写 `/assets/zhanghao.js`，构建时换成带指纹的名字），样式拼进页面。
 
 **主站**
 
@@ -155,8 +184,9 @@
 - 书房点开书（2026-12-05）：纸从封面展开用 `--dur-scene` 和 `--ease-drawer`，书页在 `--dur-reveal` 后浮出；打开途中也能合上，动画原路退回，不锁按钮。翻页跟手：起手过 5px 才算拖，横着拖翻页、竖着拖滚页内文字（书上是 `touch-action: pan-y`）；松手过半或快速轻扫就翻过去，否则退回；到第一页、最后一页只让出一点再弹回。换书时书页横移淡入。
 - 分享用的方形图（`itemprop="image"`）不要删，微信抓链接会裁成方块。
 - 不用谷歌字体：国内连不上，会卡住整页显示。
-- `bazi/mark.html` 只向写明的主站网址发记号，不经过服务器，这是隐私承诺；`assets/sizhu.js` 等首页空闲再加载它。
-- 账号组件对外的接口是 `TmId` 的 `state`、`login`、`panel`、`refresh`，`tm-id` 事件和 `data-mount="manual"`；本机改端口用 `localStorage.tmIdPort`。
+- 首页的四柱直接读本机的 `bazi-mine-v1`（`web/main/lib/sizhu-bridge.js`），不经过服务器，这是隐私承诺。`bazi/mark.html` 和 `assets/sizhu.js` 只给旧主站用，合并上线一周后删。
+- 搬家：`bazi/move.html` 放在旧地址 `bazi.linyii.xin/move`，只向写明的新地址发 `bazi-` 开头的本机数据；新地址的搬入只在 `web/shared/lib/bazi-move.js` 一处，`/bazi/` 启动前等它最多 2 秒，首页空闲时也跑一次，搬完记 `bazi-moved-v1`。冲突怎么处理见合并方案第三节，`tools/test-bazi-move.mjs` 在查。
+- 账号组件对外的接口是 `TmId` 的 `state`、`login`、`panel`、`refresh`，`tm-id` 事件和 `data-mount="manual"`。接口和页面同站，`TmId.base` 是空串。
 
 **写作**
 
@@ -169,7 +199,7 @@
 ## 两边共用的东西（只在一处改）
 
 - 颜色、字体、字号和圆角：只改 `assets/sheji.css`。改完在仓库根目录跑一次 `node tools/build-ui.mjs`，主站和八字站一起拼好。
-- 账号组件：改 `assets/zhanghao.{js,css}`，再在 `bazi/` 里跑 `node tools/sync-zhanghao.mjs`。
+- 账号组件：只改 `assets/zhanghao.{js,css}`，两边用的是同一份。
 - 动效底座和跳转：改 `assets/tanhuang.js`、`assets/liuzhuan.{js,css}` 后，在仓库根目录跑 `node tools/build-ui.mjs`，两个站一起拼好。
 - 微信号：`assets/lianxi.js` 的 `WEIXIN` 和 `bazi/wrangler.jsonc` 的 `SUPPORT_WECHAT` 要一样。
 - 书房书单：改 `assets/shufang.json` 后，在 `bazi/` 里跑 `node tools/sync-shelf-books.mjs`，再部署八字站。
@@ -186,8 +216,8 @@
 ## 怎么跑、怎么测
 
 ```bash
-python3 tools/serve.py 8793     # 主站本机预览，规则和线上一致
-npm test                        # 主站检查 + 两边共用文件是否一致 + 慢字体检查（要用电脑上的 Edge/Chrome），约 20 秒
+npm run preview                 # 本机预览，主站构建到 dist-dev/，白话命书在 /bazi/ 直接读源码，接口也在同一个端口 8793
+npm test                        # 构建（含 dist/bazi/）再检查 + 两边共用文件是否一致 + 布局偏移和搬家检查（要用电脑上的 Edge/Chrome），约 3 分半
 npm run test:bazi               # 八字站全部测试，约 15 秒；其中 page 一项用电脑上的 Chrome/Edge 真打开页面点一遍
 npm run test:all                # 两边都测
 ```
@@ -196,10 +226,12 @@ npm run test:all                # 两边都测
 
 ## 上线
 
-先推 GitHub（`HHuiLin/tingmoon-site`，一个仓库管两个站），再分别部署：
+先推 GitHub（`HHuiLin/tingmoon-site`），再部署。主站和白话命书一起部署，第一次上线按《八字站并入主站方案.md》第七节的顺序做：
 
-- 主站：在仓库根目录 `node tools/build-site.mjs`（自动生成 `dist/`，只包含线上页面、`_headers`、`robots.txt`、`sitemap.xml`、图标、`jieqi.ics` 和线上用到的 `assets/`，跳过 `src/`、`tools/`、`refs/`、`bazi/`、`.md` 和仅本机出图用的素材），再 `wrangler pages deploy dist --project-name tingmoon-site --branch main`。
-- 八字站：数据库有新迁移时，先在 `bazi/` 里 `wrangler d1 migrations apply bazi-feedback --remote`，再部署。在 `bazi/` 里 `node tools/build-site.mjs`（要先在 `bazi/tools` 里 `npm install`：构建时拆出带指纹的引擎包、压缩，并预渲染首屏），再 `wrangler pages deploy dist --project-name bazi-cece --branch main`。
+- 数据库有新迁移时，先在 `bazi/` 里 `wrangler d1 migrations apply bazi-feedback --remote`。
+- 在仓库根目录 `node tools/build-main.mjs`（先在根目录 `npm ci`、在 `bazi/tools` 里 `npm install`）：生成 `dist/`，白话命书在 `dist/bazi/`，`_headers`、`_redirects`、`robots.txt`、`sitemap.xml` 两边合一份。
+- 在 `bazi/` 里 `wrangler pages deploy --branch main`：网站文件取 `../dist`，接口取 `bazi/functions`，项目名在 `bazi/wrangler.jsonc`。
+- 旧地址 `bazi-cece` 只部署一次：在旧代码（`main` 分支合并前的那次提交）上生成八字站的 `dist/`，再在这份代码的 `bazi/` 里 `node tools/add-move-page.mjs <那个 dist 目录>` 加上搬家页，部署到 `bazi-cece`。这样回退时旧八字站还在，搬家页也在。
 - 收款码 `bazi/share/alipay-qr.png` 不推 GitHub（已在 `bazi/.gitignore`）。
 - 部署后到腾讯云 EdgeOne（站点 linyii.xin → 清除缓存 → 全部缓存、直接删除）清一次（2026-12-04 起换成 EdgeOne）。不清的话，节点可能还拿旧页面配新脚本，首页会只剩空白、月亮出不来；主站和八字站的页面都在节点缓存 30 天，不清就一直是旧版，两个站部署后都要清。
 - 换收款码：图片转 base64 后更新仓库密钥 `ALIPAY_QR_B64`（密钥最多 48KB，用 480px 左右的调色板 PNG，别用最近邻缩放，会把方块拉坏），再把 `bazi/wrangler.jsonc` 里 `ALIPAY_QR` 和 `src/ui/15-buy.js` 里默认地址的版本号加一，浏览器才不会用缓存的旧图。
