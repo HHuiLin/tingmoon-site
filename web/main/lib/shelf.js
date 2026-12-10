@@ -7,16 +7,31 @@ function shelfBase() {
   return "";
 }
 
+const READ_WAIT_MS = 8000;
+const WRITE_WAIT_MS = 15000;
+
+async function askWithin(url, init, ms) {
+  const stop = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = stop && setTimeout(() => stop.abort(), ms);
+  try {
+    const res = await fetch(url, stop ? { ...init, signal: stop.signal } : init);
+    const json = await res.json().catch(() => ({}));
+    if (stop?.signal.aborted) throw new Error("timeout");
+    return { res, json };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function shelfCall(path, body) {
   const init = { credentials: "include" };
-  if (body !== undefined) Object.assign(init, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  let res;
-  try {
-    res = await fetch(`${shelfBase()}/api/shelf/${path}`, init);
-  } catch {
-    throw Object.assign(new Error(NETWORK), { status: 0 });
-  }
-  const json = await res.json().catch(() => ({}));
+  const readOnly = body === undefined;
+  if (!readOnly) Object.assign(init, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const once = () => askWithin(`${shelfBase()}/api/shelf/${path}`, init, readOnly ? READ_WAIT_MS : WRITE_WAIT_MS);
+  let got = await once().catch(() => null);
+  if (readOnly && (!got || got.res.status >= 500)) got = await once().catch(() => got);
+  if (!got) throw Object.assign(new Error(NETWORK), { status: 0 });
+  const { res, json } = got;
   if (!res.ok) throw Object.assign(new Error(json.error || NETWORK), { status: res.status });
   return json;
 }

@@ -6,11 +6,28 @@ const ShanShui = ({ className = "" }) => html`<div className=${"shanshui " + cla
 
 const AcctCtx = React.createContext(null);
 
+const READ_WAIT_MS = 8000;
+const WRITE_WAIT_MS = 15000;
+const READ_ONLY_POSTS = /^(content\/[\w-]+|account\/sku-(mine|status)|pair\/(full|weeks|[\w-]+\/full))$/;
+async function askWithin(url, init, ms) {
+  const stop = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = stop && setTimeout(() => stop.abort(), ms);
+  try {
+    const res = await fetch(url, stop ? { ...init, signal: stop.signal } : init);
+    const j = await res.json().catch(() => ({}));
+    if (stop?.signal.aborted) throw new Error("timeout");
+    return { res, j };
+  } finally { clearTimeout(timer); }
+}
 async function api(path, body, { what } = {}) {
   const offlineText = (what ? `${what}没有加载出来，` : "") + "网络不太好，过一会儿再试";
-  const res = await fetch("/api/" + path, body === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
-    .catch(() => { throw new Error(offlineText); });
-  const j = await res.json().catch(() => ({}));
+  const readOnly = body === undefined || READ_ONLY_POSTS.test(path);
+  const init = body === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
+  const once = () => askWithin("/api/" + path, init, readOnly ? READ_WAIT_MS : WRITE_WAIT_MS);
+  let got = await once().catch(() => null);
+  if (readOnly && (!got || got.res.status >= 500)) got = await once().catch(() => got);
+  if (!got) throw new Error(offlineText);
+  const { res, j } = got;
   if (res.ok) return j;
   const staticServerOnly = what && !j.code && [404, 405, 501].includes(res.status);
   if (staticServerOnly) throw new Error(`这个本机预览生成不了${what}。换成带付费预览的本机服务器再打开`);
@@ -18,6 +35,7 @@ async function api(path, body, { what } = {}) {
 }
 const accountApi = (action, body) => api("account/" + action, body || {});
 const MINE_KEY = "bazi-mine-v1";
+const READ_KEY = "bazi-read-v1";
 const mineLoad = () => {
   try {
     const j = JSON.parse(localStorage.getItem(MINE_KEY));
@@ -39,6 +57,7 @@ const mineSave = (d) => {
 const mineClear = () => {
   try {
     localStorage.removeItem(MINE_KEY);
+    localStorage.removeItem(READ_KEY);
     localStorage.removeItem("bazi-pair-ta-v1");
     const list = JSON.parse(localStorage.getItem("bazi-pair-v1") || "[]");
     if (Array.isArray(list)) localStorage.setItem("bazi-pair-v1", JSON.stringify(list.filter((x) => !x.ta)));

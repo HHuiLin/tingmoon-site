@@ -86,6 +86,7 @@ const UNNAMED_VISIBLE_CONTROLS = `[...document.querySelectorAll("button, a[href]
 const INDICATOR_UNDER_SELECTED = (wrap, on, mark) => `(() => { const w = document.querySelector(${JSON.stringify(wrap)}); const a = w?.querySelector(${JSON.stringify(mark)})?.getBoundingClientRect(), b = w?.querySelector(${JSON.stringify(on)})?.getBoundingClientRect();
   return !!(a && b && b.width > 0 && Math.abs(a.left - b.left) < 2 && Math.abs(a.width - b.width) < 2); })()`;
 const text = (sel) => `(document.querySelector(${JSON.stringify(sel)})?.textContent || "")`;
+const WORD_COUNT_LABELS = `[...document.querySelectorAll("button")].map((b) => b.getAttribute("aria-label") || b.textContent.trim()).filter((t) => /\\d+ 字/.test(t)).sort().join("|")`;
 const tabByName = (name) => `[...document.querySelectorAll("[role=tab]")].find((t) => t.textContent.trim() === ${JSON.stringify(name)})`;
 
 for (const [label, metrics] of [
@@ -178,6 +179,23 @@ for (const [label, metrics] of [
 
   const unnamed = await run(UNNAMED_VISIBLE_CONTROLS);
   ok(`${label}：看得见的按钮、链接、标签页都有名字`, unnamed.length === 0, unnamed.join(" "));
+
+  if (label === "电脑") {
+    const kept = await waitUntil(`Object.keys(JSON.parse(localStorage.getItem("bazi-read-v1") || "{}")).some((k) => k.startsWith("themes "))`);
+    ok(`${label}：取到的正文存进本机`, kept, await run(`localStorage.getItem("bazi-read-v1")?.slice(0, 80) || "没有存"`));
+    await send("Page.reload", { ignoreCache: true });
+    await waitUntil(`document.querySelectorAll("[role=tab]").length >= 5 && ${WORD_COUNT_LABELS}.length > 0`, 12000);
+    await sleep(1500);
+    const before = await run(WORD_COUNT_LABELS);
+    await send("Network.enable");
+    await send("Network.setBlockedURLs", { urls: ["*/api/content/*"] });
+    await send("Page.reload", { ignoreCache: true });
+    await waitUntil(`document.querySelectorAll("[role=tab]").length >= 5`, 12000);
+    const same = await waitUntil(`${WORD_COUNT_LABELS} === ${JSON.stringify(before)}`, 6000);
+    ok(`${label}：正文接口连不上时，存过的正文照样显示`, before.length > 0 && same, `之前“${before}”，之后“${await run(WORD_COUNT_LABELS)}”`);
+    await send("Network.setBlockedURLs", { urls: [] });
+    noErrors(`${label}：正文接口连不上`);
+  }
 }
 
 await finish(failed ? 1 : 0);

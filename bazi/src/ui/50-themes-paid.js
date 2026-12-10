@@ -86,16 +86,61 @@ function PaidBook({ data, paid }) {
 }
 
 const CONTENT_REUSE_MS = 120000;
+const KEPT_MODULES = ["themes", "plate", "yearBook", "life", "todayOpen"];
+const KEPT_MAX = 12;
+const keptAll = () => {
+  try { const j = JSON.parse(localStorage.getItem(READ_KEY)); return j && typeof j === "object" && !Array.isArray(j) ? j : {}; } catch { return {}; }
+};
+const keptName = (module, body) => module + " " + JSON.stringify({ ...body, holder: !!body.holder });
+function keptSave(all) {
+  const names = Object.keys(all).sort((a, b) => (all[b].at || 0) - (all[a].at || 0));
+  for (let n = Math.min(names.length, KEPT_MAX); n >= 0; n--) {
+    try { localStorage.setItem(READ_KEY, JSON.stringify(Object.fromEntries(names.slice(0, n).map((k) => [k, all[k]])))); return; } catch {}
+  }
+}
+function keptRead(module, body) {
+  if (!KEPT_MODULES.includes(module)) return null;
+  const hit = keptAll()[keptName(module, body)];
+  if (!hit || !hit.c || typeof hit.c !== "object") return null;
+  if (hit.d === bjDay()) return hit.c;
+  if (module === "todayOpen") return null;
+  if (!hit.c.today) return hit.c;
+  const { today, ...rest } = hit.c;
+  return { ...rest, todayLater: true };
+}
+function keptWrite(module, body, content) {
+  if (!KEPT_MODULES.includes(module) || !content || typeof content !== "object") return false;
+  const all = keptAll(), name = keptName(module, body), old = all[name];
+  const same = !!old && old.d === bjDay() && JSON.stringify(old.c) === JSON.stringify(content);
+  all[name] = { c: content, d: bjDay(), at: Date.now() };
+  keptSave(all);
+  return !same;
+}
+function keptDrop(module, body) {
+  const all = keptAll();
+  delete all[keptName(module, body)];
+  keptSave(all);
+}
+const contentChanged = () => ownBus.forEach((fn) => fn());
+
 const contentAsked = new Map();
 function fetchContent(module, body, what) {
   const ask = `${ownStamp} ${module} ${JSON.stringify(body)}`;
+  const kept = keptRead(module, body);
   const held = contentAsked.get(ask);
-  if (held) return held;
-  const req = api("content/" + module, body, { what }).then((j) => j.content);
-  contentAsked.set(ask, req);
-  const forget = () => { if (contentAsked.get(ask) === req) contentAsked.delete(ask); };
-  req.then(() => setTimeout(forget, CONTENT_REUSE_MS), forget);
-  return req;
+  if (held) return held.done || !kept ? held.req : Promise.resolve(kept);
+  const entry = { done: false, req: api("content/" + module, body, { what }).then((j) => j.content) };
+  contentAsked.set(ask, entry);
+  const forget = () => { if (contentAsked.get(ask) === entry) contentAsked.delete(ask); };
+  entry.req.then((content) => {
+    entry.done = true;
+    setTimeout(forget, CONTENT_REUSE_MS);
+    if (keptWrite(module, body, content) && kept) contentChanged();
+  }, (e) => {
+    forget();
+    if (kept && e.need) { keptDrop(module, body); contentChanged(); }
+  });
+  return kept ? Promise.resolve(kept) : entry.req;
 }
 
 const OWNED_READS = [{ id: "life", what: "一生命书", on: () => lifeOnSale() }, { id: "yearBook", what: "年书", on: () => true }, { id: "plate", what: "完整版", on: () => true }];
@@ -161,16 +206,19 @@ function TodayText({ t }) {
     <p className="today-links"><a className="back-link" href="/yiyang#dangling-qu">颐养 · ${t.term}</a><a className="back-link" href=${"/shufang#" + t.book.id}>书房 · ${t.book.name}</a></p>
   </section>`;
 }
+const TodayWait = () => html`<section id="today" className="today"><${Wait} /></section>`;
 function Today({ paid, data, rep, only }) {
+  const tick = useOwnTick();
   const owned = paid.owned("today");
   const firstWeek = !owned && inFirstWeek();
-  const [opened] = useAsync(() => firstWeek && fetchContent("todayOpen", { ...chartOf(data, rep), holder: payHolder() }, "今天").then((c) => c || false, () => false), [rep, firstWeek]);
+  const [opened] = useAsync(() => firstWeek && fetchContent("todayOpen", { ...chartOf(data, rep), holder: payHolder() }, "今天").then((c) => c || false, () => false), [rep, firstWeek, tick], { keep: true });
   const open = firstWeek ? opened ?? null : null;
   const buy = !owned && (!firstWeek || open === false);
   if (only === "buy") return buy ? html`<section id="today" className="today"><h2>今天</h2><${BuyRow} id="today" /></section>` : null;
-  if (only === "text") return firstWeek && open?.note ? html`<${TodayText} t=${open} />` : null;
-  if (!owned || !fullArrived(paid, "today") || !paid.full?.today?.note) return null;
-  return html`<${TodayText} t=${paid.full.today} />`;
+  if (only === "text") return firstWeek && open?.note ? html`<${TodayText} t=${open} />` : firstWeek && open === null ? html`<${TodayWait} />` : null;
+  if (!owned) return null;
+  if (fullArrived(paid, "today") && paid.full?.today?.note) return html`<${TodayText} t=${paid.full.today} />`;
+  return paid.state === "loading" || paid.full?.todayLater ? html`<${TodayWait} />` : null;
 }
 
 function Comfort({ data, rep }) {

@@ -26,12 +26,25 @@
   };
 
   const NETWORK_TROUBLE = "网络不太好，过一会儿再试";
+  const READ_WAIT_MS = 8000, WRITE_WAIT_MS = 15000;
+  const askWithin = async (url, init, ms) => {
+    const stop = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = stop && setTimeout(() => stop.abort(), ms);
+    try {
+      const res = await fetch(url, stop ? { ...init, signal: stop.signal } : init);
+      const j = await res.json().catch(() => ({}));
+      if (stop?.signal.aborted) throw new Error("timeout");
+      return { res, j };
+    } finally { clearTimeout(timer); }
+  };
   const apiAt = (prefix) => async (path, body) => {
-    const res = await fetch(BASE + prefix + path, {
-      credentials: "include",
-      ...(body === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
-    }).catch(() => { throw new Error(NETWORK_TROUBLE); });
-    const j = await res.json().catch(() => ({}));
+    const readOnly = body === undefined;
+    const init = { credentials: "include", ...(readOnly ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) };
+    const once = () => askWithin(BASE + prefix + path, init, readOnly ? READ_WAIT_MS : WRITE_WAIT_MS);
+    let got = await once().catch(() => null);
+    if (readOnly && (!got || got.res.status >= 500)) got = await once().catch(() => got);
+    if (!got) throw new Error(NETWORK_TROUBLE);
+    const { res, j } = got;
     if (!res.ok) throw new Error(j.error || NETWORK_TROUBLE);
     return j;
   };
