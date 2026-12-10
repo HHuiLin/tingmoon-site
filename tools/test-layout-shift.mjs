@@ -133,6 +133,7 @@ const FLOWS = {
     await scrollThrough();
   },
   "/legal": async () => { await scrollThrough(); },
+  "/gengxin": async () => { await scrollThrough(); },
   "/meiyou-zhe-yi-ye": async () => {},
   "/bazi/": async () => { await scrollThrough(); },
   "/bazi/legal": async () => { await scrollThrough(); },
