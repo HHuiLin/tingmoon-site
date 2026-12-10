@@ -37,7 +37,7 @@ export const BAZI_HEADER_RULES = `# /bazi/engine/ 里的 bundle.<hash>.js 和 re
 # /bazi/vendor/ 里的文件构建时按内容改名（tools/zhiwen.mjs），内容变了名字才变
 /bazi/vendor/*
   Cache-Control: public, max-age=31536000, immutable
-/bazi/legal.html
+/bazi/legal
   X-Robots-Tag: noindex
 `;
 

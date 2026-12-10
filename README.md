@@ -186,7 +186,7 @@
 - 分享用的方形图（`itemprop="image"`）不要删，微信抓链接会裁成方块。
 - 不用谷歌字体：国内连不上，会卡住整页显示。
 - 首页的四柱直接读本机的 `bazi-mine-v1`（`web/main/lib/sizhu-bridge.js`），不经过服务器，这是隐私承诺。`bazi/mark.html` 和 `assets/sizhu.js` 只给旧主站用，合并上线一周后删。
-- 搬家：`bazi/move.html` 放在旧地址 `bazi.linyii.xin/move`，只向写明的新地址发 `bazi-` 开头的本机数据；新地址的搬入只在 `web/shared/lib/bazi-move.js` 一处，`/bazi/` 启动前等它最多 2 秒，首页空闲时也跑一次，搬完记 `bazi-moved-v1`。冲突怎么处理见合并方案第三节，`tools/test-bazi-move.mjs` 在查。
+- 搬家：`bazi/move.html` 放在旧地址 `bazi.linyii.xin/move`，只向写明的新地址发 `bazi-` 开头的本机数据；新地址的搬入只在 `web/shared/lib/bazi-move.js` 一处，`/bazi/` 启动前等它最多 2 秒，首页空闲时也跑一次，搬完记 `bazi-moved-v1`。`/move` 的响应头是 `no-store`，浏览器不缓存；EdgeOne 在节点缓存它 30 天（12-10 起），否则国内节点每次出境回源，2 秒内多半回不来。改了搬家页要单独清这个地址的缓存。冲突怎么处理见合并方案第三节，`tools/test-bazi-move.mjs` 在查。
 - 账号组件对外的接口是 `TmId` 的 `state`、`login`、`panel`、`refresh`，`tm-id` 事件和 `data-mount="manual"`。接口和页面同站，`TmId.base` 是空串。
 
 **写作**
@@ -235,6 +235,8 @@ npm run test:all                # 两边都测
 - 旧地址 `bazi-cece` 只部署一次：在旧代码（`main` 分支合并前的那次提交）上生成八字站的 `dist/`，再在这份代码的 `bazi/` 里 `node tools/add-move-page.mjs <那个 dist 目录>` 加上搬家页，部署到 `bazi-cece`。这样回退时旧八字站还在，搬家页也在。
 - 收款码 `bazi/share/alipay-qr.png` 不推 GitHub（已在 `bazi/.gitignore`）。
 - 部署后到腾讯云 EdgeOne（站点 linyii.xin → 清除缓存 → 全部缓存、直接删除）清一次（2026-12-04 起换成 EdgeOne）。不清的话，节点可能还拿旧页面配新脚本，首页会只剩空白、月亮出不来；主站和八字站的页面都在节点缓存 30 天，不清就一直是旧版，两个站部署后都要清。
+- 清完缓存，在国内网络上（不走代理）跑 `node tools/edge-check.mjs`：用国内几家 DNS 找到节点，把 `dist/` 里的每个地址和搬家页各取一遍，没命中缓存就再取一次，顺便让这几个节点有了缓存；再和 `dist/` 比内容，和 `_headers`、`_redirects` 比响应头和转址，查 404。有一处不对就列出来、退出码为 1；某个地址坏了，就在 EdgeOne 单独清这个网址再跑。`dist/` 要和线上是同一次构建。只想要地址清单（清缓存时粘贴用）加 `--urls`；只测某几个节点在前面加 `IPS="节点IP 节点IP"`。免费版没有 URL 预热，这个脚本只管得到本机连到的节点。
+- 页面和文件改从腾讯云 COS 回源以后（《国内回源方案.md》第三步，EdgeOne 还没切），部署时在 `wrangler pages deploy` 之后跑 `node tools/upload-cos.mjs`，传到广州的桶 `anshi-site-1453079418`。要先在环境变量里设 `COS_SECRET_ID`、`COS_SECRET_KEY`，用只给这个桶写权限的子账号密钥，不进仓库。脚本只传内容、类型或缓存时间变了的文件，先传脚本和图片、最后传页面，桶里原有的文件不删；页面另存一份不带 `.html` 的。缓存时间从 `dist/_headers` 读，没写的按 `public, max-age=0, must-revalidate`。`--dry-run` 只列要传什么。桶名、地域和这几条规则在 `tools/cos-site.mjs`，`npm test` 的 cos-site 一项在查。
 - 换收款码：图片转 base64 后更新仓库密钥 `ALIPAY_QR_B64`（密钥最多 48KB，用 480px 左右的调色板 PNG，别用最近邻缩放，会把方块拉坏），再把 `bazi/wrangler.jsonc` 里 `ALIPAY_QR` 和 `src/ui/15-buy.js` 里默认地址的版本号加一，浏览器才不会用缓存的旧图。
 
 ## 域名和加速（2026-11-21 起）

@@ -8,6 +8,7 @@ const CHECKS = [
   node("web", "tools/test-web.mjs"),
   node("data", "tools/check-data.mjs"),
   node("shared", "tools/check-shared.mjs"),
+  node("cos-site", "tools/test-cos-site.mjs"),
   node("writing", "tools/check-writing.mjs"),
   node("comments", "tools/check-comments.mjs"),
   node("feature-map", "tools/check-feature-map.mjs"),
