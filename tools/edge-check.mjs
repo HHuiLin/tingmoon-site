@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { request } from "node:https";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { MOVE_URL, SITE_HOST, parseRedirectsFile, siteFiles, versionedUrls } from "./cos-site.mjs";
+import { MOVE_URL, SITE_HOST, cleanUrlRedirects, parseRedirectsFile, siteFiles, versionedUrls } from "./cos-site.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const args = process.argv.slice(2);
@@ -124,7 +124,9 @@ for (const ip of moveIps) {
 }
 
 const ip = siteIps[0];
-for (const rule of parseRedirectsFile(readFileSync(resolve(distDir, "_redirects"), "utf8"))) {
+const declared = parseRedirectsFile(readFileSync(resolve(distDir, "_redirects"), "utf8"));
+const cleanUrls = files.flatMap((f) => cleanUrlRedirects(f.rel)).filter((r) => !declared.some((d) => d.from === r.from));
+for (const rule of [...declared, ...cleanUrls]) {
   const r = await fetchVia(ip, SITE_HOST, rule.from);
   const location = String(r.headers?.location || "");
   if (r.error) say(ip, rule.from, `取不到：${r.error}`);

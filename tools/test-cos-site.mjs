@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
-import { cosKeysOf, cosStringToSign, headersFor, parseHeadersFile, parseRedirectsFile, siteFiles, urlPathOf, versionedUrls } from "./cos-site.mjs";
+import { cleanUrlRedirects, cosKeysOf, cosStringToSign, headersFor, parseHeadersFile, parseRedirectsFile, siteFiles, urlPathOf, versionedUrls } from "./cos-site.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const bad = [];
@@ -30,6 +30,9 @@ ok("页面去掉 .html", urlPathOf("bazi/legal.html") === "/bazi/legal");
 ok("别的文件原样", urlPathOf("bazi/engine/regions.js") === "/bazi/engine/regions.js");
 ok("页面在桶里另存一份不带 .html 的", cosKeysOf("shufang.html").join() === "shufang.html,shufang");
 ok("index.html 和 404.html 只存一份", cosKeysOf("bazi/index.html").length === 1 && cosKeysOf("404.html").length === 1);
+ok("页面的 .html 和末尾斜杠都转到不带 .html 的地址", cleanUrlRedirects("shufang.html").map((r) => `${r.from}>${r.to}`).join() === "/shufang.html>/shufang,/shufang/>/shufang");
+ok("index.html 转到目录地址", cleanUrlRedirects("bazi/index.html").map((r) => `${r.from}>${r.to}`).join() === "/bazi/index.html>/bazi/");
+ok("404.html 和别的文件不转", !cleanUrlRedirects("404.html").length && !cleanUrlRedirects("favicon.svg").length);
 
 const { stringToSign, headerList } = cosStringToSign({
   method: "PUT",

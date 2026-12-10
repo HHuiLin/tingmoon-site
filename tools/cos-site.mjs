@@ -106,6 +106,13 @@ export function urlPathOf(rel) {
   return `/${rel}`;
 }
 
+export function cleanUrlRedirects(rel) {
+  if (!rel.endsWith(".html") || rel === SERVED_AS_ERROR_PAGE) return [];
+  const to = urlPathOf(rel);
+  const froms = to.endsWith("/") ? [`/${rel}`] : [`/${rel}`, `${to}/`];
+  return froms.map((from) => ({ from, to, status: 301 }));
+}
+
 export function cosKeysOf(rel) {
   if (rel.endsWith(".html") && basename(rel) !== "index.html" && rel !== SERVED_AS_ERROR_PAGE) return [rel, rel.slice(0, -".html".length)];
   return [rel];
