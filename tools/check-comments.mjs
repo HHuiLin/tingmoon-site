@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
-const SKIP = [/^bazi\/(dist|vendor)\//, /^dist\//, /node_modules/, /^refs\//, /\.min\./, /tyme4ts/, /^\.claude\/skills\/[^/]+\/scripts\//];
+const SKIP = [/^bazi\/(dist|vendor)\//, /^dist\//, /node_modules/, /^refs\//, /\.min\./, /tyme4ts/, /^\.claude\/skills\/[^/]+\/scripts\//, /^\.agents\//];
 
 const KEEP = [
   /https?:\/\//,
