@@ -3,6 +3,9 @@ import "../../shared/styles/base.css";
 import { hydrate } from "svelte";
 import LandingPage from "../pages/LandingPage.svelte";
 import data from "virtual:tingmoon-main-data";
+import { skipPageTransitionIntoBazi } from "../../shared/lib/env.js";
+
+skipPageTransitionIntoBazi(window);
 
 const root = document.getElementById("app");
 const buildYmd = root?.dataset.buildYmd || "2026-12-07";

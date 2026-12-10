@@ -338,5 +338,19 @@ const sealPath = existsSync(sealFile) ? (readFileSync(sealFile, "utf8").match(/ 
 ok("印章上的字和网站图标是同一个", Boolean(sealPath) && src("favicon.svg").includes(`d="${sealPath}"`));
 ok("印章是单独的文件，不把轮廓写进首屏", src("web/shared/ui/BrandSeal.svelte").includes("/seal.svg") && !existsSync(new URL("../web/shared/ui/seal-data.js", import.meta.url)) && /assetsInlineLimit[^\n]*seal\.svg/.test(src("tools/build-main.mjs")));
 
+section("去白话命书不播整页换页动画");
+const E = await import("../web/shared/lib/env.js");
+ok("/bazi、/bazi/、/bazi/legal 算白话命书，/bazix 和 /shufang 不算", ["/bazi", "/bazi/", "/bazi/legal"].every(E.isBaziPath) && !E.isBaziPath("/bazix") && !E.isBaziPath("/shufang"));
+const swapTo = (url) => {
+  let onSwap = null;
+  let skipped = false;
+  E.skipPageTransitionIntoBazi({ addEventListener: (type, fn) => { if (type === "pageswap") onSwap = fn; } });
+  onSwap({ activation: { entry: { url } }, viewTransition: { skipTransition: () => { skipped = true; } } });
+  return skipped;
+};
+ok("外部：白话命书不开整页换页动画，主站页面要去那里时 Chrome 会报 Transition was aborted，所以离开时跳过", swapTo("https://linyii.xin/bazi/") && swapTo("https://linyii.xin/bazi/legal"));
+ok("主站页面之间照常播换页动画", !swapTo("https://linyii.xin/shufang") && !swapTo("https://linyii.xin/"));
+ok("主站的每个页面入口都装上", src("web/main/entries/mount-page.js").includes("skipPageTransitionIntoBazi(window)") && src("web/main/entries/index-client.js").includes("skipPageTransitionIntoBazi(window)"));
+
 console.log(failed ? `\n${failed} 项失败` : "\nweb 纯函数全部通过");
 process.exit(failed ? 1 : 0);

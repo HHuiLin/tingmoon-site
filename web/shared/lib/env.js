@@ -1,5 +1,16 @@
 export const BAZI_HREF = "/bazi/";
 
+export function isBaziPath(pathname) {
+  return /^\/bazi(\/|$)/.test(pathname);
+}
+
+export function skipPageTransitionIntoBazi(win) {
+  win.addEventListener("pageswap", (e) => {
+    const to = e.activation?.entry?.url;
+    if (to && isBaziPath(new URL(to).pathname)) e.viewTransition?.skipTransition();
+  });
+}
+
 export function isSiteInternalHref(href) {
   if (!href || typeof location === "undefined") return false;
   try {

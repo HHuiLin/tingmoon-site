@@ -1,6 +1,8 @@
 import { hydrate } from "svelte";
+import { skipPageTransitionIntoBazi } from "../../shared/lib/env.js";
 
 export function mountPage(Page, data) {
+  skipPageTransitionIntoBazi(window);
   const root = document.getElementById("app");
   if (!root) return;
   const zhCss = root.dataset.zhCss;
