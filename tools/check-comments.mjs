@@ -1,5 +1,5 @@
 import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -101,7 +101,7 @@ export function commentsOf(file, text) {
 }
 
 function scan() {
-  const files = execSync("git ls-files --cached --others --exclude-standard", { cwd: root, encoding: "utf8" }).split("\n").filter((f) => /\.(m?js|css|html)$/.test(f) && !SKIP.some((re) => re.test(f)));
+  const files = execSync("git ls-files --cached --others --exclude-standard", { cwd: root, encoding: "utf8" }).split("\n").filter((f) => /\.(m?js|css|html)$/.test(f) && !SKIP.some((re) => re.test(f)) && existsSync(`${root}/${f}`));
   const found = {};
   for (const file of files) {
     const text = readFileSync(`${root}/${file}`, "utf8");

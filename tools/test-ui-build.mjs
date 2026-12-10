@@ -65,4 +65,13 @@ if (looseMotion.length) console.log("  写死的时长或曲线：\n  " + looseM
 ok("主站动效的时长和曲线只用 sheji.css 的 --dur-*、--ease-* 和弹簧变量", looseMotion.length === 0);
 if (looseHover.length) console.log("  没包在 (hover: hover) 里的悬停：\n  " + looseHover.join("\n  "));
 ok("主站悬停样式只给能悬停的设备", looseHover.length === 0);
+for (const page of ["index.html", "shufang.html", "yiyang.html", "404.html", "legal.html"]) {
+  const t = readFileSync(join(root, page), "utf8");
+  ok(`${page}：页头的主题脚本认天色`, t.includes("tmSkyDark"));
+  ok(`${page}：没有“跟随系统”按钮`, !t.includes('data-ming="system"'));
+}
+for (const page of ["index.html", "shufang.html", "yiyang.html", "404.html"]) {
+  const t = readFileSync(join(root, page), "utf8");
+  ok(`${page}：主题按钮顺序是天色、浅色、深色`, /data-ming="sky"[\s\S]*?data-ming="light"[\s\S]*?data-ming="dark"/.test(t));
+}
 process.exit(failed ? 1 : 0);

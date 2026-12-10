@@ -48,7 +48,7 @@
 
 ## 全站统一登录（2026-11-04）
 
-一个账号管临听月所有页面：主站、书房、颐养、八字。账号后台还是这套（`account.js` + `functions/api/account/[action].js`），变的是三件事：
+一个账号管安时所有页面：主站、书房、颐养、八字。账号后台还是这套（`account.js` + `functions/api/account/[action].js`），变的是三件事：
 
 - **登录凭证全站通用**：cookie 改名 `tm_session`，`Path=/`，线上由环境变量 `COOKIE_DOMAIN=.linyii.xin` 加上 `Domain`，所有子站都带着它。本机不设就只认当前地址。
 - **允许主站跨页面调用**：`server/origin.js` 的 `corsHeaders`，只对 `https://*.linyii.xin` 回 `Allow-Origin` 并允许带凭证；本机测试模式（`MAIL_DEV=1`）才放行 localhost。账号接口会回应 OPTIONS 预检。

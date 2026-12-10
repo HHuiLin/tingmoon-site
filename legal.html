@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>隐私说明 · 临听月</title>
-<meta name="description" content="临听月哪些信息只留在这台设备上，哪些会上传，是否用于训练，以及怎么删除。">
+<title>隐私说明 · 安时</title>
+<meta name="description" content="安时哪些信息只留在这台设备上，哪些会上传，是否用于训练，以及怎么删除。">
 <link rel="canonical" href="https://linyii.xin/legal">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#EFEAE0" media="(prefers-color-scheme: light)">
@@ -12,7 +12,27 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script>try{var t=localStorage.getItem("tm-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<script>(function(){
+function sunDeclination(y, m, d) {
+  const rad = Math.PI / 180;
+  const n = Date.UTC(y, m - 1, d) / 86400000 + 2440587.5 - 2451545;
+  const g = (357.528 + 0.9856003 * n) * rad;
+  const lambda = (280.46 + 0.9856474 * n + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad;
+  return Math.asin(Math.sin(23.44 * rad) * Math.sin(lambda));
+}
+function sunTimes(y, m, d) {
+  const c = -Math.tan((34.5 * Math.PI) / 180) * Math.tan(sunDeclination(y, m, d));
+  const half = (Math.acos(Math.max(-1, Math.min(1, c))) / Math.PI) * 720;
+  return { rise: 720 - half, set: 720 + half };
+}
+function isSkyDark(y, m, d, minute) {
+  const t = sunTimes(y, m, d);
+  return minute >= t.set + 20 || minute < t.rise - 20;
+}
+window.tmSkyDark=function(){var n=new Date();return isSkyDark(n.getFullYear(),n.getMonth()+1,n.getDate(),n.getHours()*60+n.getMinutes()+n.getSeconds()/60)};
+var m=null;try{m=localStorage.getItem("tm-theme")}catch(e){}
+document.documentElement.setAttribute("data-theme",m==="light"||m==="dark"?m:window.tmSkyDark()?"dark":"light");
+})();</script>
 <style>
 * { scrollbar-width: none; -ms-overflow-style: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
@@ -189,12 +209,12 @@ a { color: var(--zhu); }
 </head>
 <body>
 <main>
-<p><a href="/">‹ 回到临听月</a></p>
+<p><a href="/">‹ 回到安时</a></p>
 <h1>隐私说明</h1>
 <p class="cap">更新于 2026 年 11 月 7 日。</p>
 
 <h2>这是什么</h2>
-<p>临听月是听自己、读书、看古人怎么养生的地方。继续使用，即表示你读过本页。</p>
+<p>安时是听自己、读书、看古人怎么养生的地方。继续使用，即表示你读过本页。</p>
 <p>颐养讲的是古人的看法，<b>不治病，也不开方</b>。身体不舒服，先去看医生。</p>
 <p>白话命书是认识自己的工具，会写到性格、情绪和关系。它<b>不作为医疗、投资、婚姻或重大决定的依据</b>，也不是心理评估或治疗。完整约定在<a href="https://bazi.linyii.xin/legal">白话命书的服务条款和隐私说明</a>。</p>
 <p>心理小知识还在筹备，现在不收集任何性格或情绪回答。以后若收集，会先改本页，写清存什么、存在哪里。</p>
@@ -212,9 +232,9 @@ a { color: var(--zhu); }
 <h2>会不会上传到服务器</h2>
 <p>只浏览、不登录、不留言时，打开页面的请求会到达托管网站的服务器，否则网页打不开。<b>这种浏览不会把性格、情绪或出生信息存下来</b>，因为这些页面本来就不收这些内容。</p>
 <ul>
-  <li><b>登录：</b>邮箱和加密后的密码存在账号服务器。登录凭证放在浏览器的 cookie 里，网页脚本读不到。临听月各页（主站、书房、颐养、白话命书）认同一个账号。</li>
+  <li><b>登录：</b>邮箱和加密后的密码存在账号服务器。登录凭证放在浏览器的 cookie 里，网页脚本读不到。安时各页（主站、书房、颐养、白话命书）认同一个账号。</li>
   <li><b>书房：</b>你标记“读过”、写读后感、参加讨论、点同感或举报，会存到同一套账号服务器，和账号绑在一起。已经上架的文字，别人在书房里能看到。不要在里面写不想公开的事，也不要写身份证号、银行卡、病历或别人的隐私。自己写的，可以自己删除。</li>
-  <li><b>首页上的四柱：</b>白话命书卡片里的四柱、十神和起运岁数，由你的浏览器在临听月和白话命书之间直接传。不经过服务器，不放在 cookie 或网址里，只传给 linyii.xin。</li>
+  <li><b>首页上的四柱：</b>白话命书卡片里的四柱、十神和起运岁数，由你的浏览器在安时和白话命书之间直接传。不经过服务器，不放在 cookie 或网址里，只传给 linyii.xin。</li>
 </ul>
 <p>白话命书里的生日、命盘、订单，按<a href="https://bazi.linyii.xin/legal#privacy">白话命书的隐私说明</a>处理。主站不另存一份命盘。</p>
 
@@ -238,7 +258,7 @@ a { color: var(--zhu); }
 <h2>你写的内容和页面上的文字</h2>
 <ul>
   <li>留言和读后感由你负责。不要写别人不愿公开的事。</li>
-  <li>临听月的页面文字和版式归临听月。你可以阅读。不要把整站复制成自己的产品。</li>
+  <li>安时的页面文字和版式归安时。你可以阅读。不要把整站复制成自己的产品。</li>
   <li>你自己写的文字仍归你。删掉之后，不再留在书房里。</li>
 </ul>
 
@@ -250,7 +270,7 @@ a { color: var(--zhu); }
 </ul>
 
 <h2>联系</h2>
-<p>到<a href="/">临听月首页</a>底部的联系方式联系我。</p>
+<p>到<a href="/">安时首页</a>底部的联系方式联系我。</p>
 </main>
 </body>
 </html>

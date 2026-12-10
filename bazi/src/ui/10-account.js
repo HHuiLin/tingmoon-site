@@ -81,9 +81,9 @@ const fetchHomeAhead = () => {
   document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href: HOME }));
 };
 function BackHome() {
-  return html`<a className="bar-back" href=${HOME} onPointerEnter=${fetchHomeAhead} onTouchStart=${fetchHomeAhead} onFocus=${fetchHomeAhead} aria-label="返回临听月主页">
+  return html`<a className="bar-back" href=${HOME} onPointerEnter=${fetchHomeAhead} onTouchStart=${fetchHomeAhead} onFocus=${fetchHomeAhead} aria-label="返回安时主页">
     <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4l-6 6 6 6" /></svg>
-    <span>临听月</span>
+    <span>安时</span>
   </a>`;
 }
 

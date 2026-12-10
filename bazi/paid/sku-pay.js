@@ -368,7 +368,7 @@ async function mailJoined(env, purse, orderId, kicked) {
 是你本人的话，不用理会这封邮件。
 不是你的话，把订单号发给我。
 
-白话命书 · 临听月`;
+白话命书 · 安时`;
   if (env.MAIL_DEV === "1") { console.log(`[本机找回提醒] ${row.email}：${orderId}`); return true; }
   if (!env.RESEND_API_KEY || !env.MAIL_FROM) return false;
   try {
@@ -454,7 +454,7 @@ export async function mailGranted(env, orderId, info = {}) {
 你在白话命书（bazi.linyii.xin）买的${name}已经开通${until}。订单号 ${id}。
 在付款时用的设备上打开网站就能看。换了设备，在付款页用订单号找回。
 
-白话命书 · 临听月`;
+白话命书 · 安时`;
   if (env.MAIL_DEV === "1") { console.log(`[本机开通邮件] ${row.email}：${name}`); return true; }
   if (!env.RESEND_API_KEY || !env.MAIL_FROM) return false;
   try {

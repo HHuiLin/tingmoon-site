@@ -20,8 +20,6 @@
     font-size: 12px; letter-spacing: .3em; color: var(--ink-mute); }
   .ce-kou i { width: 0; height: 0; border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-left: 9px solid rgba(36, 34, 31, .72); }
   .ce-kou i:last-child { transform: rotate(180deg); }
-  .ce-yin { position: absolute; left: 36px; bottom: 36px; width: 38px; height: 38px; display: grid; place-items: center; text-align: center;
-    border: 1.6px solid rgba(168, 69, 58, .85); color: rgba(168, 69, 58, .9); font: 400 14px/1.05 "临听月楷", var(--serif); transform: rotate(-3deg); filter: url(#mohen); }
   .ce-ye.huan { animation: fuxian var(--dur-scene) var(--ease-out) both; }
 
   .sanzi { display: grid; grid-template-columns: repeat(3, 1fr); }

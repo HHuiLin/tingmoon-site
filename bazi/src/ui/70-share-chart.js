@@ -117,7 +117,7 @@ function PosterSet() {
     <h1>日主海报</h1>
     <div className="haibao-grid">${imgs.map(({ c, url }) => html`<figure key=${c.gan}>
       <img src=${url} alt=${`${c.gan}：${c.title}`} />
-      <figcaption><a href=${url} download=${`临听月-日主-${c.gan}.png`}>保存${c.gan}</a></figcaption>
+      <figcaption><a href=${url} download=${`安时-日主-${c.gan}.png`}>保存${c.gan}</a></figcaption>
     </figure>`)}</div>
   </main>`;
 }

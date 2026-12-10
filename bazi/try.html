@@ -3,24 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>白话命书 · 八字测算 · 临听月</title>
+<title>白话命书 · 八字测算 · 安时</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="description" content="白话命书：填好出生信息，看你的命盘、五行和每 10 年的大运。用白话讲给你听。">
 <link rel="canonical" href="https://bazi.linyii.xin/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="临听月">
+<meta property="og:site_name" content="安时">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:url" content="https://bazi.linyii.xin/">
-<meta property="og:title" content="白话命书 · 八字测算 · 临听月">
+<meta property="og:title" content="白话命书 · 八字测算 · 安时">
 <meta property="og:description" content="白话命书：填好出生信息，看你的命盘、五行和每 10 年的大运。用白话讲给你听。">
 <meta property="og:image" content="https://linyii.xin/assets/share.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="临听月：一滴墨在宣纸上洇开，旁边是“听”字和几圈涟漪">
+<meta property="og:image:width" content="800">
+<meta property="og:image:height" content="800">
+<meta property="og:image:alt" content="安时">
 <meta name="twitter:card" content="summary_large_image">
-<meta itemprop="name" content="白话命书 · 八字测算 · 临听月">
+<meta itemprop="name" content="白话命书 · 八字测算 · 安时">
 <meta itemprop="description" content="白话命书：填好出生信息，看你的命盘、五行和每 10 年的大运。用白话讲给你听。">
 <meta itemprop="image" content="https://linyii.xin/icon-512.png">
 <link rel="preload" href="vendor/react-18.3.1.min.js" as="script">
@@ -2912,9 +2912,9 @@ const fetchHomeAhead = () => {
   document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href: HOME }));
 };
 function BackHome() {
-  return html`<a className="bar-back" href=${HOME} onPointerEnter=${fetchHomeAhead} onTouchStart=${fetchHomeAhead} onFocus=${fetchHomeAhead} aria-label="返回临听月主页">
+  return html`<a className="bar-back" href=${HOME} onPointerEnter=${fetchHomeAhead} onTouchStart=${fetchHomeAhead} onFocus=${fetchHomeAhead} aria-label="返回安时主页">
     <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4l-6 6 6 6" /></svg>
-    <span>临听月</span>
+    <span>安时</span>
   </a>`;
 }
 
@@ -5977,7 +5977,7 @@ function PosterSet() {
     <h1>日主海报</h1>
     <div className="haibao-grid">${imgs.map(({ c, url }) => html`<figure key=${c.gan}>
       <img src=${url} alt=${`${c.gan}：${c.title}`} />
-      <figcaption><a href=${url} download=${`临听月-日主-${c.gan}.png`}>保存${c.gan}</a></figcaption>
+      <figcaption><a href=${url} download=${`安时-日主-${c.gan}.png`}>保存${c.gan}</a></figcaption>
     </figure>`)}</div>
   </main>`;
 }

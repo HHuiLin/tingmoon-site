@@ -118,7 +118,7 @@ async function sendMail(env, email, code, purpose) {
 
 不是你本人操作的话，不用理会这封邮件，你的账号不会有任何变化。
 
-白话命书 · 临听月` }),
+白话命书 · 安时` }),
     signal: AbortSignal.timeout(8000),
   }).catch((e) => { console.error("验证码邮件没发出去：连不上发信服务", String(e).slice(0, 120)); return null; });
   if (res && !res.ok) console.error("验证码邮件被发信服务拒绝", res.status, (await res.text().catch(() => "")).slice(0, 200));

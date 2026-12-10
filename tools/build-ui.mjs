@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { THEME_BOOT_OLD_INLINE } from "../web/shared/lib/theme.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const designCss = () => readFileSync(join(root, "assets/sheji.css"), "utf8").replace(/\r/g, "");
@@ -53,6 +54,11 @@ const fillShufangData = (text) => {
   return text.replace(SHUFANG_DATA, (_, open, close) => open + json + close);
 };
 const THEME_PAGES = new Set(["index.html", "shufang.html", "yiyang.html", "404.html", "legal.html"]);
+const THEME_BOOT = /<script>(?:try\{var t=localStorage\.getItem\("tm-theme"\)[\s\S]*?|\(function\(\)\{\nfunction sunDeclination[\s\S]*?)<\/script>/;
+const syncThemeBoot = (file, text) => {
+  if (!THEME_BOOT.test(text)) throw new Error(`${file} 里找不到页头的主题脚本`);
+  return text.replace(THEME_BOOT, () => `<script>${THEME_BOOT_OLD_INLINE}</script>`);
+};
 
 export const PAGES = {
   "yiyang.html": [STYLE, SCRIPT],
@@ -100,7 +106,7 @@ export function buildUi({ check = false } = {}) {
       if (a < 0 || b < a) throw new Error(`${page} 里找不到标记：${start.slice(0, 24)}…`);
       out = out.slice(0, a + start.length) + eol + read(page, part) + out.slice(b);
     }
-    if (THEME_PAGES.has(page)) out = syncThemeColor(out);
+    if (THEME_PAGES.has(page)) out = syncThemeBoot(page, syncThemeColor(out));
     if (TANHUANG_PAGES.includes(page)) out = fillTanhuang(page, out);
     if (SHARED_CSS_PAGES[page]) out = fillSharedCss(page, out);
     if (SHARED_JS_PAGES[page]) out = fillSharedJs(page, out);
@@ -111,7 +117,7 @@ export function buildUi({ check = false } = {}) {
     const file = join(root, page);
     const old = readFileSync(file, "utf8");
     let out = fillDesign(page, old);
-    if (THEME_PAGES.has(page)) out = syncThemeColor(out);
+    if (THEME_PAGES.has(page)) out = syncThemeBoot(page, syncThemeColor(out));
     if (TANHUANG_PAGES.includes(page)) out = fillTanhuang(page, out);
     if (SHARED_CSS_PAGES[page]) out = fillSharedCss(page, out);
     if (out !== old) { changed.push(page); if (!check) writeFileSync(file, out); }

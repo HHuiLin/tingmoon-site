@@ -1,4 +1,4 @@
-# 临听月（linyii.xin 主站 + bazi.linyii.xin 八字站）
+# 安时（linyii.xin 主站 + bazi.linyii.xin 八字站）
 
 一个仓库，两个网站，各自独立部署：
 
@@ -8,6 +8,8 @@
 | `bazi/` | 八字站（白话命书）：试算页 + 服务端接口 + 数据库 | Cloudflare Pages 项目 `bazi-cece` |
 
 八字站的说明在 `bazi/AGENTS.md`。动手前先读下面“写文字和做设计的规则”整节，包括“补充”部分。
+
+品牌名是“安时”（2026-12-09 由“临听月”改名）。新首页的名字只写在 `web/shared/lib/brand.js`。下面这些还用旧名，是有意留的，不要改：本地存储键 `tingmoon:*`（改了老访客的记录会丢）；机器人 `LinTingMoon_bot`（付款页和客服链接在用）；部署项目 `tingmoon-site`、`bazi-cece` 和 Worker `lintingmoon-contact`；字体族名“临听月宋”“临听月楷”；`Claude 工作` 里“临听月-”开头的方案文件名。旧首页 `index.html` 跟新首页一起下线，没改名。写作扫描（`npm test` 的 writing）会拦住新写进去的“临听月”。
 
 ## 写文字和做设计的规则（两个网站都用，优先于其他说明）
 

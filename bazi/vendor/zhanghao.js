@@ -345,7 +345,7 @@
       const msg = el("button", { class: "zh-msg", type: "button", onclick: () => center() }, el("span", {}, "消息"),
         state.notice > 0 ? badge(state.notice) : el("em", {}, "没有新的"));
       ctx.set(el("h2", {}, "我的账号"), el("p", { class: "zh-cap zh-who" }, u.email), msg, settings, legal,
-        el("div", { class: "zh-foot" }, el("span", { class: "zh-cap", style: "margin:0" }, "临听月 · 全站通用的账号"), out));
+        el("div", { class: "zh-foot" }, el("span", { class: "zh-cap", style: "margin:0" }, "安时 · 全站通用的账号"), out));
     }, { wide: true, label: "我的账号" });
   }
 
