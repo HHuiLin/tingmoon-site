@@ -5,7 +5,8 @@ import { join, extname, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { mergeOldBaziKeys, oldBaziOrigin } from "../web/shared/lib/bazi-move.js";
+import vm from "node:vm";
+import { mergeOldBaziKeys, oldBaziOrigin, moveBaziData } from "../web/shared/lib/bazi-move.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const bad = [];
@@ -65,6 +66,36 @@ ok("旧地址按新地址推出来", oldBaziOrigin({ protocol: "https:", hostnam
 
 const movePage = readFileSync(join(root, "bazi/move.html"), "utf8");
 ok("搬家页只发给写明的新地址，不用 *", movePage.includes('["https://linyii.xin", "https://www.linyii.xin"]') && !/postMessage\([^)]*["']\*["']/.test(movePage));
+{
+  const posted = [];
+  const blockedStorage = { get length() { throw new Error("SecurityError"); } };
+  vm.runInNewContext(movePage.replace(/^[\s\S]*<script>|<\/script>[\s\S]*$/g, ""), {
+    location: { hostname: "bazi.linyii.xin", port: "", protocol: "https:" },
+    localStorage: blockedStorage, window: {}, parent: { postMessage: (m, to) => posted.push([m, to]) },
+  });
+  ok("旧地址读不到本机记录时，搬家页说读不到，不发空的记录", posted.length === 2 && posted.every(([m]) => m.unreadable === true && !("keys" in m)));
+}
+const fakeNewSite = () => {
+  let onMessage = null;
+  const frame = { contentWindow: {}, style: {}, setAttribute() {}, remove() {} };
+  const store = memoryStore();
+  const win = {
+    localStorage: store, location: { hostname: "linyii.xin", protocol: "https:", port: "" },
+    document: { createElement: () => frame, body: { appendChild() {} } },
+    addEventListener: (t, f) => { if (t === "message") onMessage = f; }, removeEventListener() {},
+    setTimeout: () => 1, clearTimeout() {}, fetch: () => Promise.resolve(),
+  };
+  const done = moveBaziData(win);
+  return { store, done, send: (data) => onMessage({ origin: "https://bazi.linyii.xin", source: frame.contentWindow, data }) };
+};
+{
+  const site = fakeNewSite();
+  site.send({ type: "bazi-move", v: 1, unreadable: true });
+  ok("旧地址读不到时不记“搬过了”，下次打开再搬", (await site.done) === "unreadable" && !site.store.getItem("bazi-moved-v1"));
+  const empty = fakeNewSite();
+  empty.send({ type: "bazi-move", v: 1, keys: {} });
+  ok("旧地址确实没有记录时记“搬过了”", (await empty.done) === "empty" && !!empty.store.getItem("bazi-moved-v1"));
+}
 const mainBuild = readFileSync(join(root, "tools/build-main.mjs"), "utf8");
 ok("新地址的安全策略只多放行旧地址的搬家页", /frame-src https:\/\/bazi\.linyii\.xin;/.test(mainBuild) && !mainBuild.includes("id.linyii.xin"));
 

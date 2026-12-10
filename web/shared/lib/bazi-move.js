@@ -6,7 +6,7 @@ const FIRST_SEEN_UNKNOWN = "old";
 const MOVE_MESSAGE_TYPE = "bazi-move";
 const MOVE_WAIT_MS = 2000;
 const HOSTS_WITH_OLD_ADDRESS = /^(www\.)?linyii\.xin$|^localhost$|\.test$/;
-const FUNNEL_BY_RESULT = { moved: "move_ok", empty: "move_empty", timeout: "move_timeout", failed: "move_timeout" };
+const FUNNEL_BY_RESULT = { moved: "move_ok", empty: "move_empty", timeout: "move_timeout", failed: "move_timeout", unreadable: "move_timeout" };
 
 export function oldBaziOrigin(loc) {
   return `${loc.protocol}//bazi.${loc.hostname.replace(/^www\./, "")}${loc.port ? `:${loc.port}` : ""}`;
@@ -99,7 +99,9 @@ export function moveBaziData(win) {
     const onMessage = (e) => {
       if (e.origin !== from || e.source !== frame.contentWindow) return;
       const d = e.data;
-      if (!d || d.type !== MOVE_MESSAGE_TYPE || d.v !== 1 || !d.keys || typeof d.keys !== "object") return;
+      if (!d || d.type !== MOVE_MESSAGE_TYPE || d.v !== 1) return;
+      if (d.unreadable === true) return finish("unreadable");
+      if (!d.keys || typeof d.keys !== "object") return;
       if (!Object.keys(d.keys).length) return finish("empty");
       try {
         mergeOldBaziKeys(store, d.keys);
