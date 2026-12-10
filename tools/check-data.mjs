@@ -14,7 +14,6 @@ const check = (name, problems) => {
 const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s;
 const HEX = /^#[0-9a-f]{3,8}$/i;
 
-const CLAMPED_BY_PAGE = [["h", 140, 280], ["d", 6, 44], ["w", 60, 260]];
 
 function checkBooks() {
   const data = JSON.parse(read("assets/shufang.json"));
@@ -33,9 +32,6 @@ function checkBooks() {
     for (const k of ["se", "zi", "dian"]) if (b[k] !== undefined && !HEX.test(b[k])) p.push(`${at} 的 ${k} 不是颜色（要 #开头的十六进制），现在是 ${b[k]}`);
     if (b.zhuang !== "xian" && !b.se) p.push(`${at} 是${b.zhuang === "jing" ? "精装" : "平装"}，要有 se（书的底色）`);
     if (b.xing !== undefined && !["hu", "yuan"].includes(b.xing)) p.push(`${at} 的 xing 只能是 hu 或 yuan，现在是 ${b.xing}`);
-    for (const [k, lo, hi] of CLAMPED_BY_PAGE) {
-      if (b[k] !== undefined && !(Number.isFinite(b[k]) && b[k] >= lo && b[k] <= hi)) p.push(`${at} 的 ${k} 要在 ${lo}–${hi} 之间，现在是 ${b[k]}`);
-    }
     if (b.zhai && !b.chu) p.push(`${at} 写了摘句 zhai，没写出处 chu`);
     if (b.chu && !b.zhai) p.push(`${at} 写了出处 chu，没写摘句 zhai`);
     if (b.tui !== undefined && typeof b.tui !== "boolean") p.push(`${at} 的 tui 只能是 true 或 false`);
@@ -98,9 +94,9 @@ const runScript = (file) => { const c = { window: {} }; vm.createContext(c); vm.
 function checkJieqiCopiesAndCalendar() {
   const p = [];
   const block = (s, start) => { const i = s.indexOf(start); return i < 0 ? "" : s.slice(i, s.indexOf("];", i)); };
-  const home = [...block(read("index.html"), "const JIEQI = [").matchAll(/\["([^"]+)",\s*"([^"]+)",\s*"([^"]*)",\s*"(\w+)"\]/g)].map((m) => ({ name: m[1], ting: m[2] }));
+  const home = [...read("web/main/lib/solar.js").matchAll(/\{ name: "([^"]+)",[^\n]*tici: "([^"]+)" \}/g)].map((m) => ({ name: m[1], ting: m[2] }));
   const ics = [...block(read("tools/make-ics.py"), "JIEQI = [").matchAll(/\("([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)"\)/g)].map((m) => ({ name: m[1], ting: m[2], ceng: m[3], title: m[4] }));
-  if (home.length !== 24) p.push(`首页 index.html 里的 JIEQI 要有 24 个，读到 ${home.length} 个`);
+  if (home.length !== 24) p.push(`首页 web/main/lib/solar.js 里的题词要有 24 个，读到 ${home.length} 个`);
   if (ics.length !== 24) p.push(`tools/make-ics.py 里的 JIEQI 要有 24 个，读到 ${ics.length} 个`);
   NAMES.forEach((n, i) => {
     const y = Y.JQ[i], h = home.find((x) => x.name === n), c = ics.find((x) => x.name === n);

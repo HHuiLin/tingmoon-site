@@ -4,8 +4,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const node = (name, script, limitSecs = 30) => ({ name, cmd: process.execPath, args: [script], limitSecs });
 const CHECKS = [
-  node("ui-build", "tools/test-ui-build.mjs"),
-  node("zhiwen", "tools/test-zhiwen.mjs"),
+  node("build", "tools/build-main.mjs", 120),
   node("web", "tools/test-web.mjs"),
   node("data", "tools/check-data.mjs"),
   node("shared", "tools/check-shared.mjs"),
@@ -13,7 +12,7 @@ const CHECKS = [
   node("comments", "tools/check-comments.mjs"),
   node("feature-map", "tools/check-feature-map.mjs"),
   { name: "pages", cmd: process.platform === "win32" ? "python" : "python3", args: ["tools/test-pages.py"], limitSecs: 60 },
-  node("slow-font", "tools/test-slow-font.mjs", 60),
+  node("layout-shift", "tools/test-layout-shift.mjs", 180),
 ];
 const FAIL_TAIL_LINES = 40;
 const want = process.argv.slice(2);

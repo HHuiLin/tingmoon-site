@@ -212,8 +212,8 @@
 ## 怎么跑、怎么测
 
 ```bash
-python3 tools/serve.py 8793     # 主站本机预览，规则和线上一致
-npm test                        # 主站检查 + 两边共用文件是否一致 + 慢字体检查（要用电脑上的 Edge/Chrome），约 20 秒
+npm run preview                 # 新主站本机预览，构建到 dist-dev/，端口 8793
+npm test                        # 构建新主站再检查 + 两边共用文件是否一致 + 布局偏移检查（要用电脑上的 Edge/Chrome），约 2 分半
 npm run test:bazi               # 八字站全部测试，约 15 秒；其中 page 一项用电脑上的 Chrome/Edge 真打开页面点一遍
 npm run test:all                # 两边都测
 ```

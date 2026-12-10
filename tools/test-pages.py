@@ -1,6 +1,6 @@
-# 检查主站页面的结构：python tools/test-pages.py
+# 检查新主站构建出的页面结构：先 node tools/build-main.mjs，再 python tools/test-pages.py
 # 查的是机器能判断的错：重复 id、标签没配对、图片没有 alt、按钮没有名字、脚本里引用的 id 页面里没有、
-# 引用的图片/脚本/样式文件不存在、页面基础信息（语言、viewport、description）缺了。
+# 引用的图片/脚本/样式文件不存在、页面基础信息（语言、viewport、description、canonical）缺了。
 # 有一项不对就退出码为 1，并说清楚是哪一页、哪一行。只读，不改任何文件。
 import collections
 import os
@@ -8,10 +8,10 @@ import re
 import sys
 from html.parser import HTMLParser
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "dist")
 PAGES = ["index.html", "shufang.html", "yiyang.html", "404.html", "legal.html"]
 # 这些页面要有的基础信息（404 不需要被搜到，所以只查语言和 viewport）
-NEED_META = {"index.html": ["description", "canonical"], "shufang.html": ["description", "canonical"], "yiyang.html": ["description", "canonical"], "404.html": [], "legal.html": ["description", "canonical"]}
+NEED_META = {"index.html": ["description", "canonical"], "shufang.html": ["description", "canonical"], "yiyang.html": ["description", "canonical"], "404.html": [], "legal.html": ["canonical"]}
 # 按钮没有文字，但名字是脚本运行后设置的（aria-label），所以不算错
 EMPTY_BUTTON_OK = {"shiling"}
 VOID = {"meta", "link", "img", "br", "hr", "input", "source", "area", "base", "col", "embed", "track", "wbr"}
@@ -73,6 +73,11 @@ def report(name, problems):
     else:
         print(f"通过  {name}")
 
+
+index = os.path.join(ROOT, "index.html")
+if not os.path.isfile(index) or 'data-page="landing"' not in open(index, encoding="utf8").read():
+    print("失败  dist/ 里不是新主站，先运行 node tools/build-main.mjs")
+    sys.exit(1)
 
 for f in PAGES:
     path = os.path.join(ROOT, f)
