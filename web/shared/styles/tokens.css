@@ -1,0 +1,123 @@
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #F6F4EF;
+  --surface: #FFFFFF;
+  --surface-2: #ECE9E1;
+  --surface-overlay: rgba(246, 244, 239, 0.94);
+
+  --ink: #181A1C;
+  --ink-2: #474B50;
+  --ink-3: #61666C;
+
+  --line: rgba(24, 26, 28, 0.11);
+  --line-strong: rgba(24, 26, 28, 0.22);
+  --line-subtle: rgba(24, 26, 28, 0.06);
+
+  --accent: #B53D2F;
+  --accent-soft: rgba(181, 61, 47, 0.09);
+  --accent-line: rgba(181, 61, 47, 0.34);
+
+  --accent-sky: #2F5D6B;
+  --accent-sky-soft: rgba(47, 93, 107, 0.09);
+
+  --accent-study: #8A652E;
+  --accent-study-soft: rgba(138, 101, 46, 0.09);
+
+  --wx-mu: #2F6E52;
+  --wx-huo: #B84231;
+  --wx-tu: #876338;
+  --wx-jin: #7D6728;
+  --wx-shui: #2B5B84;
+
+  --shadow-sm: 0 2px 10px rgba(24, 26, 28, 0.05);
+  --shadow-md: 0 12px 32px rgba(24, 26, 28, 0.08);
+  --shadow-lg: 0 24px 56px rgba(24, 26, 28, 0.12);
+
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: "Songti SC", "STSong", "Source Han Serif SC", "Noto Serif CJK SC", "SimSun", Georgia, serif;
+
+  --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --ease-move: cubic-bezier(0.2, 0, 0, 1);
+
+  --dur-exit: 140ms;
+  --dur-fast: 180ms;
+  --dur-move: 260ms;
+  --dur-enter: 340ms;
+  --dur-slow: 460ms;
+
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-full: 999px;
+
+  --header-h: 64px;
+  --container-max: 1220px;
+  --reading-max: 37rem;
+
+  --zh-bg: var(--surface);
+  --zh-ink: var(--ink);
+  --zh-mute: var(--ink-3);
+  --zh-line: var(--line-strong);
+  --zh-accent: var(--accent);
+  --paper: var(--bg);
+  --card: var(--surface);
+  --ink-soft: var(--ink-2);
+  --ink-mute: var(--ink-3);
+  --zhu: var(--accent);
+  --sans: var(--font-sans);
+  --serif: var(--font-serif);
+  --dur-swap: var(--dur-fast);
+  --dur-base: var(--dur-move);
+  --dur-reveal: var(--dur-enter);
+  --dur-drawer: var(--dur-slow);
+  --dur-slower: 1200ms;
+  --ease-out: var(--ease-enter);
+  --ease-in-out: var(--ease-move);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0F1114;
+  --surface: #171A1F;
+  --surface-2: #1F232A;
+  --surface-overlay: rgba(15, 17, 20, 0.94);
+
+  --ink: #ECEAE4;
+  --ink-2: #B4B8BF;
+  --ink-3: #8F949D;
+
+  --line: rgba(236, 234, 228, 0.11);
+  --line-strong: rgba(236, 234, 228, 0.22);
+  --line-subtle: rgba(236, 234, 228, 0.06);
+
+  --accent: #DF6E5E;
+  --accent-soft: rgba(223, 110, 94, 0.14);
+  --accent-line: rgba(223, 110, 94, 0.42);
+
+  --accent-sky: #6BA5B6;
+  --accent-sky-soft: rgba(107, 165, 182, 0.13);
+
+  --accent-study: #C8A366;
+  --accent-study-soft: rgba(200, 163, 102, 0.13);
+
+  --wx-mu: #68B48E;
+  --wx-huo: #E67B68;
+  --wx-tu: #C8A377;
+  --wx-jin: #DEC06B;
+  --wx-shui: #6FA5D4;
+
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 26px 64px rgba(0, 0, 0, 0.56);
+}
+
+@media (max-width: 767px) {
+  :root {
+    --header-h: 56px;
+  }
+}

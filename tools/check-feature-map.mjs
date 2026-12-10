@@ -11,6 +11,7 @@ const readAll = (dir, exts, deep = false) => !existsSync(join(root, dir)) ? "" :
 }).join("\n");
 const SOURCES = {
   "主站": [readAll(".", [".html"]), readAll("assets", [".js", ".json"]), readAll("src", [".js", ".html"], true)].join("\n"),
+  "新主站": readAll("web", [".svelte", ".js"], true),
   "八字站": [readAll("bazi/src/ui", [".js"]), readAll("bazi/engine", [".js"]), readAll("bazi", [".html"])].join("\n"),
 };
 
@@ -19,7 +20,7 @@ let site = null;
 const bad = [];
 let rows = 0;
 lines.forEach((line, i) => {
-  const head = line.match(/^## (主站|八字站)/);
+  const head = line.match(/^## (主站|新主站|八字站)/);
   if (head) { site = head[1]; return; }
   if (/^## /.test(line)) { site = null; return; }
   if (!site || !line.startsWith("| ") || /^\| (功能|---)/.test(line)) return;

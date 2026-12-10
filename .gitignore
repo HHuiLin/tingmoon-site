@@ -1,5 +1,9 @@
 refs/
 dist/
+dist-dev/
+.superpowers/
+node_modules/
+tools/shots/
 _phone-preview.html
 preview-lab.html
 .DS_Store

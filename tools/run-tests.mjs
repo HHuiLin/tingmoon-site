@@ -6,6 +6,7 @@ const node = (name, script, limitSecs = 30) => ({ name, cmd: process.execPath, a
 const CHECKS = [
   node("ui-build", "tools/test-ui-build.mjs"),
   node("zhiwen", "tools/test-zhiwen.mjs"),
+  node("web", "tools/test-web.mjs"),
   node("data", "tools/check-data.mjs"),
   node("shared", "tools/check-shared.mjs"),
   node("writing", "tools/check-writing.mjs"),
