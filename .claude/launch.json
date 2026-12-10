@@ -6,9 +6,9 @@
       "runtimeExecutable": "node",
       "runtimeArgs": [
         "tools/dev-main.mjs",
-        "8797"
+        "8793"
       ],
-      "port": 8797
+      "port": 8793
     }
   ]
 }

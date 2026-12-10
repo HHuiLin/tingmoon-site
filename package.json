@@ -8,7 +8,7 @@
     "build": "node tools/build-ui.mjs",
     "build:site": "node tools/build-site.mjs",
     "build:bazi": "node bazi/tools/build-site.mjs",
-    "preview": "python3 tools/serve.py 8793"
+    "preview": "node tools/dev-main.mjs 8793"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^5.1.1",
