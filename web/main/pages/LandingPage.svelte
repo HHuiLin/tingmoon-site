@@ -362,12 +362,12 @@
             {#if returnNotice}
               <a
                 class="return-slip pressable"
-                href={returnNotice.first.dizhi}
-                data-nav-label={returnNotice.first.wen}
+                href={returnNotice.count > 1 || !returnNotice.first.dizhi ? "/gengxin" : returnNotice.first.dizhi}
+                data-nav-label={returnNotice.first.ti}
               >
                 <span class="slip-dot" aria-hidden="true"></span>
                 <span class="slip-text" data-water-shadow="text">
-                  {returnNotice.elapsedText}，添了 {returnNotice.count} 样 · {returnNotice.first.wen}
+                  {returnNotice.elapsedText}，添了 {returnNotice.count} 样 · {returnNotice.first.ti}
                 </span>
                 <span class="slip-arrow" aria-hidden="true">
                   <Icon name="arrow-right" size={15} />

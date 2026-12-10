@@ -9,6 +9,7 @@ import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { themeBootInline } from "../web/shared/lib/theme.js";
 import { BRAND } from "../web/shared/lib/brand.js";
 import { fetchChannelPosts } from "./channel-feed.mjs";
+import { rssOf } from "../web/main/lib/gengxin.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const devBuild = process.argv.includes("--dev");
@@ -36,7 +37,6 @@ function loadMainData() {
   const jieqi = readWindowScript("assets/jieqi-data.js", "JIEQI_DATA");
   const yiyangRaw = readWindowScript("assets/yiyang-data.js", "YIYANG");
   const shufangRaw = JSON.parse(readFileSync(resolve(root, "assets/shufang.json"), "utf8"));
-  const gengxinRaw = JSON.parse(readFileSync(resolve(root, "assets/gengxin.json"), "utf8"));
 
   const baihua = {};
   for (const [k, v] of Object.entries(yiyangRaw.WEN || {})) {
@@ -65,12 +65,13 @@ function loadMainData() {
       total: (shufangRaw.shu || []).length,
       desk,
     },
-    gengxin: (gengxinRaw.xin || []).map((x) => ({
-      ri: x.ri,
-      wen: x.wen,
-      dizhi: x.dizhi,
-    })),
+    gengxin: loadGengxin().map((x, i) => (i === 0 ? { ri: x.ri, ti: x.ti, dizhi: x.dizhi } : { ri: x.ri })),
   };
+}
+
+function loadGengxin() {
+  const raw = JSON.parse(readFileSync(resolve(root, "assets/gengxin.json"), "utf8"));
+  return (raw.xin || []).map((x) => ({ ri: x.ri, ti: x.ti, wen: x.wen, biao: x.biao, dizhi: x.dizhi }));
 }
 
 function loadShufangData() {
@@ -120,6 +121,7 @@ const PAGES = [
   { key: "index", file: "index.html", client: "web/main/entries/index-client.js" },
   { key: "shufang", file: "shufang.html", client: "web/main/entries/shufang-client.js", title: `书房 · ${BRAND}`, description: "案头与书架：养生、文史、心理。", path: "/shufang" },
   { key: "yiyang", file: "yiyang.html", client: "web/main/entries/yiyang-client.js", title: `颐养 · ${BRAND}`, description: "一年 24 个节气，古人怎么养生。", path: "/yiyang" },
+  { key: "gengxin", file: "gengxin.html", client: "web/main/entries/gengxin-client.js", title: `更新 · ${BRAND}`, description: `${BRAND}新添和改动的东西，按日期排。`, path: "/gengxin" },
   { key: "legal", file: "legal.html", client: "web/main/entries/legal-client.js", title: `隐私说明 · ${BRAND}`, description: `${BRAND}的隐私说明。`, path: "/legal", noindex: true },
   { key: "notfound", file: "404.html", client: "web/main/entries/notfound-client.js", title: `没有这一页 · ${BRAND}`, description: "", path: "/", noindex: true },
 ];
@@ -177,6 +179,7 @@ async function run() {
       "virtual:tingmoon-shufang-data": { ...loadShufangData(), channel },
       "virtual:tingmoon-yiyang-data": { ...loadYiyangData(), channel },
       "virtual:tingmoon-plain-data": { channel },
+      "virtual:tingmoon-gengxin-data": { items: loadGengxin(), channel },
     });
 
   rmSync(distDir, { recursive: true, force: true });
@@ -259,6 +262,12 @@ async function run() {
     if (existsSync(p)) copyFileSync(p, resolve(distDir, staticFile));
   }
 
+  writeFileSync(
+    resolve(distDir, "gengxin.xml"),
+    rssOf(loadGengxin(), { site: "https://linyii.xin", title: `更新 · ${BRAND}`, description: `${BRAND}新添和改动的东西，按日期排。` }),
+    "utf8"
+  );
+
   const bazi = await import("../bazi/tools/build-site.mjs");
   const headersContent = `/*
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-src https://bazi.linyii.xin; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
@@ -268,6 +277,10 @@ async function run() {
 
 /jieqi.ics
   Content-Type: text/calendar; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/gengxin.xml
+  Content-Type: application/rss+xml; charset=utf-8
   Cache-Control: public, max-age=3600
 
 /assets/*.js
@@ -324,6 +337,7 @@ ${bazi.BAZI_HEADER_RULES}`;
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="alternate" type="application/rss+xml" title="更新 · ${BRAND}" href="/gengxin.xml">
   <script>${themeBootInline({ fixture: devBuild })}</script>
   <style>${css}</style>
   ${preloads}

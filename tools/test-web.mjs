@@ -352,5 +352,20 @@ ok("外部：白话命书不开整页换页动画，主站页面要去那里时 
 ok("主站页面之间照常播换页动画", !swapTo("https://linyii.xin/shufang") && !swapTo("https://linyii.xin/"));
 ok("主站的每个页面入口都装上", src("web/main/entries/mount-page.js").includes("skipPageTransitionIntoBazi(window)") && src("web/main/entries/index-client.js").includes("skipPageTransitionIntoBazi(window)"));
 
+section("更新页、RSS 和回访提示同一份数据");
+const GX = await import("../web/main/lib/gengxin.js");
+const gx = JSON.parse(src("assets/gengxin.json")).xin;
+ok("每条都有日期、标题、一句话和标签，第一个标签是上线、改进或下线", gx.every((x) => /^\d{4}-\d{2}-\d{2}$/.test(x.ri) && x.ti && x.wen && Array.isArray(x.biao) && GX.GENGXIN_KINDS.includes(x.biao[0])));
+ok("新的在前", gx.every((x, i) => i === 0 || gx[i - 1].ri >= x.ri));
+ok("标题不加句号", gx.every((x) => !/[。．.]$/.test(x.ti)));
+ok("站内链接以 / 开头", gx.every((x) => x.dizhi === undefined || x.dizhi.startsWith("/")));
+const anchored = GX.withAnchors([{ ri: "2026-12-10", ti: "b" }, { ri: "2026-12-10", ti: "a" }, { ri: "2026-12-09", ti: "c" }]);
+ok("同一天的锚点从最早那条数起，前面加新的不会换掉旧锚点", anchored.map((x) => x.id).join() === "2026-12-10-2,2026-12-10-1,2026-12-09-1");
+ok("同一天的几条合在一个日期下", GX.groupByDay(anchored).map((d) => `${d.text}:${d.items.length}`).join() === "2026 年 12 月 10 日:2,2026 年 12 月 9 日:1");
+const rss = GX.rssOf([{ ri: "2026-12-10", ti: "A & <B>", wen: "一句。", biao: ["上线", "书房"] }], { site: "https://linyii.xin", title: "t", description: "d" });
+ok("RSS 转义标题，链接到更新页的锚点，日期按北京时间零点", rss.includes("<title>A &amp; &lt;B&gt;</title>") && rss.includes("https://linyii.xin/gengxin#2026-12-10-1") && rss.includes("Wed, 09 Dec 2026 16:00:00 GMT"));
+ok("回访提示显示标题，添了不止一样时去更新页", landing.includes("returnNotice.first.ti") && !landing.includes("returnNotice.first.wen") && landing.includes('returnNotice.count > 1 || !returnNotice.first.dizhi ? "/gengxin"'));
+ok("页脚有“更新”入口，sitemap 有更新页", footer.includes('{ href: "/gengxin", label: "更新" }') && src("sitemap.xml").includes("https://linyii.xin/gengxin</loc>"));
+
 console.log(failed ? `\n${failed} 项失败` : "\nweb 纯函数全部通过");
 process.exit(failed ? 1 : 0);

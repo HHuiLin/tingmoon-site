@@ -14,6 +14,7 @@
     { href: "/yiyang", label: "颐养" },
     { href: "/#jieqi", label: "节气" },
     { href: "/#guanyu", label: "关于" },
+    { href: "/gengxin", label: "更新" },
   ];
   const UI_LINKS = [
     { href: "https://linyiui.cn/components", label: "组件" },
