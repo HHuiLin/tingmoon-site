@@ -12,7 +12,8 @@ const CHECKS = [
   node("comments", "tools/check-comments.mjs"),
   node("feature-map", "tools/check-feature-map.mjs"),
   { name: "pages", cmd: process.platform === "win32" ? "python" : "python3", args: ["tools/test-pages.py"], limitSecs: 60 },
-  node("layout-shift", "tools/test-layout-shift.mjs", 180),
+  node("layout-shift", "tools/test-layout-shift.mjs", 290),
+  node("bazi-move", "tools/test-bazi-move.mjs", 90),
 ];
 const FAIL_TAIL_LINES = 40;
 const want = process.argv.slice(2);

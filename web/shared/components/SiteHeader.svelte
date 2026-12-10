@@ -17,7 +17,7 @@
 
   const navItems = $derived([
     { key: "home", label: "首页", href: "/" },
-    { key: "bazi", label: "白话命书", href: current === "home" ? "#bazi" : "/#bazi" },
+    { key: "bazi", label: "白话命书", href: "/bazi/" },
     { key: "shufang", label: "书房", href: "/shufang" },
     { key: "yiyang", label: "颐养", href: "/yiyang" },
     { key: "guanyu", label: "关于", href: current === "home" ? "#guanyu" : "/#guanyu" },

@@ -9,8 +9,6 @@ on:
         default: all
         options:
           - all
-          - bazi
-          - main
           - migrate-only
       run_migrations:
         description: 部署前先执行远程 D1 迁移
@@ -35,7 +33,7 @@ jobs:
         working-directory: bazi/tools
         run: npm install --no-audit --no-fund
       - name: 主站检查
-        run: node tools/run-tests.mjs build web data shared writing comments pages
+        run: node tools/run-tests.mjs build web data shared writing comments pages bazi-move
       - name: 八字站测试
         run: node bazi/tools/run-tests.mjs ui-build content sku-pay redeem luck pair feedback pair-invite shelf security account
 
@@ -51,34 +49,33 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: bazi/tools/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            bazi/tools/package-lock.json
       - name: 检查 Cloudflare 密钥
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "缺少 CLOUDFLARE_API_TOKEN 或 CLOUDFLARE_ACCOUNT_ID（在仓库 Settings -> Secrets and variables -> Actions 里添加）"
             exit 1
           fi
+      - name: 安装主站构建依赖
+        run: npm ci --no-audit --no-fund
       - name: 安装依赖
         working-directory: bazi/tools
         run: npm install --no-audit --no-fund
       - name: 执行远程 D1 迁移
-        if: inputs.run_migrations && (inputs.target == 'all' || inputs.target == 'bazi' || inputs.target == 'migrate-only')
+        if: inputs.run_migrations
         working-directory: bazi
         run: ./tools/node_modules/.bin/wrangler d1 migrations apply bazi-feedback --remote
-      - name: 还原收款码并部署八字站
-        if: inputs.target == 'all' || inputs.target == 'bazi'
+      - name: 还原收款码，打包并部署（主站和白话命书一起）
+        if: inputs.target == 'all'
         env:
           ALIPAY_QR_B64: ${{ secrets.ALIPAY_QR_B64 }}
         run: |
           if [ -z "$ALIPAY_QR_B64" ]; then
-            echo "缺少 ALIPAY_QR_B64（收款码不进仓库，部署八字站前请把 bazi/share/alipay-qr.png 转 base64 存入 Actions Secret，防止线上收款码丢失）"
+            echo "缺少 ALIPAY_QR_B64（收款码不进仓库，部署前请把 bazi/share/alipay-qr.png 转 base64 存入 Actions Secret，防止线上收款码丢失）"
             exit 1
           fi
           printf '%s' "$ALIPAY_QR_B64" | base64 -d > bazi/share/alipay-qr.png
-          npm run build:bazi
-          ./bazi/tools/node_modules/.bin/wrangler pages deploy bazi/dist --project-name bazi-cece --branch main
-      - name: 打包并部署主站
-        if: inputs.target == 'all' || inputs.target == 'main'
-        run: |
           npm run build:site
-          ./bazi/tools/node_modules/.bin/wrangler pages deploy dist --project-name tingmoon-site --branch main
+          cd bazi && ./tools/node_modules/.bin/wrangler pages deploy --branch main

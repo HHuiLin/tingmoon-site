@@ -1,12 +1,12 @@
 <script>
   import { onMount } from "svelte";
-  import { getBaziOrigin } from "../../shared/lib/env.js";
-  import { loadSizhuMark } from "../lib/sizhu-bridge.js";
+  import { BAZI_HREF } from "../../shared/lib/env.js";
+  import { markAfterMovingOldData, readSizhuMark } from "../lib/sizhu-bridge.js";
   import { STEM_ELEMENT, BRANCH_ELEMENT } from "../lib/solar.js";
   import Button from "../../shared/ui/Button.svelte";
   import Icon from "../../shared/ui/Icon.svelte";
 
-  let baziUrl = $state("https://bazi.linyii.xin/");
+  const baziUrl = BAZI_HREF;
   let mark = $state(null);
   let revealed = $state(false);
 
@@ -19,17 +19,19 @@
 
   const cols = $derived(mark ? mark.cols : PLACEHOLDER_COLS);
 
-  onMount(() => {
-    baziUrl = `${getBaziOrigin()}/`;
-    const stop = loadSizhuMark((incoming) => {
-      if (incoming) {
-        mark = incoming;
-        requestAnimationFrame(() => {
-          revealed = true;
-        });
-      }
+  function showMark(incoming) {
+    mark = incoming;
+    requestAnimationFrame(() => {
+      revealed = true;
     });
-    return stop;
+  }
+
+  onMount(() => {
+    const saved = readSizhuMark();
+    if (saved) showMark(saved);
+    return markAfterMovingOldData((moved) => {
+      if (!saved) showMark(moved);
+    });
   });
 
   function stemInfo(g) {

@@ -113,7 +113,7 @@ async function sendMail(env, email, code, purpose) {
     body: JSON.stringify({ from: env.MAIL_FROM, to: email, subject: `白话命书验证码：${code}`,
       text: `你好，
 
-你正在${what}（bazi.linyii.xin），验证码是：${code}
+你正在${what}（linyii.xin/bazi），验证码是：${code}
 10 分钟内有效，只能用一次。
 
 不是你本人操作的话，不用理会这封邮件，你的账号不会有任何变化。

@@ -44,7 +44,7 @@ const mineClear = () => {
     if (Array.isArray(list)) localStorage.setItem("bazi-pair-v1", JSON.stringify(list.filter((x) => !x.ta)));
   } catch {}
 };
-const siteLink = (hash = "") => "https://bazi.linyii.xin/" + hash;
+const siteLink = (hash = "") => "https://linyii.xin/bazi/" + hash;
 const dropOldBuyParam = () => {
   const u = new URL(location.href);
   if (u.searchParams.get("mai") !== "1") return;
@@ -73,7 +73,7 @@ function useAccountState() {
   return { ...st, refresh, note, setNote, offer, askLogin: (reason) => TmId.login(reason), openPanel: () => TmId.panel(), openBuy: (id, extra) => setOffer({ id, ...(extra || {}) }), closeBuy: () => setOffer(null) };
 }
 const yuan = (fen) => "¥" + (fen / 100).toFixed(fen % 100 ? (fen % 10 ? 2 : 1) : 0);
-const HOME = "https://linyii.xin/";
+const HOME = "/";
 let homeFetched = false;
 const fetchHomeAhead = () => {
   if (homeFetched) return;

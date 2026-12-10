@@ -2,14 +2,8 @@
   if (window.TmId) return;
   const me = document.currentScript;
   const manual = me && me.dataset.mount === "manual";
-  const host = location.hostname;
-  let LOCAL_PORT = "8794"; try { LOCAL_PORT = localStorage.getItem("tmIdPort") || LOCAL_PORT; } catch {}
-  const BASE = window.TM_ID_BASE != null ? window.TM_ID_BASE
-    : /(^|\.)bazi\.linyii\.xin$/.test(host) ? ""
-    : /^(localhost|127\.0\.0\.1)$/.test(host) ? (location.port === LOCAL_PORT ? "" : `http://${host}:${LOCAL_PORT}`)
-    : "https://id.linyii.xin";
-  const BAZI = /^(localhost|127\.0\.0\.1)$/.test(host) ? `http://${host}:${LOCAL_PORT}` : "https://bazi.linyii.xin";
-  const LEGAL = BAZI + "/legal";
+  const BASE = window.TM_ID_BASE != null ? window.TM_ID_BASE : "";
+  const LEGAL = "/bazi/legal";
 
   const el = (tag, attrs, ...kids) => {
     const n = document.createElement(tag);
@@ -44,8 +38,6 @@
   const call = apiAt("/api/account/");
   const shelf = apiAt("/api/shelf/");
 
-  const onBazi = /(^|\.)bazi\.linyii\.xin$/.test(host) || (/^(localhost|127\.0\.0\.1)$/.test(host) && location.port === LOCAL_PORT);
-  const MAIN_SITE_PREFIX = onBazi ? (/^(localhost|127\.0\.0\.1)$/.test(host) ? `http://${host}:8793` : "https://linyii.xin") : "";
 
   const DISPLAY_ONLY_LOGIN_HINT = "tm-id-hint";
   const hintGet = () => { try { return localStorage.getItem(DISPLAY_ONLY_LOGIN_HINT); } catch { return null; } };
@@ -263,7 +255,7 @@
           const rows = shown.filter((i) => dayKey(i.at) === g);
           if (!rows.length) continue;
           list.append(el("h3", { class: "zh-ng" }, g), ...rows.map((i) => el("a", {
-            class: "zh-ni" + (i.unread ? " un" : ""), href: `${MAIN_SITE_PREFIX}/shufang#${encodeURIComponent(i.book)}`,
+            class: "zh-ni" + (i.unread ? " un" : ""), href: `/shufang#${encodeURIComponent(i.book)}`,
             onclick: () => { if (i.unread) mark(i.id); ctx.close(true); },
           }, el("i", { class: "d", "aria-hidden": "true" }),
             el("span", { class: "t" }, noticeText(i)),

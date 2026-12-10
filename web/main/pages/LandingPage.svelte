@@ -19,7 +19,7 @@
   import { checkReturnVisit } from "../lib/visit.js";
   import { installCopyGuard } from "../../shared/lib/copy-guard.js";
   import { isReducedMotion, watchReducedMotion } from "../../shared/lib/reduced-motion.js";
-  import { getBaziOrigin } from "../../shared/lib/env.js";
+  import { BAZI_HREF } from "../../shared/lib/env.js";
   import { announce } from "../../shared/lib/clipboard.js";
   import Icon from "../../shared/ui/Icon.svelte";
 
@@ -35,7 +35,7 @@
   let themeMode = $state(typeof document !== "undefined" ? document.documentElement.dataset.themeMode || "sky" : "sky");
   let clockReady = $state(false);
   let soundOn = $state(false);
-  let baziUrl = $state("https://bazi.linyii.xin/");
+  const baziUrl = BAZI_HREF;
   let heroSectionEl = $state(null);
   let heroW = $state(0);
   let heroH = $state(0);
@@ -202,7 +202,6 @@
   });
 
   onMount(() => {
-    baziUrl = `${getBaziOrigin()}/`;
     if (__DIAL_FIXTURE__) {
       fixture = readDialFixture();
       if (fixture?.scene === "gl" || fixture?.scene === "static") sceneMode = fixture.scene;

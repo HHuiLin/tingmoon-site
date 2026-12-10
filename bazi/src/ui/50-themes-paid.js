@@ -158,7 +158,7 @@ function TodayText({ t }) {
   return html`<section id="today" className="today">
     <p className="today-head"><b>今天</b><span>${t.date} · <${Gz} s=${t.gz} />日</span>${t.weather && html`<span className=${"wx wx-" + t.hits}>${t.weather}</span>`}</p>
     <p className="today-say">${t.note}</p>
-    <p className="today-links"><a className="back-link" href="https://linyii.xin/yiyang.html#dangling-qu">颐养 · ${t.term}</a><a className="back-link" href=${"https://linyii.xin/shufang.html#" + t.book.id}>书房 · ${t.book.name}</a></p>
+    <p className="today-links"><a className="back-link" href="/yiyang#dangling-qu">颐养 · ${t.term}</a><a className="back-link" href=${"/shufang#" + t.book.id}>书房 · ${t.book.name}</a></p>
   </section>`;
 }
 function Today({ paid, data, rep, only }) {

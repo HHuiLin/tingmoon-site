@@ -40,7 +40,7 @@ process.on("uncaughtException", (e) => { console.log("失败  页面检查出错
 
 const base = `http://127.0.0.1:${sitePort}`;
 let up = false;
-for (let i = 0; i < 100 && !up; i++) { try { up = (await fetch(base + "/try.html")).ok; } catch { await sleep(200); } }
+for (let i = 0; i < 100 && !up; i++) { try { up = (await fetch(base + "/bazi/")).ok; } catch { await sleep(200); } }
 if (!up) { console.log("失败  页面检查：本机服务器没有启动"); await finish(1); }
 
 browser = spawn(exe, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", `--remote-debugging-port=${dbgPort}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
@@ -94,7 +94,7 @@ for (const [label, metrics] of [
 ]) {
   await send("Emulation.setDeviceMetricsOverride", metrics);
 
-  await send("Page.navigate", { url: base + "/try.html" });
+  await send("Page.navigate", { url: base + "/bazi/" });
   await waitUntil(`document.readyState === "complete"`);
   await run(`localStorage.clear(), true`);
   await send("Page.reload", { ignoreCache: true });

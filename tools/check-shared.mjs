@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 
@@ -7,8 +7,9 @@ const read = (p) => readFileSync(join(root, p), "utf8").replace(/\r/g, "");
 const bad = [];
 
 for (const f of ["zhanghao.js", "zhanghao.css"]) {
-  if (read(`assets/${f}`) !== read(`bazi/vendor/${f}`)) bad.push(`账号组件 ${f} 两份不一样：在 bazi/ 里跑 node tools/sync-zhanghao.mjs`);
+  if (existsSync(join(root, "bazi/vendor", f))) bad.push(`bazi/vendor/${f} 又出现了：账号组件只留 assets/${f} 一份，白话命书也用它`);
 }
+if (!read("bazi/try.html").includes('src="/assets/zhanghao.js"')) bad.push("bazi/try.html 要用主站的登录组件 /assets/zhanghao.js");
 if (/tingmoon\.com|tingmoon\\\.com/.test(read("assets/zhanghao.js"))) {
   bad.push("assets/zhanghao.js 里还留着旧域名 tingmoon.com，要改成 linyii.xin");
 }

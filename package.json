@@ -6,7 +6,7 @@
     "test:bazi": "node bazi/tools/run-tests.mjs",
     "test:all": "node tools/run-tests.mjs && node bazi/tools/run-tests.mjs",
     "build": "node tools/build-ui.mjs",
-    "build:site": "node tools/build-site.mjs",
+    "build:site": "node tools/build-main.mjs",
     "build:bazi": "node bazi/tools/build-site.mjs",
     "preview": "node tools/dev-main.mjs 8793"
   },

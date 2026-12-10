@@ -9,7 +9,7 @@
 
   const WECHAT_ID = "Lyric_HL";
   const SITE_LINKS = [
-    { href: "/#bazi", label: "白话命书" },
+    { href: "/bazi/", label: "白话命书" },
     { href: "/shufang", label: "书房" },
     { href: "/yiyang", label: "颐养" },
     { href: "/#jieqi", label: "节气" },

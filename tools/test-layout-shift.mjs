@@ -31,7 +31,7 @@ const ZIP = new Set([".html", ".js", ".css", ".json", ".svg", ".txt", ".xml"]);
 
 const server = http.createServer(async (req, res) => {
   let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
-  if (p === "/") p = "/index.html";
+  if (p.endsWith("/")) p += "index.html";
   else if (!extname(p) && existsSync(join(DIST, p + ".html"))) p += ".html";
   let file = join(DIST, p), status = 200;
   if (!file.startsWith(DIST) || !existsSync(file) || !(await stat(file)).isFile()) { file = join(DIST, "404.html"); status = 404; }
@@ -49,7 +49,7 @@ const profile = await mkdtemp(join(tmpdir(), "layout-shift-"));
 const dbgPort = 9300 + Math.floor(Math.random() * 500);
 const proc = spawn(exe, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", `--remote-debugging-port=${dbgPort}`, `--user-data-dir=${profile}`, "--window-size=1440,900", "about:blank"], { stdio: "ignore" });
 const done = async (code, msg) => { if (msg) console.log(msg); try { proc.kill(); } catch {} server.close(); await new Promise((r) => setTimeout(r, 400)); await rm(profile, { recursive: true, force: true }).catch(() => {}); process.exit(code); };
-setTimeout(() => done(1, "失败  布局偏移检查超时（浏览器没有按时给出结果）"), 170000).unref();
+setTimeout(() => done(1, "失败  布局偏移检查超时（浏览器没有按时给出结果）"), 270000).unref();
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let targets = null;
@@ -61,11 +61,12 @@ await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
 let id = 0;
 const wait = new Map();
 const inflight = new Set();
+const keepaliveApiNeverReportsFinished = (url) => new URL(url).pathname.startsWith("/api/");
 let lastNet = 0;
 ws.onmessage = (m) => {
   const d = JSON.parse(m.data);
   if (d.id && wait.has(d.id)) { wait.get(d.id)(d.result); wait.delete(d.id); return; }
-  if (d.method === "Network.requestWillBeSent") { inflight.add(d.params.requestId); lastNet = Date.now(); }
+  if (d.method === "Network.requestWillBeSent") { if (keepaliveApiNeverReportsFinished(d.params.request.url)) return; inflight.add(d.params.requestId); lastNet = Date.now(); }
   else if (d.method === "Network.loadingFinished" || d.method === "Network.loadingFailed") { inflight.delete(d.params.requestId); lastNet = Date.now(); }
 };
 const send = (method, params = {}) => new Promise((r) => { const n = ++id; wait.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); });
@@ -133,6 +134,8 @@ const FLOWS = {
   },
   "/legal": async () => { await scrollThrough(); },
   "/meiyou-zhe-yi-ye": async () => {},
+  "/bazi/": async () => { await scrollThrough(); },
+  "/bazi/legal": async () => { await scrollThrough(); },
 };
 
 const SIZES = [

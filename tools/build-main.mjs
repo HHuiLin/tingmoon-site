@@ -259,8 +259,9 @@ async function run() {
     if (existsSync(p)) copyFileSync(p, resolve(distDir, staticFile));
   }
 
+  const bazi = await import("../bazi/tools/build-site.mjs");
   const headersContent = `/*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self' https://id.linyii.xin https://cloudflareinsights.com; frame-src https://bazi.linyii.xin; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-src https://bazi.linyii.xin; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
@@ -288,8 +289,9 @@ async function run() {
   Cache-Control: public, max-age=86400
 /icon-512.png
   Cache-Control: public, max-age=86400
-`;
+${bazi.BAZI_HEADER_RULES}`;
   writeFileSync(resolve(distDir, "_headers"), headersContent, "utf8");
+  writeFileSync(resolve(distDir, "_redirects"), bazi.BAZI_REDIRECTS, "utf8");
 
   function pageHtml(page, rendered) {
     const info = manifest[page.client];
@@ -345,6 +347,7 @@ async function run() {
 
   rmSync(ssrTmpDir, { recursive: true, force: true });
   rmSync(resolve(distDir, ".vite"), { recursive: true, force: true });
+  if (!devBuild) await bazi.buildBazi({ outDir: resolve(distDir, "bazi") });
   const jsText = Object.values(manifest)
     .filter((v) => v.file.endsWith(".js"))
     .map((v) => readFileSync(resolve(distDir, v.file), "utf8"))

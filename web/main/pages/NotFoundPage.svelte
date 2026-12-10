@@ -1,17 +1,12 @@
 <script>
-  import { onMount } from "svelte";
   import PageShell from "../components/PageShell.svelte";
   import Button from "../../shared/ui/Button.svelte";
   import Icon from "../../shared/ui/Icon.svelte";
-  import { getBaziOrigin } from "../../shared/lib/env.js";
+  import { BAZI_HREF } from "../../shared/lib/env.js";
 
   let { data } = $props();
 
-  let baziUrl = $state("https://bazi.linyii.xin/");
-
-  onMount(() => {
-    baziUrl = `${getBaziOrigin()}/`;
-  });
+  const baziUrl = BAZI_HREF;
 </script>
 
 <PageShell channel={data.channel}>

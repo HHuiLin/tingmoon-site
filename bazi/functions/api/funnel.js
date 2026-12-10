@@ -1,7 +1,7 @@
 import { clientIp, overLimit } from "../../paid/account.js";
 import { reply, readJson } from "../../server/http.js";
 
-export const EVENTS = ["new", "back_7", "back_30", "back_old", "report", "price_open", "pay_step", "paid_click", "opened"];
+export const EVENTS = ["new", "back_7", "back_30", "back_old", "report", "price_open", "pay_step", "paid_click", "opened", "move_ok", "move_empty", "move_timeout"];
 const MAX_BODY = 128;
 const PER_EVENT_DAILY_MAX = 100000;
 const empty = (status) => reply(status, null);

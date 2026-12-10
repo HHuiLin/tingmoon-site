@@ -13,6 +13,8 @@ const lan = args.includes("--lan");
 if (!args.includes("--no-build")) {
   execFileSync(process.execPath, [resolve(root, "tools/build-main.mjs"), "--dev"], { cwd: root, stdio: "inherit" });
 }
+const { createBaziDev } = await import("../bazi/tools/dev-server.mjs");
+const bazi = await createBaziDev();
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -30,7 +32,8 @@ const MIME = {
 };
 
 const LOCAL_CSP =
-  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self' http://localhost:8794 http://127.0.0.1:8794 https://id.linyii.xin; frame-src http://localhost:8794 http://127.0.0.1:8794 https://bazi.linyii.xin; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+  `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; frame-src http://bazi.localhost:${port}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`;
+const MOVE_PAGE_CSP = `default-src 'none'; script-src 'unsafe-inline'; frame-ancestors http://localhost:${port}`;
 
 function resolvePath(urlPath) {
   const clean = decodeURIComponent(urlPath.split("?")[0]);
@@ -46,11 +49,13 @@ function resolvePath(urlPath) {
   return null;
 }
 
-const server = http.createServer((req, res) => {
-  const file = resolvePath(req.url || "/");
-  res.setHeader("Content-Security-Policy", LOCAL_CSP);
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url || "/", `http://${req.headers.host}`);
+  res.setHeader("Content-Security-Policy", /^\/move(\.html)?$/.test(url.pathname) ? MOVE_PAGE_CSP : LOCAL_CSP);
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  if (await bazi.handle(req, res, url)) return;
+  const file = resolvePath(req.url || "/");
 
   if (!file) {
     const fallback404 = resolve(distDir, "404.html");
@@ -73,7 +78,7 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(port, lan ? "0.0.0.0" : "127.0.0.1", () => {
-  console.log(`Preview server running at http://localhost:${port}/`);
+  console.log(`本机预览：主站 http://localhost:${port}/，白话命书 http://localhost:${port}/bazi/，接口在同一个端口`);
   if (!lan) return;
   for (const list of Object.values(networkInterfaces())) {
     for (const a of list || []) {

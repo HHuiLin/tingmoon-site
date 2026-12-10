@@ -1,19 +1,10 @@
-import { isLocalHost } from "../../shared/lib/env.js";
-
 export const NOTE_MAX = 140;
 export const COMMENT_MAX = 300;
 const NETWORK = "网络不太好，过一会儿再试";
 
 function shelfBase() {
   if (typeof window !== "undefined" && window.TmId && window.TmId.base != null) return window.TmId.base;
-  if (isLocalHost()) {
-    let port = "8794";
-    try {
-      port = localStorage.getItem("tmIdPort") || port;
-    } catch {}
-    return `http://${location.hostname}:${port}`;
-  }
-  return "https://id.linyii.xin";
+  return "";
 }
 
 export async function shelfCall(path, body) {

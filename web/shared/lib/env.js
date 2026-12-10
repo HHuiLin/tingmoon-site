@@ -1,27 +1,4 @@
-export function isLocalHost(hostname) {
-  const h = hostname ?? (typeof location !== "undefined" ? location.hostname : "");
-  return h === "localhost" || h === "127.0.0.1";
-}
-
-export function getBaziOrigin() {
-  if (typeof location === "undefined") return "https://bazi.linyii.xin";
-  if (isLocalHost(location.hostname)) {
-    let port = "8794";
-    try {
-      port = localStorage.getItem("tmIdPort") || port;
-    } catch {}
-    return `http://${location.hostname}:${port}`;
-  }
-  return "https://bazi.linyii.xin";
-}
-
-export function getMainOrigin() {
-  if (typeof location === "undefined") return "https://linyii.xin";
-  if (isLocalHost(location.hostname)) {
-    return `http://${location.hostname}:8793`;
-  }
-  return "https://linyii.xin";
-}
+export const BAZI_HREF = "/bazi/";
 
 export function isSiteInternalHref(href) {
   if (!href || typeof location === "undefined") return false;
@@ -33,8 +10,7 @@ export function isSiteInternalHref(href) {
       return true;
     }
     const h = url.hostname;
-    if (h === "linyii.xin" || h === "www.linyii.xin" || h === "bazi.linyii.xin") return true;
-    if (isLocalHost(h) && (url.port === "8793" || url.port === "8794")) return true;
+    if (h === "linyii.xin" || h === "www.linyii.xin") return true;
   } catch {}
   return false;
 }

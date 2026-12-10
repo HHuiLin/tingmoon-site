@@ -68,9 +68,7 @@ def main():
         render(tmp / "favicon.svg", tmp)
         for name in ["favicon.svg", *PNGS]:
             (ROOT / name).write_bytes((tmp / name).read_bytes())
-            if name != "icon-512.png":
-                (ROOT / "bazi" / name).write_bytes((tmp / name).read_bytes())
-    print(f"图标已换成“{char}”：favicon.svg、{'、'.join(PNGS)}，八字站同步三份，顶栏和页脚的印章 seal.svg")
+    print(f"图标已换成“{char}”：favicon.svg、{'、'.join(PNGS)}（白话命书也用这几份），顶栏和页脚的印章 seal.svg")
 
 
 main()

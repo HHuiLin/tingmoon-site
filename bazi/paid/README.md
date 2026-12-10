@@ -67,7 +67,7 @@
 - **`ORIGIN_SECRET` 必须设**：没设时请求头里的客户端 IP 能被伪造，按来源限流形同虚设（实测）。`admin-orders` 的回复里有 `guard`，是 `false` 就说明线上没设。
 - **三个口令分开（2026-11-12）**：`ADMIN_TOKEN` 只管开通和撤回；书房后台用 `SHELF_ADMIN_TOKEN`；限流摘要的盐用 `RATE_SALT`。后两个没设时沿用 `ADMIN_TOKEN`，所以先部署再加变量也不会出错。加了 `RATE_SALT` 的那一刻，限流和登录失败的计数会从零开始。
 - **前 7 天的“今天”由服务器记（2026-11-12）**：`sku-pay.js` 的 `trialOpen`，表是 `migrations/0020_today_trials.sql`。`todayOpen` 要带设备凭证 `holder`，过了 7 天回 402、`need: "sku"`。改浏览器里的日期不管用；清掉浏览器数据会换一个凭证，等于一台新设备，不登录拦不住，所以每个来源每天最多开始 20 个新试用。**上线前先对远程 D1 跑 `0020`**；忘了跑也不会打不开，只是不限天数。
-- **同时最多 2 台设备（2026-11-18，原来是累计 5 台）**：`engine/catalog.js` 的 `DEVICES`，页面提醒、条款和服务器都读它。一组购买＝下单那台加上凭订单号、兑换码并进来的设备。新设备找回后超过 2 台，最早打开的那台自动退出（`sku-pay.js` 的 `takeSeat`），不用人工清；被顶掉的设备下次打开网页，会弹出“兑换或找回”并说明原因（`mine.outAt`），再输一次订单号或兑换码就能回来，这时又顶掉另一台。下单那台被顶掉时，组名换成留下的那台（`renamePurse`）。每张订单每天最多并进 4 次（`SEAT_DAY`），超了回 409、代码 `device_limit`。每台设备什么时候并进来记在 `migrations/0022_sku_seats.sql`；没跑这条迁移时不限设备数，找回照常。有新设备并进来时给留的邮箱发提醒，顶掉了设备会写明。怀疑订单号被人拿去用时，人工清：`curl -X POST https://bazi.linyii.xin/api/account/reset-devices -H "authorization: Bearer <ADMIN_TOKEN>" -H "content-type: application/json" -d '{"orderId":"订单号"}'`，只留组名那台。
+- **同时最多 2 台设备（2026-11-18，原来是累计 5 台）**：`engine/catalog.js` 的 `DEVICES`，页面提醒、条款和服务器都读它。一组购买＝下单那台加上凭订单号、兑换码并进来的设备。新设备找回后超过 2 台，最早打开的那台自动退出（`sku-pay.js` 的 `takeSeat`），不用人工清；被顶掉的设备下次打开网页，会弹出“兑换或找回”并说明原因（`mine.outAt`），再输一次订单号或兑换码就能回来，这时又顶掉另一台。下单那台被顶掉时，组名换成留下的那台（`renamePurse`）。每张订单每天最多并进 4 次（`SEAT_DAY`），超了回 409、代码 `device_limit`。每台设备什么时候并进来记在 `migrations/0022_sku_seats.sql`；没跑这条迁移时不限设备数，找回照常。有新设备并进来时给留的邮箱发提醒，顶掉了设备会写明。怀疑订单号被人拿去用时，人工清：`curl -X POST https://linyii.xin/api/account/reset-devices -H "authorization: Bearer <ADMIN_TOKEN>" -H "content-type: application/json" -d '{"orderId":"订单号"}'`，只留组名那台。
 
 ### 上线要多做的配置（顺序别反）
 
@@ -106,7 +106,7 @@
 **平时在 Telegram 机器人里点开通**，核对支付宝到账金额和备注后点两下。`admin.html` 不随网站发布（`tools/build-site.mjs`），只在本机用。也可以用命令：
 
 ```bash
-curl -X POST https://bazi.linyii.xin/api/account/grant -H "authorization: Bearer <ADMIN_TOKEN>" -H "content-type: application/json" -d '{"orderId":"订单号"}'
+curl -X POST https://linyii.xin/api/account/grant -H "authorization: Bearer <ADMIN_TOKEN>" -H "content-type: application/json" -d '{"orderId":"订单号"}'
 ```
 
 同一张订单只会开通一次。以后接微信支付时，在收款回调里验签后调用 `grantSkuOrder` 就行，其他不用改。
@@ -116,7 +116,7 @@ curl -X POST https://bazi.linyii.xin/api/account/grant -H "authorization: Bearer
 - **联系方式只是可选的**：付款后等核对时，页面给“复制微信号”和 Telegram 两个入口（`askLink` 带签名订单号，机器人认出订单、不用答题、开通后告诉对方）。很多人打不开 Telegram，开通不依赖用户联系，网页每 4 秒自己查一次。付款时留了邮箱的，开通时会收到一封开通邮件（`mailGranted`）。
 - **网页上的开通提醒**：点“我已付款”后，订单记在浏览器的 `localStorage`（`bazi-pay-wait`，最多 5 张，7 天后不再查）。`src/ui/15-buy.js` 的 `settleWait` 在后台查：头 3 分钟每 4 秒，20 分钟内每 20 秒，之后每分钟，回到网页时马上查。查到开通时付款窗口关着，就打开窗口停在“已开通”那一屏；看过就删掉记录。`sku-status` 每个 IP 每小时 600 次，网页查的次数要远低于它（`test-sku-pay` 会核对），不然等开通时会被拦住、查不到。
 - **Telegram 机器人里**：点“核对好了，开通”并确认后，消息下面会留一个“**撤回这次开通**”按钮，点两下（防手滑）就撤回。
-- **命令行**：`curl -X POST https://bazi.linyii.xin/api/account/revoke -H "authorization: Bearer <ADMIN_TOKEN>" -H "content-type: application/json" -d '{"orderId":"订单号"}'`，查单用 `admin-order`。
+- **命令行**：`curl -X POST https://linyii.xin/api/account/revoke -H "authorization: Bearer <ADMIN_TOKEN>" -H "content-type: application/json" -d '{"orderId":"订单号"}'`，查单用 `admin-order`。
 - **规则**（`sku-pay.js` 的 `closeSkuOrder`）：没开通的单关掉；已开通的单撤回，客人那边收回。同一张单只处理一次。
 - **没做的**：撤回不会真的把钱退给用户，退款要你在支付宝里手动退。
 
