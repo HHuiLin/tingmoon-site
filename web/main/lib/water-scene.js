@@ -31,7 +31,7 @@ void main(){
 
 const FS_WATER = `
 precision highp float;
-uniform vec2 uRes; uniform float uDpr; uniform vec2 uSize; uniform float uT;
+uniform vec2 uRes; uniform float uDpr; uniform vec2 uSize; uniform float uT; uniform float uCalm;
 uniform vec3 uZen; uniform vec3 uHor; uniform vec3 uLCol; uniform float uLI;
 uniform float uDay; uniform float uNight; uniform float uRot;
 uniform vec2 uSun; uniform float uSunVis;
@@ -53,10 +53,10 @@ vec3 wave(vec2 p, vec2 k, float a, float w){
   return a * vec3(sin(ph), k * cos(ph));
 }
 vec3 waves(vec2 p){
-  vec3 h = wave(p, vec2(9.0, 4.0), 0.0045, 1.1)
+  vec3 h = uCalm * (wave(p, vec2(9.0, 4.0), 0.0045, 1.1)
          + wave(p, vec2(-5.0, 11.0), 0.0035, 1.5)
          + wave(p, vec2(17.0, -13.0), 0.0020, 2.3)
-         + wave(p, vec2(-29.0, -21.0), 0.0012, 3.1);
+         + wave(p, vec2(-29.0, -21.0), 0.0012, 3.1));
   for (int i = 0; i < 8; i++) {
     vec4 r = uRip[i];
     float age = uT - r.z;
@@ -153,6 +153,9 @@ void main(){
 
 const ZHI = "子丑寅卯辰巳午未申酉戌亥";
 const RAD = Math.PI / 180;
+const STILL_WAVES = 0.15;
+const STILL_SECONDS = 9;
+const STIR_SECONDS = 1.5;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
 function rng(seed) {
@@ -186,6 +189,7 @@ export async function mountWaterScene({ host, shadowFrom, mobile, reduced, fixtu
   let S = null, layout = null, W = 0, H = 0, U = 200, gdpr = 1, ratio = 0, CN = 0;
   let glyphIndex = -1, formStart = 0, formDur = 0;
   let causT = -1e9, ri = 0, lastRip = -1e9, nextDrop = 0;
+  let calmFrom = 1, calmTo = 1, calmStart = 0, calmDur = 0;
   let raf = 0, visible = false, lost = false, destroyed = false, frames = 0, costN = 0;
 
   function program(fs) {
@@ -361,6 +365,12 @@ export async function mountWaterScene({ host, shadowFrom, mobile, reduced, fixtu
     pace.invalidate();
   }
 
+  function calmAt(t) {
+    if (calmDur <= 0) return calmTo;
+    const k = clamp((t - calmStart) / calmDur, 0, 1);
+    return calmFrom + (calmTo - calmFrom) * k * k * (3 - 2 * k);
+  }
+
   function addRip(x, y, t, amp) {
     if (reduced) return;
     const i = ri * 4;
@@ -394,6 +404,7 @@ export async function mountWaterScene({ host, shadowFrom, mobile, reduced, fixtu
     gl.uniform1f(u.uDpr, gdpr);
     gl.uniform2f(u.uSize, W, H);
     gl.uniform1f(u.uT, t);
+    gl.uniform1f(u.uCalm, fixture ? 1 : calmAt(t));
     c3(u.uZen, S.zenRgb);
     c3(u.uHor, S.horRgb);
     c3(u.uLCol, S.lightRgb);
@@ -432,7 +443,7 @@ export async function mountWaterScene({ host, shadowFrom, mobile, reduced, fixtu
     const t0 = performance.now();
     if (pace.ratio !== ratio) sizeCanvas();
     const t = clock();
-    if (!reduced && !fixture && t > nextDrop) {
+    if (!reduced && !fixture && calmTo === 1 && t > nextDrop) {
       nextDrop = t + 3 + rand() * 4;
       addRip((rand() * W) / U, (rand() * layout.shore * 0.95) / U, t, 0.01);
     }
@@ -519,6 +530,15 @@ export async function mountWaterScene({ host, shadowFrom, mobile, reduced, fixtu
       lastRip = t;
       addRip(x / U, y / U, t, 0.022);
       pace.markActive(performance.now(), "hand");
+    },
+    setCalm(on) {
+      const t = clock();
+      calmFrom = calmAt(t);
+      calmTo = on ? STILL_WAVES : 1;
+      calmStart = t;
+      calmDur = on ? STILL_SECONDS : STIR_SECONDS;
+      nextDrop = t + 2;
+      pace.invalidate();
     },
     setVisible(on) {
       visible = on;

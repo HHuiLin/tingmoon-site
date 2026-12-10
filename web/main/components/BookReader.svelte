@@ -2,8 +2,9 @@
   import { onMount, tick } from "svelte";
   import Icon from "../../shared/ui/Icon.svelte";
   import BookShelf from "./BookShelf.svelte";
-  import { handleFocusTrap } from "../../shared/lib/spring.js";
+  import { createVelocityTracker, handleFocusTrap } from "../../shared/lib/spring.js";
   import { isReducedMotion } from "../../shared/lib/reduced-motion.js";
+  import { classifyMove } from "../lib/water-geometry.js";
 
   let { books, openId, newIds, leiKey, onnavigate, onclose, returnFocus } = $props();
 
@@ -13,6 +14,14 @@
   let panelEl = $state(null);
   let bodyEl = $state(null);
   let closeTimer = null;
+  let swipe = null;
+  let swipeX = $state(0);
+  let swiping = $state(false);
+
+  const SWIPE_COMMIT_PX = 72;
+  const SWIPE_FLICK = 480;
+  const SWIPE_EDGE_PULL = 0.25;
+  const swipeVelocity = createVelocityTracker(100, 3000);
 
   const index = $derived(books.findIndex((b) => b.id === openId));
   const book = $derived(index >= 0 ? books[index] : null);
@@ -56,6 +65,47 @@
     onnavigate(target.id);
     await tick();
     bodyEl?.scrollTo({ top: 0 });
+  }
+
+  function onSwipeDown(e) {
+    if (e.pointerType === "mouse" || swipe) return;
+    if (e.target.closest?.("input, textarea, select, button, a, [contenteditable]")) return;
+    swipe = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, phase: "pending" };
+  }
+
+  function onSwipeMove(e) {
+    if (!swipe || e.pointerId !== swipe.id) return;
+    const dx = e.clientX - swipe.x0;
+    if (swipe.phase === "pending") {
+      const move = classifyMove(dx, e.clientY - swipe.y0, 8);
+      if (move === "pending") return;
+      if (move === "scroll") {
+        swipe = null;
+        return;
+      }
+      swipe.phase = "drag";
+      swiping = true;
+      swipeVelocity.reset();
+    }
+    swipe.dx = dx;
+    swipeVelocity.push(dx, performance.now());
+    const target = dx > 0 ? prev : next;
+    swipeX = isReducedMotion() ? 0 : target ? dx : dx * SWIPE_EDGE_PULL;
+  }
+
+  function onSwipeEnd(e) {
+    if (!swipe || e.pointerId !== swipe.id) return;
+    const { dx, phase } = swipe;
+    swipe = null;
+    if (phase !== "drag") return;
+    swiping = false;
+    swipeX = 0;
+    if (e.type === "pointercancel") return;
+    const v = swipeVelocity.velocity();
+    const step = dx < 0 ? 1 : -1;
+    const target = step > 0 ? next : prev;
+    const flick = Math.abs(v) > SWIPE_FLICK && Math.sign(v) === Math.sign(dx);
+    if (target && (Math.abs(dx) > SWIPE_COMMIT_PX || flick)) go(target, step);
   }
 
   onMount(() => {
@@ -114,63 +164,72 @@
         </div>
       </div>
 
-      <div class="reader-body" bind:this={bodyEl}>
-        {#key b.id}
-          <article class="reader-page" style={`--dir: ${dir}`}>
-            <header class="book-head">
-              <div class="head-text">
-                <h2 class="book-name serif">
-                  《{b.ming}》
-                  {#if newIds.has(b.id)}<span class="new-dot" aria-label="新上架"></span>{/if}
-                </h2>
-                <p class="book-by">{b.zuozhe} · {b.shidai}</p>
-                <p class="book-intro">{b.jieshao}</p>
-              </div>
-              <span class="head-slip serif" aria-hidden="true">{b.ming}</span>
-            </header>
-
-            {#if b.du.length}
-              <section class="block">
-                <h3 class="block-name">读后</h3>
-                <div class="du">
-                  {#each b.du as line}
-                    <p>{line}</p>
-                  {/each}
+      <div
+        class="reader-body"
+        bind:this={bodyEl}
+        onpointerdown={onSwipeDown}
+        onpointermove={onSwipeMove}
+        onpointerup={onSwipeEnd}
+        onpointercancel={onSwipeEnd}
+      >
+        <div class="swipe" class:is-swiping={swiping} style:transform={swipeX ? `translateX(${swipeX}px)` : null}>
+          {#key b.id}
+            <article class="reader-page" style={`--dir: ${dir}`}>
+              <header class="book-head">
+                <div class="head-text">
+                  <h2 class="book-name serif">
+                    《{b.ming}》
+                    {#if newIds.has(b.id)}<span class="new-dot" aria-label="新上架"></span>{/if}
+                  </h2>
+                  <p class="book-by">{b.zuozhe} · {b.shidai}</p>
+                  <p class="book-intro">{b.jieshao}</p>
                 </div>
-              </section>
-            {/if}
+                <span class="head-slip serif" aria-hidden="true">{b.ming}</span>
+              </header>
 
-            {#if b.hua}
-              <section class="block">
-                <h3 class="block-name">站长的话</h3>
-                <p class="hua serif">{b.hua}</p>
-              </section>
-            {/if}
+              {#if b.du.length}
+                <section class="block">
+                  <h3 class="block-name">读后</h3>
+                  <div class="du">
+                    {#each b.du as line}
+                      <p>{line}</p>
+                    {/each}
+                  </div>
+                </section>
+              {/if}
 
-            {#if b.ping?.hua?.length}
-              <section class="block">
-                <h3 class="block-name num">{b.ping.chu || "读者划线"}</h3>
-                <ol class="marks">
-                  {#each b.ping.hua.slice(0, 3) as mark}
-                    <li class="mark">
-                      <p class="mark-text serif">{mark.t}</p>
-                      <p class="mark-n num">{mark.n} 人划线</p>
-                      {#if mark.xiang?.length}
-                        <ul class="xiang">
-                          {#each mark.xiang.slice(0, 2) as x}
-                            <li>{x.t}</li>
-                          {/each}
-                        </ul>
-                      {/if}
-                    </li>
-                  {/each}
-                </ol>
-              </section>
-            {/if}
+              {#if b.hua}
+                <section class="block">
+                  <h3 class="block-name">站长的话</h3>
+                  <p class="hua serif">{b.hua}</p>
+                </section>
+              {/if}
 
-            <BookShelf bookId={b.id} />
-          </article>
-        {/key}
+              {#if b.ping?.hua?.length}
+                <section class="block">
+                  <h3 class="block-name num">{b.ping.chu || "读者划线"}</h3>
+                  <ol class="marks">
+                    {#each b.ping.hua.slice(0, 3) as mark}
+                      <li class="mark">
+                        <p class="mark-text serif">{mark.t}</p>
+                        <p class="mark-n num">{mark.n} 人划线</p>
+                        {#if mark.xiang?.length}
+                          <ul class="xiang">
+                            {#each mark.xiang.slice(0, 2) as x}
+                              <li>{x.t}</li>
+                            {/each}
+                          </ul>
+                        {/if}
+                      </li>
+                    {/each}
+                  </ol>
+                </section>
+              {/if}
+
+              <BookShelf bookId={b.id} />
+            </article>
+          {/key}
+        </div>
       </div>
     </div>
   </div>
@@ -261,6 +320,15 @@
     flex: 1;
     overflow-y: auto;
     overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+
+  .swipe {
+    transition: transform var(--dur-base) var(--ease-move);
+  }
+
+  .swipe.is-swiping {
+    transition: none;
   }
 
   .reader-page {

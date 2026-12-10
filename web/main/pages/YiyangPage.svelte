@@ -139,12 +139,8 @@
     </section>
 
     <section class="year-act page-wrap axis axis-wide" aria-labelledby="year-title">
-      <div class="axis-rail rail-stack">
+      <div class="axis-rail">
         <h2 id="year-title" class="rail-title">一年 24 篇</h2>
-        <Button variant="sky" size="sm" href="/jieqi.ics" download="jieqi.ics">
-          <Icon name="calendar" size={15} />
-          <span>加进日历</span>
-        </Button>
       </div>
       <div class="axis-main year">
         {#each SEASONS as season}
@@ -461,13 +457,6 @@
     padding-bottom: 88px;
   }
 
-  .rail-stack {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
-  }
-
   .year {
     border-top: 1px solid var(--line);
   }
@@ -645,12 +634,6 @@
   @media (max-width: 960px) {
     .essay-side {
       position: static;
-    }
-    .rail-stack {
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-between;
-      width: 100%;
     }
   }
 

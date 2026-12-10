@@ -2,7 +2,6 @@
   import { HOU_LABELS } from "../lib/solar.js";
   import ScrollTabs from "../../shared/ui/ScrollTabs.svelte";
   import Button from "../../shared/ui/Button.svelte";
-  import CopyButton from "../../shared/ui/CopyButton.svelte";
   import Icon from "../../shared/ui/Icon.svelte";
 
   let { solar } = $props();
@@ -45,6 +44,7 @@
           距{solar.nextTermName}还有 {solar.daysUntilNext} 天（{solar.nextTermDate}）
         </p>
       </div>
+      <p class="term-tici serif">{solar.termTici}</p>
     </div>
 
     <dl class="coord-grid" aria-label="今日节气坐标">
@@ -108,29 +108,6 @@
         </div>
       {/if}
     </div>
-
-    <div class="calendar-bar">
-      <div class="calendar-copy">
-        <span class="calendar-title">
-          <Icon name="calendar" size={17} />
-          <span>节气日历</span>
-        </span>
-        <span class="calendar-note">每个节气当天早上 8 点提醒一次</span>
-      </div>
-      <div class="calendar-actions">
-        <Button variant="sky" size="md" href="/jieqi.ics" download="jieqi.ics">
-          <Icon name="download" size={15} />
-          <span>下载日历文件</span>
-        </Button>
-        <CopyButton
-          text="https://linyii.xin/jieqi.ics"
-          label="复制订阅地址"
-          copiedLabel="已复制地址"
-          announcement="节气日历订阅地址已复制"
-          variant="soft"
-        />
-      </div>
-    </div>
   </div>
 </section>
 
@@ -189,6 +166,13 @@
 
   .next-meta {
     font-size: 14.5px;
+    color: var(--ink-2);
+  }
+
+  .term-tici {
+    margin-top: 10px;
+    font-size: 17px;
+    letter-spacing: 0.12em;
     color: var(--ink-2);
   }
 
@@ -334,43 +318,6 @@
     color: var(--ink-3);
   }
 
-  .calendar-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px 24px;
-    padding: 20px 22px;
-    border-radius: var(--r-md);
-    background: var(--surface);
-    border: 1px solid var(--line);
-  }
-
-  .calendar-copy {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .calendar-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 15.5px;
-    font-weight: 500;
-    color: var(--ink);
-  }
-
-  .calendar-note {
-    font-size: 13.5px;
-    color: var(--ink-3);
-  }
-
-  .calendar-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
 
   @media (max-width: 900px) {
     .coord-grid {
@@ -404,14 +351,6 @@
 
     .coord-cell dd {
       font-size: 17px;
-    }
-
-    .calendar-bar {
-      padding: 16px;
-    }
-
-    .calendar-actions {
-      width: 100%;
     }
   }
 </style>

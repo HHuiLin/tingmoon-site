@@ -12,7 +12,7 @@
     { href: "/#bazi", label: "白话命书" },
     { href: "/shufang", label: "书房" },
     { href: "/yiyang", label: "颐养" },
-    { href: "/#jieqi", label: "节气日历" },
+    { href: "/#jieqi", label: "节气" },
     { href: "/#guanyu", label: "关于" },
   ];
   const UI_LINKS = [

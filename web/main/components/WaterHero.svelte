@@ -32,6 +32,7 @@
   const KE_MINUTES = 15;
   const HAPTIC_GAP_MS = 40;
   const AUTO_RETURN_MS = 15000;
+  const STILL_AFTER_MS = 20000;
 
   let mounted = $state(false);
   let inkReady = $state(false);
@@ -56,6 +57,9 @@
   let springDriven = false;
   let springTarget = null;
   let autoReturnTimer = 0;
+  let stillTimer = 0;
+  let lastActiveAt = 0;
+  let still = false;
 
   const velocityTracker = createVelocityTracker(90, 2600);
   const minuteSpring = createSpringNumber(720, SPRING_DIAL);
@@ -162,6 +166,7 @@
         return;
       }
       scene = ctl;
+      if (still) ctl.setCalm(true);
       sceneGlyph = -2;
       water = "gl";
       sceneOn = true;
@@ -181,6 +186,26 @@
       autoReturnTimer = 0;
       if (!dragging && !hovered && isPreviewing) triggerReturnToLive();
     }, AUTO_RETURN_MS);
+  }
+
+  function waitForStill(delay = STILL_AFTER_MS) {
+    clearTimeout(stillTimer);
+    stillTimer = window.setTimeout(() => {
+      stillTimer = 0;
+      const left = STILL_AFTER_MS - (performance.now() - lastActiveAt);
+      if (left > 0) return waitForStill(left);
+      if (!heroVisible || !pageVisible || dragging || isPreviewing) return waitForStill();
+      still = true;
+      scene?.setCalm(true);
+    }, delay);
+  }
+
+  function stir() {
+    lastActiveAt = performance.now();
+    if (!still) return;
+    still = false;
+    scene?.setCalm(false);
+    waitForStill();
   }
 
   function haptic(ms) {
@@ -464,6 +489,10 @@
     });
 
     surfaceEl.addEventListener("wheel", onDialWheel, { passive: false });
+    const STIR_EVENTS = ["pointermove", "pointerdown", "keydown", "wheel", "scroll", "touchstart"];
+    for (const type of STIR_EVENTS) window.addEventListener(type, stir, { passive: true });
+    lastActiveAt = performance.now();
+    waitForStill();
 
     const onVisibility = () => {
       pageVisible = document.visibilityState === "visible";
@@ -514,6 +543,8 @@
       window.removeEventListener("pageshow", onPageShow);
       unwatchReduce();
       clearAutoReturn();
+      clearTimeout(stillTimer);
+      for (const type of STIR_EVENTS) window.removeEventListener(type, stir);
       unsubMinute();
       surfaceEl?.removeEventListener("wheel", onDialWheel);
       document.documentElement.removeAttribute("data-dial-busy");
