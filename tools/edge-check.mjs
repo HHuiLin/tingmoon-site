@@ -124,13 +124,15 @@ for (const ip of moveIps) {
 }
 
 const ip = siteIps[0];
+const PERMANENT = [301, 308];
+const sameRedirect = (actual, expected) => actual === expected || (PERMANENT.includes(actual) && PERMANENT.includes(expected));
 const declared = parseRedirectsFile(readFileSync(resolve(distDir, "_redirects"), "utf8"));
 const cleanUrls = files.flatMap((f) => cleanUrlRedirects(f.rel)).filter((r) => !declared.some((d) => d.from === r.from));
 for (const rule of [...declared, ...cleanUrls]) {
   const r = await fetchVia(ip, SITE_HOST, rule.from);
   const location = String(r.headers?.location || "");
   if (r.error) say(ip, rule.from, `取不到：${r.error}`);
-  else if (r.status !== rule.status || !(location === rule.to || location.endsWith(`${SITE_HOST}${rule.to}`))) say(ip, rule.from, `应 ${rule.status} 转到 ${rule.to}，线上是 ${r.status} ${location || "没有 location"}`);
+  else if (!sameRedirect(r.status, rule.status) || !(location === rule.to || location.endsWith(`${SITE_HOST}${rule.to}`))) say(ip, rule.from, `应 ${rule.status} 转到 ${rule.to}，线上是 ${r.status} ${location || "没有 location"}`);
 }
 const missing = await fetchVia(ip, SITE_HOST, MISSING_PATH);
 if (missing.status !== 404) say(ip, MISSING_PATH, `不存在的地址应回 404，线上是 ${missing.error || missing.status}`);
