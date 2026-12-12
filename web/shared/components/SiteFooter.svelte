@@ -110,7 +110,6 @@
     <div class="footer-meta">
       <span>© 2026 {BRAND}</span>
       <a class="meta-link" href="/legal" data-nav-label="隐私说明">隐私说明</a>
-      <a class="meta-link num" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">粤ICP备2026193867号-1</a>
     </div>
 
     <div class="keys" aria-hidden="true" onpointerdown={onKeyDown}>
